@@ -198,22 +198,17 @@ def test_official_normalized_matrix_validator_checks_samples_and_numeric_values(
     assert result["row_width_error_count"] == 0
 
 
-def test_official_normalized_matrix_validator_records_malformed_rows(tmp_path):
-    import gzip
-
-    path = tmp_path / "malformed_norm.tsv.gz"
-    with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
-        handle.write("gene_id\tcar_t_cfrna_001\tcar_t_cfrna_002\n")
-        handle.write("ENSG000001\t0.1\n")
-        handle.write("ENSG000002\t1.2\t0.2\n")
+def test_official_normalized_matrix_validator_fails_closed_on_unparseable_matrix(tmp_path):
+    path = tmp_path / "unparseable_norm.tsv.gz"
+    path.write_bytes(b"not-a-valid-gzip-stream")
     result = inspect_official_normalized_matrix(
         path, {"car_t_cfrna_001", "car_t_cfrna_002"}
     )
-    assert result["row_width_error_count"] == 1
-    assert result["row_width_error_examples"] == [2]
+    assert result["sample_count"] == 0
+    assert result["sample_set_complete"] is False
     assert result["matrix_integrity_valid"] is False
-    assert result["all_values_finite_numeric"] is False
-
+    assert result["row_width_error_count"] is None
+    assert result["status"].startswith("source_matrix_parse_error:")
 
 def test_official_normalized_matrix_validator_reports_missing_author_sample(tmp_path):
     import gzip
