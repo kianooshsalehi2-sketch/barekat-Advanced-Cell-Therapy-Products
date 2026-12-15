@@ -210,10 +210,138 @@ def extract_series_sample_metadata(
     }
 
 
+
+def update_provenance_files(
+    output_dir: Path,
+    report_path: Path,
+    report: dict[str, Any],
+    sample_metadata_path: Path,
+) -> None:
+    """Register every downloaded GSE325315 asset in the repository manifests."""
+    root = ROOT.resolve()
+    try:
+        relative_output = output_dir.resolve().relative_to(root)
+    except ValueError as exc:
+        raise ValueError(
+            "Manifest updates require --output-dir to be inside the repository. "
+            "Use --no-update-manifest for an external output directory."
+        ) from exc
+
+    manifest_path = root / "data" / "real" / "manifest.json"
+    registry_path = root / "data" / "real" / "candidate_studies.json"
+    if not manifest_path.is_file() or not registry_path.is_file():
+        raise FileNotFoundError("Real-data manifest or candidate registry is missing.")
+
+    file_specs = [
+        (
+            "counts_matrix",
+            GSE325315_FILES["counts_matrix"]["filename"],
+            GSE325315_FILES["counts_matrix"]["url"],
+            "gzip_csv_matrix",
+        ),
+        (
+            "series_matrix",
+            GSE325315_FILES["series_matrix"]["filename"],
+            GSE325315_FILES["series_matrix"]["url"],
+            "gzip_text",
+        ),
+        ("sample_metadata", sample_metadata_path.name, None, "csv"),
+        ("download_report", report_path.name, None, "json"),
+    ]
+    assets: list[dict[str, Any]] = []
+    for role, filename, source_url, file_format in file_specs:
+        asset_path = output_dir / filename
+        if not asset_path.is_file():
+            raise FileNotFoundError(f"Expected intake asset is missing: {asset_path}")
+        asset: dict[str, Any] = {
+            "role": role,
+            "file": (relative_output / filename).as_posix(),
+            "format": file_format,
+            "bytes": asset_path.stat().st_size,
+            "sha256": sha256_file(asset_path),
+        }
+        if source_url:
+            asset["source_url"] = source_url
+        if role == "counts_matrix":
+            asset["sample_count"] = report["matrix"]["sample_count"]
+            asset["feature_row_count"] = report["matrix"]["feature_row_count"]
+            asset["column_count"] = report["matrix"]["column_count"]
+        elif role == "sample_metadata":
+            asset["records_in_file"] = report["series_metadata"]["sample_count"]
+            asset["columns"] = len(report["series_metadata"]["metadata_fields"]) + 1
+        assets.append(asset)
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    dataset = {
+        "id": "GSE325315",
+        "accession": "GSE325315",
+        "study_title": (
+            "Cell-free RNA signatures derived from the tumor microenvironment "
+            "predict outcomes of CAR T therapy in large B cell lymphoma"
+        ),
+        "publication_doi": "10.1016/j.xcrm.2026.103176",
+        "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
+        "study_reported_patient_count": 91,
+        "cohort_counts": {"cohort_1": 28, "cohort_2": 28, "cohort_3": 35},
+        "assay": "Pre-treatment plasma cell-free RNA sequencing",
+        "endpoint": (
+            "One-year PET response, with latest available follow-up for patients "
+            "with less than one year of follow-up"
+        ),
+        "files": assets,
+        "matrix_sample_count": report["matrix"]["sample_count"],
+        "series_matrix_sample_count": report["series_metadata"]["sample_count"],
+        "matrix_series_sample_id_overlap_count": (
+            report["integrity"]["matrix_series_sample_id_overlap_count"]
+        ),
+        "matrix_series_sample_id_exact_set_match": (
+            report["integrity"]["matrix_series_sample_id_exact_set_match"]
+        ),
+        "status": "downloaded_integrity_verified_endpoint_harmonization_pending",
+        "permitted_use": (
+            "Research analysis only. Patient-level endpoint mapping and cohort "
+            "reconciliation are required before model training."
+        ),
+        "quality_flags": [
+            "The paper reports 91 patients across three cohorts (28, 28 and 35); confirm that GEO sample records map one-to-one to patients.",
+            "Cohort 1 was sampled near leukapheresis; Cohorts 2 and 3 were sampled before lymphodepletion. Preserve collection timepoint as a covariate.",
+            "Cohort 3 is the independent validation cohort in the publication's transcript differential-abundance analysis; keep it locked from discovery and tuning.",
+            "The matrix header and Series Matrix sample identifiers require a patient/sample join review if exact identifiers do not match.",
+            "Count-matrix integrity does not by itself establish outcome-label correctness or clinical predictive validity."
+        ],
+    }
+    manifest["datasets"] = [
+        item for item in manifest.get("datasets", []) if item.get("id") != "GSE325315"
+    ] + [dataset]
+    manifest["last_updated_at_utc"] = datetime.now(timezone.utc).isoformat()
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+    registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    candidate = next(
+        item for item in registry["candidates"] if item.get("accession") == "GSE325315"
+    )
+    candidate["data_in_repository"] = True
+    candidate["status"] = "downloaded_integrity_verified_endpoint_harmonization_pending"
+    candidate["downloaded_files"] = assets
+    candidate["matrix_sample_count"] = report["matrix"]["sample_count"]
+    candidate["series_matrix_sample_count"] = report["series_metadata"]["sample_count"]
+    registry_path.write_text(
+        json.dumps(registry, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--force", action="store_true", help="Re-download existing files.")
+    parser.add_argument(
+        "--no-update-manifest",
+        action="store_true",
+        help="Do not update repository manifests (required for output outside the repository).",
+    )
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -269,8 +397,18 @@ def main() -> None:
             "establish endpoint validity, or authorize clinical use."
         ),
     }
+    sample_metadata_path = args.output_dir / "GSE325315_sample_metadata.csv"
+    report["sample_metadata_file"] = {
+        "path": str(sample_metadata_path),
+        "bytes": sample_metadata_path.stat().st_size,
+        "sha256": sha256_file(sample_metadata_path),
+    }
     report_path = args.output_dir / "download_metadata.json"
-    report_path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
+    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+
+    if not args.no_update_manifest:
+        update_provenance_files(args.output_dir, report_path, report, sample_metadata_path)
+
     print(json.dumps(report, indent=2, sort_keys=True))
 
 
