@@ -19,6 +19,7 @@
         }
       },
       "data_in_repository": true,
+      "direct_matrix_id_to_geo_accession_overlap_count": 0,
       "discovery_validation": "Cohorts 1 and 2 were used for discovery; Cohort 3 was reserved as an independent validation set for transcript differential-abundance analysis.",
       "downloaded_files": [
         {
@@ -48,13 +49,22 @@
           "records_in_file": 91,
           "role": "sample_metadata",
           "sha256": "f48537bc140744cf9025bdba6efbab7a0d5c8e98e7e986bfe14d55c0cd54b697"
+        },
+        {
+          "bytes": 13470,
+          "file": "data/real/GSE325315/GSE325315_sample_mapping.csv",
+          "format": "csv_library_to_geo_accession_mapping",
+          "mapping_method": "exact_library_name_in_sample_title_and_description",
+          "records_in_file": 91,
+          "role": "sample_mapping",
+          "sha256": "442abc7c9aeb470aa5da55a12f65833b42f24f1c717053ebfd5550b018572e21"
         }
       ],
       "endpoint": "One-year PET response; latest available follow-up was used for patients with less than one year of follow-up",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
       "intake_report_file": "data/real/GSE325315/download_metadata.json",
+      "matrix_library_alias_exact_set_match": true,
       "matrix_sample_count": 91,
-      "matrix_series_sample_id_exact_set_match": false,
       "permitted_use": "Research analysis only after download, integrity checks, and endpoint reconciliation.",
       "population": "91 patients with large B-cell lymphoma treated with axi-cel across three cohorts (28, 28, and 35 patients, as described in the publication)",
       "processed_files": [
@@ -85,11 +95,33 @@
         "Verify that all 91 patient samples map to unique patients and the published three-cohort design.",
         "Recover endpoint labels and censoring or follow-up rules from the paper supplement.",
         "Retain the third cohort as a locked external validation set.",
-        "GEO count matrix and sample metadata have been downloaded and SHA-256 verified; response-label, patient-level and cohort mapping still require review."
+        "GEO count matrix and sample metadata have been downloaded and SHA-256 verified; response-label, patient-level and cohort mapping still require review.",
+        "GEO count-matrix library IDs have been matched one-to-one to GEO GSM accessions using exact sample-title and sample-description aliases; patient-level identity, one-year endpoint/censoring and Cohort 3 lock still require independent review."
       ],
       "role": "priority_response_cohort",
+      "sample_mapping": {
+        "cohort_annotation_counts": {
+          "batch: Cohort 1": 28,
+          "batch: Cohort 2": 28,
+          "batch: Cohort 3": 35
+        },
+        "direct_matrix_id_to_geo_accession_overlap_count": 0,
+        "exact_matrix_library_set_match": true,
+        "geo_accession_count": 91,
+        "geo_accessions_unique": true,
+        "library_aliases_unique": true,
+        "mapping_csv": "GSE325315_sample_mapping.csv",
+        "matched_count": 91,
+        "matrix_sample_count": 91,
+        "method": "exact_library_name_in_sample_title_and_description",
+        "response_annotation_counts": {
+          "response: NR": 27,
+          "response: R": 64
+        },
+        "title_description_aliases_consistent": true
+      },
       "series_matrix_sample_count": 91,
-      "status": "downloaded_integrity_verified_endpoint_mapping_pending",
+      "status": "downloaded_library_mapping_verified_endpoint_mapping_pending",
       "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
       "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split."
     },
@@ -497,7 +529,7 @@
           "file": "data/real/GSE200296/GSE200296_counts_matrix.csv.gz",
           "role": "raw_counts_matrix",
           "sample_count": 43,
-          "sha256": "d092e35638179dd8e68f0ae310e181f4f76f568ff4353d8e08676a6f92082fba"
+          "sha256": "3661e6e149cc675ff90c80a806460db9965b8c26855df63d8af11074e052306c"
         }
       ],
       "endpoint": "CRS grade recorded in the sample metadata",
@@ -568,6 +600,7 @@
             "Phase",
             "CXCR6"
           ],
+          "delimiter": "comma",
           "file": "data/real/GSE269379/GSE269379_metadata.csv",
           "format": "csv",
           "record_count": 8661,
@@ -585,8 +618,10 @@
         {
           "bytes": 89726,
           "columns": [
-            "cell\tdonor_id"
+            "cell",
+            "donor_id"
           ],
+          "delimiter": "tab",
           "file": "data/real/GSE269379/GSE269379_IIH_pool1_sample_ID.csv",
           "format": "csv",
           "record_count": 3720,
@@ -604,8 +639,10 @@
         {
           "bytes": 6110,
           "columns": [
-            "cell\tdonor_id"
+            "cell",
+            "donor_id"
           ],
+          "delimiter": "tab",
           "file": "data/real/GSE269379/GSE269379_IIH_pool2_sample_ID.csv",
           "format": "csv",
           "record_count": 254,
@@ -613,11 +650,11 @@
           "sha256": "ac23f13dc609f610aa840e0fa81f3be5089746cd4fb8b9abf57e6f2f35b2ce8a"
         },
         {
-          "bytes": 3255,
+          "bytes": 3484,
           "file": "data/real/GSE269379/metadata_intake_report.json",
           "format": "json",
           "role": "metadata_intake_report",
-          "sha256": "f9d164e953f853e6ca1bfe6fb4ae9eb8596c181e682b755fdf9a76cfef510135"
+          "sha256": "34e14145bed29f91d390d7ef22e4b07c9388f1c26c625298f104a5f122ca2af0"
         }
       ],
       "metadata_in_repository": true,

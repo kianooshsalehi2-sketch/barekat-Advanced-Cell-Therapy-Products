@@ -14,12 +14,14 @@
     }
   },
   "integrity": {
+    "direct_matrix_id_to_geo_accession_exact_set_match": false,
+    "direct_matrix_id_to_geo_accession_overlap_count": 0,
     "gzip_readable": true,
+    "matrix_library_alias_exact_set_match": true,
+    "matrix_library_alias_overlap_count": 91,
     "matrix_series_sample_count_match": true,
-    "matrix_series_sample_id_exact_set_match": false,
-    "matrix_series_sample_id_overlap_count": 0,
     "row_width_consistent": true,
-    "sample_name_mapping_review_required": true
+    "sample_name_mapping_review_required": false
   },
   "matrix": {
     "column_count": 92,
@@ -27,6 +29,32 @@
     "feature_row_count": 60708,
     "row_width_consistent": true,
     "sample_count": 91
+  },
+  "sample_mapping": {
+    "cohort_annotation_counts": {
+      "batch: Cohort 1": 28,
+      "batch: Cohort 2": 28,
+      "batch: Cohort 3": 35
+    },
+    "direct_matrix_id_to_geo_accession_overlap_count": 0,
+    "exact_matrix_library_set_match": true,
+    "geo_accession_count": 91,
+    "geo_accessions_unique": true,
+    "library_aliases_unique": true,
+    "mapping_csv": "GSE325315_sample_mapping.csv",
+    "matched_count": 91,
+    "matrix_sample_count": 91,
+    "method": "exact_library_name_in_sample_title_and_description",
+    "response_annotation_counts": {
+      "response: NR": 27,
+      "response: R": 64
+    },
+    "title_description_aliases_consistent": true
+  },
+  "sample_mapping_file": {
+    "bytes": 13470,
+    "path": "GSE325315_sample_mapping.csv",
+    "sha256": "442abc7c9aeb470aa5da55a12f65833b42f24f1c717053ebfd5550b018572e21"
   },
   "sample_metadata_file": {
     "bytes": 283670,
