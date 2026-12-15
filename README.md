@@ -80,3 +80,10 @@ python scripts/train_real_response_baseline.py
 ```
 
 The existing TRL-5 report evaluates a synthetic simulation environment. The real-data baseline is a separate exploratory analysis and does not by itself raise the product to TRL 5. A product-level TRL 5 decision requires the relevant environment, full-stack end-to-end testing and independent real-cohort evidence described in the acceptance matrix.
+
+### Research cohort registry API
+
+- `GET /api/v1/ml/research/cohorts` — list source-backed CAR-T cohorts and their data-readiness gates.
+- `GET /api/v1/ml/research/cohorts/{accession}` — inspect one cohort's public metadata and permitted-use restrictions.
+
+These are read-only, research-only endpoints. They do not expose patient-level rows or make clinical predictions.
