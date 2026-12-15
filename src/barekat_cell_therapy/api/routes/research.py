@@ -199,6 +199,7 @@ def get_research_cohort_validation(
         "validation_status": report.get("status", "UNKNOWN"),
         "endpoint": report.get("endpoint"),
         "data_split": report.get("data_split"),
+        "prespecified_signature_analysis": report.get("prespecified_signature_analysis"),
         "model_selection": {
             "best_C": report.get("model_selection", {}).get("best_C"),
             "inner_cv_mean_roc_auc": report.get("model_selection", {}).get(
