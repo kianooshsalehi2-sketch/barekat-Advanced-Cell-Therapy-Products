@@ -24,6 +24,14 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "data" / "real" / "GSE325315"
 MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024
 
+OFFICIAL_CFRNA_REPOSITORY = "https://github.com/conorloy/cfRNA_CAR_T"
+OFFICIAL_CFRNA_COMMIT = "d77d13bd58171b93383536d457bae50777a0755e"
+OFFICIAL_CFRNA_METADATA_URL = (
+    f"https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/{OFFICIAL_CFRNA_COMMIT}/"
+    "data/metadata/sample_metadata.tsv"
+)
+OFFICIAL_CFRNA_METADATA_FILE = "GSE325315_official_sample_metadata.tsv"
+
 GSE325315_FILES = {
     "counts_matrix": {
         "filename": "GSE325315_counts_raw_cart_paper.csv.gz",
@@ -32,6 +40,11 @@ GSE325315_FILES = {
             "suppl/GSE325315_counts_raw_cart_paper.csv.gz"
         ),
         "max_bytes": 10 * 1024 * 1024,
+    },
+    "official_sample_metadata": {
+        "filename": OFFICIAL_CFRNA_METADATA_FILE,
+        "url": OFFICIAL_CFRNA_METADATA_URL,
+        "max_bytes": 5 * 1024 * 1024,
     },
     "series_matrix": {
         "filename": "GSE325315_series_matrix.txt.gz",
@@ -128,6 +141,61 @@ def download_file(
         "sha256": sha256_file(destination),
         "downloaded": True,
     }
+
+
+def inspect_official_sample_metadata(path: Path) -> dict[str, Any]:
+    """Validate the article authors' versioned 91-subject clinical metadata file."""
+    required = {
+        "sample_id", "cohort", "timepoint", "response", "pfs_days", "pfs_event",
+        "km_include", "pfs_time_km_days", "last_fu_days", "pfs_time_fu_days",
+        "days_to_death", "response_pd_new", "in_12mo_cohort",
+    }
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\\t")
+        fields = set(reader.fieldnames or [])
+        missing = required - fields
+        if missing:
+            raise ValueError(
+                f"Official cfRNA sample metadata is missing columns: {sorted(missing)}"
+            )
+        rows = list(reader)
+    sample_ids = [str(row.get("sample_id", "")).strip() for row in rows]
+    if len(rows) != 91 or any(not item for item in sample_ids):
+        raise ValueError(f"Expected 91 non-empty official sample records; found {len(rows)}.")
+    if len(sample_ids) != len(set(sample_ids)):
+        raise ValueError("Official cfRNA sample metadata contains duplicate sample_id values.")
+    if CounterLike(rows, "cohort") != {"Cohort 1": 28, "Cohort 2": 28, "Cohort 3": 35}:
+        raise ValueError("Official cfRNA metadata cohort sizes differ from the published design.")
+    if CounterLike(rows, "response") != {"R": 64, "NR": 27}:
+        raise ValueError("Official cfRNA response labels differ from the published cohort labels.")
+    if any(row.get("pfs_event") not in {"0", "1"} for row in rows):
+        raise ValueError("Official pfs_event must be encoded as 0/1.")
+    if any(row.get("km_include") not in {"TRUE", "FALSE"} for row in rows):
+        raise ValueError("Official km_include must be TRUE/FALSE.")
+    return {
+        "record_count": len(rows),
+        "unique_sample_ids": len(set(sample_ids)),
+        "sample_ids": sample_ids,
+        "cohort_counts": CounterLike(rows, "cohort"),
+        "response_counts": CounterLike(rows, "response"),
+        "pfs_event_counts": CounterLike(rows, "pfs_event"),
+        "km_include_counts": CounterLike(rows, "km_include"),
+        "in_12mo_cohort_counts": CounterLike(rows, "in_12mo_cohort"),
+        "response_pd_new_counts": CounterLike(rows, "response_pd_new"),
+        "unknown_response_pd_new_count": sum(
+            row.get("response_pd_new") == "UNK" for row in rows
+        ),
+        "source_commit": OFFICIAL_CFRNA_COMMIT,
+        "source_url": OFFICIAL_CFRNA_METADATA_URL,
+    }
+
+
+def CounterLike(rows: list[dict[str, str]], field: str) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for row in rows:
+        value = str(row.get(field, "")).strip()
+        counts[value] = counts.get(value, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def inspect_count_matrix(path: Path) -> dict[str, Any]:
@@ -384,6 +452,7 @@ def update_candidate_registry(
     report_path: Path,
     report: dict[str, Any],
     sample_metadata_path: Path,
+    official_metadata_path: Path,
 ) -> None:
     """Record downloaded GEO assets in the candidate registry."""
     root = ROOT.resolve()
@@ -413,6 +482,7 @@ def update_candidate_registry(
             "gzip_text",
         ),
         ("sample_metadata", sample_metadata_path.name, None, "csv"),
+        ("official_sample_metadata", official_metadata_path.name, OFFICIAL_CFRNA_METADATA_URL, "tsv_author_supplement"),
         (
             "sample_mapping",
             report["sample_mapping"]["mapping_csv"],
@@ -507,6 +577,9 @@ def main() -> None:
             force=args.force,
         )
 
+    official_metadata_path = args.output_dir / OFFICIAL_CFRNA_METADATA_FILE
+    official_metadata_info = inspect_official_sample_metadata(official_metadata_path)
+
     count_info = inspect_count_matrix(
         args.output_dir / GSE325315_FILES["counts_matrix"]["filename"]
     )
@@ -530,6 +603,8 @@ def main() -> None:
         sample_metadata_path,
         mapping_csv_path,
     )
+    if set(official_metadata_info["sample_ids"]) != matrix_ids:
+        raise ValueError("Official author metadata sample IDs do not exactly match count-matrix libraries.")
 
     report = {
         "schema_version": 1,
@@ -562,6 +637,9 @@ def main() -> None:
             ],
         },
         "sample_mapping": sample_mapping,
+        "official_author_metadata": {
+            key: value for key, value in official_metadata_info.items() if key != "sample_ids"
+        },
         "use_restriction": (
             "Research data only. This intake check does not train a model, "
             "establish endpoint validity, or authorize clinical use."
@@ -581,7 +659,9 @@ def main() -> None:
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
 
     if not args.no_update_registry:
-        update_candidate_registry(args.output_dir, report_path, report, sample_metadata_path)
+        update_candidate_registry(
+            args.output_dir, report_path, report, sample_metadata_path, official_metadata_path
+        )
 
     print(json.dumps(report, indent=2, sort_keys=True))
 
