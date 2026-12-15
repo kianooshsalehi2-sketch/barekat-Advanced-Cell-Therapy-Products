@@ -1249,8 +1249,8 @@
       "endpoint": "Grade >=2 CRS; any ICANS and grade >=2 ICANS; 3- and 12-month response; PFS/TTP/OS",
       "timepoint": "Pre-lymphodepletion plasma; small-RNA sequencing",
       "role": "independent_center_orthogonal_plasma_miRNA_candidate",
-      "status": "publication_identified_supplement_extraction_and_patient_level_audit_pending",
-      "permitted_use": "Separate exploratory plasma-miRNA module only after extracting and validating patient-level supplement data, endpoint definitions, missingness, product and timepoint. This is not mRNA cfRNA and cannot directly validate or be pooled with the GSE325315 classifier.",
+      "status": "public_sra_metadata_audited_patient_crosswalk_blocked",
+      "permitted_use": "Metadata-only source reconciliation is staged. A separate exploratory plasma-miRNA module may be considered only after resolving the 61-SRA-code versus 53-published-patient discrepancy, recovering patient-level outcome labels, and processing raw small-RNA reads. Not mRNA cfRNA and not direct validation of GSE325315.",
       "quality_gates": [
         "The publication reports 53 patients and 573 detectable circulating miRNA; source-level patient manifest and raw or normalized expression matrix have not yet been extracted into the repository.",
         "This is plasma small-RNA/miRNA profiling, not the GSE325315 mRNA cfRNA assay. Do not map miRNA identifiers to mRNA gene identifiers or merge expression matrices.",
@@ -1258,11 +1258,34 @@
         "The CRS, ICANS and response endpoints must remain separate. The reported 12-month response cohort has 49 evaluable patients; preserve all missing and insufficient-follow-up labels.",
         "Extract Supplementary Table 1 and Table 2, verify patient IDs, expression values, endpoint labels and product covariates, and compute SHA-256 before any model training.",
         "Small cohort size and class imbalance preclude claiming a qualified clinical predictor; keep clinical_use=false.",
-        "Reconcile the 61 reported SRA BioSample accession identifiers to the 53 clinical patients and identify technical replicates or non-patient controls before building any expression matrix."
+        "The NCBI BioSample XML audit confirms 61 unique BioSample accessions, 61 unique LNHC sample names, 61 unique SRA sample accessions and 61 unique pseudonymous patient codes (002–062), all with plasma specimen metadata. This is not a duplicate-library issue.",
+        "The published clinical analysis contains 53 patients, leaving eight SRA patient codes unreconciled to the reported analysis cohort. The exact eight are not identifiable from the public paper/supplement metadata inspected so far; do not guess which patients were excluded.",
+        "The repository stores only a privacy-minimized BioSample manifest (pseudonymous identifiers, specimen and disease); age, sex, exact collection dates, contact names and addresses are deliberately excluded.",
+        "Supplementary tables provide patient characteristics and differential-miRNA summaries, not a patient-level 573-miRNA expression matrix. Raw SRA reads have not yet been downloaded or processed.",
+        "Do not build an expression matrix or train on the 61 BioSamples until the 53-patient clinical inclusion crosswalk, outcome labels, treatment product and timepoint are reconciled."
       ],
       "sra_biosample_accession_range": "SAMN39307284-SAMN39307344",
       "sra_biosample_accession_count": 61,
-      "sra_reconciliation_note": "The article reports this BioSample accession range (61 sequential accession identifiers) for sequencing data, while the clinical cohort contains 53 patients. Resolve BioSample-to-patient and library/technical replicate mapping before using the sequencing data; do not assume 61 independent patients."
+      "sra_reconciliation_note": "The article reports this BioSample accession range (61 sequential accession identifiers) for sequencing data, while the clinical cohort contains 53 patients. Resolve BioSample-to-patient and library/technical replicate mapping before using the sequencing data; do not assume 61 independent patients.",
+      "metadata_in_repository": true,
+      "expression_data_in_repository": false,
+      "sra_metadata_audit": {
+        "biosample_accession_range": "SAMN39307284-SAMN39307344",
+        "biosample_records": 61,
+        "unique_sample_names": 61,
+        "unique_sra_sample_accessions": 61,
+        "unique_pseudonymous_patient_codes": 61,
+        "patient_code_range": [
+          "002",
+          "062"
+        ],
+        "published_clinical_patient_count": 53,
+        "unreconciled_patient_code_count": 8,
+        "exact_unreconciled_codes_identified": false,
+        "metadata_manifest": "data/real/Haematologica2026_miRNA/biosample_manifest.tsv",
+        "audit_report": "data/real/Haematologica2026_miRNA/biosample_audit.json",
+        "status": "verified_metadata_only_clinical_cohort_crosswalk_blocked"
+      }
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
