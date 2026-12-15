@@ -1,84 +1,108 @@
 {
-  "schema_version": 1,
-  "product": "CellForge",
-  "reviewed_on": "2026-12-15",
-  "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
   "candidates": [
     {
       "accession": "GSE325315",
-      "role": "priority_response_cohort",
-      "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
-      "population": "91 patients with large B-cell lymphoma treated with axi-cel across three cohorts (28, 28, and 35 patients, as described in the publication)",
       "assay": "Pre-infusion plasma cell-free RNA sequencing",
-      "endpoint": "One-year PET response; latest available follow-up was used for patients with less than one year of follow-up",
-      "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split.",
-      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
-      "publication_url": "https://pubmed.ncbi.nlm.nih.gov/43051164/",
-      "publication_doi": "10.1016/j.xcrm.2026.103176",
-      "data_in_repository": false,
-      "status": "public_files_verified_direct_download_pending_repository_ingestion",
-      "quality_gates": [
-        "Retrieve the GEO sample metadata and exact processed count-matrix or supplementary file inventory.",
-        "Verify that all 91 patient samples map to unique patients and the published three-cohort design.",
-        "Recover endpoint labels and censoring or follow-up rules from the paper supplement.",
-        "Retain the third cohort as a locked external validation set.",
-        "The official GEO FTP index lists a 2.7 MB processed count-matrix CSV.gz and a 6.6 KB series-matrix TXT.gz; use scripts/download_geo325315.py to retrieve them and compute exact SHA-256 values."
-      ],
-      "permitted_use": "Research analysis only after download, integrity checks, and endpoint reconciliation.",
       "cohort_design": {
         "cohort_1": {
-          "n": 28,
-          "collection_timepoint": "near leukapheresis"
+          "collection_timepoint": "near leukapheresis",
+          "n": 28
         },
         "cohort_2": {
-          "n": 28,
-          "collection_timepoint": "before lymphodepletion"
+          "collection_timepoint": "before lymphodepletion",
+          "n": 28
         },
         "cohort_3": {
-          "n": 35,
           "collection_timepoint": "before lymphodepletion",
+          "n": 35,
           "role": "independent_validation"
         }
       },
+      "data_in_repository": true,
       "discovery_validation": "Cohorts 1 and 2 were used for discovery; Cohort 3 was reserved as an independent validation set for transcript differential-abundance analysis.",
-      "publication_model_result": {
-        "method": "101 Monte Carlo training iterations",
-        "feature_set": "lymph-node-like TME archetype cfRNA signature",
-        "reported_median_test_auc": 0.73,
-        "note": "Published study result; not a CellForge result and not necessarily the Cohort-3 external AUC."
-      },
+      "downloaded_files": [
+        {
+          "bytes": 2796795,
+          "column_count": 92,
+          "feature_row_count": 60708,
+          "file": "data/real/GSE325315/GSE325315_counts_raw_cart_paper.csv.gz",
+          "format": "gzip_csv_matrix",
+          "role": "counts_matrix",
+          "sample_count": 91,
+          "sha256": "48ff29898dc06e391c5c0e9f97d230b032032b063e6822362ec0b9f293de2eb0",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/suppl/GSE325315_counts_raw_cart_paper.csv.gz"
+        },
+        {
+          "bytes": 6789,
+          "file": "data/real/GSE325315/GSE325315_series_matrix.txt.gz",
+          "format": "gzip_text",
+          "role": "series_matrix",
+          "sha256": "0dac0570da5107ca637068d4cfb4e56dbf65bf4c4016003fca8c207b85c0c02f",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz"
+        },
+        {
+          "bytes": 283670,
+          "columns": 43,
+          "file": "data/real/GSE325315/GSE325315_sample_metadata.csv",
+          "format": "csv",
+          "records_in_file": 91,
+          "role": "sample_metadata",
+          "sha256": "f48537bc140744cf9025bdba6efbab7a0d5c8e98e7e986bfe14d55c0cd54b697"
+        }
+      ],
+      "endpoint": "One-year PET response; latest available follow-up was used for patients with less than one year of follow-up",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
+      "intake_report_file": "data/real/GSE325315/download_metadata.json",
+      "matrix_sample_count": 91,
+      "matrix_series_sample_id_exact_set_match": false,
+      "permitted_use": "Research analysis only after download, integrity checks, and endpoint reconciliation.",
+      "population": "91 patients with large B-cell lymphoma treated with axi-cel across three cohorts (28, 28, and 35 patients, as described in the publication)",
       "processed_files": [
         {
           "filename": "GSE325315_counts_raw_cart_paper.csv.gz",
-          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/suppl/GSE325315_counts_raw_cart_paper.csv.gz",
-          "reported_size": "2.7 MB",
           "last_modified": "2026-03-19T06:11:00Z",
-          "purpose": "processed cfRNA count matrix"
+          "purpose": "processed cfRNA count matrix",
+          "reported_size": "2.7 MB",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/suppl/GSE325315_counts_raw_cart_paper.csv.gz"
         },
         {
           "filename": "GSE325315_series_matrix.txt.gz",
-          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz",
-          "reported_size": "6.6 KB",
           "last_modified": "2026-10-09T00:20:00Z",
-          "purpose": "GEO sample-level metadata"
+          "purpose": "GEO sample-level metadata",
+          "reported_size": "6.6 KB",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz"
         }
-      ]
+      ],
+      "publication_doi": "10.1016/j.xcrm.2026.103176",
+      "publication_model_result": {
+        "feature_set": "lymph-node-like TME archetype cfRNA signature",
+        "method": "101 Monte Carlo training iterations",
+        "note": "Published study result; not a CellForge result and not necessarily the Cohort-3 external AUC.",
+        "reported_median_test_auc": 0.73
+      },
+      "publication_url": "https://pubmed.ncbi.nlm.nih.gov/43051164/",
+      "quality_gates": [
+        "Verify that all 91 patient samples map to unique patients and the published three-cohort design.",
+        "Recover endpoint labels and censoring or follow-up rules from the paper supplement.",
+        "Retain the third cohort as a locked external validation set.",
+        "GEO count matrix and sample metadata have been downloaded and SHA-256 verified; response-label, patient-level and cohort mapping still require review."
+      ],
+      "role": "priority_response_cohort",
+      "series_matrix_sample_count": 91,
+      "status": "downloaded_integrity_verified_endpoint_mapping_pending",
+      "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
+      "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split."
     },
     {
       "accession": "GSE267097",
-      "role": "primary_real_response_baseline",
-      "study_title": "Distinct Cellular and Molecular Patterns in Pretreatment Peripheral Blood Are Associated with CAR T-cell Outcomes in Diffuse Large B-cell Lymphoma",
-      "population": "57-patient DLBCL cohort; anti-CD19 CAR-T products included axi-cel and tisa-cel",
       "assay": "Pretreatment peripheral-blood and CAR-T infusion-product single-cell RNA sequencing; the staged feature CSV is a derived patient-level export.",
+      "data_in_repository": true,
       "endpoint": "response_1m_or_3m; source analysis maps R to 1 and NR to 0.",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE267097",
-      "source_repository": "https://github.com/AmitLab/CAR_T",
-      "source_feature_file": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/250126_Features_for_model.csv",
-      "publication_url": "https://aacrjournals.org/cancerres/article/85/24/5066/770543/Distinct-Cellular-and-Molecular-Patterns-in",
+      "permitted_use": "Exploratory research baseline and internal leave-one-patient-out evaluation only. Not a clinical model and not evidence of independent external validation.",
+      "population": "57-patient DLBCL cohort; anti-CD19 CAR-T products included axi-cel and tisa-cel",
       "publication_doi": "10.1158/0008-5472.CAN-25-3596",
-      "data_in_repository": true,
-      "staged_records": 58,
-      "staged_unique_patient_ids": 58,
+      "publication_url": "https://aacrjournals.org/cancerres/article/85/24/5066/770543/Distinct-Cellular-and-Molecular-Patterns-in",
       "published_analysis_exclusion_ids": [
         "Poc-6",
         "Poc-7",
@@ -87,197 +111,692 @@
         "Poc-10",
         "Poc-11"
       ],
-      "research_baseline_records_after_source_exclusions": 52,
-      "research_baseline_outcome_counts_after_source_exclusions": {
-        "R": 38,
-        "NR": 14
-      },
-      "status": "research_only_internal_baseline_allowed_external_validation_pending",
       "quality_gates": [
         "The paper reports 57 patients while the derived feature CSV contains 58 unique patient IDs; the source notebook excludes six low-quality IDs, leaving 52 rows for the reproduced baseline. Preserve this discrepancy in all reports.",
         "Reconcile the derived CSV against GEO and the publication supplement before describing it as the full cohort.",
         "Use the patient identifier as the grouping unit; this file has one row per patient after the published exclusions.",
         "The feature schema describes immune-cell composition, cell ratios, B-cell category, and a TNF/NF-kB pathway score. It is not interchangeable with the synthetic CAR_Type/HLA/antigen schema."
       ],
-      "permitted_use": "Exploratory research baseline and internal leave-one-patient-out evaluation only. Not a clinical model and not evidence of independent external validation."
+      "research_baseline_outcome_counts_after_source_exclusions": {
+        "NR": 14,
+        "R": 38
+      },
+      "research_baseline_records_after_source_exclusions": 52,
+      "role": "primary_real_response_baseline",
+      "source_feature_file": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/250126_Features_for_model.csv",
+      "source_repository": "https://github.com/AmitLab/CAR_T",
+      "staged_records": 58,
+      "staged_unique_patient_ids": 58,
+      "status": "research_only_internal_baseline_allowed_external_validation_pending",
+      "study_title": "Distinct Cellular and Molecular Patterns in Pretreatment Peripheral Blood Are Associated with CAR T-cell Outcomes in Diffuse Large B-cell Lymphoma"
     },
     {
       "accession": "GSE197268",
-      "role": "external_response_validation_candidate",
-      "study_title": "Distinct cellular dynamics associated with response to CAR-T therapy for refractory B-cell lymphoma",
-      "population": "32 patients with large B-cell lymphoma; GEO reports 109 sample records",
       "assay": "Longitudinal PBMC and CAR-T infusion-product single-cell RNA sequencing",
-      "endpoint": "The source study and subsequent analyses distinguish durable response, relapse, and non-response categories.",
-      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE197268",
-      "publication_url": "https://www.nature.com/articles/s41591-022-01959-0",
-      "publication_doi": "10.1038/s41591-022-01959-0",
+      "data_in_repository": true,
       "derived_feature_file": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/haradvala_cell_type_abundance_by_response_complete_renamed_NEW.csv",
       "derived_records_in_repository": 20,
-      "data_in_repository": true,
-      "status": "external_validation_blocked_until_patient_label_mapping",
+      "endpoint": "The source study and subsequent analyses distinguish durable response, relapse, and non-response categories.",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE197268",
+      "permitted_use": "Quarantined from model fitting and external performance reporting until every label and patient mapping gate passes.",
+      "population": "32 patients with large B-cell lymphoma; GEO reports 109 sample records",
+      "publication_doi": "10.1038/s41591-022-01959-0",
+      "publication_url": "https://www.nature.com/articles/s41591-022-01959-0",
       "quality_gates": [
         "The staged derived table contains 20 baseline rows, not all 32 donors or 109 GEO sample records.",
         "Do not interpret the binary R label until each derived patient ID is mapped to the source outcome categories; the source literature distinguishes long-term responders, relapsed patients, and non-responders.",
         "Verify the binary reduction and the Product 0/1 coding from the supplementary patient-level metadata.",
         "Use only after feature definitions, units, and cell annotations are harmonized with GSE267097."
       ],
-      "permitted_use": "Quarantined from model fitting and external performance reporting until every label and patient mapping gate passes."
+      "role": "external_response_validation_candidate",
+      "status": "external_validation_blocked_until_patient_label_mapping",
+      "study_title": "Distinct cellular dynamics associated with response to CAR-T therapy for refractory B-cell lymphoma"
     },
     {
       "accession": "GSE200296",
-      "role": "crs_mechanistic_cohort",
-      "study_title": "Gene expression profile of CD22 CAR T-cell products",
-      "population": "43 pre-infusion CD22 CAR-T product samples",
       "assay": "NanoString gene-expression profiling",
+      "crs_annotation_values_observed": [
+        "crs grade: CRS grade 0",
+        "crs grade: CRS grade 1",
+        "crs grade: CRS grade 2",
+        "crs grade: CRS grade 3",
+        "crs grade: CRS grade 4"
+      ],
+      "data_in_repository": true,
+      "downloaded_files": [
+        {
+          "bytes": 409600,
+          "file": "data/real/GSE200296/GSE200296_RAW.tar",
+          "role": "raw_archive",
+          "sha256": "f9c73af78d8052330898243c405d15240f2133935f6cb076e69154236b903229",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE200nnn/GSE200296/suppl/GSE200296_RAW.tar"
+        },
+        {
+          "bytes": 91943,
+          "file": "data/real/GSE200296/GSE200296_series_matrix.txt.gz",
+          "role": "series_matrix",
+          "sha256": "1f1270eb94b2f77d11a65180ef80d09430181bb3dc0dde88af900c8774ae8e5e",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE200nnn/GSE200296/matrix/GSE200296_series_matrix.txt.gz"
+        },
+        {
+          "bytes": 8781,
+          "file": "data/real/GSE200296/rcc/GSM6030536__2.RCC.gz",
+          "geo_accession": "GSM6030536",
+          "role": "nanostring_rcc_sample",
+          "sha256": "4f1059def09a9e2b927f3c82aacaacae536428f249990530a2c476792d7c315a"
+        },
+        {
+          "bytes": 8702,
+          "file": "data/real/GSE200296/rcc/GSM6030537__4.RCC.gz",
+          "geo_accession": "GSM6030537",
+          "role": "nanostring_rcc_sample",
+          "sha256": "3e4d04afe5a7c656f114635549140375449383c84f0c035dfd8183cd0504d04e"
+        },
+        {
+          "bytes": 8610,
+          "file": "data/real/GSE200296/rcc/GSM6030538__5.RCC.gz",
+          "geo_accession": "GSM6030538",
+          "role": "nanostring_rcc_sample",
+          "sha256": "771ca0f10305ef31750257b15b4998296a442810ae6b3da7abaa4b98842a5fdd"
+        },
+        {
+          "bytes": 8748,
+          "file": "data/real/GSE200296/rcc/GSM6030539__7.RCC.gz",
+          "geo_accession": "GSM6030539",
+          "role": "nanostring_rcc_sample",
+          "sha256": "86878f5a08033a20b67507735f536ee2f25776453a355a32d23df0c9fd996506"
+        },
+        {
+          "bytes": 8587,
+          "file": "data/real/GSE200296/rcc/GSM6030540__8.RCC.gz",
+          "geo_accession": "GSM6030540",
+          "role": "nanostring_rcc_sample",
+          "sha256": "a51e896c5ae65ef11af10d7fd87837cd726e7783a83c8cb28f96fbe0779053e8"
+        },
+        {
+          "bytes": 8786,
+          "file": "data/real/GSE200296/rcc/GSM6030541__9.RCC.gz",
+          "geo_accession": "GSM6030541",
+          "role": "nanostring_rcc_sample",
+          "sha256": "c6dbeb491174cdfb8a866e7ca54d155440630401ef71af4fa4228c00ea29b24e"
+        },
+        {
+          "bytes": 8805,
+          "file": "data/real/GSE200296/rcc/GSM6030542__15.RCC.gz",
+          "geo_accession": "GSM6030542",
+          "role": "nanostring_rcc_sample",
+          "sha256": "665bde4daa217b71102f5fb79e1ca9c16d65e2411cf0b782bc894338426f247d"
+        },
+        {
+          "bytes": 8635,
+          "file": "data/real/GSE200296/rcc/GSM6030543__16.RCC.gz",
+          "geo_accession": "GSM6030543",
+          "role": "nanostring_rcc_sample",
+          "sha256": "caa896a3b077843dce1660f6f49623d7ff5aa3ec7c37e079690eaf581ccce75d"
+        },
+        {
+          "bytes": 8798,
+          "file": "data/real/GSE200296/rcc/GSM6030544__19.RCC.gz",
+          "geo_accession": "GSM6030544",
+          "role": "nanostring_rcc_sample",
+          "sha256": "e2604b9a4fca032d5f7e5b4d190af655b2c00dd819c0c615a3000dafe1dff791"
+        },
+        {
+          "bytes": 8734,
+          "file": "data/real/GSE200296/rcc/GSM6030545__21.RCC.gz",
+          "geo_accession": "GSM6030545",
+          "role": "nanostring_rcc_sample",
+          "sha256": "0739c0d1fe32d59e0f5cf63c756bb6b64b1c0881df9de1c61f7984410f1ab22e"
+        },
+        {
+          "bytes": 8570,
+          "file": "data/real/GSE200296/rcc/GSM6030546__22.RCC.gz",
+          "geo_accession": "GSM6030546",
+          "role": "nanostring_rcc_sample",
+          "sha256": "f8870e2fd491cc7d0d26dffa38550316e97bb8d9a2ae75c298721eb43668fac6"
+        },
+        {
+          "bytes": 8759,
+          "file": "data/real/GSE200296/rcc/GSM6030547__23.RCC.gz",
+          "geo_accession": "GSM6030547",
+          "role": "nanostring_rcc_sample",
+          "sha256": "820ac0dd66306dfe28e787ebc59f413952e4932e0b2762bb72fc285b09d5a809"
+        },
+        {
+          "bytes": 8807,
+          "file": "data/real/GSE200296/rcc/GSM6030548__24.RCC.gz",
+          "geo_accession": "GSM6030548",
+          "role": "nanostring_rcc_sample",
+          "sha256": "bf0f76b332a01cffd68b5b4403354bf88852885173353615a56945697fa83cb5"
+        },
+        {
+          "bytes": 8641,
+          "file": "data/real/GSE200296/rcc/GSM6030549__25.RCC.gz",
+          "geo_accession": "GSM6030549",
+          "role": "nanostring_rcc_sample",
+          "sha256": "b7c53091687de45db61a9e978cfe401bebb3050ed884c1dc094adf8310e16b87"
+        },
+        {
+          "bytes": 8722,
+          "file": "data/real/GSE200296/rcc/GSM6030550__26.RCC.gz",
+          "geo_accession": "GSM6030550",
+          "role": "nanostring_rcc_sample",
+          "sha256": "0bfa628831f97e30bb3f797827859ab9beda774bafb7adee9319deef88b34a5a"
+        },
+        {
+          "bytes": 8790,
+          "file": "data/real/GSE200296/rcc/GSM6030551__27.RCC.gz",
+          "geo_accession": "GSM6030551",
+          "role": "nanostring_rcc_sample",
+          "sha256": "0e500a0d87ffde62e4ccff4a2a7aad8d69da7b70fb33d8c133a8d6f3012b9178"
+        },
+        {
+          "bytes": 8794,
+          "file": "data/real/GSE200296/rcc/GSM6030552__29.RCC.gz",
+          "geo_accession": "GSM6030552",
+          "role": "nanostring_rcc_sample",
+          "sha256": "71d9ed5366fe4bc67c1252fb3bf6bebb55d391a7f631537c5321f9fad9ffa5b8"
+        },
+        {
+          "bytes": 8777,
+          "file": "data/real/GSE200296/rcc/GSM6030553__31.RCC.gz",
+          "geo_accession": "GSM6030553",
+          "role": "nanostring_rcc_sample",
+          "sha256": "fbd84f2f404600e36c40059f7d38189393a15ba1b92809171eba6949824ff822"
+        },
+        {
+          "bytes": 8754,
+          "file": "data/real/GSE200296/rcc/GSM6030554__32.RCC.gz",
+          "geo_accession": "GSM6030554",
+          "role": "nanostring_rcc_sample",
+          "sha256": "3e6616d31ce8da1878d1e5bfffbceb29bf0b89c722fbfd2038a646ed263a6237"
+        },
+        {
+          "bytes": 8803,
+          "file": "data/real/GSE200296/rcc/GSM6030555__33.RCC.gz",
+          "geo_accession": "GSM6030555",
+          "role": "nanostring_rcc_sample",
+          "sha256": "39957c3806a606840f0ee3e3e230c9407d2a30cce08740fb4c27c4dbd12701d1"
+        },
+        {
+          "bytes": 8800,
+          "file": "data/real/GSE200296/rcc/GSM6030556__34.RCC.gz",
+          "geo_accession": "GSM6030556",
+          "role": "nanostring_rcc_sample",
+          "sha256": "8034442a5678c7a536bccc2fffb59ef65c4c4c7b5b3bf78b330f6dac6dd9f5a9"
+        },
+        {
+          "bytes": 8651,
+          "file": "data/real/GSE200296/rcc/GSM6030557__35.RCC.gz",
+          "geo_accession": "GSM6030557",
+          "role": "nanostring_rcc_sample",
+          "sha256": "521bf861acaa9b56ed93626bc76ec690fe886726558109ab9fbf1ab82e054f62"
+        },
+        {
+          "bytes": 8617,
+          "file": "data/real/GSE200296/rcc/GSM6030558__36.RCC.gz",
+          "geo_accession": "GSM6030558",
+          "role": "nanostring_rcc_sample",
+          "sha256": "9a54c18167fcc48ddc6b3ef7ce832295e1a2c6128207c5b138de11093fb86aa2"
+        },
+        {
+          "bytes": 8616,
+          "file": "data/real/GSE200296/rcc/GSM6030559__37.RCC.gz",
+          "geo_accession": "GSM6030559",
+          "role": "nanostring_rcc_sample",
+          "sha256": "9c9b157f0cf47c512f5aa7870d64197befe5771a43a86f08fd0d518406ebead6"
+        },
+        {
+          "bytes": 8637,
+          "file": "data/real/GSE200296/rcc/GSM6030560__39.RCC.gz",
+          "geo_accession": "GSM6030560",
+          "role": "nanostring_rcc_sample",
+          "sha256": "88d1bed9706dc89b64c521a49ef00e322f1e4fb4a80ae7c90d54ff0416fdee94"
+        },
+        {
+          "bytes": 8669,
+          "file": "data/real/GSE200296/rcc/GSM6030561__44.RCC.gz",
+          "geo_accession": "GSM6030561",
+          "role": "nanostring_rcc_sample",
+          "sha256": "c88634c8a3bbdb00fc7a792575f428e47ae6dfa0493a2873436d3e9f3685aa4e"
+        },
+        {
+          "bytes": 8721,
+          "file": "data/real/GSE200296/rcc/GSM6030562__46.RCC.gz",
+          "geo_accession": "GSM6030562",
+          "role": "nanostring_rcc_sample",
+          "sha256": "894797c1f9b679385354555d386a215199b48da0af41983568b34f28b05252d1"
+        },
+        {
+          "bytes": 8736,
+          "file": "data/real/GSE200296/rcc/GSM6030563__47.RCC.gz",
+          "geo_accession": "GSM6030563",
+          "role": "nanostring_rcc_sample",
+          "sha256": "84506c81d08dc9006582dc622c5ab1a2e4dde2a20bccab4386aaccafec901ef5"
+        },
+        {
+          "bytes": 8365,
+          "file": "data/real/GSE200296/rcc/GSM6030564__48.RCC.gz",
+          "geo_accession": "GSM6030564",
+          "role": "nanostring_rcc_sample",
+          "sha256": "c6aab418884b5c976a947aeb858f242b5780221cd993e7e1201db9d2999f6b39"
+        },
+        {
+          "bytes": 8656,
+          "file": "data/real/GSE200296/rcc/GSM6030565__49.RCC.gz",
+          "geo_accession": "GSM6030565",
+          "role": "nanostring_rcc_sample",
+          "sha256": "ee29833caff38a2cf5d771f3675270ca5979f8aa2eeb00a8071d2ff47d4386ef"
+        },
+        {
+          "bytes": 8665,
+          "file": "data/real/GSE200296/rcc/GSM6030566__50.RCC.gz",
+          "geo_accession": "GSM6030566",
+          "role": "nanostring_rcc_sample",
+          "sha256": "448551e67d2b76fc7a6dc4d0d78cc540a117c3b4caafaebc5ef462fa7fcb1518"
+        },
+        {
+          "bytes": 8684,
+          "file": "data/real/GSE200296/rcc/GSM6030567__51.RCC.gz",
+          "geo_accession": "GSM6030567",
+          "role": "nanostring_rcc_sample",
+          "sha256": "eb6f4c2b2afbbdf1d6989429c903bcc888b4c9c67180411761563a8b2d8362c9"
+        },
+        {
+          "bytes": 8598,
+          "file": "data/real/GSE200296/rcc/GSM6030568__52.RCC.gz",
+          "geo_accession": "GSM6030568",
+          "role": "nanostring_rcc_sample",
+          "sha256": "69feb18a0dd27f0c05a043b9bf7b5a2bf87ff4a4eaa65d834463b0ba5183f760"
+        },
+        {
+          "bytes": 8662,
+          "file": "data/real/GSE200296/rcc/GSM6030569__53.RCC.gz",
+          "geo_accession": "GSM6030569",
+          "role": "nanostring_rcc_sample",
+          "sha256": "0fcba85c8b5824ed2c71cc04f9e3d287975483ff2d4be48b931521860b0548da"
+        },
+        {
+          "bytes": 8607,
+          "file": "data/real/GSE200296/rcc/GSM6030570__54.RCC.gz",
+          "geo_accession": "GSM6030570",
+          "role": "nanostring_rcc_sample",
+          "sha256": "fc01e6fc25116b8303ca9f8826887d40fb459f41ec2a9370e0d6d69e0acc5728"
+        },
+        {
+          "bytes": 8608,
+          "file": "data/real/GSE200296/rcc/GSM6030571__55.RCC.gz",
+          "geo_accession": "GSM6030571",
+          "role": "nanostring_rcc_sample",
+          "sha256": "0e4ff32b4dfa5aa20c9241e48ec1ffe5742af785d5737e1910bc2956b1945271"
+        },
+        {
+          "bytes": 8674,
+          "file": "data/real/GSE200296/rcc/GSM6030572__56.RCC.gz",
+          "geo_accession": "GSM6030572",
+          "role": "nanostring_rcc_sample",
+          "sha256": "46fba9b0a90372d3ed947d3b22dcf7e11d9b7bfa05d246e8912d5c0ac218883a"
+        },
+        {
+          "bytes": 8511,
+          "file": "data/real/GSE200296/rcc/GSM6030573__57.RCC.gz",
+          "geo_accession": "GSM6030573",
+          "role": "nanostring_rcc_sample",
+          "sha256": "f547ec40a8e2b67ebbdff90a6cc0861cd5b176fd5be06364bd9be79537531edd"
+        },
+        {
+          "bytes": 8686,
+          "file": "data/real/GSE200296/rcc/GSM6030574__61.RCC.gz",
+          "geo_accession": "GSM6030574",
+          "role": "nanostring_rcc_sample",
+          "sha256": "7e2c27343f2c76a6e6aac15de280ae69e36edd0c6543f2548e28d913c90c6a27"
+        },
+        {
+          "bytes": 8651,
+          "file": "data/real/GSE200296/rcc/GSM6030575__62.RCC.gz",
+          "geo_accession": "GSM6030575",
+          "role": "nanostring_rcc_sample",
+          "sha256": "76eb4b4ed8beeefededf919eda2c23620871382276e0479deb2b1696de3749be"
+        },
+        {
+          "bytes": 8651,
+          "file": "data/real/GSE200296/rcc/GSM6030576__63.RCC.gz",
+          "geo_accession": "GSM6030576",
+          "role": "nanostring_rcc_sample",
+          "sha256": "299d8a23fda16c8cc722b07e35bdd45b8a5648ff3393693b08fda6688a6ab455"
+        },
+        {
+          "bytes": 8642,
+          "file": "data/real/GSE200296/rcc/GSM6030577__66.RCC.gz",
+          "geo_accession": "GSM6030577",
+          "role": "nanostring_rcc_sample",
+          "sha256": "79725ae6ba5eaec1af69b2260c9951d839c991204a50b3fc92b646d5f77eb0af"
+        },
+        {
+          "bytes": 8649,
+          "file": "data/real/GSE200296/rcc/GSM6030578__67.RCC.gz",
+          "geo_accession": "GSM6030578",
+          "role": "nanostring_rcc_sample",
+          "sha256": "13874427b01edf697e46e9c446dd8d6006a8aa2dee9c05f43bf291b2cd625ad9"
+        },
+        {
+          "bytes": 37749,
+          "file": "data/real/GSE200296/GSE200296_sample_metadata.csv",
+          "role": "sample_metadata",
+          "sha256": "278d3f9e152dee58b99c2109306fdf478d242afa3db943ad6738ee8b327f8cf8"
+        },
+        {
+          "bytes": 3894,
+          "file": "data/real/GSE200296/GSE200296_rcc_attributes.csv",
+          "role": "rcc_attributes",
+          "sha256": "d311f9b83dc46e707966787325f0a7e58076368b2d58be1cb1d56461f8620e6a"
+        },
+        {
+          "bytes": 55847,
+          "feature_count": 794,
+          "file": "data/real/GSE200296/GSE200296_counts_matrix.csv.gz",
+          "role": "raw_counts_matrix",
+          "sample_count": 43,
+          "sha256": "a7fd439a53072c34e106875c114f7ad2bbaea210b53f01d0d81ac7327d267439"
+        }
+      ],
       "endpoint": "CRS grade recorded in the sample metadata",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE200296",
-      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9331024/",
+      "intake_report_file": "data/real/GSE200296/download_metadata.json",
+      "intake_script": "scripts/download_geo200296.py",
+      "observed_rcc_sample_count": 43,
+      "permitted_use": "Exploratory NanoString product-expression analysis only. The published 40 CRS / 3 no-CRS imbalance is inadequate for a stand-alone clinical occurrence predictor; no clinical-use or predictive-validity claim.",
+      "population": "43 pre-infusion CD22 CAR-T product samples",
+      "public_files_inventory": [
+        {
+          "filename": "GSE200296_RAW.tar",
+          "reported_bytes": 409600,
+          "role": "raw_NanoString_RCC_archive",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE200nnn/GSE200296/suppl/GSE200296_RAW.tar"
+        },
+        {
+          "filename": "GSE200296_series_matrix.txt.gz",
+          "reported_size": "approximately 90 KB",
+          "role": "GEO_series_matrix",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE200nnn/GSE200296/matrix/GSE200296_series_matrix.txt.gz"
+        }
+      ],
       "publication_doi": "10.1186/s12967-022-03531-3",
+      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9331024/",
+      "quality_gates": [
+        "Map each GEO sample to patient identity, treatment product and exact CRS grade using source metadata; do not infer a label from the filename.",
+        "The source publication reports 40 CRS and only 3 no-CRS samples; this imbalance is insufficient for a reliable stand-alone occurrence predictor. Keep for exploratory feature analysis only.",
+        "Do not use as an ICANS or ICAHT endpoint.",
+        "Public RCC files, raw-count matrix and GEO annotations were downloaded and SHA-256 checked. Counts are unnormalized. Preserve raw CRS annotation strings; patient-level label mapping, product metadata reconciliation and independent validation remain required."
+      ],
+      "raw_counts_feature_count": 794,
+      "raw_counts_normalization": "NOT_PERFORMED",
+      "rcc_files_reported": 43,
+      "rcc_series_sample_id_exact_set_match": true,
       "reported_class_balance": {
         "CRS": 40,
         "no_CRS": 3
       },
-      "data_in_repository": false,
-      "status": "public_file_inventory_verified_intake_adapter_committed_not_run",
-      "quality_gates": [
-        "Official GEO FTP filelist exposes 43 per-sample RCC gzip files in GSE200296_RAW.tar; the committed intake adapter must be executed to hash the files and reconcile all accessions against the Series Matrix.",
-        "Map each GEO sample to patient identity, treatment product and exact CRS grade using source metadata; do not infer a label from the filename.",
-        "The source publication reports 40 CRS and only 3 no-CRS samples; this imbalance is insufficient for a reliable stand-alone occurrence predictor. Keep for exploratory feature analysis only.",
-        "Do not use as an ICANS or ICAHT endpoint.",
-        "No cohort files are confirmed as staged in the repository until a successful intake report and SHA-256 manifest are committed."
-      ],
-      "permitted_use": "Exploratory CRS feature analysis; no clinical prediction claim.",
-      "intake_script": "scripts/download_geo200296.py",
-      "public_files_inventory": [
-        {
-          "role": "raw_NanoString_RCC_archive",
-          "filename": "GSE200296_RAW.tar",
-          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE200nnn/GSE200296/suppl/GSE200296_RAW.tar",
-          "reported_bytes": 409600
-        },
-        {
-          "role": "GEO_series_matrix",
-          "filename": "GSE200296_series_matrix.txt.gz",
-          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE200nnn/GSE200296/matrix/GSE200296_series_matrix.txt.gz",
-          "reported_size": "approximately 90 KB"
-        }
-      ],
-      "rcc_files_reported": 43
+      "role": "crs_mechanistic_cohort",
+      "series_matrix_sample_count": 43,
+      "status": "downloaded_raw_counts_and_metadata_integrity_verified_endpoint_review_pending",
+      "study_title": "Gene expression profile of CD22 CAR T-cell products"
     },
     {
       "accession": "GSE269379",
-      "role": "icans_mechanistic_cohort",
-      "study_title": "CSF and cellular profiles associated with CAR-T-related immune effector cell-associated neurotoxicity syndrome",
-      "population": "Five CAR-T-treated patients with ICANS and neurological comparator samples",
       "assay": "CSF single-cell and related molecular profiling",
-      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE269379",
       "data_in_repository": false,
-      "status": "public_metadata_and_sample_inventory_verified_case_enriched_mechanistic_only",
-      "quality_gates": [
-        "GEO FTP lists public sample metadata and sample-ID mapping files, plus H5 and TCR supplementary files. The inventory is verified, but none of these binary files is staged in the CellForge repository.",
-        "Confirm exact case/control and sample composition from the downloaded metadata and source supplement before creating any patient-level table.",
-        "The five CAR-T-associated ICANS cases and neurological comparator samples are not a suitable occurrence-prediction cohort because there is no adequate CAR-T-treated no-ICANS control group.",
-        "Keep this dataset for mechanistic and cell-state analysis only; do not train an ICANS event classifier or report external predictive performance."
-      ],
-      "permitted_use": "Mechanistic analysis only.",
-      "public_files_inventory": [
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE269379",
+      "metadata_files": [
         {
+          "bytes": 75220,
+          "file": "data/real/GSE269379/GSE269379_metadata.csv.gz",
+          "format": "source_gzip",
           "role": "sample_metadata",
-          "filename": "GSE269379_metadata.csv.gz",
-          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_metadata.csv.gz",
-          "reported_size": "73 KB"
+          "sha256": "41ef85c940ff14746025b6a049c1121668d06a2dbbbd48acefe5eaea60fba3ba",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_metadata.csv.gz"
         },
         {
+          "bytes": 767802,
+          "columns": [
+            "source_row_id",
+            "donor_id",
+            "disease",
+            "seurat_clusters",
+            "CAR",
+            "cell_type",
+            "Phase",
+            "CXCR6"
+          ],
+          "file": "data/real/GSE269379/GSE269379_metadata.csv",
+          "format": "csv",
+          "record_count": 8661,
+          "role": "sample_metadata_csv_extract",
+          "sha256": "7325e6b0b75b8e11132319c4f33f7fb012f67174a2596edb75e9788cb6f0f53a"
+        },
+        {
+          "bytes": 18778,
+          "file": "data/real/GSE269379/GSE269379_IIH_pool1_sample_ID.csv.gz",
+          "format": "source_gzip",
           "role": "pool_1_sample_mapping",
-          "filename": "GSE269379_IIH_pool1_sample_ID.csv.gz",
-          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_IIH_pool1_sample_ID.csv.gz",
-          "reported_size": "18 KB"
+          "sha256": "70b1b3fd5f64b4df6de6e4125b8d61734197a0c74b121b71bd4890dac049738f",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_IIH_pool1_sample_ID.csv.gz"
         },
         {
+          "bytes": 89726,
+          "columns": [
+            "cell\tdonor_id"
+          ],
+          "file": "data/real/GSE269379/GSE269379_IIH_pool1_sample_ID.csv",
+          "format": "csv",
+          "record_count": 3720,
+          "role": "pool_1_sample_mapping_csv_extract",
+          "sha256": "bc8a19e1441060b2f960efe47c4e4a4853f38350d422b497c0afbc3ca102f89d"
+        },
+        {
+          "bytes": 1599,
+          "file": "data/real/GSE269379/GSE269379_IIH_pool2_sample_ID.csv.gz",
+          "format": "source_gzip",
           "role": "pool_2_sample_mapping",
-          "filename": "GSE269379_IIH_pool2_sample_ID.csv.gz",
-          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_IIH_pool2_sample_ID.csv.gz",
-          "reported_size": "1.6 KB"
+          "sha256": "ff9e2e8fec0768c1254cb50ef595e5037af4604075210de3bc7ce55c655fc78b",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_IIH_pool2_sample_ID.csv.gz"
         },
         {
-          "role": "single_cell_and_TCR_supplements",
-          "filename": "GSE269379_RAW.tar",
-          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_RAW.tar",
-          "reported_bytes": 210903040
+          "bytes": 6110,
+          "columns": [
+            "cell\tdonor_id"
+          ],
+          "file": "data/real/GSE269379/GSE269379_IIH_pool2_sample_ID.csv",
+          "format": "csv",
+          "record_count": 254,
+          "role": "pool_2_sample_mapping_csv_extract",
+          "sha256": "ac23f13dc609f610aa840e0fa81f3be5089746cd4fb8b9abf57e6f2f35b2ce8a"
+        },
+        {
+          "bytes": 3255,
+          "file": "data/real/GSE269379/metadata_intake_report.json",
+          "format": "json",
+          "role": "metadata_intake_report",
+          "sha256": "f9d164e953f853e6ca1bfe6fb4ae9eb8596c181e682b755fdf9a76cfef510135"
         }
       ],
-      "metadata_in_repository": false,
-      "metadata_sample_mapping_review": "NOT_STARTED",
-      "metadata_files": []
+      "metadata_in_repository": true,
+      "metadata_intake_report_file": "data/real/GSE269379/metadata_intake_report.json",
+      "metadata_sample_mapping_review": "PENDING",
+      "permitted_use": "Mechanistic analysis only.",
+      "population": "Five CAR-T-treated patients with ICANS and neurological comparator samples",
+      "public_files_inventory": [
+        {
+          "filename": "GSE269379_metadata.csv.gz",
+          "reported_size": "73 KB",
+          "role": "sample_metadata",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_metadata.csv.gz"
+        },
+        {
+          "filename": "GSE269379_IIH_pool1_sample_ID.csv.gz",
+          "reported_size": "18 KB",
+          "role": "pool_1_sample_mapping",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_IIH_pool1_sample_ID.csv.gz"
+        },
+        {
+          "filename": "GSE269379_IIH_pool2_sample_ID.csv.gz",
+          "reported_size": "1.6 KB",
+          "role": "pool_2_sample_mapping",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_IIH_pool2_sample_ID.csv.gz"
+        },
+        {
+          "filename": "GSE269379_RAW.tar",
+          "reported_bytes": 210903040,
+          "role": "single_cell_and_TCR_supplements",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_RAW.tar"
+        }
+      ],
+      "quality_gates": [
+        "Confirm exact case/control and sample composition from the downloaded metadata and source supplement before creating any patient-level table.",
+        "The five CAR-T-associated ICANS cases and neurological comparator samples are not a suitable occurrence-prediction cohort because there is no adequate CAR-T-treated no-ICANS control group.",
+        "Keep this dataset for mechanistic and cell-state analysis only; do not train an ICANS event classifier or report external predictive performance.",
+        "Only small public sample metadata and sample-ID mapping files are staged with source hashes. Patient-to-sample reconciliation and clinical endpoint mapping remain pending; no raw single-cell matrix or prediction data were added."
+      ],
+      "role": "icans_mechanistic_cohort",
+      "status": "public_metadata_ingested_patient_mapping_pending_mechanistic_only",
+      "study_title": "CSF and cellular profiles associated with CAR-T-related immune effector cell-associated neurotoxicity syndrome"
     },
     {
       "accession": "GSE216005",
-      "role": "icaht_mechanistic_cohort",
-      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells",
-      "population": "22 bone-marrow sample records across CAR-T, chemotherapy, and healthy comparator groups",
       "assay": "Bone-marrow single-cell RNA sequencing",
-      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE216005",
       "data_in_repository": false,
-      "status": "GEO_metadata_and_22_sample_supplement_inventory_verified_patient_level_access_and_endpoint_review_pending",
-      "quality_gates": [
-        "GEO describes 22 bone-marrow sample records and reports that privacy-restricted raw data are available through EGA; the GEO FTP supplement lists 22 per-sample tarballs totalling approximately 807 MB.",
-        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFNγ-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
-        "Verify current access terms and whether sample-level supplementary files can legally and technically be staged before downloading the large archive.",
-        "Recover patient-level cytopenia timing, grade, treatment product and attribution; map longitudinal repeat samples to patients before any analysis.",
-        "Use for mechanistic research only until patient-level endpoint mapping and independent controls are verified."
-      ],
-      "permitted_use": "Mechanistic research subject to access and endpoint validation.",
-      "publication_pmid": "37586321",
-      "publication_doi": "10.1016/j.xcrm.2023.101158",
-      "public_files_inventory": [
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE216005",
+      "metadata_files": [
         {
-          "role": "GEO_series_matrix",
-          "filename": "GSE216005_series_matrix.txt.gz",
-          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE216nnn/GSE216005/matrix/GSE216005_series_matrix.txt.gz",
-          "reported_size": "2.6 KB"
+          "bytes": 2666,
+          "file": "data/real/GSE216005/GSE216005_series_matrix.txt.gz",
+          "format": "source_gzip",
+          "role": "series_matrix",
+          "sha256": "759c9d4dccd3278822d7bd58d558b3c9ea655fc707a726f64b502661ff9cd272",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE216nnn/GSE216005/matrix/GSE216005_series_matrix.txt.gz"
         },
         {
-          "role": "sample_level_RAW_archive",
-          "filename": "GSE216005_RAW.tar",
-          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE216nnn/GSE216005/suppl/GSE216005_RAW.tar",
-          "reported_bytes": 846530560,
-          "reported_size": "807.3 MB"
+          "bytes": 23035,
+          "columns": [
+            "!Sample_title",
+            "!Sample_geo_accession",
+            "!Sample_status",
+            "!Sample_submission_date",
+            "!Sample_last_update_date",
+            "!Sample_type",
+            "!Sample_channel_count",
+            "!Sample_source_name_ch1",
+            "!Sample_organism_ch1",
+            "!Sample_characteristics_ch1",
+            "!Sample_characteristics_ch1_2",
+            "!Sample_characteristics_ch1_3",
+            "!Sample_molecule_ch1",
+            "!Sample_extract_protocol_ch1",
+            "!Sample_extract_protocol_ch1_2",
+            "!Sample_taxid_ch1",
+            "!Sample_description",
+            "!Sample_data_processing",
+            "!Sample_data_processing_2",
+            "!Sample_data_processing_3",
+            "!Sample_platform_id",
+            "!Sample_contact_name",
+            "!Sample_contact_email",
+            "!Sample_contact_department",
+            "!Sample_contact_institute",
+            "!Sample_contact_address",
+            "!Sample_contact_city",
+            "!Sample_contact_state",
+            "!Sample_contact_zip/postal_code",
+            "!Sample_contact_country",
+            "!Sample_data_row_count",
+            "!Sample_instrument_model",
+            "!Sample_library_selection",
+            "!Sample_library_source",
+            "!Sample_library_strategy",
+            "!Sample_supplementary_file_1"
+          ],
+          "file": "data/real/GSE216005/GSE216005_sample_metadata.csv",
+          "format": "csv",
+          "record_count": 22,
+          "role": "series_matrix_csv_extract",
+          "sha256": "3e8c0cc6db837489d6cb8977b2a62113d49876789f302dddb12da87c6a2935cb"
+        },
+        {
+          "bytes": 3183,
+          "file": "data/real/GSE216005/metadata_intake_report.json",
+          "format": "json",
+          "role": "metadata_intake_report",
+          "sha256": "fd8802dd7dc97acc900e2bd6534f9cce34a3ba211e42ac39b8b45862a93eac7e"
         }
       ],
-      "metadata_in_repository": false,
-      "metadata_sample_mapping_review": "NOT_STARTED",
-      "metadata_files": []
+      "metadata_in_repository": true,
+      "metadata_intake_report_file": "data/real/GSE216005/metadata_intake_report.json",
+      "metadata_sample_mapping_review": "PENDING",
+      "permitted_use": "Mechanistic research subject to access and endpoint validation.",
+      "population": "22 bone-marrow sample records across CAR-T, chemotherapy, and healthy comparator groups",
+      "public_files_inventory": [
+        {
+          "filename": "GSE216005_series_matrix.txt.gz",
+          "reported_size": "2.6 KB",
+          "role": "GEO_series_matrix",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE216nnn/GSE216005/matrix/GSE216005_series_matrix.txt.gz"
+        },
+        {
+          "filename": "GSE216005_RAW.tar",
+          "reported_bytes": 846530560,
+          "reported_size": "807.3 MB",
+          "role": "sample_level_RAW_archive",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE216nnn/GSE216005/suppl/GSE216005_RAW.tar"
+        }
+      ],
+      "publication_doi": "10.1016/j.xcrm.2023.101158",
+      "publication_pmid": "37586321",
+      "quality_gates": [
+        "GEO describes 22 bone-marrow sample records and reports that privacy-restricted raw data are available through EGA; the GEO FTP supplement lists 22 per-sample tarballs totalling approximately 807 MB.",
+        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFN\u03b3-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
+        "Verify current access terms and whether sample-level supplementary files can legally and technically be staged before downloading the large archive.",
+        "Recover patient-level cytopenia timing, grade, treatment product and attribution; map longitudinal repeat samples to patients before any analysis.",
+        "Use for mechanistic research only until patient-level endpoint mapping and independent controls are verified.",
+        "Only small public sample metadata and sample-ID mapping files are staged with source hashes. Patient-to-sample reconciliation and clinical endpoint mapping remain pending; no raw single-cell matrix or prediction data were added."
+      ],
+      "role": "icaht_mechanistic_cohort",
+      "status": "public_series_metadata_ingested_endpoint_mapping_pending_mechanistic_only",
+      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFN\u03b3-expressing CD8 T cells"
     },
     {
       "accession": "GSE307356",
-      "role": "crs_icans_mechanistic_support",
-      "study_title": "Monocyte transcriptomic perturbation related to WRS signaling",
-      "population": "In-vitro human monocyte perturbation samples; not a patient-level CAR-T outcome cohort",
       "assay": "Bulk RNA sequencing",
-      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307356",
-      "publication_url": "https://www.jci.org/articles/view/188817",
       "data_in_repository": false,
-      "status": "in_vitro_mechanistic_only",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307356",
+      "permitted_use": "Mechanistic hypothesis generation only.",
+      "population": "In-vitro human monocyte perturbation samples; not a patient-level CAR-T outcome cohort",
+      "publication_url": "https://www.jci.org/articles/view/188817",
       "quality_gates": [
         "Do not use the GEO experiment as a patient-level CRS or ICANS training cohort.",
         "Evaluate the associated clinical plasma and proteomics data separately, including their patient-level outcome availability and access terms."
       ],
-      "permitted_use": "Mechanistic hypothesis generation only."
+      "role": "crs_icans_mechanistic_support",
+      "status": "in_vitro_mechanistic_only",
+      "study_title": "Monocyte transcriptomic perturbation related to WRS signaling"
     },
     {
       "accession": "GSE283351",
-      "role": "small_car_t_product_exploratory_cohort",
-      "study_title": "Single-cell CAR-T infusion-product profiles associated with clinical response",
-      "population": "Eight patients in the reported exploratory cohort",
       "assay": "Single-cell profiling of CAR-T product",
-      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE283351",
       "data_in_repository": false,
-      "status": "exploratory_small_sample_only",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE283351",
+      "permitted_use": "Exploratory biological analysis only.",
+      "population": "Eight patients in the reported exploratory cohort",
       "quality_gates": [
         "Verify exact sample and patient counts in GEO and the publication.",
         "Avoid training or external validation claims from this small cohort."
       ],
-      "permitted_use": "Exploratory biological analysis only."
+      "role": "small_car_t_product_exploratory_cohort",
+      "status": "exploratory_small_sample_only",
+      "study_title": "Single-cell CAR-T infusion-product profiles associated with clinical response"
     }
-  ]
+  ],
+  "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
+  "product": "CellForge",
+  "reviewed_on": "2026-12-15",
+  "schema_version": 1
 }

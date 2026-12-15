@@ -1,0 +1,86 @@
+{
+  "accession": "GSE325315",
+  "acquired_at_utc": "2026-12-15T10:33:36.380846+00:00",
+  "files": {
+    "counts_matrix": {
+      "bytes": 2796795,
+      "path": "GSE325315_counts_raw_cart_paper.csv.gz",
+      "sha256": "48ff29898dc06e391c5c0e9f97d230b032032b063e6822362ec0b9f293de2eb0"
+    },
+    "series_matrix": {
+      "bytes": 6789,
+      "path": "GSE325315_series_matrix.txt.gz",
+      "sha256": "0dac0570da5107ca637068d4cfb4e56dbf65bf4c4016003fca8c207b85c0c02f"
+    }
+  },
+  "integrity": {
+    "gzip_readable": true,
+    "matrix_series_sample_count_match": true,
+    "matrix_series_sample_id_exact_set_match": false,
+    "matrix_series_sample_id_overlap_count": 0,
+    "row_width_consistent": true,
+    "sample_name_mapping_review_required": true
+  },
+  "matrix": {
+    "column_count": 92,
+    "feature_id_column": "gene_id",
+    "feature_row_count": 60708,
+    "row_width_consistent": true,
+    "sample_count": 91
+  },
+  "sample_metadata_file": {
+    "bytes": 283670,
+    "path": "GSE325315_sample_metadata.csv",
+    "sha256": "f48537bc140744cf9025bdba6efbab7a0d5c8e98e7e986bfe14d55c0cd54b697"
+  },
+  "schema_version": 1,
+  "series_metadata": {
+    "metadata_fields": [
+      "!Sample_title",
+      "!Sample_geo_accession",
+      "!Sample_status",
+      "!Sample_submission_date",
+      "!Sample_last_update_date",
+      "!Sample_type",
+      "!Sample_channel_count",
+      "!Sample_source_name_ch1",
+      "!Sample_organism_ch1",
+      "!Sample_characteristics_ch1",
+      "!Sample_characteristics_ch1_2",
+      "!Sample_characteristics_ch1_3",
+      "!Sample_molecule_ch1",
+      "!Sample_extract_protocol_ch1",
+      "!Sample_extract_protocol_ch1_2",
+      "!Sample_taxid_ch1",
+      "!Sample_description",
+      "!Sample_description_2",
+      "!Sample_data_processing",
+      "!Sample_data_processing_2",
+      "!Sample_data_processing_3",
+      "!Sample_data_processing_4",
+      "!Sample_data_processing_5",
+      "!Sample_data_processing_6",
+      "!Sample_data_processing_7",
+      "!Sample_platform_id",
+      "!Sample_contact_name",
+      "!Sample_contact_email",
+      "!Sample_contact_laboratory",
+      "!Sample_contact_department",
+      "!Sample_contact_institute",
+      "!Sample_contact_address",
+      "!Sample_contact_city",
+      "!Sample_contact_state",
+      "!Sample_contact_zip/postal_code",
+      "!Sample_contact_country",
+      "!Sample_data_row_count",
+      "!Sample_instrument_model",
+      "!Sample_library_selection",
+      "!Sample_library_source",
+      "!Sample_library_strategy",
+      "!Sample_supplementary_file_1"
+    ],
+    "sample_count": 91
+  },
+  "source": "NCBI GEO FTP",
+  "use_restriction": "Research data only. This intake check does not train a model, establish endpoint validity, or authorize clinical use."
+}

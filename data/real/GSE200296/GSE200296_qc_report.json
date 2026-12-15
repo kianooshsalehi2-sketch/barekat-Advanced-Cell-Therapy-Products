@@ -1,0 +1,41 @@
+{
+  "accession": "GSE200296",
+  "clinical_labels_used": false,
+  "clinical_use": false,
+  "code_class_feature_counts": {
+    "Endogenous": 770,
+    "Housekeeping": 10,
+    "Negative": 8,
+    "Positive": 6
+  },
+  "feature_count": 794,
+  "feature_selection": "NOT_PERFORMED",
+  "generated_at_utc": "2026-12-15T10:33:44.085269+00:00",
+  "interpretation": "Descriptive assay QC only. Total counts and code-class sums are not normalization, quality thresholds, biological response evidence or clinical predictions. Review sample-level assay metrics and the manufacturer's assay-specific acceptance criteria separately.",
+  "model_training": "NOT_PERFORMED",
+  "normalization": "NOT_PERFORMED",
+  "outcome_group_comparison": "NOT_PERFORMED",
+  "per_sample_qc_file": {
+    "bytes": 5942,
+    "filename": "GSE200296_qc_per_sample.csv",
+    "sha256": "593950fe743c72aeb08a89f3afc2696267a6e5b4304805b9a1435ab1356f8bb7"
+  },
+  "raw_counts": true,
+  "sample_count": 43,
+  "sample_count_sum_range": {
+    "maximum": 483213,
+    "minimum": 74679
+  },
+  "schema_version": 1,
+  "source_matrix": {
+    "bytes": 55847,
+    "filename": "GSE200296_counts_matrix.csv.gz",
+    "sha256": "a7fd439a53072c34e106875c114f7ad2bbaea210b53f01d0d81ac7327d267439"
+  },
+  "source_rcc_attributes": {
+    "bytes": 3894,
+    "filename": "GSE200296_rcc_attributes.csv",
+    "records_joined": 43,
+    "sha256": "d311f9b83dc46e707966787325f0a7e58076368b2d58be1cb1d56461f8620e6a"
+  }
+}
