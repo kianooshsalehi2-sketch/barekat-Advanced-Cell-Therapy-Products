@@ -1154,6 +1154,45 @@
       "role": "small_car_t_product_exploratory_cohort",
       "status": "exploratory_small_sample_only",
       "study_title": "Single-cell CAR-T infusion-product profiles associated with clinical response"
+    },
+    {
+      "accession": "HAEMATologica-2026-miRNA-53",
+      "source_type": "Peer-reviewed prospective observational plasma biomarker study; supplementary tables hosted by Haematologica",
+      "assay": "Pretreatment/pre-lymphodepletion plasma small-RNA sequencing; circulating miRNA profile",
+      "data_in_repository": false,
+      "publication_url": "https://haematologica.org/article/view/14143",
+      "doi": "10.3324/haematol.2025.300294",
+      "supplement_urls": [
+        "https://haematologica.org/article/view/14143/81018",
+        "https://haematologica.org/article/view/14143/81019",
+        "https://haematologica.org/article/view/14143/81020"
+      ],
+      "population": "53 patients with relapsed/refractory B-cell NHL treated with anti-CD19 CAR-T at one center; 46 LBCL and 7 PMBCL; 28 axi-cel and 25 tisa-cel",
+      "cohort_design": {
+        "total_patients": 53,
+        "center_count": 1,
+        "assay_feature_count": 573,
+        "axi_cel": 28,
+        "tisa_cel": 25,
+        "CRS_grade_ge_2": 16,
+        "CRS_grade_lt_2": 37,
+        "ICANS_any": 18,
+        "ICANS_none": 35,
+        "evaluable_12_month_response": 49
+      },
+      "endpoint": "Grade >=2 CRS; any ICANS and grade >=2 ICANS; 3- and 12-month response; PFS/TTP/OS",
+      "timepoint": "Pre-lymphodepletion plasma; small-RNA sequencing",
+      "role": "independent_center_orthogonal_plasma_miRNA_candidate",
+      "status": "publication_identified_supplement_extraction_and_patient_level_audit_pending",
+      "permitted_use": "Separate exploratory plasma-miRNA module only after extracting and validating patient-level supplement data, endpoint definitions, missingness, product and timepoint. This is not mRNA cfRNA and cannot directly validate or be pooled with the GSE325315 classifier.",
+      "quality_gates": [
+        "The publication reports 53 patients and 573 detectable circulating miRNA; source-level patient manifest and raw or normalized expression matrix have not yet been extracted into the repository.",
+        "This is plasma small-RNA/miRNA profiling, not the GSE325315 mRNA cfRNA assay. Do not map miRNA identifiers to mRNA gene identifiers or merge expression matrices.",
+        "The study is single-center and explicitly reports no external validation; its reported LOOCV performance is exploratory, not an independent validation result.",
+        "The CRS, ICANS and response endpoints must remain separate. The reported 12-month response cohort has 49 evaluable patients; preserve all missing and insufficient-follow-up labels.",
+        "Extract Supplementary Table 1 and Table 2, verify patient IDs, expression values, endpoint labels and product covariates, and compute SHA-256 before any model training.",
+        "Small cohort size and class imbalance preclude claiming a qualified clinical predictor; keep clinical_use=false."
+      ]
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
