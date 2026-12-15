@@ -1,4 +1,4 @@
-.PHONY: validate-trl5 setup infra generate-data train train-real-response fetch-gse325315 fetch-gse200296 evaluate api worker test lint migrate
+.PHONY: validate-trl5 setup infra generate-data train train-real-response fetch-gse325315 fetch-gse200296 qc-gse200296 evaluate api worker test lint migrate
 
 setup:
 	pip install -e ".[dev]"
@@ -25,6 +25,10 @@ fetch-gse325315:
 # This is exploratory only; the published cohort has 40 CRS and 3 no-CRS samples.
 fetch-gse200296:
 	python scripts/download_geo200296.py
+
+# Descriptive NanoString raw-count and sample-level QC; no outcome modelling.
+qc-gse200296:
+	python scripts/qc_geo200296.py
 
 evaluate:
 	python scripts/evaluate_model.py
