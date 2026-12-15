@@ -40,6 +40,9 @@ def test_qc_summarizes_probe_classes_and_raw_sample_totals(tmp_path: Path) -> No
         writer.writerow(
             {"geo_accession": "GSM0001", "rcc_sample_id": "RUN-1", "FovCount": "555"}
         )
+        writer.writerow(
+            {"geo_accession": "GSM0002", "rcc_sample_id": "RUN-2", "FovCount": "556"}
+        )
 
     report, per_sample = summarize_counts_matrix(matrix, attributes)
 
