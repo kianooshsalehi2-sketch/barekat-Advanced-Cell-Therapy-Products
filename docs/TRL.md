@@ -43,7 +43,7 @@ The GSE267097 feature export has 58 rows, while the paper describes 57 patients.
 
 The 20-row Haradhvala derivative is not currently accepted for external validation because the source study distinguishes long-term responders, relapse and non-response, while the staged binary R/NR labels are not fully reconciled to patient-level metadata.
 
-GSE325315 is the highest-priority next acquisition: the 2026 publication describes 91 axi-cel-treated LBCL patients with pre-treatment plasma cfRNA across three cohorts and a cohort-3 validation set. Its precise processed file inventory and sample-to-patient labels still need to be retrieved and checked.
+GSE325315 is the highest-priority next acquisition: the 2026 publication describes 91 axi-cel-treated LBCL patients with plasma cfRNA across three cohorts (28, 28 and 35), with Cohort 3 reserved as an independent validation set for transcript differential-abundance analysis. The official GEO FTP index lists a 2.7 MB count matrix and a 6.6 KB Series Matrix, and `scripts/download_geo325315.py` is committed to download, hash and reconcile them. The binary files are not yet staged and the downloader has not yet been executed in CI; sample-to-patient labels and follow-up endpoints remain to be checked.
 
 No baseline metrics from the new script are claimed in this document until the script has actually run in CI or another reproducible environment. GitHub Actions currently shows no run associated with the current branch commit.
 
