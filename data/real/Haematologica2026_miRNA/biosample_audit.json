@@ -43,7 +43,6 @@
   "published_clinical_patient_count": 53,
   "raw_biosample_xml_sha256": "09546511656eb9bc161b4a832d543867b014b30af764d6b28d4427bde8702353",
   "raw_sra_reads_downloaded": false,
-  "retrieved_at_utc": "2026-12-15T13:12:06.078190+00:00",
   "source": "NCBI BioSample E-utilities efetch",
   "specimen_counts": {
     "plasma": 61
