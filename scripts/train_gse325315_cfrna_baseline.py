@@ -823,10 +823,6 @@ def write_outputs(
             "patient_manifest_sha256": sha256_file(manifest_path),
         }
         report_path = output_dir / "GSE325315_cfRNA_baseline_report.json"
-        report_path.write_text(
-            json.dumps(report, indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
         if save_model and model is not None:
             bundle = {
                 "artifact_schema_version": 1,
@@ -837,10 +833,10 @@ def write_outputs(
                 "input_contract": {
                     "matrix_orientation": "samples_by_features",
                     "input_values": "raw_non_negative_integer_counts",
-                    "feature_count": int(len(feature_ids)),
-                    "feature_ids_in_required_order": list(feature_ids),
+                    "feature_count": int(len(features)),
+                    "feature_ids_in_required_order": list(features),
                     "feature_order_sha256": hashlib.sha256(
-                        "\n".join(feature_ids).encode("utf-8")
+                        "\n".join(features).encode("utf-8")
                     ).hexdigest(),
                     "sample_identifier_required": "GEO GSM accession",
                 },
@@ -858,10 +854,19 @@ def write_outputs(
                 "validation_design": report["data_split"],
                 "provenance": report["provenance"],
             }
-            joblib.dump(
-                bundle,
-                output_dir / "GSE325315_cfRNA_research_candidate.joblib",
+            artifact_path = output_dir / "GSE325315_cfRNA_research_candidate.joblib"
+            joblib.dump(bundle, artifact_path)
+            report["provenance"].update(
+                {
+                    "candidate_model_artifact_file": artifact_path.name,
+                    "candidate_model_artifact_sha256": sha256_file(artifact_path),
+                    "candidate_model_artifact_schema_version": 1,
+                }
             )
+        report_path.write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
     if manifest_path.resolve().is_relative_to(ROOT.resolve()):
         update_candidate_registry(
             manifest_path,
