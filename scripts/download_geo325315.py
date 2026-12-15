@@ -239,7 +239,13 @@ def inspect_official_normalized_matrix(
         if len(sample_ids) != len(set(sample_ids)):
             raise ValueError("The official normalized matrix has duplicate sample IDs.")
         if set(sample_ids) != expected_samples:
-            raise ValueError("Official normalized matrix sample IDs do not match the 91 GEO libraries.")
+            missing = sorted(expected_samples - set(sample_ids))
+            unexpected = sorted(set(sample_ids) - expected_samples)
+            raise ValueError(
+                "Official normalized matrix sample IDs do not match the 91 author metadata IDs. "
+                f"Missing={missing[:8]}; unexpected={unexpected[:8]}; "
+                f"header_samples={len(sample_ids)}; expected_samples={len(expected_samples)}."
+            )
         feature_ids: set[str] = set()
         row_count = 0
         for row in reader:
