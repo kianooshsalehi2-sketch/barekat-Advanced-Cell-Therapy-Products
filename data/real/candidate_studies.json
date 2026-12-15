@@ -61,6 +61,64 @@
       "status": "public_expression_candidate_arm_endpoint_mapping_pending"
     },
     {
+      "accession": "GSE153437",
+      "source_type": "Public GEO RNA-seq subseries; Moffitt Cancer Center; part of GSE153439",
+      "assay": "Pretreatment lymphoma tumor-biopsy bulk RNA-seq; submitter-provided DESeq2-normalized gene expression matrix",
+      "data_in_repository": false,
+      "publication_url": "https://doi.org/10.1158/1078-0432.CCR-20-1434",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153437",
+      "population": "25 LBCL patients treated with axi-cel at Moffitt Cancer Center; one pretreatment tumor biopsy per GEO sample",
+      "cohort_design": {
+        "total_samples": 25,
+        "center": "Moffitt Cancer Center",
+        "related_super_series": "GSE153439",
+        "related_assay_subseries": "GSE153438",
+        "patient_overlap_with_GSE153438": "not yet established"
+      },
+      "endpoint": "Severe neurotoxicity grade 3-4 versus grade 0-2; durable response versus non-durable response among patients with at least six months follow-up; some records have insufficient follow-up",
+      "timepoint": "Pretreatment tumor biopsy collected within one month before CAR-T infusion",
+      "role": "independent_external_tumor_signature_validation_candidate",
+      "status": "public_expression_candidate_sample_endpoint_audit_pending",
+      "permitted_use": "Small, independent-center orthogonal tumor-microenvironment signature validation only after sample-level endpoint audit and pre-specified gene/signature harmonization. Not plasma cfRNA, not a direct cfRNA classifier validation set, and not a stand-alone toxicity model training cohort.",
+      "quality_gates": [
+        "GEO describes 25 pretreatment tumor biopsies from LBCL patients receiving axi-cel at Moffitt Cancer Center; this is an independent-center cohort relative to Dana-Farber GSE325315, but the exact patient-level manifest must be audited.",
+        "The published study distinguishes durable response (DR), non-durable response (NDR), and insufficient follow-up; do not collapse insufficient follow-up into NDR.",
+        "GEO sample characteristics report severe neurotoxicity grade 3-4 versus low grade; retain the source label and grading system. Do not automatically relabel it as ASTCT ICANS without a documented crosswalk.",
+        "The matrix is submitter-provided DESeq2-normalized tumor RNA-seq expression, not raw counts and not plasma cfRNA. Use only pre-specified orthogonal gene/signature analyses; do not pool with GSE325315.",
+        "The related GSE153438 NanoString subseries belongs to the same GSE153439 super-series. Patient overlap between assay subseries is not established; never count both as independent cohorts until patient-level overlap is checked.",
+        "The cohort is small (25 samples) and cannot support a robust stand-alone clinical toxicity predictor or product-level validation."
+      ]
+    },
+    {
+      "accession": "GSE153438",
+      "source_type": "Public GEO NanoString subseries; Moffitt Cancer Center; part of GSE153439",
+      "assay": "Pretreatment lymphoma tumor-biopsy NanoString PanCancer IO360; normalized expression values for 770 genes",
+      "data_in_repository": false,
+      "publication_url": "https://doi.org/10.1158/1078-0432.CCR-20-1434",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153438",
+      "population": "36 LBCL patients treated with axi-cel at Moffitt Cancer Center; pretreatment tumor biopsies",
+      "cohort_design": {
+        "total_samples": 36,
+        "center": "Moffitt Cancer Center",
+        "related_super_series": "GSE153439",
+        "related_assay_subseries": "GSE153437",
+        "patient_overlap_with_GSE153437": "not yet established"
+      },
+      "endpoint": "Severe neurotoxicity grade 3 or higher versus grade 0-2; durable response versus non-durable response among patients with at least six months follow-up",
+      "timepoint": "Pretreatment tumor biopsy collected within one month before CAR-T infusion",
+      "role": "independent_external_tumor_signature_validation_candidate",
+      "status": "public_expression_candidate_sample_endpoint_audit_pending",
+      "permitted_use": "Orthogonal NanoString tumor-microenvironment signature validation only after exact sample-level arm/endpoint and assay review. Not plasma cfRNA, not a direct cfRNA classifier validation set, and not a stand-alone toxicity model training cohort.",
+      "quality_gates": [
+        "GEO describes 36 pretreatment tumor biopsies and a 770-gene NanoString IO360 panel; the study is from Moffitt Cancer Center.",
+        "Retain the GEO sample-level severe-neurotoxicity and response annotations; preserve insufficient-follow-up or missing labels if present and do not infer them from sample titles.",
+        "The matrix is normalized tumor NanoString expression, not raw counts and not plasma cfRNA. Do not merge it with GSE325315 or GSE153437 expression values.",
+        "The related GSE153437 RNA-seq subseries belongs to the same GSE153439 super-series. Patient overlap is not established; do not treat the two assay subseries as independent validation cohorts.",
+        "The cohort is modest in size and can support only pre-specified exploratory orthogonal signature validation, not a stand-alone toxicity predictor.",
+        "Keep CRS and neurotoxicity as separate endpoints; this GEO subseries' stated design specifically identifies severe neurotoxicity and durable-response contrasts."
+      ]
+    },
+    {
       "accession": "GSE325315",
       "assay": "Pre-infusion plasma cell-free RNA sequencing",
       "author_sample_mapping": {
