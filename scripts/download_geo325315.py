@@ -51,6 +51,33 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def stable_acquisition_timestamp(report_path: Path, downloaded: dict[str, Any]) -> str:
+    """Preserve first-acquisition time while the source-file hashes remain unchanged."""
+    if report_path.is_file():
+        try:
+            previous = json.loads(report_path.read_text(encoding="utf-8"))
+            previous_files = previous.get("files", {})
+            same_sources = all(
+                previous_files.get(key, {}).get("sha256") == value.get("sha256")
+                and previous_files.get(key, {}).get("bytes") == value.get("bytes")
+                for key, value in downloaded.items()
+            )
+            timestamp = previous.get("acquired_at_utc")
+            if same_sources and isinstance(timestamp, str) and timestamp:
+                return timestamp
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
+    return datetime.now(timezone.utc).isoformat()
+
+
+def stable_source_file_summary(downloaded: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Exclude per-run transfer flags from the persistent source provenance."""
+    return {
+        key: {field: value for field, value in item.items() if field != "downloaded"}
+        for key, item in downloaded.items()
+    }
+
+
 def download_file(
     url: str,
     destination: Path,
@@ -362,8 +389,10 @@ def main() -> None:
         "schema_version": 1,
         "accession": "GSE325315",
         "source": "NCBI GEO FTP",
-        "acquired_at_utc": datetime.now(timezone.utc).isoformat(),
-        "files": downloaded,
+        "acquired_at_utc": stable_acquisition_timestamp(
+            args.output_dir / "download_metadata.json", downloaded
+        ),
+        "files": stable_source_file_summary(downloaded),
         "matrix": {
             key: value for key, value in count_info.items() if key != "sample_ids"
         },
