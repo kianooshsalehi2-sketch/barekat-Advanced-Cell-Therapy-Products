@@ -38,6 +38,14 @@ def save_registry(registry: dict[str, Any], model_dir: str | Path | None = None)
     temporary.replace(path)
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def register_model(
     version: str,
     file: str,
@@ -45,35 +53,58 @@ def register_model(
     algorithm: str = "random_forest",
     promote: bool = False,
     model_dir: str | Path | None = None,
+    independent_validation_report_file: str | None = None,
 ) -> dict[str, Any]:
-    """Register a model; promotion requires independently validated evidence.
+    """Register a model; promotion requires verifiable independent evidence.
 
-    Ordinary training writes a candidate only. A model can be promoted only
-    when an independent validation report is explicitly attested and hashed.
+    A promotion requires the report file to live inside the model registry
+    directory, its actual SHA-256 to match the supplied attestation, and the
+    exact model artifact to exist. Training paths should omit the report and
+    always create a candidate.
     """
-    independent_passed = metrics.get("independent_validation_passed") is True
-    validation_hash = metrics.get("independent_validation_report_sha256")
-    if promote and (
-        not independent_passed
-        or not isinstance(validation_hash, str)
-        or len(validation_hash) != 64
-        or any(char not in "0123456789abcdef" for char in validation_hash.lower())
-    ):
-        raise ValueError(
-            "Model promotion is blocked: an independently validated report with "
-            "a valid SHA-256 hash is required."
-        )
-
     base = Path(model_dir) if model_dir is not None else Path(get_settings().model_path)
+    base.mkdir(parents=True, exist_ok=True)
     model_path = base / file
-    model_file_sha256 = None
-    if model_path.is_file():
-        digest = hashlib.sha256()
-        with model_path.open("rb") as handle:
-            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-                digest.update(chunk)
-        model_file_sha256 = digest.hexdigest()
-    elif promote:
+    model_file_sha256 = _sha256_file(model_path) if model_path.is_file() else None
+
+    independent_passed = metrics.get("independent_validation_passed") is True
+    claimed_validation_hash = metrics.get("independent_validation_report_sha256")
+    verified_report_hash = None
+    validation_report_relative = None
+
+    if independent_validation_report_file:
+        report_path = Path(independent_validation_report_file)
+        if not report_path.is_absolute():
+            report_path = base / report_path
+        try:
+            report_path = report_path.resolve()
+            relative_report_path = report_path.relative_to(base.resolve())
+        except ValueError:
+            raise ValueError(
+                "Validation report must be stored inside the model registry directory."
+            ) from None
+        if report_path.is_file():
+            verified_report_hash = _sha256_file(report_path)
+            validation_report_relative = relative_report_path.as_posix()
+
+    valid_claimed_hash = (
+        isinstance(claimed_validation_hash, str)
+        and len(claimed_validation_hash) == 64
+        and all(char in "0123456789abcdef" for char in claimed_validation_hash.lower())
+    )
+    verified_independent = bool(
+        independent_passed
+        and valid_claimed_hash
+        and verified_report_hash
+        and verified_report_hash == claimed_validation_hash.lower()
+    )
+
+    if promote and not verified_independent:
+        raise ValueError(
+            "Model promotion is blocked: the independent validation report must exist "
+            "inside the registry directory and its actual SHA-256 must match the attestation."
+        )
+    if promote and (not model_path.is_file() or not model_file_sha256):
         raise ValueError(
             "Model promotion is blocked: the model artifact is missing from the registry directory."
         )
@@ -81,7 +112,7 @@ def register_model(
     registry = load_registry(model_dir)
     evidence_status = (
         "independent_validation_passed"
-        if independent_passed and validation_hash
+        if verified_independent
         else "not_independently_validated"
     )
     entry = {
@@ -92,7 +123,9 @@ def register_model(
         "status": "production" if promote else "candidate",
         "metrics": metrics,
         "evidence_status": evidence_status,
-        "independent_validation_passed": bool(independent_passed and validation_hash),
+        "independent_validation_passed": verified_independent,
+        "independent_validation_report_file": validation_report_relative,
+        "independent_validation_report_sha256": verified_report_hash,
         "clinical_use_authorized": False,
         "training_data_provenance": metrics.get(
             "training_data_provenance",
