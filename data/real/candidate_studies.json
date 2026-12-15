@@ -16,14 +16,53 @@
       "publication_url": "https://pubmed.ncbi.nlm.nih.gov/43051164/",
       "publication_doi": "10.1016/j.xcrm.2026.103176",
       "data_in_repository": false,
-      "status": "priority_download_and_file_inventory_required",
+      "status": "public_files_verified_direct_download_pending_repository_ingestion",
       "quality_gates": [
         "Retrieve the GEO sample metadata and exact processed count-matrix or supplementary file inventory.",
         "Verify that all 91 patient samples map to unique patients and the published three-cohort design.",
         "Recover endpoint labels and censoring or follow-up rules from the paper supplement.",
-        "Retain the third cohort as a locked external validation set."
+        "Retain the third cohort as a locked external validation set.",
+        "The official GEO FTP index lists a 2.7 MB processed count-matrix CSV.gz and a 6.6 KB series-matrix TXT.gz; use scripts/download_geo325315.py to retrieve them and compute exact SHA-256 values."
       ],
-      "permitted_use": "Research analysis only after download, integrity checks, and endpoint reconciliation."
+      "permitted_use": "Research analysis only after download, integrity checks, and endpoint reconciliation.",
+      "cohort_design": {
+        "cohort_1": {
+          "n": 28,
+          "collection_timepoint": "near leukapheresis"
+        },
+        "cohort_2": {
+          "n": 28,
+          "collection_timepoint": "before lymphodepletion"
+        },
+        "cohort_3": {
+          "n": 35,
+          "collection_timepoint": "before lymphodepletion",
+          "role": "independent_validation"
+        }
+      },
+      "discovery_validation": "Cohorts 1 and 2 were used for discovery; Cohort 3 was reserved as an independent validation set for transcript differential-abundance analysis.",
+      "publication_model_result": {
+        "method": "101 Monte Carlo training iterations",
+        "feature_set": "lymph-node-like TME archetype cfRNA signature",
+        "reported_median_test_auc": 0.73,
+        "note": "Published study result; not a CellForge result and not necessarily the Cohort-3 external AUC."
+      },
+      "processed_files": [
+        {
+          "filename": "GSE325315_counts_raw_cart_paper.csv.gz",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/suppl/GSE325315_counts_raw_cart_paper.csv.gz",
+          "reported_size": "2.7 MB",
+          "last_modified": "2026-03-19T06:11:00Z",
+          "purpose": "processed cfRNA count matrix"
+        },
+        {
+          "filename": "GSE325315_series_matrix.txt.gz",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz",
+          "reported_size": "6.6 KB",
+          "last_modified": "2026-10-09T00:20:00Z",
+          "purpose": "GEO sample-level metadata"
+        }
+      ]
     },
     {
       "accession": "GSE267097",
