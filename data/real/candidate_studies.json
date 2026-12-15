@@ -485,7 +485,7 @@
         "model_scope": "research_only",
         "production_promotion": "blocked",
         "report_file": "data/real/GSE325315/GSE325315_cfRNA_baseline_report.json",
-        "report_sha256": "7ef5ccd72c18345a6087859e2a45bcce65d18df67a58c9094065aeb38601b4e1",
+        "report_sha256": "e8d8419d581e59f46aa7637af912f00d4cc54931bc3676024859d1e514fb84a7",
         "status": "cohort_held_out_evaluation_completed"
       },
       "role": "priority_response_cohort",
@@ -919,7 +919,7 @@
           "file": "data/real/GSE200296/GSE200296_counts_matrix.csv.gz",
           "role": "raw_counts_matrix",
           "sample_count": 43,
-          "sha256": "c5d20192b3f4060da87f57e6b9fbbfaad691c771911521bab7549d1e0103ed63"
+          "sha256": "44fd833681827ad741c603fc37e355385a295f61810cb317272cf028c575faa3"
         }
       ],
       "endpoint": "CRS grade recorded in the sample metadata",
@@ -1180,7 +1180,7 @@
       "publication_pmid": "37586321",
       "quality_gates": [
         "GEO describes 22 bone-marrow sample records and reports that privacy-restricted raw data are available through EGA; the GEO FTP supplement lists 22 per-sample tarballs totalling approximately 807 MB.",
-        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFNγ-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
+        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFN\u03b3-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
         "Verify current access terms and whether sample-level supplementary files can legally and technically be staged before downloading the large archive.",
         "Recover patient-level cytopenia timing, grade, treatment product and attribution; map longitudinal repeat samples to patients before any analysis.",
         "Use for mechanistic research only until patient-level endpoint mapping and independent controls are verified.",
@@ -1188,7 +1188,7 @@
       ],
       "role": "icaht_mechanistic_cohort",
       "status": "public_series_metadata_ingested_endpoint_mapping_pending_mechanistic_only",
-      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells"
+      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFN\u03b3-expressing CD8 T cells"
     },
     {
       "accession": "GSE307356",
@@ -1223,33 +1223,27 @@
     },
     {
       "accession": "Haematologica-2026-miRNA-53",
-      "source_type": "Peer-reviewed prospective observational plasma biomarker study; supplementary tables hosted by Haematologica",
       "assay": "Pretreatment/pre-lymphodepletion plasma small-RNA sequencing; circulating miRNA profile",
-      "data_in_repository": false,
-      "publication_url": "https://haematologica.org/article/view/14143",
-      "doi": "10.3324/haematol.2025.300294",
-      "supplement_urls": [
-        "https://haematologica.org/article/download/14143/81017",
-        "https://haematologica.org/article/view/14143/81018"
-      ],
-      "population": "53 patients with relapsed/refractory B-cell NHL treated with anti-CD19 CAR-T at one center; 46 LBCL and 7 PMBCL; 28 axi-cel and 25 tisa-cel",
       "cohort_design": {
-        "total_patients": 53,
-        "center_count": 1,
-        "assay_feature_count": 573,
-        "axi_cel": 28,
-        "tisa_cel": 25,
         "CRS_grade_ge_2": 16,
         "CRS_grade_lt_2": 37,
         "ICANS_any": 18,
         "ICANS_none": 35,
-        "evaluable_12_month_response": 49
+        "assay_feature_count": 573,
+        "axi_cel": 28,
+        "center_count": 1,
+        "evaluable_12_month_response": 49,
+        "tisa_cel": 25,
+        "total_patients": 53
       },
+      "data_in_repository": false,
+      "doi": "10.3324/haematol.2025.300294",
       "endpoint": "Grade >=2 CRS; any ICANS and grade >=2 ICANS; 3- and 12-month response; PFS/TTP/OS",
-      "timepoint": "Pre-lymphodepletion plasma; small-RNA sequencing",
-      "role": "independent_center_orthogonal_plasma_miRNA_candidate",
-      "status": "public_sra_metadata_audited_patient_crosswalk_blocked",
+      "expression_data_in_repository": false,
+      "metadata_in_repository": true,
       "permitted_use": "Metadata-only source reconciliation is staged. A separate exploratory plasma-miRNA module may be considered only after resolving the 61-SRA-code versus 53-published-patient discrepancy, recovering patient-level outcome labels, and processing raw small-RNA reads. Not mRNA cfRNA and not direct validation of GSE325315.",
+      "population": "53 patients with relapsed/refractory B-cell NHL treated with anti-CD19 CAR-T at one center; 46 LBCL and 7 PMBCL; 28 axi-cel and 25 tisa-cel",
+      "publication_url": "https://haematologica.org/article/view/14143",
       "quality_gates": [
         "The publication reports 53 patients and 573 detectable circulating miRNA; source-level patient manifest and raw or normalized expression matrix have not yet been extracted into the repository.",
         "This is plasma small-RNA/miRNA profiling, not the GSE325315 mRNA cfRNA assay. Do not map miRNA identifiers to mRNA gene identifiers or merge expression matrices.",
@@ -1257,34 +1251,40 @@
         "The CRS, ICANS and response endpoints must remain separate. The reported 12-month response cohort has 49 evaluable patients; preserve all missing and insufficient-follow-up labels.",
         "Extract Supplementary Table 1 and Table 2, verify patient IDs, expression values, endpoint labels and product covariates, and compute SHA-256 before any model training.",
         "Small cohort size and class imbalance preclude claiming a qualified clinical predictor; keep clinical_use=false.",
-        "The NCBI BioSample XML audit confirms 61 unique BioSample accessions, 61 unique LNHC sample names, 61 unique SRA sample accessions and 61 unique pseudonymous patient codes (002–062), all with plasma specimen metadata. This is not a duplicate-library issue.",
+        "The NCBI BioSample XML audit confirms 61 unique BioSample accessions, 61 unique LNHC sample names, 61 unique SRA sample accessions and 61 unique pseudonymous patient codes (002\u2013062), all with plasma specimen metadata. This is not a duplicate-library issue.",
         "The published clinical analysis contains 53 patients, leaving eight SRA patient codes unreconciled to the reported analysis cohort. The exact eight are not identifiable from the public paper/supplement metadata inspected so far; do not guess which patients were excluded.",
         "The repository stores only a privacy-minimized BioSample manifest (pseudonymous identifiers, specimen and disease); age, sex, exact collection dates, contact names and addresses are deliberately excluded.",
         "Supplementary tables provide patient characteristics and differential-miRNA summaries, not a patient-level 573-miRNA expression matrix. Raw SRA reads have not yet been downloaded or processed.",
         "Do not build an expression matrix or train on the 61 BioSamples until the 53-patient clinical inclusion crosswalk, outcome labels, treatment product and timepoint are reconciled."
       ],
-      "sra_biosample_accession_range": "SAMN39307284-SAMN39307344",
+      "role": "independent_center_orthogonal_plasma_miRNA_candidate",
+      "source_type": "Peer-reviewed prospective observational plasma biomarker study; supplementary tables hosted by Haematologica",
       "sra_biosample_accession_count": 61,
-      "sra_reconciliation_note": "The article reports this BioSample accession range (61 sequential accession identifiers) for sequencing data, while the clinical cohort contains 53 patients. Resolve BioSample-to-patient and library/technical replicate mapping before using the sequencing data; do not assume 61 independent patients.",
-      "metadata_in_repository": true,
-      "expression_data_in_repository": false,
+      "sra_biosample_accession_range": "SAMN39307284-SAMN39307344",
       "sra_metadata_audit": {
+        "audit_report": "data/real/Haematologica2026_miRNA/biosample_audit.json",
         "biosample_accession_range": "SAMN39307284-SAMN39307344",
         "biosample_records": 61,
-        "unique_sample_names": 61,
-        "unique_sra_sample_accessions": 61,
-        "unique_pseudonymous_patient_codes": 61,
+        "exact_unreconciled_codes_identified": false,
+        "metadata_manifest": "data/real/Haematologica2026_miRNA/biosample_manifest.tsv",
         "patient_code_range": [
           "002",
           "062"
         ],
         "published_clinical_patient_count": 53,
-        "unreconciled_patient_code_count": 8,
-        "exact_unreconciled_codes_identified": false,
-        "metadata_manifest": "data/real/Haematologica2026_miRNA/biosample_manifest.tsv",
-        "audit_report": "data/real/Haematologica2026_miRNA/biosample_audit.json",
-        "status": "verified_metadata_only_clinical_cohort_crosswalk_blocked"
-      }
+        "status": "verified_metadata_only_clinical_cohort_crosswalk_blocked",
+        "unique_pseudonymous_patient_codes": 61,
+        "unique_sample_names": 61,
+        "unique_sra_sample_accessions": 61,
+        "unreconciled_patient_code_count": 8
+      },
+      "sra_reconciliation_note": "The article reports this BioSample accession range (61 sequential accession identifiers) for sequencing data, while the clinical cohort contains 53 patients. Resolve BioSample-to-patient and library/technical replicate mapping before using the sequencing data; do not assume 61 independent patients.",
+      "status": "public_sra_metadata_audited_patient_crosswalk_blocked",
+      "supplement_urls": [
+        "https://haematologica.org/article/download/14143/81017",
+        "https://haematologica.org/article/view/14143/81018"
+      ],
+      "timepoint": "Pre-lymphodepletion plasma; small-RNA sequencing"
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
