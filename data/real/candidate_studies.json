@@ -3,34 +3,77 @@
     {
       "accession": "GSE248835",
       "assay": "Pretreatment tumor NanoString PanCancer IO360 expression profiling; normalized linear counts",
+      "cohort_design": {
+        "axi_cel_arm": 134,
+        "multicenter": true,
+        "standard_of_care_arm": 122,
+        "total_samples": 256,
+        "trial": "ZUMA-7"
+      },
       "data_in_repository": false,
+      "endpoint": "Event-free survival (EFS), duration of response and ongoing response; exact sample-level arm/outcome crosswalk must be audited from GEO and the published supplement",
+      "feature_count": 817,
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE248835",
+      "permitted_use": "Orthogonal, pre-specified tumor-microenvironment signature validation only after sample-level treatment-arm and endpoint reconciliation. Not a direct external validation of the plasma cfRNA classifier and not a cross-platform training pool.",
+      "population": "256 pretreatment tumor biopsies from the phase 3 ZUMA-7 study: 134 axi-cel and 122 standard-of-care samples",
       "publication_doi": "10.1038/s41591-023-02754-1",
       "publication_url": "https://www.nature.com/articles/s41591-023-02754-1",
-      "population": "256 pretreatment tumor biopsies from the phase 3 ZUMA-7 study: 134 axi-cel and 122 standard-of-care samples",
-      "cohort_design": {
-        "total_samples": 256,
-        "axi_cel_arm": 134,
-        "standard_of_care_arm": 122,
-        "trial": "ZUMA-7",
-        "multicenter": true
-      },
-      "feature_count": 817,
-      "endpoint": "Event-free survival (EFS), duration of response and ongoing response; exact sample-level arm/outcome crosswalk must be audited from GEO and the published supplement",
-      "role": "external_tumor_TME_signature_validation_candidate",
-      "status": "public_expression_candidate_arm_endpoint_mapping_pending",
-      "permitted_use": "Orthogonal, pre-specified tumor-microenvironment signature validation only after sample-level treatment-arm and endpoint reconciliation. Not a direct external validation of the plasma cfRNA classifier and not a cross-platform training pool.",
       "quality_gates": [
         "GEO describes 256 pretreatment tumor biopsies: 134 from the axi-cel arm and 122 from the standard-of-care arm. Do not pool the two treatment arms for CAR-T-specific response analysis.",
         "The platform is NanoString PanCancer IO360 with normalized linear counts and 817 reported features. This is tumor tissue, not plasma cfRNA; expression values must not be merged directly with the GSE325315 cfRNA matrix.",
         "The publication reports EFS, duration-of-response and ongoing-response associations, including B-cell GES and CD19 expression in the axi-cel arm. Reconcile each GEO sample to its treatment arm and patient-level endpoint before fitting or testing any model.",
         "Use only pre-specified gene-level or signature-level orthogonal validation. A successful association in tumor tissue does not validate a plasma cfRNA classifier or establish clinical utility.",
         "Check duplicate biopsies, biopsy timing (initial diagnosis versus pre-lymphodepletion), missingness, censoring, endpoint cutoffs, and the availability of individual-level event/time data in the supplement."
-      ]
+      ],
+      "role": "external_tumor_TME_signature_validation_candidate",
+      "status": "public_expression_candidate_arm_endpoint_mapping_pending"
     },
     {
       "accession": "GSE325315",
       "assay": "Pre-infusion plasma cell-free RNA sequencing",
+      "author_sample_mapping": {
+        "file": "GSE325315_author_sample_mapping.csv",
+        "mapping_method": "exact removal of terminal '_bp150x150'",
+        "record_count": 91,
+        "sha256": "13e2264f62c9a76ea762ad6f361edc621f6a0ac77a5f1c7adb55e8a6b08846a3",
+        "suffix": "_bp150x150",
+        "unique_author_sample_count": 91,
+        "unique_geo_accession_count": 91,
+        "unique_matrix_sample_count": 91
+      },
+      "author_supplement_metadata": {
+        "cohort_counts": {
+          "Cohort 1": 28,
+          "Cohort 2": 28,
+          "Cohort 3": 35
+        },
+        "in_12mo_cohort_counts": {
+          "FALSE": 6,
+          "TRUE": 85
+        },
+        "km_include_counts": {
+          "FALSE": 6,
+          "TRUE": 85
+        },
+        "pfs_event_counts": {
+          "0": 57,
+          "1": 34
+        },
+        "record_count": 91,
+        "response_counts": {
+          "NR": 27,
+          "R": 64
+        },
+        "response_pd_new_counts": {
+          "NR": 27,
+          "R": 60,
+          "UNK": 4
+        },
+        "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+        "source_url": "https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/d77d13bd58171b93383536d457bae50777a0755e/data/metadata/sample_metadata.tsv",
+        "unique_sample_ids": 91,
+        "unknown_response_pd_new_count": 4
+      },
       "cohort3_cellforge_use": {
         "excluded_from_feature_selection_and_hyperparameter_tuning": true,
         "multi_site_external_validation": false,
@@ -85,6 +128,42 @@
           "sha256": "f48537bc140744cf9025bdba6efbab7a0d5c8e98e7e986bfe14d55c0cd54b697"
         },
         {
+          "bytes": 15340,
+          "file": "data/real/GSE325315/GSE325315_official_sample_metadata.tsv",
+          "format": "tsv_author_supplement",
+          "records_in_file": 91,
+          "role": "official_sample_metadata",
+          "sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
+          "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+          "source_url": "https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/d77d13bd58171b93383536d457bae50777a0755e/data/metadata/sample_metadata.tsv"
+        },
+        {
+          "bytes": 4939,
+          "file": "data/real/GSE325315/GSE325315_author_sample_mapping.csv",
+          "format": "csv_author_suffix_crosswalk",
+          "mapping_method": "exact removal of terminal '_bp150x150'",
+          "records_in_file": 91,
+          "role": "author_sample_mapping",
+          "sha256": "13e2264f62c9a76ea762ad6f361edc621f6a0ac77a5f1c7adb55e8a6b08846a3",
+          "unique_geo_accession_count": 91
+        },
+        {
+          "bytes": 14424357,
+          "expected_author_sample_count": 91,
+          "feature_row_count": 60708,
+          "file": "data/real/GSE325315/GSE325315_official_normalized_counts.tsv.gz",
+          "format": "gzip_tsv_author_normalized_counts",
+          "missing_author_sample_ids": [
+            "car_t_cfrna_89_bp150x150"
+          ],
+          "role": "official_normalized_counts",
+          "sample_count": 90,
+          "sample_set_complete": false,
+          "sha256": "d432f659587f96bb595dc2c111f5c6ac3437896fb7fc6982d8836d2b2188d6f7",
+          "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+          "source_url": "https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/d77d13bd58171b93383536d457bae50777a0755e/data/counts/counts_norm_cart_paper.tsv.gz"
+        },
+        {
           "bytes": 13470,
           "file": "data/real/GSE325315/GSE325315_sample_mapping.csv",
           "format": "csv_library_to_geo_accession_mapping",
@@ -97,22 +176,78 @@
       "endpoint": "One-year PET response; latest available follow-up was used for patients with less than one year of follow-up",
       "endpoint_reconciliation": {
         "GEO_R_NR_labels_preserved": true,
+        "author_supplement_metadata_file": "data/real/GSE325315/GSE325315_official_sample_metadata.tsv",
+        "author_supplement_metadata_sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
         "definition": "Study-defined responder = partial/complete response by PET at one year, or latest available follow-up for participants with less than one year of follow-up.",
-        "individual_censoring_status_available": false,
-        "individual_follow_up_days_available": false,
         "report_file": "data/real/GSE325315/GSE325315_patient_reconciliation_report.json",
-        "report_sha256": "c1fde4b0242c878fddbef1ea90322a8251641c5da0f80cc195deaea7c2bec2ea",
-        "status": "study_response_semantics_reconciled_follow_up_details_unavailable",
+        "report_sha256": "943d0c979199a90154d56fe7c1784b9a7b6a2e40130f7031181305be61f0b9e0",
+        "source_follow_up_and_censoring_summary": {
+          "in_12mo_cohort_counts": {
+            "FALSE": 6,
+            "TRUE": 85
+          },
+          "km_include_counts": {
+            "FALSE": 6,
+            "TRUE": 85
+          },
+          "pfs_event_counts": {
+            "0": 57,
+            "1": 34
+          },
+          "pfs_time_fu_days_available": 91,
+          "pfs_time_km_days_caution": "The official Cohort overview notebook states pfs_time_km_days sets censored patients to 500 days for a 400-day plot window; do not treat it as exact individual follow-up time.",
+          "response_label_policy": "The official modeling loader uses the separate response column as y. response_pd_new is retained as a distinct endpoint field; its UNK values are not overwritten into the primary R/NR label.",
+          "response_pd_new_unknown_count": 4,
+          "sample_records": 91,
+          "source": "author-provided sample_metadata.tsv from conorloy/cfRNA_CAR_T",
+          "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+          "time_to_event_modeling": "not_performed; source semantics and analysis plan require separate review"
+        },
+        "status": "author_supplement_pfs_fields_reconciled_time_to_event_model_not_run",
         "time_to_event_analysis_performed": false
       },
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
       "intake_report_file": "data/real/GSE325315/download_metadata.json",
       "matrix_library_alias_exact_set_match": true,
       "matrix_sample_count": 91,
+      "official_normalized_matrix_audit": {
+        "all_values_finite_numeric": false,
+        "column_count": 91,
+        "duplicate_sample_ids": false,
+        "expected_author_sample_count": 91,
+        "feature_row_count": 60708,
+        "invalid_feature_row_count": 0,
+        "matrix_integrity_valid": false,
+        "missing_author_sample_ids": [
+          "car_t_cfrna_89_bp150x150"
+        ],
+        "non_finite_row_count": 0,
+        "non_numeric_row_count": 0,
+        "normalization_source": "author-provided counts_norm_cart_paper.tsv.gz",
+        "row_width_error_count": 60708,
+        "row_width_error_examples": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "sample_count": 90,
+        "sample_set_complete": false,
+        "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+        "status": "source_matrix_incomplete_or_malformed",
+        "unexpected_sample_ids": [],
+        "unique_feature_ids": 0
+      },
       "patient_mapping": {
         "identity_limitation": "Public pseudonymous subject aliases only; no direct-identifier crosswalk is available.",
         "manifest_file": "data/real/GSE325315/GSE325315_patient_manifest.csv",
-        "manifest_sha256": "f1a327ff94d8b02c905c074d4a55b1fde980c22d0d8479c88a671c03933cfe66",
+        "manifest_sha256": "e651a0fec75bd738e1d3dd0b6189ad183f3499642a193d9be1ebdf7662f18ea1",
         "method": "exact; subject alias in title equals matrix library and description library alias",
         "one_GSM_per_subject": true,
         "one_library_per_subject": true,
@@ -147,10 +282,12 @@
       "publication_url": "https://pubmed.ncbi.nlm.nih.gov/43051164/",
       "quality_gates": [
         "Retain the third cohort as a locked external validation set.",
-        "GEO count matrix and sample metadata have been downloaded and SHA-256 verified; response-label, patient-level and cohort mapping still require review.",
         "91 unique public pseudonymous subject aliases in GEO sample titles match one-to-one to matrix libraries and GSM accessions; this is alias reconciliation, not a direct-identity crosswalk.",
-        "The paper's binary response definition is documented (CR/PR on one-year PET or latest available follow-up if less than one year); individual follow-up days and censoring remain unavailable in public GEO metadata, so time-to-event analysis is not performed.",
-        "CellForge holds Cohort 3 outside discovery and model selection for its research baseline; this is a same-institution cohort holdout, not multi-site external validation."
+        "CellForge holds Cohort 3 outside discovery and model selection for its research baseline; this is a same-institution cohort holdout, not multi-site external validation.",
+        "GEO library IDs map one-to-one to GSM accessions through exact title/description aliases. The author supplement uses a distinct sample_id with the exact terminal _bp150x150 assay suffix; removing only that suffix reconciles all 91 IDs one-to-one. PFS event/time fields are retained separately for endpoint-specific review.",
+        "The paper's binary response definition and author-supplement PFS event/time fields are retained. The capped KM plotting time is not treated as exact follow-up, and no time-to-event model is fitted pending endpoint-specific review.",
+        "The distinct response_pd_new field is UNK for four Cohort-3 responders; it is kept separate and does not overwrite the primary response field used by the authors' loader.",
+        "The authors' normalized counts_norm_cart_paper.tsv.gz matrix is retained for audit but is missing one author-metadata sample; CellForge uses all 91 raw GEO samples with fold-local TMM/log2-CPM rather than silently dropping that patient."
       ],
       "research_baseline_evaluation": {
         "clinical_use": false,
@@ -171,28 +308,28 @@
           "same_institution": true
         },
         "holdout_metrics": {
-          "accuracy": 0.6,
-          "average_precision": 0.8193,
-          "balanced_accuracy": 0.66,
-          "brier_score": 0.2203,
+          "accuracy": 0.6571,
+          "average_precision": 0.8143,
+          "balanced_accuracy": 0.52,
+          "brier_score": 0.2762,
           "confusion_matrix": {
-            "fn": 12,
-            "fp": 2,
-            "tn": 8,
-            "tp": 13
+            "fn": 4,
+            "fp": 8,
+            "tn": 2,
+            "tp": 21
           },
-          "roc_auc": 0.732,
+          "roc_auc": 0.616,
           "roc_auc_stratified_patient_bootstrap_95_ci": [
-            0.488,
-            0.932
+            0.404,
+            0.808
           ],
-          "sensitivity": 0.52,
-          "specificity": 0.8
+          "sensitivity": 0.84,
+          "specificity": 0.2
         },
         "model_scope": "research_only",
         "production_promotion": "blocked",
         "report_file": "data/real/GSE325315/GSE325315_cfRNA_baseline_report.json",
-        "report_sha256": "83eb8a408a69b3112aae3caf35d7e729c936157d002a828c5b3da1896a0c36cd",
+        "report_sha256": "933f0ea4c114acca34b3bab3e5f1486c1423eac105146afbf5098de61ac3657f",
         "status": "cohort_held_out_evaluation_completed"
       },
       "role": "priority_response_cohort",
@@ -218,7 +355,7 @@
         "title_description_aliases_consistent": true
       },
       "series_matrix_sample_count": 91,
-      "status": "public_subject_mapping_reconciled_cohort3_holdout_evaluated_follow_up_censoring_details_unavailable",
+      "status": "author_supplement_reconciled_cohort3_holdout_evaluated_research_only",
       "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
       "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split."
     },
@@ -626,7 +763,7 @@
           "file": "data/real/GSE200296/GSE200296_counts_matrix.csv.gz",
           "role": "raw_counts_matrix",
           "sample_count": 43,
-          "sha256": "2a5adfbd97414e1d00a0bc7718420991024a9fabd4d83cb356839a712652559a"
+          "sha256": "4567b7c1a351f1c16edf86da16a970d3873c92dd75424cfa964213dfdc287cf6"
         }
       ],
       "endpoint": "CRS grade recorded in the sample metadata",
@@ -887,7 +1024,7 @@
       "publication_pmid": "37586321",
       "quality_gates": [
         "GEO describes 22 bone-marrow sample records and reports that privacy-restricted raw data are available through EGA; the GEO FTP supplement lists 22 per-sample tarballs totalling approximately 807 MB.",
-        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFNγ-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
+        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFN\u03b3-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
         "Verify current access terms and whether sample-level supplementary files can legally and technically be staged before downloading the large archive.",
         "Recover patient-level cytopenia timing, grade, treatment product and attribution; map longitudinal repeat samples to patients before any analysis.",
         "Use for mechanistic research only until patient-level endpoint mapping and independent controls are verified.",
@@ -895,7 +1032,7 @@
       ],
       "role": "icaht_mechanistic_cohort",
       "status": "public_series_metadata_ingested_endpoint_mapping_pending_mechanistic_only",
-      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells"
+      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFN\u03b3-expressing CD8 T cells"
     },
     {
       "accession": "GSE307356",
