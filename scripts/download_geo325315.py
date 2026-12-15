@@ -182,6 +182,21 @@ def inspect_official_sample_metadata(path: Path) -> dict[str, Any]:
         raise ValueError("Official pfs_event must be encoded as 0/1.")
     if any(row.get("km_include") not in {"TRUE", "FALSE"} for row in rows):
         raise ValueError("Official km_include must be TRUE/FALSE.")
+    if any(row.get("in_12mo_cohort") not in {"TRUE", "FALSE"} for row in rows):
+        raise ValueError("Official in_12mo_cohort must be TRUE/FALSE.")
+    for row in rows:
+        try:
+            follow_up_time = float(row.get("pfs_time_fu_days", ""))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Official pfs_time_fu_days must be numeric for all samples.") from exc
+        if not math.isfinite(follow_up_time) or follow_up_time <= 0:
+            raise ValueError("Official pfs_time_fu_days must be finite and positive.")
+    if count_values(rows, "pfs_event") != {"0": 57, "1": 34}:
+        raise ValueError("Official PFS event counts differ from the pinned author supplement.")
+    if count_values(rows, "in_12mo_cohort") != {"FALSE": 6, "TRUE": 85}:
+        raise ValueError("Official 12-month sensitivity cohort counts differ from the source.")
+    if sum(row.get("response_pd_new") == "UNK" for row in rows) != 4:
+        raise ValueError("Unexpected count of UNK values in the distinct response_pd_new field.")
     return {
         "record_count": len(rows),
         "unique_sample_ids": len(set(sample_ids)),
