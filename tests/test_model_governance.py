@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -176,6 +177,9 @@ def test_production_predictor_rejects_artifact_hash_mismatch(
 ) -> None:
     model_path = tmp_path / "response_predictor_v1.pkl"
     model_path.write_bytes(b"tampered model artifact")
+    report_path = tmp_path / "independent-validation.json"
+    report_path.write_text('{"external_validation": "passed"}', encoding="utf-8")
+    report_hash = hashlib.sha256(report_path.read_bytes()).hexdigest()
     registry = {
         "production_version": "v1",
         "versions": [
@@ -185,8 +189,10 @@ def test_production_predictor_rejects_artifact_hash_mismatch(
                 "status": "production",
                 "independent_validation_passed": True,
                 "model_file_sha256": "0" * 64,
+                "independent_validation_report_file": report_path.name,
+                "independent_validation_report_sha256": report_hash,
                 "metrics": {
-                    "independent_validation_report_sha256": "a" * 64,
+                    "independent_validation_report_sha256": report_hash,
                 },
             }
         ],
