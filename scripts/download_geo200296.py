@@ -71,6 +71,33 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def stable_acquisition_timestamp(report_path: Path, downloaded: dict[str, Any]) -> str:
+    """Keep provenance timestamps stable when the same hashed source files are rechecked."""
+    if report_path.is_file():
+        try:
+            previous = json.loads(report_path.read_text(encoding="utf-8"))
+            previous_files = previous.get("files", {})
+            same_sources = all(
+                previous_files.get(key, {}).get("sha256") == value.get("sha256")
+                and previous_files.get(key, {}).get("bytes") == value.get("bytes")
+                for key, value in downloaded.items()
+            )
+            previous_timestamp = previous.get("acquired_at_utc")
+            if same_sources and isinstance(previous_timestamp, str) and previous_timestamp:
+                return previous_timestamp
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
+    return datetime.now(timezone.utc).isoformat()
+
+
+def stable_source_file_summary(downloaded: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Exclude the per-run downloaded flag so unchanged source provenance stays stable."""
+    return {
+        key: {field: value for field, value in item.items() if field != "downloaded"}
+        for key, item in downloaded.items()
+    }
+
+
 def download_file(
     url: str,
     destination: Path,
@@ -613,8 +640,10 @@ def main() -> None:
         "schema_version": 1,
         "accession": "GSE200296",
         "source": "NCBI GEO FTP",
-        "acquired_at_utc": datetime.now(timezone.utc).isoformat(),
-        "files": downloaded,
+        "acquired_at_utc": stable_acquisition_timestamp(
+            args.output_dir / "download_metadata.json", downloaded
+        ),
+        "files": stable_source_file_summary(downloaded),
         "rcc_sample_count": len(rcc_files),
         "series_matrix_sample_count": len(sample_ids),
         "rcc_files": rcc_files,
