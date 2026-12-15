@@ -2,7 +2,8 @@
   "schema_version": 1,
   "product": "CellForge",
   "acquired_on": "2026-12-15",
-  "policy": "Raw source snapshots only. No feature harmonization, cohort merging, training, or clinical prediction is authorized by this manifest.",
+  "policy": "Immutable public-source snapshots. GSE267097 is permitted only for the separate exploratory internal research baseline with source-notebook exclusions. No staged model is approved for clinical prediction. Haradhvala and toxicity candidates remain blocked until their data and endpoint gates pass.",
+  "candidate_registry": "data/real/candidate_studies.json",
   "datasets": [
     {
       "id": "GSE267097",
@@ -12,6 +13,7 @@
       "publication_url": "https://aacrjournals.org/cancerres/article/85/24/5066",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE267097",
       "source_repository": "https://github.com/AmitLab/CAR_T",
+      "source_analysis_notebook": "https://github.com/AmitLab/CAR_T/blob/main/fig4/prediction_notebooks/CAR_T_experiment_rev.ipynb",
       "source_file_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/250126_Features_for_model.csv",
       "file": "data/real/GSE267097/250126_Features_for_model.csv",
       "sha256": "0b2bb43a5b1435850b3453b0751622bad922e5b9ef9a987f32ff60f9a2e5efcd",
@@ -26,19 +28,33 @@
         "R": 43
       },
       "study_size_reported_in_publication": 57,
-      "status": "raw_staged_label_and_record_count_reconciliation_required",
-      "quality_flags": [
-        "The source feature CSV contains 58 records and 58 distinct Patient_ID values, while the publication describes a 57-patient cohort. This discrepancy must be reconciled against the paper supplement and GEO metadata.",
-        "The CSV outcome field is named response_1m_or_3m. R/NR values are preserved verbatim; the endpoint and exact responder definition must be confirmed before training.",
-        "This is a derived feature table, not raw single-cell sequencing counts or a complete clinical data export.",
-        "The file's feature columns do not match the current synthetic CAR_Type/HLA/antigen feature schema."
+      "source_notebook_exclusions": [
+        "Poc-6",
+        "Poc-7",
+        "Poc-8",
+        "Poc-9",
+        "Poc-10",
+        "Poc-11"
       ],
-      "permitted_use": "raw archival and schema audit only until all quality flags are resolved"
+      "research_baseline_records_after_exclusions": 52,
+      "research_baseline_outcome_counts_after_exclusions": {
+        "NR": 14,
+        "R": 38
+      },
+      "status": "research_only_internal_baseline_allowed_external_validation_pending",
+      "quality_flags": [
+        "The derived feature CSV contains 58 records and 58 unique Patient_ID values, while the paper describes a 57-patient cohort. The six exclusions are reproduced from the source analysis notebook; the full CSV-to-GEO patient reconciliation remains open.",
+        "The source analysis notebook maps R to 1 and NR to 0 for its binary response task. The endpoint remains response_1m_or_3m and must not be re-labelled as a one-year durable response.",
+        "This is a derived patient-level feature table, not raw single-cell count data or a full clinical export.",
+        "The features describe PBMC immune-cell frequencies, cell ratios, B-cell category and a TNF/NF-kB signature. They are not equivalent to the synthetic CAR_Type/HLA/antigen feature schema.",
+        "A separate leave-one-patient-out baseline is allowed for research reproducibility only. It is not external validation and not a clinical model."
+      ],
+      "permitted_use": "Exploratory research baseline and internal leave-one-patient-out evaluation only. Not approved for clinical prediction or patient-level recommendations."
     },
     {
       "id": "Haradhvala",
       "accession": "GSE197268",
-      "study_title": "Differential dynamics of response at single cell resolution following CAR-T therapy in refractory B-cell lymphoma",
+      "study_title": "Distinct cellular dynamics associated with response to CAR-T therapy for refractory B-cell lymphoma",
       "publication_pmid": "36097221",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE197268",
       "study_source_repository": "https://github.com/getzlab/Haradhvala_et_al_2022",
@@ -57,14 +73,20 @@
         "R": 10
       },
       "study_donors_reported_by_geo": 32,
-      "status": "candidate_derived_subset_provenance_and_label_mapping_required",
+      "geo_sample_records_reported": 109,
+      "product_code_counts": {
+        "0": 12,
+        "1": 8
+      },
+      "status": "external_validation_blocked_until_patient_label_and_product_mapping",
       "quality_flags": [
-        "The staged feature table contains 20 baseline rows, not the full 32-donor GEO series.",
-        "The response field is retained as supplied. The source study distinguishes long-term responders (LtR), relapsed patients (R), and non-responders (NR); this binary R/NR export may collapse clinically distinct groups and must not be interpreted without tracing its derivation.",
-        "The Product field is coded 0/1 but its meaning is not established by the staged file; exclude it from modelling until mapped.",
-        "The exact derivation of this CSV from GSE197268 and its subject-level linkage have not yet been verified."
+        "The staged feature table contains 20 baseline rows, not all 32 donors or 109 GEO sample records.",
+        "The source study and subsequent outcome analyses distinguish long-term responders, relapsed patients and non-responders. The binary R/NR export must be traced to patient-level source metadata before R can be interpreted as responder.",
+        "The Product field is coded 0/1. The source analysis repository contains a GIL/NOV coding note, but the exact mapping to these staged rows must be verified against the patient-level supplement.",
+        "The original source repository uses this derived table as a challenging test set, but the data lineage and binary label derivation have not yet been independently reconciled.",
+        "Do not report external-validation metrics from this file until every patient ID, response category, treatment product and feature unit is mapped."
       ],
-      "permitted_use": "raw archival only; excluded from training and external validation until provenance and label semantics are resolved"
+      "permitted_use": "Raw archival and schema audit only. Excluded from model fitting and external performance reporting until provenance and label semantics are resolved."
     }
   ]
 }
