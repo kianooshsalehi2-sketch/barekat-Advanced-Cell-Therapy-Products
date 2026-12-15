@@ -122,7 +122,7 @@ def download_file(
         raise
 
     return {
-        "path": str(destination),
+        "path": destination.name,
         "bytes": total,
         "sha256": sha256_file(destination),
         "downloaded": True,
@@ -397,7 +397,9 @@ def main() -> None:
             key: value for key, value in count_info.items() if key != "sample_ids"
         },
         "series_metadata": {
-            key: value for key, value in metadata_info.items() if key != "sample_ids"
+            key: value
+            for key, value in metadata_info.items()
+            if key not in {"sample_ids", "metadata_csv"}
         },
         "integrity": {
             "gzip_readable": True,
@@ -414,7 +416,7 @@ def main() -> None:
     }
     sample_metadata_path = args.output_dir / "GSE325315_sample_metadata.csv"
     report["sample_metadata_file"] = {
-        "path": str(sample_metadata_path),
+        "path": sample_metadata_path.name,
         "bytes": sample_metadata_path.stat().st_size,
         "sha256": sha256_file(sample_metadata_path),
     }
