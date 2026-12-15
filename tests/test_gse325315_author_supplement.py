@@ -114,7 +114,7 @@ def test_official_metadata_validator_requires_91_unique_subjects(tmp_path):
                 "last_fu_days": "500",
                 "pfs_time_fu_days": "500",
                 "days_to_death": "NA",
-                "response_pd_new": "UNK" if i >= 87 else response,
+                "response_pd_new": "UNK" if 56 <= i < 60 else response,
                 "in_12mo_cohort": "FALSE" if i >= 85 else "TRUE",
             }
         )
@@ -124,6 +124,8 @@ def test_official_metadata_validator_requires_91_unique_subjects(tmp_path):
     assert result["cohort_counts"] == {"Cohort 1": 28, "Cohort 2": 28, "Cohort 3": 35}
     assert result["response_counts"] == {"NR": 27, "R": 64}
     assert result["unknown_response_pd_new_count"] == 4
+    unknown = [row for row in rows if row["response_pd_new"] == "UNK"]
+    assert all(row["cohort"] == "Cohort 3" and row["response"] == "R" for row in unknown)
 
 
 def test_normalized_matrix_loader_requires_exact_sample_set(tmp_path):
