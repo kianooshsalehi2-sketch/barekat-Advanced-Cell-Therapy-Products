@@ -192,3 +192,18 @@ def test_official_normalized_matrix_validator_checks_samples_and_numeric_values(
     assert result["sample_count"] == 2
     assert result["feature_row_count"] == 2
     assert result["all_values_finite_numeric"] is True
+
+
+def test_official_normalized_matrix_validator_reports_missing_author_sample(tmp_path):
+    import gzip
+
+    path = tmp_path / "partial_norm.tsv.gz"
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
+        handle.write("gene_id\tcar_t_cfrna_001\tcar_t_cfrna_002\n")
+        handle.write("ENSG000001\t0.1\t0.9\n")
+    result = inspect_official_normalized_matrix(
+        path, {"car_t_cfrna_001", "car_t_cfrna_002", "car_t_cfrna_003"}
+    )
+    assert result["sample_count"] == 2
+    assert result["sample_set_complete"] is False
+    assert result["missing_author_sample_ids"] == ["car_t_cfrna_003"]
