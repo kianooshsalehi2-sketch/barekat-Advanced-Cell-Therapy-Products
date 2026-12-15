@@ -686,9 +686,9 @@ def update_candidate_registry(
     reconciliation_path: Path,
     report_path: Path | None,
     reconciliation: dict[str, Any],
-    report: dict[str, Any] | None,
+    official_metadata_path: Path | None,
 ) -> None:
-    """Record verified subject mapping and research-only evaluation in the cohort registry."""
+    """Record verified subject mapping and author-supplement endpoint metadata."""
     registry_path = ROOT / "data" / "real" / "candidate_studies.json"
     if not registry_path.is_file():
         return
@@ -723,11 +723,17 @@ def update_candidate_registry(
         ),
     }
     candidate["endpoint_reconciliation"] = {
-        "status": "study_response_semantics_reconciled_follow_up_details_unavailable",
+        "status": "author_supplement_pfs_fields_reconciled_time_to_event_model_not_run",
         "definition": reconciliation["endpoint_definition"],
         "GEO_R_NR_labels_preserved": True,
-        "individual_follow_up_days_available": False,
-        "individual_censoring_status_available": False,
+        "author_supplement_metadata_file": (
+            official_metadata_path.resolve().relative_to(ROOT.resolve()).as_posix()
+            if official_metadata_path is not None else None
+        ),
+        "author_supplement_metadata_sha256": (
+            sha256_file(official_metadata_path) if official_metadata_path is not None else None
+        ),
+        "source_follow_up_and_censoring_summary": reconciliation["follow_up_and_censoring"],
         "time_to_event_analysis_performed": False,
         "report_file": reconciliation_repo_path,
         "report_sha256": sha256_file(reconciliation_path),
@@ -767,10 +773,9 @@ def update_candidate_registry(
             "direct-identity crosswalk."
         ),
         (
-            "The paper's binary response definition is documented (CR/PR on one-year PET or "
-            "latest available follow-up if less than one year); individual follow-up days and "
-            "censoring remain unavailable in public GEO metadata, so time-to-event analysis is "
-            "not performed."
+            "The paper's binary response definition and author-supplement PFS event/time fields "
+            "are retained. The capped KM plotting time is not treated as exact follow-up, and "
+            "no time-to-event model is fitted pending endpoint-specific review."
         ),
         (
             "CellForge holds Cohort 3 outside discovery and model selection for its research "
@@ -838,6 +843,9 @@ def write_outputs(
             "count_matrix_sha256": sha256_file(matrix_path),
             "sample_mapping_sha256": sha256_file(mapping_path),
             "sample_metadata_sha256": sha256_file(metadata_path),
+            "official_author_metadata_sha256": (
+                sha256_file(official_metadata_path) if official_metadata_path is not None else None
+            ),
             "patient_manifest_sha256": sha256_file(manifest_path),
         }
         report_path = output_dir / "GSE325315_cfRNA_baseline_report.json"
@@ -868,7 +876,7 @@ def write_outputs(
             reconciliation_path,
             report_path,
             reconciliation,
-            report,
+            official_metadata_path,
         )
 
 
