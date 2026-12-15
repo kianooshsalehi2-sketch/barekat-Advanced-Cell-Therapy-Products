@@ -162,3 +162,36 @@ class AdaptiveSelectKBest(BaseEstimator, TransformerMixin):
 
     def get_support(self) -> np.ndarray:
         return self.selector_.get_support()
+
+class FixedFeatureSubset(BaseEstimator, TransformerMixin):
+    """Select a prespecified, ordered feature subset after fold-local normalization."""
+
+    def __init__(self, feature_indices: list[int]):
+        self.feature_indices = feature_indices
+
+    def fit(self, x: np.ndarray, y: np.ndarray | None = None) -> "FixedFeatureSubset":
+        values = np.asarray(x)
+        indices = np.asarray(self.feature_indices, dtype=np.int64)
+        if values.ndim != 2 or values.shape[1] < 1:
+            raise ValueError("FixedFeatureSubset expects a 2D feature matrix.")
+        if indices.ndim != 1 or indices.size < 1:
+            raise ValueError("At least one fixed feature index is required.")
+        if np.any(indices < 0) or np.any(indices >= values.shape[1]):
+            raise ValueError("Fixed feature index is outside the input feature range.")
+        if len(np.unique(indices)) != len(indices):
+            raise ValueError("Fixed feature indices must be unique.")
+        self.feature_indices_ = indices.copy()
+        self.n_features_in_ = int(values.shape[1])
+        return self
+
+    def transform(self, x: np.ndarray) -> np.ndarray:
+        values = np.asarray(x)
+        if values.ndim != 2 or values.shape[1] != self.n_features_in_:
+            raise ValueError("Feature count differs from the fitted fixed-feature contract.")
+        return values[:, self.feature_indices_]
+
+    def get_support(self) -> np.ndarray:
+        support = np.zeros(self.n_features_in_, dtype=bool)
+        support[self.feature_indices_] = True
+        return support
+
