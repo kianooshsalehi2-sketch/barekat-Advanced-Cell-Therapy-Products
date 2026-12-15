@@ -10,7 +10,7 @@ This workflow is a separate, versioned modality path. It does not map cfRNA coun
 
 The paper reports 91 patients across three cohorts: Cohort 1 (28), Cohort 2 (28), and Cohort 3 (35). Cohort 1 samples were collected near leukapheresis; Cohorts 2 and 3 were collected before lymphodepletion. The paper defines responders as patients with partial or complete response by PET at one year after infusion, or at the latest available follow-up for patients with less than one year of follow-up.
 
-The public GEO sample annotations provide 64 R and 27 NR labels. The authors' official code repository is pinned in CellForge to commit `d77d13bd58171b93383536d457bae50777a0755e`; it publishes both `data/metadata/sample_metadata.tsv` and the exact `data/counts/counts_norm_cart_paper.tsv.gz` matrix used by their modeling loader. This supplement contains 91 unique sample records, `pfs_event`, `pfs_time_fu_days`, `last_fu_days`, `days_to_death`, `pfs_days`, `km_include`, and `in_12mo_cohort`. It reports 34 PFS events and 57 non-events; 85 records are in the 12-month sensitivity cohort. CellForge joins this file to matrix libraries and preserves the source fields. It does not yet fit a survival model.
+The public GEO sample annotations provide 64 R and 27 NR labels. The authors' official code repository is pinned in CellForge to commit `d77d13bd58171b93383536d457bae50777a0755e`; it publishes `data/metadata/sample_metadata.tsv` and `data/counts/counts_norm_cart_paper.tsv.gz`. The normalized matrix contains 90 of the 91 metadata sample IDs (missing `car_t_cfrna_89_bp150x150`), so CellForge retains it for audit but does not use it to silently drop a participant. This supplement contains 91 unique sample records, `pfs_event`, `pfs_time_fu_days`, `last_fu_days`, `days_to_death`, `pfs_days`, `km_include`, and `in_12mo_cohort`. It reports 34 PFS events and 57 non-events; 85 records are in the 12-month sensitivity cohort. CellForge joins this file to matrix libraries and preserves the source fields. It does not yet fit a survival model.
 
 ## Patient/sample reconciliation
 
@@ -34,7 +34,7 @@ The manifest records the cohort timepoint, GEO response label, author-supplement
 - The holdout is a patient-independent cohort split from the same institution (Dana-Farber Cancer Institute), not a multi-site external validation.
 - The source article used Cohort 3 for independent validation of differential-abundance findings. CellForge's classifier experiment is a separate analysis. Published AUC values are never copied into CellForge results.
 
-The pipeline uses the authors' normalized modeling matrix rather than re-normalizing the raw GEO counts. It checks exact 91-sample equality and uses L1 logistic regression (`liblinear`, balanced classes). The authors' expression filter (>0.25 in at least 25% of samples) is implemented as a transformer fitted inside each inner fold, preventing validation-fold leakage. Hyperparameter selection uses 5-fold × 5-repeat stratified CV on Cohorts 1 and 2 only, searching the source 30-value log-spaced C grid. The model is refit on the full discovery set and evaluated once on Cohort 3.
+The model uses the complete 91-sample raw GEO count matrix. TMM effective-library-size normalization and log2-CPM transformation are fitted inside each training fold. A nonzero-count prevalence filter (>0.25 in at least 25% of training samples), variance filtering and ANOVA top-1,000 feature selection are also fitted inside the pipeline. The classifier is balanced L1 logistic regression (`liblinear`); C is tuned using 5-fold × 5-repeat stratified CV on Cohorts 1+2 only. The authors' normalized matrix is kept as a separate audit asset because it is missing one sample. The model is refit on the full discovery set and evaluated once on Cohort 3.
 
 The report includes ROC-AUC with a stratified patient-bootstrap interval, average precision, accuracy, balanced accuracy, sensitivity, specificity, Brier score, confusion matrix, selected feature IDs, model-selection metadata, and source-file SHA-256 values.
 
@@ -45,7 +45,7 @@ The report includes ROC-AUC with a stratified patient-bootstrap interval, averag
 
 The CI workflow runs the downloader and baseline in sequence. It stores:
 - GSE325315_official_sample_metadata.tsv
-- GSE325315_official_normalized_counts.tsv.gz
+- GSE325315_official_normalized_counts.tsv.gz (audit-only; 90/91 sample coverage)
 - GSE325315_patient_manifest.csv
 - GSE325315_patient_reconciliation_report.json
 - GSE325315_cfRNA_baseline_report.json
