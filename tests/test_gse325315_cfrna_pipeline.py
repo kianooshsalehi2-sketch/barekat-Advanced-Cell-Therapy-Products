@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import sys
 from pathlib import Path
 
@@ -145,11 +146,28 @@ def test_cohort3_is_evaluated_once_after_discovery_model_selection() -> None:
                 "response_label": response,
             })
             sample_ids.append(patient)
-    matrix = rng.poisson(lam=20, size=(91, 40)).astype(float)
+    signature_payload = json.loads(
+        (
+            ROOT
+            / "data"
+            / "real"
+            / "GSE325315"
+            / "GSE325315_prespecified_signatures.json"
+        ).read_text(encoding="utf-8")
+    )
+    signature_features = list(
+        dict.fromkeys(
+            feature
+            for definition in signature_payload["signatures"].values()
+            for feature in definition["ensembl_ids"]
+        )
+    )
+    features = signature_features + [f"synthetic_gene_{i}" for i in range(40)]
+    matrix = rng.poisson(lam=20, size=(91, len(features))).astype(float)
     report, _ = evaluate_holdout(
         matrix,
         sample_ids,
-        [f"g{i}" for i in range(40)],
+        features,
         manifest,
         bootstrap_iterations=100,
     )
@@ -158,6 +176,12 @@ def test_cohort3_is_evaluated_once_after_discovery_model_selection() -> None:
     assert report["data_split"]["patient_overlap"] == 0
     assert report["data_split"]["multi_site_external_validation"] is False
     assert report["clinical_use"] is False
+    assert set(report["prespecified_signature_analysis"]["signatures"]) == {
+        "LN",
+        "FMAC",
+        "TEX",
+    }
+    assert report["prespecified_signature_analysis"]["clinical_use"] is False
     assert any(
         "91/91 sample coverage" in item
         for item in report["methodological_limits"]
