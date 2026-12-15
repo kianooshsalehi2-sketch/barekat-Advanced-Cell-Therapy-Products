@@ -9,6 +9,7 @@ from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.models.patient import BatchJob, Simulation
 from barekat_cell_therapy.models.user import User
+from barekat_cell_therapy.pipeline.simulation import ModelNotApprovedError
 from barekat_cell_therapy.schemas import (
     BatchJobResponse,
     BatchSimulateRequest,
@@ -32,6 +33,8 @@ def create_simulation(
 ) -> SimulationResponse:
     try:
         return therapy.run_simulation(db, payload, actor_id=user.user_id if user else None)
+    except ModelNotApprovedError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -68,6 +71,8 @@ def create_therapy_plan(
 ) -> TherapyPlanResponse:
     try:
         return therapy.create_therapy_plan(db, payload, actor_id=user.user_id if user else None)
+    except ModelNotApprovedError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
