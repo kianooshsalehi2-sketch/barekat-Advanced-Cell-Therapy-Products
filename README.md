@@ -41,6 +41,8 @@ make train-real-response
 make fetch-gse325315
 make fetch-gse200296
 make qc-gse200296
+make fetch-gse269379-metadata
+make fetch-gse216005-metadata
 ```
 
 This uses 52 patients after reproducing the six source-notebook exclusions and performs leave-one-patient-out internal evaluation. It is not independently externally validated, is not wired into the production API, and must not be used for clinical prediction.
@@ -97,3 +99,5 @@ The CAR-T process-plan endpoint returns an illustrative workflow template, not a
 ### Model release governance
 
 The legacy response model has been demoted to a synthetic-only candidate; there is currently no approved production model. Training creates a candidate and records source provenance. Promoting a model is blocked unless the independent validation report file is stored beside the model registry, its actual SHA-256 matches the attestation, and the exact model artifact is SHA-256 bound in the registry. Production inference fails closed when no approved model is available. Development/simulated mode can still load candidates for engineering demonstrations, with evidence status exposed in the response.
+
+The GSE269379 and GSE216005 commands acquire small public metadata only. They do not download large or restricted raw single-cell data, infer patient-level toxicity outcomes, or train ICANS/ICAHT predictors. Both cohorts remain mechanistic pending endpoint reconciliation and suitable controls.
