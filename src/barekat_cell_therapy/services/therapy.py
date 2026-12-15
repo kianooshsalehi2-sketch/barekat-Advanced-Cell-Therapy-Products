@@ -228,6 +228,10 @@ def run_simulation(
                 "response_evidence_status": result.get(
                     "response_evidence_status", "not_independently_validated"
                 ),
+                "response_training_data_provenance": result.get(
+                    "response_training_data_provenance",
+                    {"source_classification": "unverified", "clinical_use": False},
+                ),
                 "toxicity_evidence_status": result.get(
                     "toxicity_evidence_status", "heuristic_simulation_only"
                 ),
@@ -279,6 +283,10 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
     response_evidence_status = data.get(
         "response_evidence_status", "not_independently_validated"
     )
+    response_training_data_provenance = data.get(
+        "response_training_data_provenance",
+        {"source_classification": "unverified", "clinical_use": False},
+    )
     toxicity_evidence_status = data.get(
         "toxicity_evidence_status", "heuristic_simulation_only"
     )
@@ -293,6 +301,9 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
         inference_source = inference_source or stored.get("inference_source")
         response_evidence_status = stored.get(
             "response_evidence_status", response_evidence_status
+        )
+        response_training_data_provenance = stored.get(
+            "response_training_data_provenance", response_training_data_provenance
         )
         toxicity_evidence_status = stored.get(
             "toxicity_evidence_status", toxicity_evidence_status
@@ -330,6 +341,7 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
         clinical_narrative=narrative,
         inference_source=inference_source,
         response_evidence_status=response_evidence_status,
+        response_training_data_provenance=response_training_data_provenance,
         toxicity_evidence_status=toxicity_evidence_status,
         clinical_use=False,
         use_restriction=use_restriction,
