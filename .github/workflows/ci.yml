@@ -87,6 +87,7 @@ jobs:
       - name: Verify persisted research-only cfRNA candidate artifact
         run: |
           python - <<'PY'
+          import hashlib
           import joblib
           from pathlib import Path
 
@@ -100,6 +101,19 @@ jobs:
           assert bundle["provenance"]["patient_manifest_sha256"]
           assert bundle["provenance"]["raw_geo_count_matrix_sha256"]
           assert bundle["feature_contract"].startswith("Raw GEO integer-count cfRNA matrix")
+          contract = bundle["input_contract"]
+          assert contract["matrix_orientation"] == "samples_by_features"
+          assert contract["input_values"] == "raw_non_negative_integer_counts"
+          assert contract["feature_count"] == len(contract["feature_ids_in_required_order"])
+          assert contract["sample_identifier_required"] == "GEO GSM accession"
+          expected_feature_hash = hashlib.sha256(
+              "\n".join(contract["feature_ids_in_required_order"]).encode("utf-8")
+          ).hexdigest()
+          assert contract["feature_order_sha256"] == expected_feature_hash
+          assert bundle["promotion_status"] == "blocked_pending_independent_external_validation"
+          assert all(bundle["runtime"][key] for key in (
+              "python_version", "scikit_learn_version", "joblib_version", "numpy_version"
+          ))
           assert hasattr(bundle["model"], "predict_proba")
           PY
 
