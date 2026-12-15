@@ -5,6 +5,7 @@ on:
     branches: [main, master, develop]
   pull_request:
     branches: [main, master, develop]
+  workflow_dispatch:
 
 env:
   PYTHON_VERSION: "3.12"
@@ -66,6 +67,73 @@ jobs:
 
       - name: Evaluate GSE267097 research baseline
         run: python scripts/train_real_response_baseline.py --bootstrap-iterations 1000
+
+  compose-integration:
+    name: Full Compose integration smoke test
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare development environment
+        run: cp .env.example .env
+
+      - name: Start PostgreSQL, Redis and MinIO
+        run: docker compose up -d --build postgres redis minio
+
+      - name: Wait for infrastructure readiness
+        shell: bash
+        run: |
+          set -e
+          for attempt in $(seq 1 40); do
+            pg_ok=false
+            redis_ok=false
+            minio_ok=false
+            docker compose exec -T postgres pg_isready -U barekat -d barekat_cell_therapy >/dev/null 2>&1 && pg_ok=true
+            docker compose exec -T redis redis-cli ping 2>/dev/null | grep -q PONG && redis_ok=true
+            curl -fsS http://localhost:9000/minio/health/ready >/dev/null 2>&1 && minio_ok=true
+            if [ "$pg_ok" = true ] && [ "$redis_ok" = true ] && [ "$minio_ok" = true ]; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Infrastructure readiness timeout"
+          docker compose ps
+          docker compose logs --tail=100 postgres redis minio
+          exit 1
+
+      - name: Apply database migrations
+        run: docker compose run --rm api alembic upgrade head
+
+      - name: Initialize object-storage bucket
+        run: docker compose run --rm minio-init
+
+      - name: Start API and worker
+        run: docker compose up -d api worker
+
+      - name: Verify API readiness
+        shell: bash
+        run: |
+          set -e
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://localhost:8000/api/v1/health/ready | tee /tmp/cellforge-ready.json; then
+              grep -q '"status":"healthy"' /tmp/cellforge-ready.json
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose ps
+          docker compose logs --tail=100 api
+          exit 1
+
+      - name: Verify worker process is running
+        run: |
+          docker compose ps worker
+          docker compose logs --tail=60 worker
+
+      - name: Shutdown stack
+        if: always()
+        run: docker compose down -v
 
   trl5-validation:
     name: TRL-5 simulation validation
