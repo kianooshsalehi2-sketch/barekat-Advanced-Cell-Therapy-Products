@@ -73,4 +73,10 @@ def generate_protocol(
         "car_version": car_version,
         "steps": steps,
         "total_duration_days": round(sum(s["duration_hours"] for s in steps) / 24, 1),
+        "protocol_evidence_status": "illustrative_template_not_GMP_validated",
+        "manufacturing_release_authorized": False,
+        "clinical_use": False,
+        "use_restriction": (
+            "Research planning only; not a controlled GMP manufacturing batch record or release protocol."
+        ),
     }
