@@ -727,8 +727,16 @@ def main() -> None:
         sample_metadata_path,
         mapping_csv_path,
     )
-    if set(official_metadata_info["sample_ids"]) != matrix_ids:
-        raise ValueError("Official author metadata sample IDs do not exactly match count-matrix libraries.")
+    official_sample_ids = set(official_metadata_info["sample_ids"])
+    if official_sample_ids != matrix_ids:
+        missing_from_matrix = sorted(official_sample_ids - matrix_ids)
+        missing_from_author_metadata = sorted(matrix_ids - official_sample_ids)
+        raise ValueError(
+            "Official author metadata sample IDs do not exactly match count-matrix libraries. "
+            f"Missing from count matrix={missing_from_matrix[:8]}; "
+            f"missing from author metadata={missing_from_author_metadata[:8]}; "
+            f"matrix_n={len(matrix_ids)}; author_metadata_n={len(official_sample_ids)}."
+        )
 
     report = {
         "schema_version": 1,
