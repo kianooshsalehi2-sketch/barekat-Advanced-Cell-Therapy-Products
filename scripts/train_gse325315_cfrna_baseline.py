@@ -900,6 +900,16 @@ def write_outputs(
         writer = csv.DictWriter(handle, fieldnames=list(manifest[0].keys()))
         writer.writeheader()
         writer.writerows(manifest)
+    if report is not None:
+        report["source_matrix_audit"] = reconciliation.get(
+            "official_normalized_matrix_audit", {}
+        )
+        if report["source_matrix_audit"].get("missing_author_sample_ids"):
+            report["methodological_limits"].append(
+                "The authors' normalized matrix omits one of 91 author metadata samples; "
+                "CellForge retains it for audit and trains on all 91 raw GEO samples with "
+                "fold-local TMM/log2-CPM rather than silently excluding the missing patient."
+            )
     reconciliation.update(
         {
             "mapping_file_sha256": sha256_file(mapping_path),
