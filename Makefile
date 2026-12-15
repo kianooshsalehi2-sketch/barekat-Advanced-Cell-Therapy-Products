@@ -1,4 +1,4 @@
-.PHONY: validate-trl5 setup infra generate-data train train-real-response evaluate api worker test lint migrate
+.PHONY: validate-trl5 setup infra generate-data train train-real-response fetch-gse325315 evaluate api worker test lint migrate
 
 setup:
 	pip install -e ".[dev]"
@@ -16,6 +16,10 @@ train:
 # Exploratory GSE267097 research baseline; not connected to the production API.
 train-real-response:
 	python scripts/train_real_response_baseline.py
+
+# Download and integrity-check the public GSE325315 cfRNA count matrix and sample metadata.
+fetch-gse325315:
+	python scripts/download_geo325315.py
 
 evaluate:
 	python scripts/evaluate_model.py
