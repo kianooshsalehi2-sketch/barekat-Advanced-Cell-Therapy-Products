@@ -38,6 +38,8 @@ The model uses the complete 91-sample raw GEO count matrix. TMM effective-librar
 
 The report includes ROC-AUC with a stratified patient-bootstrap interval, average precision, accuracy, balanced accuracy, sensitivity, specificity, Brier score, confusion matrix, selected feature IDs, model-selection metadata, and source-file SHA-256 values.
 
+The first executed Cohort-3 holdout (35 participants; 25 R / 10 NR) produced ROC-AUC 0.616 (95% patient-bootstrap CI 0.404–0.808), average precision 0.814, balanced accuracy 0.52, sensitivity 0.84, specificity 0.20 and Brier score 0.276. This is weak, uncertain exploratory performance and is not eligible for model promotion. Cohort 3 must not be reused for further model selection.
+
 ## Reproduce
 
     make fetch-gse325315
