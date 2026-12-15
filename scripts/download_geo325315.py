@@ -455,9 +455,13 @@ def update_candidate_registry(
     candidate["downloaded_files"] = assets
     candidate["matrix_sample_count"] = report["matrix"]["sample_count"]
     candidate["series_matrix_sample_count"] = report["series_metadata"]["sample_count"]
-    candidate["matrix_series_sample_id_exact_set_match"] = (
-        report["integrity"]["matrix_series_sample_id_exact_set_match"]
+    candidate.pop("matrix_series_sample_id_exact_set_match", None)
+    candidate["matrix_library_alias_exact_set_match"] = (
+        report["integrity"]["matrix_library_alias_exact_set_match"]
     )
+    candidate["direct_matrix_id_to_geo_accession_overlap_count"] = report[
+        "integrity"
+    ]["direct_matrix_id_to_geo_accession_overlap_count"]
     candidate["sample_mapping"] = report["sample_mapping"]
     candidate["intake_report_file"] = (relative_output / report_path.name).as_posix()
     candidate["quality_gates"] = [
@@ -549,7 +553,8 @@ def main() -> None:
             "matrix_series_sample_count_match": True,
             "direct_matrix_id_to_geo_accession_overlap_count": direct_geo_id_overlap,
             "matrix_library_alias_overlap_count": sample_mapping["matched_count"],
-            "matrix_series_sample_id_exact_set_match": sample_mapping[
+            "direct_matrix_id_to_geo_accession_exact_set_match": matrix_ids == series_ids,
+            "matrix_library_alias_exact_set_match": sample_mapping[
                 "exact_matrix_library_set_match"
             ],
             "sample_name_mapping_review_required": not sample_mapping[

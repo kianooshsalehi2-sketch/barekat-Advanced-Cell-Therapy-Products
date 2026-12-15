@@ -93,7 +93,7 @@ def test_metadata_validator_accepts_complete_metadata_only_cohorts(tmp_path: Pat
             "GSE269379_IIH_pool1_sample_ID.csv",
             rows=3,
             header=["cell", "donor_id"],
-            delimiter="\\t",
+            delimiter="\t",
         ),
     }
     files_216 = {

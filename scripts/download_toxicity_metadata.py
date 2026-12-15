@@ -168,7 +168,7 @@ def decompress_csv_gzip(
     delimiter: str = ",",
 ) -> dict[str, Any]:
     """Preserve a gzip source and export CSV/TSV rows without rewriting values."""
-    if delimiter not in {",", "\\t"}:
+    if delimiter not in {",", "\t"}:
         raise ValueError("Metadata delimiter must be comma or tab.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")
@@ -226,7 +226,7 @@ def decompress_csv_gzip(
         "row_count": row_count,
         "column_count": len(header),
         "delimiter": delimiter,
-        "delimiter_name": "tab" if delimiter == "\\t" else "comma",
+        "delimiter_name": "tab" if delimiter == "\t" else "comma",
         "columns": normalized_header,
         "source_columns": source_header,
         "column_name_normalizations": normalizations,
