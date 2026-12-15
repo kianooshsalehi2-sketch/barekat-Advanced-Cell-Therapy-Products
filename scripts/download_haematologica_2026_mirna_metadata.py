@@ -13,7 +13,6 @@ import hashlib
 import json
 import re
 from collections import Counter
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -176,7 +175,6 @@ def write_outputs(xml_bytes: bytes, output_dir: Path = OUTPUT_DIR) -> dict[str, 
     audit["manifest_sha256"] = hashlib.sha256(
         (output_dir / MANIFEST_PATH.name).read_bytes()
     ).hexdigest()
-    audit["retrieved_at_utc"] = datetime.now(timezone.utc).isoformat()
     (output_dir / AUDIT_PATH.name).write_text(
         json.dumps(audit, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
