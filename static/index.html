@@ -1,143 +1,304 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>barekat Cell Therapy — Console</title>
+  <meta name="description" content="CellForge research workspace for CAR-T cohort evidence and in-silico workflow demonstrations." />
+  <title>CellForge — Research Workspace</title>
   <style>
     :root {
-      --bg: #0f1c24;
-      --panel: #162a35;
+      color-scheme: dark;
+      --bg: #0b141b;
+      --panel: #13232d;
+      --panel-2: #172b36;
+      --border: #29414d;
       --text: #e8f1f5;
-      --muted: #8aa3b0;
-      --accent: #2bb0a6;
-      --warn: #e0a45c;
+      --muted: #9ab0bb;
+      --accent: #42c7b5;
+      --accent-2: #278e91;
+      --warning: #f0c27a;
+      --danger: #f28b82;
+      --success: #78d6a6;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Segoe UI", Tahoma, sans-serif;
-      background: radial-gradient(circle at top right, #1d3a48, var(--bg));
-      color: var(--text);
       min-height: 100vh;
-    }
-    header {
-      padding: 1.5rem 2rem;
-      border-bottom: 1px solid #243d4a;
-    }
-    h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.02em; }
-    header p { margin: 0.4rem 0 0; color: var(--muted); }
-    main {
-      display: grid;
-      gap: 1rem;
-      padding: 1.5rem 2rem 3rem;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    }
-    section {
-      background: var(--panel);
-      border: 1px solid #2a4555;
-      border-radius: 12px;
-      padding: 1.1rem 1.2rem;
-    }
-    h2 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--accent); }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
-    input, textarea, select, button {
-      width: 100%;
-      margin-top: 0.35rem;
-      padding: 0.55rem 0.7rem;
-      border-radius: 8px;
-      border: 1px solid #355666;
-      background: #0f2029;
+      background: radial-gradient(circle at 90% 0%, #173440 0, var(--bg) 42rem);
       color: var(--text);
+      font-family: Inter, "Segoe UI", Tahoma, sans-serif;
+      line-height: 1.55;
     }
+    header, main { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; }
+    header { padding: 2rem 0 1.2rem; }
+    .eyebrow { color: var(--accent); font-size: .76rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: .25rem 0; font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -.04em; }
+    header p { color: var(--muted); margin: .4rem 0 0; }
+    main { padding: .5rem 0 3rem; display: grid; gap: 1rem; }
+    .notice {
+      border: 1px solid #775b32; background: #302719; color: #f5dfb8;
+      border-radius: 12px; padding: .9rem 1rem; font-size: .9rem;
+    }
+    .notice strong { color: var(--warning); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    section {
+      min-width: 0; background: linear-gradient(160deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem;
+    }
+    section.wide { grid-column: 1 / -1; }
+    h2 { margin: 0 0 .8rem; font-size: 1.05rem; color: var(--accent); }
+    h3 { margin: 0 0 .3rem; font-size: .95rem; }
+    .sub { color: var(--muted); font-size: .84rem; margin: -.35rem 0 .8rem; }
+    label { display: block; color: var(--muted); font-size: .82rem; margin: .65rem 0 .25rem; }
+    input, select, button {
+      width: 100%; min-height: 42px; border-radius: 8px; padding: .62rem .72rem;
+      border: 1px solid #365361; background: #0d1b23; color: var(--text); font: inherit;
+    }
+    input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     button {
-      background: linear-gradient(135deg, #2bb0a6, #1f8f9a);
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-      margin-top: 0.9rem;
+      border: 0; background: linear-gradient(120deg, var(--accent-2), #247b8a);
+      font-weight: 700; cursor: pointer; margin-top: .85rem;
     }
+    button.secondary { background: #263e49; border: 1px solid #3a5966; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+    .status { min-height: 1.4rem; margin: .55rem 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+    .status.error { color: var(--danger); }
+    .status.success { color: var(--success); }
+    .pill {
+      display: inline-flex; border-radius: 999px; padding: .16rem .55rem;
+      background: #21464a; color: #a8eee0; font-size: .72rem; font-weight: 700;
+    }
+    .cohorts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .7rem; margin-top: .8rem; }
+    .cohort { background: #0e1c24; border: 1px solid var(--border); border-radius: 10px; padding: .8rem; }
+    .cohort p { margin: .35rem 0 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: .65rem; margin-top: .8rem; }
+    .metric { background: #0e1c24; border: 1px solid var(--border); border-radius: 10px; padding: .75rem; }
+    .metric span { display: block; color: var(--muted); font-size: .76rem; }
+    .metric strong { display: block; margin-top: .25rem; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
     pre {
-      white-space: pre-wrap;
-      word-break: break-word;
-      background: #0b171e;
-      border-radius: 8px;
-      padding: 0.8rem;
-      font-size: 0.8rem;
-      max-height: 320px;
-      overflow: auto;
-      color: #c9e2ea;
+      white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto;
+      background: #09141a; border: 1px solid #203943; border-radius: 9px; padding: .8rem;
+      color: #c8dce4; font-size: .78rem; margin: .8rem 0 0;
     }
-    .badge {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      background: #214652;
-      color: var(--warn);
-      font-size: 0.75rem;
-    }
+    footer { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; padding: 0 0 2rem; color: var(--muted); font-size: .75rem; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } section.wide { grid-column: auto; } .row { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <header>
-    <h1>barekat Advanced Cell Therapy</h1>
-    <p>Clinical console — CAR design, response simulation and Explainability <span class="badge">v0.2</span></p>
+    <div class="eyebrow">CellForge · Research platform</div>
+    <h1>Research Workspace</h1>
+    <p>CAR-T cohort evidence, reproducible model evaluation and in-silico workflow demonstrations.</p>
   </header>
   <main>
-    <section>
-      <h2>Register Patient</h2>
-      <label>Patient ID</label>
-      <input id="patientId" value="CT_DEMO_001" />
-      <label>Target antigen (expression %)</label>
-      <input id="antigen" value="CD19" />
-      <input id="expr" type="number" value="78" />
-      <button onclick="registerPatient()">Register profile</button>
-    </section>
-    <section>
-      <h2>Full Therapy Plan</h2>
-      <label>Patient ID</label>
-      <input id="planPatient" value="CT_DEMO_001" />
-      <button onclick="runPlan()">Run Plan</button>
-    </section>
-    <section style="grid-column: 1 / -1;">
-      <h2>Result / Clinical Narrative</h2>
-      <pre id="out">Ready.</pre>
-    </section>
+    <div class="notice" role="note">
+      <strong>Research use only.</strong> CellForge is not a medical device and is not approved for diagnosis,
+      treatment selection or patient-care decisions. Use synthetic demo identifiers only; do not enter
+      directly identifying or confidential patient information.
+    </div>
+
+    <div class="grid">
+      <section>
+        <h2>API connection</h2>
+        <p class="sub">Credentials remain in this page's memory and are not saved in browser storage.</p>
+        <label for="apiBase">API base path</label>
+        <input id="apiBase" value="/api/v1" autocomplete="url" />
+        <label for="apiToken">Access token (if required)</label>
+        <input id="apiToken" type="password" placeholder="JWT bearer token" autocomplete="off" />
+        <button id="checkApi">Check API readiness</button>
+        <p id="apiStatus" class="status" aria-live="polite">Not checked.</p>
+      </section>
+
+      <section>
+        <h2>Research cohort registry</h2>
+        <p class="sub">Browse source provenance and permitted-use restrictions. No patient-level rows are returned.</p>
+        <button id="loadCohorts">Load public cohort registry</button>
+        <p id="cohortStatus" class="status" aria-live="polite">Registry not loaded.</p>
+        <div id="cohorts" class="cohorts"></div>
+      </section>
+
+      <section>
+        <h2>Aggregate validation evidence</h2>
+        <p class="sub">Research-only results from the locked GSE325315 Cohort 3 evaluation.</p>
+        <label for="accession">Cohort accession</label>
+        <input id="accession" value="GSE325315" />
+        <button id="loadValidation">Load aggregate validation</button>
+        <p id="validationStatus" class="status" aria-live="polite">No validation report loaded.</p>
+        <div id="metrics" class="metrics"></div>
+        <pre id="validationDetails" hidden></pre>
+      </section>
+
+      <section>
+        <h2>Synthetic demo profile</h2>
+        <p class="sub">Creates a clearly synthetic test profile for software demonstration only.</p>
+        <label for="demoPatient">Demo identifier</label>
+        <input id="demoPatient" value="CT_DEMO_001" />
+        <div class="row">
+          <div>
+            <label for="antigen">Target antigen</label>
+            <input id="antigen" value="CD19" />
+          </div>
+          <div>
+            <label for="expression">Illustrative expression (%)</label>
+            <input id="expression" type="number" min="0" max="100" value="78" />
+          </div>
+        </div>
+        <button id="registerDemo">Register synthetic demo profile</button>
+        <p id="demoStatus" class="status" aria-live="polite">No demo profile submitted.</p>
+      </section>
+
+      <section class="wide">
+        <h2>In-silico workflow demonstration</h2>
+        <p class="sub">Runs the existing research simulation endpoint using the synthetic demo identifier above.</p>
+        <label for="planPatient">Demo identifier</label>
+        <input id="planPatient" value="CT_DEMO_001" />
+        <button id="runSimulation">Run research simulation</button>
+        <p id="simulationStatus" class="status" aria-live="polite">No simulation run.</p>
+        <pre id="simulationOutput">Simulation output will appear here.</pre>
+      </section>
+    </div>
   </main>
+  <footer>CellForge · Research software · No clinical or manufacturing authorization is implied by any output.</footer>
+
   <script>
-    const API = "/api/v1";
-    function show(data) {
-      document.getElementById("out").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    const byId = (id) => document.getElementById(id);
+    const apiBase = () => byId("apiBase").value.trim().replace(/\/+$/, "");
+    function headers() {
+      const value = byId("apiToken").value.trim();
+      const result = { "Content-Type": "application/json" };
+      if (value) result.Authorization = "Bearer " + value;
+      return result;
     }
-    async function registerPatient() {
-      const patient_id = document.getElementById("patientId").value;
-      const antigen = document.getElementById("antigen").value;
-      const expression_pct = Number(document.getElementById("expr").value);
-      const res = await fetch(API + "/patients/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patient_id,
-          hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
-          antigen_expression: [{ antigen, expression_pct }]
-        })
-      });
-      show(await res.json());
+    function setStatus(id, message, kind = "") {
+      const node = byId(id);
+      node.textContent = message;
+      node.className = "status" + (kind ? " " + kind : "");
     }
-    async function runPlan() {
-      const patient_id = document.getElementById("planPatient").value;
-      const res = await fetch(API + "/therapy/plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient_id, dose_cells: 1e8 })
+    async function request(path, options = {}) {
+      const response = await fetch(apiBase() + path, {
+        ...options,
+        headers: { ...headers(), ...(options.headers || {}) }
       });
-      const data = await res.json();
-      if (data.simulation && data.simulation.clinical_narrative) {
-        show(data.simulation.clinical_narrative + "\n\n" + JSON.stringify(data, null, 2));
-      } else {
-        show(data);
+      const raw = await response.text();
+      let data;
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch { data = { detail: raw || response.statusText }; }
+      if (!response.ok) {
+        const detail = data.detail || data.message || response.statusText;
+        throw new Error("HTTP " + response.status + ": " + (typeof detail === "string" ? detail : JSON.stringify(detail)));
       }
+      return data;
     }
+    function addMetric(container, label, value) {
+      const card = document.createElement("div");
+      card.className = "metric";
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      const number = document.createElement("strong");
+      number.textContent = value;
+      card.append(caption, number);
+      container.append(card);
+    }
+    byId("checkApi").addEventListener("click", async () => {
+      setStatus("apiStatus", "Checking API…");
+      try {
+        const result = await request("/health/ready");
+        setStatus("apiStatus", "API ready: " + (result.status || "healthy"), "success");
+      } catch (error) {
+        setStatus("apiStatus", error.message, "error");
+      }
+    });
+    byId("loadCohorts").addEventListener("click", async () => {
+      const container = byId("cohorts");
+      container.replaceChildren();
+      setStatus("cohortStatus", "Loading cohort registry…");
+      try {
+        const result = await request("/ml/research/cohorts");
+        for (const item of (result.cohorts || [])) {
+          const card = document.createElement("article");
+          card.className = "cohort";
+          const title = document.createElement("h3");
+          title.textContent = item.accession || "Unspecified cohort";
+          const tag = document.createElement("span");
+          tag.className = "pill";
+          tag.textContent = item.status || "Status not supplied";
+          const summary = document.createElement("p");
+          summary.textContent = [item.study_title, item.assay, item.endpoint].filter(Boolean).join(" · ");
+          const use = document.createElement("p");
+          use.textContent = "Permitted use: " + (item.permitted_use || "Not specified");
+          card.append(title, tag, summary, use);
+          container.append(card);
+        }
+        setStatus("cohortStatus", (result.cohort_count ?? (result.cohorts || []).length) + " cohorts loaded · aggregate metadata only.", "success");
+      } catch (error) {
+        setStatus("cohortStatus", error.message, "error");
+      }
+    });
+    byId("loadValidation").addEventListener("click", async () => {
+      const metrics = byId("metrics");
+      metrics.replaceChildren();
+      byId("validationDetails").hidden = true;
+      setStatus("validationStatus", "Loading aggregate validation…");
+      try {
+        const accession = encodeURIComponent(byId("accession").value.trim());
+        const result = await request("/ml/research/cohorts/" + accession + "/validation");
+        const values = result.holdout_metrics || {};
+        const ci = values.roc_auc_stratified_patient_bootstrap_95_ci || [];
+        addMetric(metrics, "ROC-AUC", Number(values.roc_auc).toFixed(3) + (ci.length === 2 ? " · 95% CI " + ci[0] + "–" + ci[1] : ""));
+        addMetric(metrics, "Balanced accuracy", Number(values.balanced_accuracy).toFixed(3));
+        addMetric(metrics, "Sensitivity", Number(values.sensitivity).toFixed(3));
+        addMetric(metrics, "Specificity", Number(values.specificity).toFixed(3));
+        addMetric(metrics, "Brier score", Number(values.brier_score).toFixed(3));
+        addMetric(metrics, "Holdout n", String(result.data_split?.holdout_n ?? "—"));
+        byId("validationDetails").textContent = JSON.stringify({
+          validation_status: result.validation_status,
+          endpoint: result.endpoint,
+          data_split: result.data_split,
+          prespecified_signature_analysis: result.prespecified_signature_analysis,
+          methodological_limits: result.methodological_limits,
+          production_promotion: result.production_promotion
+        }, null, 2);
+        byId("validationDetails").hidden = false;
+        setStatus("validationStatus", "Research-only evidence loaded · production promotion remains blocked.", "success");
+      } catch (error) {
+        setStatus("validationStatus", error.message, "error");
+      }
+    });
+    byId("registerDemo").addEventListener("click", async () => {
+      setStatus("demoStatus", "Submitting synthetic demo profile…");
+      try {
+        const expression = Number(byId("expression").value);
+        if (!Number.isFinite(expression) || expression < 0 || expression > 100) {
+          throw new Error("Expression must be between 0 and 100.");
+        }
+        const result = await request("/patients/", {
+          method: "POST",
+          body: JSON.stringify({
+            patient_id: byId("demoPatient").value.trim(),
+            hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
+            antigen_expression: [{ antigen: byId("antigen").value.trim(), expression_pct: expression }]
+          })
+        });
+        setStatus("demoStatus", "Synthetic demo profile submitted. Do not substitute real patient identifiers.", "success");
+        byId("simulationOutput").textContent = JSON.stringify(result, null, 2);
+      } catch (error) {
+        setStatus("demoStatus", error.message, "error");
+      }
+    });
+    byId("runSimulation").addEventListener("click", async () => {
+      setStatus("simulationStatus", "Running research simulation…");
+      try {
+        const result = await request("/therapy/plan", {
+          method: "POST",
+          body: JSON.stringify({ patient_id: byId("planPatient").value.trim(), dose_cells: 1e8 })
+        });
+        byId("simulationOutput").textContent = JSON.stringify(result, null, 2);
+        setStatus("simulationStatus", "Simulation completed. Output is illustrative and not a treatment recommendation.", "success");
+      } catch (error) {
+        setStatus("simulationStatus", error.message, "error");
+      }
+    });
   </script>
 </body>
 </html>
