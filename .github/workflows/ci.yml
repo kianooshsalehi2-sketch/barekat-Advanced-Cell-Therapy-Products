@@ -87,6 +87,9 @@ jobs:
       - name: Acquire public GSE216005 ICAHT Series Matrix metadata only
         run: python scripts/download_toxicity_metadata.py --accession GSE216005
 
+      - name: Validate ICANS and ICAHT metadata-only manifests
+        run: python scripts/validate_toxicity_metadata.py
+
       - name: Upload ICANS and ICAHT metadata-only artifacts
         uses: actions/upload-artifact@v4
         with:
