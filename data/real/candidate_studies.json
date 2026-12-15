@@ -1,6 +1,34 @@
 {
   "candidates": [
     {
+      "accession": "GSE248835",
+      "assay": "Pretreatment tumor NanoString PanCancer IO360 expression profiling; normalized linear counts",
+      "data_in_repository": false,
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE248835",
+      "publication_doi": "10.1038/s41591-023-02754-1",
+      "publication_url": "https://www.nature.com/articles/s41591-023-02754-1",
+      "population": "256 pretreatment tumor biopsies from the phase 3 ZUMA-7 study: 134 axi-cel and 122 standard-of-care samples",
+      "cohort_design": {
+        "total_samples": 256,
+        "axi_cel_arm": 134,
+        "standard_of_care_arm": 122,
+        "trial": "ZUMA-7",
+        "multicenter": true
+      },
+      "feature_count": 817,
+      "endpoint": "Event-free survival (EFS), duration of response and ongoing response; exact sample-level arm/outcome crosswalk must be audited from GEO and the published supplement",
+      "role": "external_tumor_TME_signature_validation_candidate",
+      "status": "public_expression_candidate_arm_endpoint_mapping_pending",
+      "permitted_use": "Orthogonal, pre-specified tumor-microenvironment signature validation only after sample-level treatment-arm and endpoint reconciliation. Not a direct external validation of the plasma cfRNA classifier and not a cross-platform training pool.",
+      "quality_gates": [
+        "GEO describes 256 pretreatment tumor biopsies: 134 from the axi-cel arm and 122 from the standard-of-care arm. Do not pool the two treatment arms for CAR-T-specific response analysis.",
+        "The platform is NanoString PanCancer IO360 with normalized linear counts and 817 reported features. This is tumor tissue, not plasma cfRNA; expression values must not be merged directly with the GSE325315 cfRNA matrix.",
+        "The publication reports EFS, duration-of-response and ongoing-response associations, including B-cell GES and CD19 expression in the axi-cel arm. Reconcile each GEO sample to its treatment arm and patient-level endpoint before fitting or testing any model.",
+        "Use only pre-specified gene-level or signature-level orthogonal validation. A successful association in tumor tissue does not validate a plasma cfRNA classifier or establish clinical utility.",
+        "Check duplicate biopsies, biopsy timing (initial diagnosis versus pre-lymphodepletion), missingness, censoring, endpoint cutoffs, and the availability of individual-level event/time data in the supplement."
+      ]
+    },
+    {
       "accession": "GSE325315",
       "assay": "Pre-infusion plasma cell-free RNA sequencing",
       "cohort3_cellforge_use": {
@@ -859,7 +887,7 @@
       "publication_pmid": "37586321",
       "quality_gates": [
         "GEO describes 22 bone-marrow sample records and reports that privacy-restricted raw data are available through EGA; the GEO FTP supplement lists 22 per-sample tarballs totalling approximately 807 MB.",
-        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFN\u03b3-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
+        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFNγ-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
         "Verify current access terms and whether sample-level supplementary files can legally and technically be staged before downloading the large archive.",
         "Recover patient-level cytopenia timing, grade, treatment product and attribution; map longitudinal repeat samples to patients before any analysis.",
         "Use for mechanistic research only until patient-level endpoint mapping and independent controls are verified.",
@@ -867,7 +895,7 @@
       ],
       "role": "icaht_mechanistic_cohort",
       "status": "public_series_metadata_ingested_endpoint_mapping_pending_mechanistic_only",
-      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFN\u03b3-expressing CD8 T cells"
+      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells"
     },
     {
       "accession": "GSE307356",
