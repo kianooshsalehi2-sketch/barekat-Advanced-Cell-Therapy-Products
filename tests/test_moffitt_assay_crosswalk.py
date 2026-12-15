@@ -37,4 +37,4 @@ def test_candidate_registry_preserves_paired_assay_limits():
         assert audit["response_label_agreement"]["matched"] == 15
         assert audit["neurotoxicity_label_agreement"]["matched"] == 14
         assert audit["neurotoxicity_label_agreement"]["status"] == "REVIEW_REQUIRED"
-        assert candidate["status"] == "sample_metadata_audited_assay_overlap_reconciled_expression_ingestion_pending"
+        assert candidate["status"] == "public_expression_and_sample_metadata_ingested_orthogonal_research_only"
