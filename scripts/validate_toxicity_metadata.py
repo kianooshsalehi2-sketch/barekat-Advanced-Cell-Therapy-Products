@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -65,6 +66,27 @@ def validate_one(accession: str, data_root: Path, candidates: dict[str, dict]) -
         if extract_bytes != extracted.get("bytes") or extract_hash != extracted.get("sha256"):
             raise ValueError(f"{accession}/{role}: extracted CSV size or SHA-256 mismatch.")
 
+        # Validate the actual extracted records against the intake report. This
+        # prevents a stale or fabricated sample_count from passing validation.
+        with extract_path.open("r", encoding="utf-8-sig", newline="") as handle:
+            reader = csv.reader(handle)
+            try:
+                header = next(reader)
+            except StopIteration as exc:
+                raise ValueError(f"{accession}/{role}: extracted CSV is empty.") from exc
+            if not header or any(not item.strip() for item in header):
+                raise ValueError(f"{accession}/{role}: extracted CSV has invalid headers.")
+            actual_row_count = sum(1 for row in reader if row)
+
+        declared_row_count = extracted.get("row_count", extracted.get("sample_count"))
+        if not isinstance(declared_row_count, int) or isinstance(declared_row_count, bool):
+            raise ValueError(f"{accession}/{role}: declared extracted row count is missing.")
+        if actual_row_count != declared_row_count:
+            raise ValueError(
+                f"{accession}/{role}: report declares {declared_row_count} records, "
+                f"but extracted CSV contains {actual_row_count}."
+            )
+
         verified_files.append(
             {
                 "role": role,
@@ -72,7 +94,7 @@ def validate_one(accession: str, data_root: Path, candidates: dict[str, dict]) -
                 "source_sha256": source_hash,
                 "extract_bytes": extract_bytes,
                 "extract_sha256": extract_hash,
-                "row_count": extracted.get("row_count", extracted.get("sample_count")),
+                "row_count": actual_row_count,
             }
         )
 
