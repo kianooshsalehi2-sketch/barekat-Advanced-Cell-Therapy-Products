@@ -63,6 +63,8 @@ def test_qc_summarizes_probe_classes_and_raw_sample_totals(tmp_path: Path) -> No
     report_path, csv_path = write_outputs(report, per_sample, tmp_path)
     assert report_path.is_file()
     assert csv_path.is_file()
+    assert report["per_sample_qc_file"]["filename"] == csv_path.name
+    assert len(report["per_sample_qc_file"]["sha256"]) == 64
 
 
 def test_qc_rejects_negative_counts(tmp_path: Path) -> None:
