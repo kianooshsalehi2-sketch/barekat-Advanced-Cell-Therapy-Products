@@ -192,6 +192,7 @@ def test_official_normalized_matrix_validator_checks_samples_and_numeric_values(
         path, {"car_t_cfrna_001", "car_t_cfrna_002"}
     )
     assert result["sample_count"] == 2
+    assert result["sample_set_complete"] is True
     assert result["feature_row_count"] == 2
     assert result["all_values_finite_numeric"] is True
     assert result["matrix_integrity_valid"] is True
