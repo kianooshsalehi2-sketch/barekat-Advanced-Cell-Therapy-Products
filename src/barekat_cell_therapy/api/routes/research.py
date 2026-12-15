@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -12,12 +13,23 @@ from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.models.user import User
 
 router = APIRouter()
-CATALOG_PATH = (
+REPOSITORY_CATALOG_PATH = (
     Path(__file__).resolve().parents[4]
     / "data"
     / "real"
     / "candidate_studies.json"
 )
+CONTAINER_CATALOG_PATH = Path("/data/real/candidate_studies.json")
+
+
+def _catalog_path() -> Path:
+    """Resolve the mounted data volume, with an explicit environment override."""
+    configured = os.getenv("CELLFORGE_RESEARCH_COHORT_CATALOG")
+    if configured:
+        return Path(configured)
+    if CONTAINER_CATALOG_PATH.is_file():
+        return CONTAINER_CATALOG_PATH
+    return REPOSITORY_CATALOG_PATH
 
 PUBLIC_FIELDS = (
     "accession",
@@ -39,7 +51,7 @@ PUBLIC_FIELDS = (
 
 def _read_catalog() -> list[dict[str, Any]]:
     try:
-        payload = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        payload = json.loads(_catalog_path().read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
