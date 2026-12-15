@@ -830,6 +830,14 @@ def update_candidate_registry(
             "no time-to-event model is fitted pending endpoint-specific review."
         ),
         (
+            "The distinct response_pd_new field is UNK for four Cohort-3 responders; it is kept "
+            "separate and does not overwrite the primary response field used by the authors' loader."
+        ),
+        (
+            "The authors' normalized counts_norm_cart_paper.tsv.gz matrix is used as the model "
+            "input; the raw GEO count matrix is retained separately for provenance and audit."
+        ),
+        (
             "CellForge holds Cohort 3 outside discovery and model selection for its research "
             "baseline; this is a same-institution cohort holdout, not multi-site external validation."
         ),
@@ -838,6 +846,8 @@ def update_candidate_registry(
         "Verify that all 91 patient samples map to unique patients",
         "Recover endpoint labels and censoring or follow-up rules from the paper supplement",
         "GEO count-matrix library IDs have been matched one-to-one to GEO GSM accessions",
+        "GEO count matrix and sample metadata have been downloaded and SHA-256 verified; response-label, patient-level and cohort mapping still require review",
+        "The paper's binary response definition is documented",
     )
     notes = [
         note
