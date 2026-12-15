@@ -7,18 +7,26 @@ TRL 5 is a gate, not a project label. A feature being implemented or a report ex
 
 | Gate | Acceptance evidence | Current status | Remaining work |
 |---|---|---|---|
-| Intended-use and target environment | Signed scope, users, workflows, input/output contracts, operating constraints | In progress | Freeze the research decision-support use case and target deployment environment |
-| Real-data provenance | Source URLs/accessions, file hashes, cohort map, endpoint definitions and access rights | Partial | Retrieve GSE325315; reconcile GSE267097 record count; resolve Haradhvala labels |
-| Real-data processing | Versioned adapters, schema validation, patient-level grouping, missingness and QC reports | Partial | Execute both GEO downloaders and GSE200296 descriptive QC in CI; review hashes and sample mappings, then reconcile patient IDs and endpoint semantics |
-| Real response model | Reproducible training, frozen features, patient-level validation and saved model metadata | Research baseline implemented; run not yet evidenced | Execute baseline CI, review metrics and independently validate |
-| Model governance | Candidate-only training, source provenance, structured independent-validation report, patient-overlap check, metric CIs, model/report hashes, production fail-closed behavior | Implemented safeguard; validation gate not satisfied | Run governance tests in CI; retain no production model until independent validation is complete |
+| Intended-use and target environment | Signed scope, users, workflows, input/output contracts, operating constraints | In progress | Freeze the research decision-support workflow, roles, data boundary and target research deployment environment |
+| Real-data provenance | Source URLs/accessions, file hashes, cohort map, endpoint definitions and access rights | Improved / partial | GSE325315 public subject-alias-to-library-to-GSM mapping is implemented with 91 unique aliases and hashes; document permitted use and preserve the GSE267097 58-row versus 57-patient discrepancy |
+| Real-data processing | Versioned adapters, schema validation, patient-level grouping, missingness and QC reports | Implemented; latest CI pending | Run the patient manifest and count-matrix checks on the latest head; inspect the saved manifest/reconciliation report and review any warnings |
+| Real response model | Reproducible training, frozen features, patient-level validation and saved model metadata | Pipeline implemented; metrics pending | Run the TMM/log2-CPM and L1-logistic baseline: Cohorts 1+2 discovery, Cohort 3 holdout; review holdout metrics, bootstrap interval and selected features |
+| Model governance | Candidate-only training, source provenance, structured independent-validation report, patient-overlap check, metric CIs, model/report hashes, production fail-closed behavior | Implemented safeguard; validation gate not satisfied | Keep this cfRNA model research-only; obtain multi-site independent validation before any production promotion |
 | Toxicity models | Separate CRS, ICANS and ICAHT endpoints with suitable positive/negative patient cohorts | Blocked | GSE200296 has only 3 published no-CRS controls; GSE269379 lacks suitable CAR-T no-ICANS controls; resolve GSE216005 access and patient-level cytopenia labels, then acquire independent adequate cohorts |
-| External validation | Locked independent cohort, no patient overlap, harmonized endpoint and pre-specified metrics | Blocked | Reconcile GSE197268 labels or acquire/reproduce GSE325315 cohort-3 validation |
-| Integrated application | Real-data input to model to API/database/storage/dashboard end-to-end | Partial | A read-only research cohort catalog API and tests are committed; implement and validate a modality-specific real-data analysis workflow before claiming end-to-end model integration |
-| Relevant environment | Full Compose stack exercised with PostgreSQL, Redis/Celery and MinIO; target-like data workflow | Not demonstrated | Run and archive integration results against the complete stack |
-| Security and governance | Auth/RBAC, audit, data protection, retention and threat-model evidence | Partial | Verify production settings and document the intended data-protection boundary |
-| CI and release evidence | Lint, unit tests, real-data audit, model governance tests, model validation and Docker integration all green | Not evidenced on current PR | Enable/trigger Actions and archive successful run IDs/logs |
-| Reproducibility | Versioned manifests, code revision, model hash, environment and complete validation report | Partial | Generate one release evidence bundle from a single tagged commit |
+| External validation | Locked independent cohort, no patient overlap, harmonized endpoint and pre-specified metrics | Partial for same-site cohort holdout; external gate blocked | CellForge now reserves GSE325315 Cohort 3 (35 subjects) from feature selection/tuning. All three cohorts are from one institution; acquire a distinct multi-site cohort for transportability validation |
+| Integrated application | Real-data input to model to API/database/storage/dashboard end-to-end | Partial | A read-only aggregate validation endpoint has been added; validate the real-data-to-report-to-API path inside the full Compose environment and provide a user-facing research workflow |
+| Relevant environment | Full Compose stack exercised with PostgreSQL, Redis/Celery and object storage; target-like data workflow | Infrastructure smoke test passed previously; real-data workflow not demonstrated end-to-end | Run the complete cfRNA analysis/report/API flow with the target-like Compose stack and archive logs/artifacts |
+| Security and governance | Auth/RBAC, audit, data protection, retention and threat-model evidence | Partial | Verify production settings and document the intended data-protection boundary, retention/deletion and operational controls |
+| CI and release evidence | Lint, unit tests, real-data audit, model governance tests, model validation and Docker integration all green | Pending on the new implementation head | Complete the queued/current Actions run; resolve any code/test errors and archive a green run ID on the exact final commit |
+| Reproducibility | Versioned manifests, code revision, model hash, environment and complete validation report | Partial | Archive source hashes, generated manifest and validation report; bind the report to the exact code revision and runtime environment |
+
+## Endpoint and cohort interpretation
+
+The GSE325315 study defines responders as CR/PR by PET at one year or the latest available follow-up for participants with less than one year of follow-up. Public GEO sample metadata does not expose each participant's follow-up duration, last-contact date or censoring events. CellForge preserves the study-provided binary R/NR label and does not infer a survival outcome or censoring status.
+
+The patient manifest reconciles the public pseudonymous subject alias in each GEO sample title with the count-matrix library and Library name alias in the sample description. The 91 subject aliases, 91 matrix libraries and 91 GEO GSM accessions are required to be unique and to match one-to-one. This is public pseudonym reconciliation, not direct-identity linkage or medical-record review.
+
+CellForge uses Cohorts 1+2 (56 participants) for discovery/model selection and holds Cohort 3 (35 participants) out until final evaluation. This is a patient-independent cohort holdout from the same institution, not multi-site external validation. The paper's own use of Cohort 3 to validate differential-abundance findings is separate from the CellForge classifier evaluation.
 
 ## TRL decision rules
 
@@ -26,9 +34,10 @@ TRL 5 is a gate, not a project label. A feature being implemented or a report ex
 - A model trained on a real cohort with internal cross-validation is not independently validated.
 - A cohort with missing, ambiguous or imbalanced labels cannot be promoted to training/validation merely because it is publicly downloadable.
 - CRS, ICANS and ICAHT are separate endpoints and require separate evidence.
-- Model training now creates candidates only. Production promotion requires an independently validated report hash and a matching model-artifact hash; absence of a qualifying model blocks production inference.
+- Model training creates candidates only. Production promotion requires an independently validated report hash and a matching model-artifact hash; absence of a qualifying model blocks production inference.
+- Cohort 3's same-institution holdout result must not be described as multi-site external validation.
 - The product-level TRL is the level supported by the least mature critical function within the declared product scope.
 
 ## Current decision
 
-**Do not claim product TRL 5 yet.** The current conservative whole-product baseline remains TRL 3. The next measurable target is to complete the real-data response pipeline, validate the full Docker stack, and produce independent cohort evidence. Only after the relevant environment and end-to-end acceptance gates pass should the product be reassessed for TRL 5.
+**Do not claim product TRL 5 yet.** The conservative whole-product baseline remains TRL 3. The GSE325315 subject reconciliation, cfRNA research pipeline, aggregate validation API and CI integration have been implemented, but the latest implementation still needs a fully green Actions run and review of its real-data metrics. The per-patient follow-up/censoring fields remain unavailable in public GEO metadata; multi-site response validation, separate toxicity evidence and end-to-end relevant-environment demonstration are also outstanding.
