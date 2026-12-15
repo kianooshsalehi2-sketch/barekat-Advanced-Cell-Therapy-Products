@@ -83,4 +83,7 @@ def test_write_outputs_creates_manifest_and_hash_bound_audit(tmp_path):
     assert audit["raw_biosample_xml_sha256"] == hashlib.sha256(xml_bytes).hexdigest()
     assert audit["manifest_sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest()
     assert audit["unreconciled_patient_code_count"] == 8
+    first_audit_bytes = audit_path.read_bytes()
+    write_outputs(xml_bytes, tmp_path)
+    assert audit_path.read_bytes() == first_audit_bytes
     assert "age" not in manifest.read_text(encoding="utf-8").splitlines()[0]
