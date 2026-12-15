@@ -38,6 +38,14 @@ The model uses the complete 91-sample raw GEO count matrix. TMM effective-librar
 
 The report includes ROC-AUC with a stratified patient-bootstrap interval, average precision, accuracy, balanced accuracy, sensitivity, specificity, Brier score, confusion matrix, selected feature IDs, model-selection metadata, and source-file SHA-256 values.
 
+### Prespecified biological-signature comparison
+
+In addition to the all-transcript baseline, CellForge now evaluates the source-pinned LymphoMAP marker sets from the authors' repository (`utils/genesets.yaml`, commit `d77d13bd58171b93383536d457bae50777a0755e`): LN (21 versioned Ensembl IDs), FMAC (20) and TEX (20). The exact identifiers are preserved in `GSE325315_prespecified_signatures.json` with source commit and genome annotation metadata.
+
+Each signature is a separate fixed-feature model. TMM/log2-CPM normalization is fitted on the training fold before the fixed feature selector; the signature is never re-selected using Cohort 3. Hyperparameter selection uses 5-fold × 5-repeat stratified CV on Cohorts 1+2 only, and the locked Cohort-3 holdout is evaluated once. The report stores separate metrics, bootstrap intervals, selected nonzero coefficients and the signature-file SHA-256 under `prespecified_signature_analysis`. The aggregate API exposes this comparison without patient-level rows.
+
+These models are a prespecified biological comparison, not direct clinical validation. They are not pooled with the all-transcript model, and published AUC values are not substituted for CellForge's own results.
+
 The first executed Cohort-3 holdout (35 participants; 25 R / 10 NR) produced ROC-AUC 0.616 (95% patient-bootstrap CI 0.404–0.808), average precision 0.814, balanced accuracy 0.52, sensitivity 0.84, specificity 0.20 and Brier score 0.276. This is weak, uncertain exploratory performance and is not eligible for model promotion. Cohort 3 must not be reused for further model selection.
 
 ## Reproduce
