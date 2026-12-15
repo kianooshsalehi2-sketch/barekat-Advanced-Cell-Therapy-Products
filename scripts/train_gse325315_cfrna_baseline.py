@@ -531,6 +531,7 @@ def evaluate_holdout(
     manifest: list[dict[str, str]],
     *,
     bootstrap_iterations: int = 2000,
+    follow_up_and_censoring: dict[str, Any] | str | None = None,
 ) -> tuple[dict[str, Any], Pipeline]:
     order = [sample_ids.index(row["matrix_sample_id"]) for row in manifest]
     x = matrix[order]
@@ -606,7 +607,9 @@ def evaluate_holdout(
             "Study-provided R/NR label: CR/PR by PET at one year, or latest available "
             "follow-up for patients with less than one year of follow-up."
         ),
-        "follow_up_and_censoring": reconciliation["follow_up_and_censoring"],
+        "follow_up_and_censoring": follow_up_and_censoring or (
+            "Author-supplement follow-up metadata was not supplied to this evaluation."
+        ),
         "preprocessing": {
             "count_input": "raw non-negative integer gene counts",
             "normalization": (
@@ -921,6 +924,7 @@ def main() -> None:
             features,
             manifest,
             bootstrap_iterations=args.bootstrap_iterations,
+            follow_up_and_censoring=reconciliation["follow_up_and_censoring"],
         )
     write_outputs(
         args.output_dir,
