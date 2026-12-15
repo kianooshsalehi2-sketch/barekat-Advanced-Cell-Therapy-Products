@@ -39,6 +39,7 @@ from sklearn.preprocessing import StandardScaler
 from barekat_cell_therapy.ml.preprocessing import (
     AdaptiveSelectKBest,
     ExpressionFilter,
+    FixedFeatureSubset,
     TMMLogCPM,
 )
 
@@ -414,6 +415,119 @@ def build_model(n_features: int | None = None) -> Pipeline:
     )
 
 
+def build_signature_model(feature_indices: list[int]) -> Pipeline:
+    """Build a fixed, externally specified signature model with fold-local normalization."""
+    return Pipeline(
+        steps=[
+            ("tmm_log_cpm", TMMLogCPM()),
+            ("fixed_signature", FixedFeatureSubset(feature_indices)),
+            ("scaler", StandardScaler()),
+            (
+                "classifier",
+                LogisticRegression(
+                    penalty="l1",
+                    solver="liblinear",
+                    class_weight="balanced",
+                    max_iter=100000,
+                    random_state=42,
+                ),
+            ),
+        ]
+    )
+
+
+def evaluate_prespecified_signatures(
+    x_train: np.ndarray,
+    y_train: np.ndarray,
+    x_test: np.ndarray,
+    y_test: np.ndarray,
+    features: list[str],
+    *,
+    bootstrap_iterations: int,
+) -> dict[str, Any]:
+    """Evaluate source-pinned LN/FMAC/TEX signatures on the locked Cohort-3 holdout."""
+    signature_path = DEFAULT_DATA_DIR / "GSE325315_prespecified_signatures.json"
+    payload = json.loads(signature_path.read_text(encoding="utf-8"))
+    results: dict[str, Any] = {}
+    feature_positions = {feature: index for index, feature in enumerate(features)}
+    cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=5, random_state=42)
+
+    for name, definition in payload["signatures"].items():
+        signature_ids = definition["ensembl_ids"]
+        if len(signature_ids) != definition["expected_feature_count"]:
+            raise ValueError(f"{name} signature count does not match its pinned definition.")
+        if len(set(signature_ids)) != len(signature_ids):
+            raise ValueError(f"{name} signature contains duplicate feature IDs.")
+        missing = [feature for feature in signature_ids if feature not in feature_positions]
+        if missing:
+            raise ValueError(f"{name} signature features are absent from the count matrix: {missing}")
+        indexes = [feature_positions[feature] for feature in signature_ids]
+        search = GridSearchCV(
+            estimator=build_signature_model(indexes),
+            param_grid={"classifier__C": np.logspace(-2, 2, 30)},
+            scoring="roc_auc",
+            cv=cv,
+            refit=True,
+            n_jobs=2,
+            error_score="raise",
+            return_train_score=False,
+        )
+        search.fit(x_train, y_train)
+        model: Pipeline = search.best_estimator_
+        probabilities = model.predict_proba(x_test)[:, 1]
+        predictions = (probabilities >= 0.5).astype(np.int8)
+        tn, fp, fn, tp = confusion_matrix(y_test, predictions, labels=[0, 1]).ravel()
+        coefficients = model.named_steps["classifier"].coef_[0]
+        nonzero = np.flatnonzero(np.abs(coefficients) > 1e-10)
+        results[name] = {
+            "label": definition["label"],
+            "feature_count": len(signature_ids),
+            "feature_ids": signature_ids,
+            "selected_nonzero_features": [
+                {
+                    "feature_id": signature_ids[index],
+                    "coefficient": round(float(coefficients[index]), 6),
+                }
+                for index in nonzero
+            ],
+            "model_selection": {
+                "best_C": float(search.best_params_["classifier__C"]),
+                "inner_cv_mean_roc_auc": round(float(search.best_score_), 4),
+            },
+            "holdout_metrics": {
+                "roc_auc": round(float(roc_auc_score(y_test, probabilities)), 4),
+                "roc_auc_stratified_patient_bootstrap_95_ci": stratified_auc_interval(
+                    y_test, probabilities, iterations=bootstrap_iterations
+                ),
+                "average_precision": round(float(average_precision_score(y_test, probabilities)), 4),
+                "accuracy": round(float(accuracy_score(y_test, predictions)), 4),
+                "balanced_accuracy": round(float(balanced_accuracy_score(y_test, predictions)), 4),
+                "sensitivity": round(float(tp / (tp + fn)), 4) if (tp + fn) else None,
+                "specificity": round(float(tn / (tn + fp)), 4) if (tn + fp) else None,
+                "brier_score": round(float(brier_score_loss(y_test, probabilities)), 4),
+                "confusion_matrix": {
+                    "tn": int(tn),
+                    "fp": int(fp),
+                    "fn": int(fn),
+                    "tp": int(tp),
+                },
+            },
+        }
+    return {
+        "scope": "research_only",
+        "clinical_use": False,
+        "validation_design": "Cohorts 1+2 train; locked Cohort 3 holdout; same institution",
+        "normalization": "TMM/log2-CPM fitted independently inside each training fold",
+        "feature_set_source": payload["source"],
+        "feature_set_file_sha256": sha256_file(signature_path),
+        "signatures": results,
+        "interpretation": (
+            "Prespecified biological signatures are evaluated as separate models; "
+            "they are not direct clinical validation and are not merged with the all-transcript baseline."
+        ),
+    }
+
+
 def stratified_auc_interval(
     y_true: np.ndarray,
     y_score: np.ndarray,
@@ -505,6 +619,14 @@ def evaluate_holdout(
         }
         for index in ranked[:25]
     ]
+    prespecified_signature_analysis = evaluate_prespecified_signatures(
+        x_train,
+        y_train,
+        x_test,
+        y_test,
+        features,
+        bootstrap_iterations=bootstrap_iterations,
+    )
     report = {
         "accession": "GSE325315",
         "analysis": "research_only_cfRNA_response_baseline",
@@ -546,6 +668,7 @@ def evaluate_holdout(
             "candidate_C": np.logspace(-2, 2, 30).tolist(),
             "decision_threshold": 0.5,
         },
+        "prespecified_signature_analysis": prespecified_signature_analysis,
         "model_selection": {
             "best_C": float(search.best_params_["classifier__C"]),
             "inner_cv_mean_roc_auc": round(float(search.best_score_), 4),
