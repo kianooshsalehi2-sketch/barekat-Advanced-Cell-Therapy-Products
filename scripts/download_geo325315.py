@@ -414,6 +414,103 @@ def extract_series_sample_metadata(
 
 
 
+
+def reconcile_author_sample_ids(
+    matrix_sample_ids: list[str],
+    official_metadata_path: Path,
+    geo_mapping_path: Path,
+    output_csv_path: Path,
+) -> dict[str, Any]:
+    """Join pinned author assay IDs to GEO library aliases using one exact suffix rule."""
+    with official_metadata_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        if "sample_id" not in (reader.fieldnames or []):
+            raise ValueError("Official author metadata is missing sample_id.")
+        author_rows = list(reader)
+
+    with geo_mapping_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        required = {"matrix_sample_id", "geo_accession"}
+        missing = required - set(reader.fieldnames or [])
+        if missing:
+            raise ValueError(f"GEO sample mapping is missing fields: {sorted(missing)}.")
+        geo_rows = list(reader)
+
+    author_ids = [str(row.get("sample_id", "")).strip() for row in author_rows]
+    if not author_ids or any(not value for value in author_ids):
+        raise ValueError("Official author metadata contains empty sample_id values.")
+    if len(author_ids) != len(set(author_ids)):
+        raise ValueError("Official author metadata contains duplicate sample_id values.")
+    if any(not value.endswith(OFFICIAL_AUTHOR_SAMPLE_SUFFIX) for value in author_ids):
+        raise ValueError(
+            "Official author sample IDs do not consistently use the pinned assay suffix "
+            f"{OFFICIAL_AUTHOR_SAMPLE_SUFFIX!r}."
+        )
+
+    aliases = [
+        value[: -len(OFFICIAL_AUTHOR_SAMPLE_SUFFIX)] for value in author_ids
+    ]
+    if any(not value for value in aliases) or len(aliases) != len(set(aliases)):
+        raise ValueError("Author assay-suffix removal produced empty or duplicate GEO aliases.")
+
+    matrix_ids = [str(value).strip() for value in matrix_sample_ids]
+    if len(matrix_ids) != len(set(matrix_ids)):
+        raise ValueError("GEO count matrix contains duplicate library IDs.")
+    if set(aliases) != set(matrix_ids):
+        missing_matrix = sorted(set(aliases) - set(matrix_ids))
+        missing_author = sorted(set(matrix_ids) - set(aliases))
+        raise ValueError(
+            "Author sample IDs do not exactly reconcile to GEO count-matrix libraries; "
+            f"author aliases absent from matrix={missing_matrix[:10]}, "
+            f"matrix libraries absent from author metadata={missing_author[:10]}."
+        )
+
+    geo_by_library: dict[str, str] = {}
+    for row in geo_rows:
+        library = str(row.get("matrix_sample_id", "")).strip()
+        accession = str(row.get("geo_accession", "")).strip()
+        if not library or not accession:
+            raise ValueError("GEO mapping contains an empty library alias or GSM accession.")
+        if library in geo_by_library:
+            raise ValueError(f"GEO mapping contains duplicate library alias {library!r}.")
+        geo_by_library[library] = accession
+    if set(geo_by_library) != set(matrix_ids):
+        raise ValueError("Author crosswalk GEO aliases do not exactly match the validated GEO mapping.")
+    if len(set(geo_by_library.values())) != len(geo_by_library):
+        raise ValueError("GEO mapping contains duplicate GSM accessions.")
+
+    output_rows = []
+    for author_row, alias in zip(author_rows, aliases, strict=True):
+        output_rows.append(
+            {
+                "matrix_sample_id": alias,
+                "author_sample_id": str(author_row["sample_id"]).strip(),
+                "geo_accession": geo_by_library[alias],
+            }
+        )
+
+    output_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_csv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["matrix_sample_id", "author_sample_id", "geo_accession"],
+        )
+        writer.writeheader()
+        writer.writerows(output_rows)
+
+    return {
+        "method": "exact_terminal_assay_suffix_removal_then_exact_geo_library_join",
+        "suffix": OFFICIAL_AUTHOR_SAMPLE_SUFFIX,
+        "record_count": len(output_rows),
+        "unique_author_sample_ids": len(set(author_ids)),
+        "unique_matrix_sample_ids": len(set(matrix_ids)),
+        "unique_geo_accessions": len(set(geo_by_library.values())),
+        "exact_matrix_library_set_match": True,
+        "one_to_one_geo_accession_match": True,
+        "mapping_csv": output_csv_path.name,
+    }
+
+
 def reconcile_matrix_samples(
     matrix_sample_ids: list[str],
     sample_metadata_path: Path,
