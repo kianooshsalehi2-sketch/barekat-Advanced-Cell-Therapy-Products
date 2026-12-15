@@ -839,7 +839,7 @@ def write_outputs(
                     "feature_count": int(len(features)),
                     "feature_ids_in_required_order": list(features),
                     "feature_order_sha256": hashlib.sha256(
-                        "\\n".join(features).encode("utf-8")
+                        "\n".join(features).encode("utf-8")
                     ).hexdigest(),
                     "sample_identifier_required": "GEO GSM accession",
                 },
