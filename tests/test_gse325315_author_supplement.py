@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.download_geo325315 import (
     inspect_official_normalized_matrix,
     inspect_official_sample_metadata,
+    reconcile_author_sample_ids,
 )
 from scripts.train_gse325315_cfrna_baseline import (
     ExpressionFilter,
@@ -48,7 +49,7 @@ def _write_mapping_and_geo(tmp_path: Path, *, author_response: str = "R"):
     ]
     official = [
         {
-            "sample_id": "car_t_cfrna_001",
+            "sample_id": "car_t_cfrna_001_bp150x150",
             "cohort": "Cohort 1",
             "timepoint": "leuk",
             "response": author_response,
@@ -121,7 +122,7 @@ def test_official_metadata_validator_requires_91_unique_subjects(tmp_path):
         response = "R" if i < 64 else "NR"
         rows.append(
             {
-                "sample_id": f"car_t_cfrna_{i:03d}",
+                "sample_id": f"car_t_cfrna_{i:03d}_bp150x150",
                 "cohort": cohort,
                 "timepoint": "leuk" if cohort == "Cohort 1" else "PRE",
                 "response": response,
@@ -227,3 +228,18 @@ def test_official_normalized_matrix_validator_reports_missing_author_sample(tmp_
     assert result["sample_count"] == 2
     assert result["sample_set_complete"] is False
     assert result["missing_author_sample_ids"] == ["car_t_cfrna_003"]
+
+
+def test_author_sample_suffix_crosswalk_is_exact_and_one_to_one(tmp_path):
+    mapping_path, _, official_path = _write_mapping_and_geo(tmp_path)
+    output_path = tmp_path / "author_mapping.csv"
+    result = reconcile_author_sample_ids(
+        ["car_t_cfrna_001"], official_path, mapping_path, output_path
+    )
+    assert result["record_count"] == 1
+    assert result["suffix"] == "_bp150x150"
+    with output_path.open("r", encoding="utf-8", newline="") as handle:
+        row = next(csv.DictReader(handle))
+    assert row["matrix_sample_id"] == "car_t_cfrna_001"
+    assert row["author_sample_id"] == "car_t_cfrna_001_bp150x150"
+    assert row["geo_accession"] == "GSM000001"
