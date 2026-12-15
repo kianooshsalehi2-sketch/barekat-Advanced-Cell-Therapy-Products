@@ -99,6 +99,7 @@ jobs:
           assert bundle["validation_design"]["multi_site_external_validation"] is False
           assert bundle["provenance"]["patient_manifest_sha256"]
           assert bundle["provenance"]["raw_geo_count_matrix_sha256"]
+          assert bundle["feature_contract"].startswith("Raw GEO integer-count cfRNA matrix")
           assert hasattr(bundle["model"], "predict_proba")
           PY
 
