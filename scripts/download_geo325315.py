@@ -164,9 +164,9 @@ def inspect_official_sample_metadata(path: Path) -> dict[str, Any]:
         raise ValueError(f"Expected 91 non-empty official sample records; found {len(rows)}.")
     if len(sample_ids) != len(set(sample_ids)):
         raise ValueError("Official cfRNA sample metadata contains duplicate sample_id values.")
-    if CounterLike(rows, "cohort") != {"Cohort 1": 28, "Cohort 2": 28, "Cohort 3": 35}:
+    if count_values(rows, "cohort") != {"Cohort 1": 28, "Cohort 2": 28, "Cohort 3": 35}:
         raise ValueError("Official cfRNA metadata cohort sizes differ from the published design.")
-    if CounterLike(rows, "response") != {"R": 64, "NR": 27}:
+    if count_values(rows, "response") != {"R": 64, "NR": 27}:
         raise ValueError("Official cfRNA response labels differ from the published cohort labels.")
     if any(row.get("pfs_event") not in {"0", "1"} for row in rows):
         raise ValueError("Official pfs_event must be encoded as 0/1.")
@@ -176,12 +176,12 @@ def inspect_official_sample_metadata(path: Path) -> dict[str, Any]:
         "record_count": len(rows),
         "unique_sample_ids": len(set(sample_ids)),
         "sample_ids": sample_ids,
-        "cohort_counts": CounterLike(rows, "cohort"),
-        "response_counts": CounterLike(rows, "response"),
-        "pfs_event_counts": CounterLike(rows, "pfs_event"),
-        "km_include_counts": CounterLike(rows, "km_include"),
-        "in_12mo_cohort_counts": CounterLike(rows, "in_12mo_cohort"),
-        "response_pd_new_counts": CounterLike(rows, "response_pd_new"),
+        "cohort_counts": count_values(rows, "cohort"),
+        "response_counts": count_values(rows, "response"),
+        "pfs_event_counts": count_values(rows, "pfs_event"),
+        "km_include_counts": count_values(rows, "km_include"),
+        "in_12mo_cohort_counts": count_values(rows, "in_12mo_cohort"),
+        "response_pd_new_counts": count_values(rows, "response_pd_new"),
         "unknown_response_pd_new_count": sum(
             row.get("response_pd_new") == "UNK" for row in rows
         ),
@@ -190,7 +190,7 @@ def inspect_official_sample_metadata(path: Path) -> dict[str, Any]:
     }
 
 
-def CounterLike(rows: list[dict[str, str]], field: str) -> dict[str, int]:
+def count_values(rows: list[dict[str, str]], field: str) -> dict[str, int]:
     counts: dict[str, int] = {}
     for row in rows:
         value = str(row.get(field, "")).strip()
