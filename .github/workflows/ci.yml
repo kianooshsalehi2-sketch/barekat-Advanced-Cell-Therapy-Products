@@ -114,19 +114,12 @@ jobs:
           retention-days: 7
 
       - name: Commit verified public cohort files to the feature branch
+        # Only push/dispatch runs may write downloaded files back. Pull-request
+        # validation runs read-only to avoid concurrent writers racing on this branch.
         if: >-
           github.repository == github.event.repository.full_name &&
-          (
-            (
-              github.event_name == 'pull_request' &&
-              github.event.pull_request.head.repo.full_name == github.repository &&
-              github.head_ref == 'data/real-cohort-ingestion'
-            ) ||
-            (
-              (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-              github.ref == 'refs/heads/data/real-cohort-ingestion'
-            )
-          )
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          github.ref == 'refs/heads/data/real-cohort-ingestion'
         run: |
           git add data/real/GSE325315/ data/real/GSE200296/ data/real/GSE269379/ data/real/GSE216005/ data/real/candidate_studies.json
           if git diff --cached --quiet; then
