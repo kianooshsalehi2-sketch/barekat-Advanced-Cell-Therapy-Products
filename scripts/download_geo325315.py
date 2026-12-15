@@ -31,6 +31,11 @@ OFFICIAL_CFRNA_METADATA_URL = (
     "data/metadata/sample_metadata.tsv"
 )
 OFFICIAL_CFRNA_METADATA_FILE = "GSE325315_official_sample_metadata.tsv"
+OFFICIAL_CFRNA_NORMALIZED_FILE = "GSE325315_official_normalized_counts.tsv.gz"
+OFFICIAL_CFRNA_NORMALIZED_URL = (
+    f"https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/{OFFICIAL_CFRNA_COMMIT}/"
+    "data/counts/counts_norm_cart_paper.tsv.gz"
+)
 
 GSE325315_FILES = {
     "counts_matrix": {
@@ -40,6 +45,11 @@ GSE325315_FILES = {
             "suppl/GSE325315_counts_raw_cart_paper.csv.gz"
         ),
         "max_bytes": 10 * 1024 * 1024,
+    },
+    "official_normalized_counts": {
+        "filename": OFFICIAL_CFRNA_NORMALIZED_FILE,
+        "url": OFFICIAL_CFRNA_NORMALIZED_URL,
+        "max_bytes": 30 * 1024 * 1024,
     },
     "official_sample_metadata": {
         "filename": OFFICIAL_CFRNA_METADATA_FILE,
@@ -196,6 +206,56 @@ def count_values(rows: list[dict[str, str]], field: str) -> dict[str, int]:
         value = str(row.get(field, "")).strip()
         counts[value] = counts.get(value, 0) + 1
     return dict(sorted(counts.items()))
+
+
+def inspect_official_normalized_matrix(
+    path: Path, expected_samples: set[str]
+) -> dict[str, Any]:
+    """Validate the authors' normalized modeling matrix without refitting normalization."""
+    with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle, delimiter="\\t")
+        try:
+            header = next(reader)
+        except StopIteration as exc:
+            raise ValueError("The official normalized cfRNA matrix is empty.") from exc
+        if len(header) < 3:
+            raise ValueError("The official normalized matrix needs a feature column and samples.")
+        sample_ids = [str(value).strip() for value in header[1:]]
+        if len(sample_ids) != len(set(sample_ids)):
+            raise ValueError("The official normalized matrix has duplicate sample IDs.")
+        if set(sample_ids) != expected_samples:
+            raise ValueError("Official normalized matrix sample IDs do not match the 91 GEO libraries.")
+        feature_ids: set[str] = set()
+        row_count = 0
+        for row in reader:
+            if not row:
+                continue
+            row_count += 1
+            if len(row) != len(header):
+                raise ValueError(f"Official normalized matrix row {row_count + 1} has invalid width.")
+            feature = str(row[0]).strip()
+            if not feature or feature in feature_ids:
+                raise ValueError("Official normalized matrix has an empty or duplicate feature ID.")
+            feature_ids.add(feature)
+            for value in row[1:]:
+                try:
+                    numeric = float(value)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("Official normalized matrix contains a non-numeric value.") from exc
+                if not math.isfinite(numeric):
+                    raise ValueError("Official normalized matrix contains a non-finite value.")
+    if row_count == 0:
+        raise ValueError("Official normalized matrix contains no features.")
+    return {
+        "sample_count": len(sample_ids),
+        "feature_row_count": row_count,
+        "sample_ids": sample_ids,
+        "column_count": len(header),
+        "unique_feature_ids": len(feature_ids),
+        "all_values_finite_numeric": True,
+        "normalization_source": "author-provided counts_norm_cart_paper.tsv.gz",
+        "source_commit": OFFICIAL_CFRNA_COMMIT,
+    }
 
 
 def inspect_count_matrix(path: Path) -> dict[str, Any]:
@@ -483,6 +543,7 @@ def update_candidate_registry(
         ),
         ("sample_metadata", sample_metadata_path.name, None, "csv"),
         ("official_sample_metadata", official_metadata_path.name, OFFICIAL_CFRNA_METADATA_URL, "tsv_author_supplement"),
+        ("official_normalized_counts", GSE325315_FILES["official_normalized_counts"]["filename"], OFFICIAL_CFRNA_NORMALIZED_URL, "gzip_tsv_author_normalized_counts"),
         (
             "sample_mapping",
             report["sample_mapping"]["mapping_csv"],
@@ -511,6 +572,10 @@ def update_candidate_registry(
         elif role == "sample_metadata":
             asset["records_in_file"] = report["series_metadata"]["sample_count"]
             asset["columns"] = len(report["series_metadata"]["metadata_fields"]) + 1
+        elif role == "official_normalized_counts":
+            asset["sample_count"] = report["official_normalized_matrix"]["sample_count"]
+            asset["feature_row_count"] = report["official_normalized_matrix"]["feature_row_count"]
+            asset["source_commit"] = OFFICIAL_CFRNA_COMMIT
         elif role == "official_sample_metadata":
             asset["records_in_file"] = report["official_author_metadata"]["record_count"]
             asset["source_commit"] = OFFICIAL_CFRNA_COMMIT
@@ -583,6 +648,10 @@ def main() -> None:
 
     official_metadata_path = args.output_dir / OFFICIAL_CFRNA_METADATA_FILE
     official_metadata_info = inspect_official_sample_metadata(official_metadata_path)
+    official_normalized_path = args.output_dir / OFFICIAL_CFRNA_NORMALIZED_FILE
+    official_normalized_info = inspect_official_normalized_matrix(
+        official_normalized_path, set(count_info["sample_ids"])
+    )
 
     count_info = inspect_count_matrix(
         args.output_dir / GSE325315_FILES["counts_matrix"]["filename"]
@@ -643,6 +712,9 @@ def main() -> None:
         "sample_mapping": sample_mapping,
         "official_author_metadata": {
             key: value for key, value in official_metadata_info.items() if key != "sample_ids"
+        },
+        "official_normalized_matrix": {
+            key: value for key, value in official_normalized_info.items() if key != "sample_ids"
         },
         "use_restriction": (
             "Research data only. This intake check does not train a model, "
