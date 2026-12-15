@@ -40,3 +40,20 @@ def test_research_cohort_catalog_returns_404_for_unknown_accession() -> None:
     response = client.get("/api/v1/ml/research/cohorts/GSE000000")
 
     assert response.status_code == 404
+
+
+
+def test_catalog_exposes_metadata_only_status_for_toxicity_cohorts() -> None:
+    client = TestClient(create_app())
+
+    response = client.get("/api/v1/ml/research/cohorts")
+    assert response.status_code == 200
+    cohorts = {item["accession"]: item for item in response.json()["cohorts"]}
+
+    for accession in ("GSE269379", "GSE216005"):
+        cohort = cohorts[accession]
+        assert cohort["data_in_repository"] is False
+        assert cohort["metadata_in_repository"] is True
+        assert cohort["metadata_sample_mapping_review"] == "PENDING"
+        assert cohort["metadata_files"]
+        assert cohort["permitted_use"].lower().find("mechanistic") >= 0
