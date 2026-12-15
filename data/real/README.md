@@ -1,34 +1,50 @@
 # CellForge real-data intake
 
-This directory stores immutable source snapshots for provenance review. These files are **not yet approved for model training or clinical prediction**.
+This directory stores immutable source snapshots and their provenance. The staged cohorts have different assays, timepoints and endpoints; they are not one interchangeable training table.
 
-## Current intake
+## Staged datasets
 
-| Dataset | File records | Columns | Observed outcome values | Intake decision |
+| Dataset | File records | Feature columns | Current role | Permission |
 |---|---:|---:|---|---|
-| GSE267097 | 58 | 29 | R=43, NR=15 | Raw archive only; reconcile file count and endpoint |
-| Haradhvala / GSE197268 candidate export | 20 | 19 | R=10, NR=10 | Raw archive only; verify source derivation and response coding |
+| GSE267097 | 58 | 25 model features after exclusions | Real response research baseline | Internal research-only LOOCV |
+| Haradhvala / GSE197268 derivative | 20 | 17 derived features | External validation candidate | Blocked pending label and product mapping |
 
-The values above describe the downloaded CSV files, not necessarily the complete clinical cohorts. See `manifest.json` for exact SHA-256 hashes, source URLs, and quality flags.
+### GSE267097 research baseline
 
-## Critical scientific constraints
+The paper describes 57 patients. The public derived feature CSV has 58 rows and 58 unique IDs. The source analysis notebook excludes six IDs (Poc-6 through Poc-11); reproducing those exclusions leaves 52 rows, with 38 R and 14 NR.
 
-1. Preserve original files unchanged under the dataset-specific folders.
-2. Do not mix the two cohorts into one training table.
-3. Do not treat the Haradhvala `R` label as equivalent to responder without reconciling the source study's three outcome groups (LtR, R=relapsed, NR).
-4. Do not assume the GSE267097 field `response_1m_or_3m` defines a uniform endpoint until it is reconciled with the publication supplement and GEO records.
-5. Keep subject identifiers as grouping keys. Any train/test split must be subject-level, never row- or cell-level.
-6. Do not map the existing synthetic CAR_Type, HLA, or antigen-expression features onto these real feature tables. Their schemas describe different measurements.
-7. Do not delete the synthetic generator yet: it remains a demo/test fixture, but it must not be used as evidence of biological validity.
+Run the separate baseline:
 
-## Next validation gates
+```bash
+python scripts/train_real_response_baseline.py
+```
 
-- Reconcile GSE267097's 58 file records against the publication's 57-patient cohort and its supplementary tables.
-- Trace the 20-row Haradhvala-derived export to its upstream analysis and identify the Product encoding and outcome derivation.
-- Build a versioned harmonization specification only after units, endpoints, timepoints, treatment products, and patient identifiers are understood.
-- Create a separate real-data training pipeline using patient-grouped validation after those gates pass.
-- Perform external validation only on a cohort that was not used for feature selection, tuning, or model fitting.
+This produces patient-level leave-one-out internal estimates only. It does not validate the current synthetic CAR/HLA/antigen predictor and is not connected to the production API. Use --save-model only to store a separate research artifact.
+
+### Haradhvala / GSE197268
+
+The GEO series describes 32 patients and 109 sample records; the staged derivative contains only 20 baseline rows. The source literature distinguishes long-term response, relapse and non-response. The derived file's binary R/NR labels therefore require patient-level reconciliation before external-validation scoring. Its Product 0/1 field also needs an auditable mapping.
+
+Do not train on this file or report an external AUC until those gates are passed.
+
+## Additional public cohort registry
+
+See candidate_studies.json for the reviewed candidate list, including GSE325315 (91-patient plasma cfRNA response study), GSE200296 (CRS-associated CD22 CAR-T product expression), GSE269379 (ICANS mechanism), GSE216005 (ICAHT/bone-marrow mechanism), GSE307356 (in-vitro monocyte perturbation) and GSE283351 (small exploratory product cohort).
+
+Inclusion in the registry is not the same as approval for training. Each cohort needs its own file inventory, hashes, sample-to-patient mapping, endpoint definitions and access review.
+
+## Scientific safeguards
+
+1. Preserve raw source snapshots and their SHA-256 values.
+2. Never merge cohorts with different assays or endpoint definitions without a documented harmonization protocol.
+3. Keep subject IDs as grouping keys; all splits are patient-level.
+4. Fit imputation, scaling, feature selection and model parameters inside each training fold.
+5. Keep CRS, ICANS and ICAHT endpoints separate.
+6. Do not treat synthetic data as evidence of biological validity.
+7. Do not expose research-only outputs as clinical recommendations.
+
+See docs/real-data/CELLFORGE_REAL_DATA_PIPELINE.md and docs/trl/TRL5_ACCEPTANCE_MATRIX.md for the full plan and acceptance gates.
 
 ## Provenance
 
-Acquisition date: 2026-12-15. Source snapshots were fetched from the URLs recorded in `manifest.json`. SHA-256 values are computed over the exact stored UTF-8 bytes.
+The SHA-256 values and byte counts in manifest.json describe the exact files staged in this branch. The candidate registry records public sources that still require acquisition or review; those files are not claimed to be present in this repository.
