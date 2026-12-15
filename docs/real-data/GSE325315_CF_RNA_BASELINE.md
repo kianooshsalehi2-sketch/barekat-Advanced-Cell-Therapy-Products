@@ -10,7 +10,7 @@ This workflow is a separate, versioned modality path. It does not map cfRNA coun
 
 The paper reports 91 patients across three cohorts: Cohort 1 (28), Cohort 2 (28), and Cohort 3 (35). Cohort 1 samples were collected near leukapheresis; Cohorts 2 and 3 were collected before lymphodepletion. The paper defines responders as patients with partial or complete response by PET at one year after infusion, or at the latest available follow-up for patients with less than one year of follow-up.
 
-The public GEO sample annotations provide 64 R and 27 NR labels. They do not provide individual follow-up duration, dates of last contact, progression/death events, or patient-level censoring status. CellForge preserves the study-provided binary label and does not reconstruct, impute, or treat the missing follow-up values as event-free survival. No time-to-event model is fit.
+The public GEO sample annotations provide 64 R and 27 NR labels. The authors' official code repository also publishes `data/metadata/sample_metadata.tsv`, which is pinned in CellForge to commit `d77d13bd58171b93383536d457bae50777a0755e`. This supplement contains 91 unique sample records, `pfs_event`, `pfs_time_fu_days`, `last_fu_days`, `days_to_death`, `pfs_days`, `km_include`, and `in_12mo_cohort`. It reports 34 PFS events and 57 non-events; 85 records are in the 12-month sensitivity cohort. CellForge joins this file to matrix libraries and preserves the source fields. It does not yet fit a survival model.
 
 ## Patient/sample reconciliation
 
@@ -24,7 +24,7 @@ The new training script creates GSE325315_patient_manifest.csv by requiring agre
 
 The strict study-design checks require 91 unique subject aliases, 91 unique libraries, 91 unique GSM accessions, exact mapping-to-metadata set equality, and the published cohort-size and GEO response-label totals. The subject alias is a public pseudonym, not a direct-identifier linkage or medical-record reconciliation.
 
-The manifest records the cohort timepoint, study-provided response label, endpoint definition, and explicit missingness for individual follow-up and censoring. It is not a patient clinical record.
+The manifest records the cohort timepoint, GEO response label, and author-supplement PFS/follow-up fields. The authors' `response` field agrees with GEO R/NR labels for all 91 records and is the response target used by their official modeling loader. A separate `response_pd_new` field is `UNK` for four Cohort-3 R records with short follow-up; it is not substituted into the primary response label. The official overview notebook states that `pfs_time_km_days` caps censored records at 500 days for a 400-day plot window, so CellForge does not treat that field as exact follow-up time. No survival model is fit until the endpoint/time semantics and analysis plan are separately reviewed.
 
 ## CellForge evaluation design
 
@@ -61,7 +61,7 @@ The endpoint returns aggregate metrics, split metadata and provenance hashes onl
 ## Limitations and release gates
 
 1. The source study is single-institution and modest in size (91 participants). A Cohort-3 holdout is stronger than random mixing across all samples, but it does not demonstrate transportability to other hospitals or clinical workflows.
-2. Individual follow-up duration and censoring are not in the public GEO sample metadata. This blocks survival analysis and detailed time-to-event endpoint auditing.
+2. Author-supplement PFS event/time fields are available and joined by the public matrix sample ID. However, `pfs_time_km_days` is capped for plotting, the full time-to-event definitions require scientific review, and CellForge has not yet fitted or validated a survival model.
 3. The study's public R/NR labels are preserved; CellForge does not claim independent access to the source medical records or PET images.
 4. The paper's own predictive-model results use a separate Monte Carlo cross-validation analysis. CellForge's holdout scores must be computed from its own pipeline and never reported as a replication of the publication.
 5. The model remains research-only. No clinical use, treatment recommendation, patient selection, or autonomous therapy decision is authorized.
