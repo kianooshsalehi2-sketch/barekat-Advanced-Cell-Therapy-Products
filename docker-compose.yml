@@ -6,7 +6,7 @@ services:
     env_file: .env
     environment:
       LOG_JSON: "true"
-      DATABASE_URL: postgresql://barekat:barekat@postgres:5432/barekat_cell_therapy
+      DATABASE_URL: postgresql+psycopg2://barekat:barekat@postgres:5432/barekat_cell_therapy
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
@@ -29,7 +29,7 @@ services:
       PIPELINE_MODE: simulated
       PIPELINE_WORK_DIR: /data/processed
       LOG_JSON: "true"
-      DATABASE_URL: postgresql://barekat:barekat@postgres:5432/barekat_cell_therapy
+      DATABASE_URL: postgresql+psycopg2://barekat:barekat@postgres:5432/barekat_cell_therapy
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
