@@ -75,6 +75,9 @@ jobs:
       - name: Download and validate GSE325315 public files
         run: python scripts/download_geo325315.py --output-dir data/real/GSE325315
 
+      - name: Download and validate GSE200296 NanoString CRS cohort
+        run: python scripts/download_geo200296.py --output-dir data/real/GSE200296
+
       - name: Upload GSE325315 intake artifact
         uses: actions/upload-artifact@v4
         with:
@@ -82,16 +85,23 @@ jobs:
           path: data/real/GSE325315/
           retention-days: 7
 
+      - name: Upload GSE200296 CRS intake artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gse200296-nanostring-crs-cohort
+          path: data/real/GSE200296/
+          retention-days: 7
+
       - name: Commit verified public cohort files to the feature branch
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'data/real-cohort-ingestion' }}
         run: |
-          git add data/real/GSE325315/ data/real/candidate_studies.json
+          git add data/real/GSE325315/ data/real/GSE200296/ data/real/candidate_studies.json
           if git diff --cached --quiet; then
             echo "GSE325315 snapshot is already current; no commit is needed."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Ingest verified GSE325315 public cfRNA cohort"
+            git commit -m "Ingest verified GSE325315 and GSE200296 GEO cohorts"
             git push origin "HEAD:$GITHUB_HEAD_REF"
           fi
 
