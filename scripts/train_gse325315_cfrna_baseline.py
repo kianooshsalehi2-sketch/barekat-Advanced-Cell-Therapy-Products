@@ -746,9 +746,10 @@ def evaluate_holdout(
             ),
             (
                 "This is a CellForge research adaptation, not an exact reproduction of the "
-                "authors' published normalized-matrix pipeline. The author matrix failed "
-                "sample-coverage and row-integrity checks; CellForge uses all 91 raw GEO "
-                "samples with training-fold TMM/log2-CPM normalization instead."
+                "authors' published normalized-matrix pipeline. The author-normalized matrix "
+                "passes the authors-compatible pandas audit with complete 91/91 sample coverage "
+                "and finite numeric values. CellForge nevertheless starts from raw GEO counts "
+                "and fits TMM/log2-CPM within each training fold to avoid normalization leakage."
             ),
             (
                 "The study contains 91 participants from one institution; uncertainty and "
