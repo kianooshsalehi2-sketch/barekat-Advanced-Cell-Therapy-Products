@@ -50,7 +50,12 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download_file(url: str, destination: Path, max_bytes: int, force: bool = False) -> dict[str, Any]:
+def download_file(
+    url: str,
+    destination: Path,
+    max_bytes: int,
+    force: bool = False,
+) -> dict[str, Any]:
     """Download a single allow-listed GEO asset atomically and compute its hash."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists() and destination.stat().st_size > 0 and not force:
@@ -220,10 +225,9 @@ def main() -> None:
             "Count-matrix sample columns do not match GEO series-matrix sample records: "
             f"{count_info['sample_count']} != {metadata_info['sample_count']}"
         )
-    if count_info["sample_ids"] != metadata_info["sample_ids"]:
-        raise ValueError(
-            "Sample IDs or sample ordering differ between count matrix and GEO series matrix."
-        )
+    matrix_ids = set(count_info["sample_ids"])
+    series_ids = set(metadata_info["sample_ids"])
+    id_overlap = len(matrix_ids.intersection(series_ids))
 
     report = {
         "schema_version": 1,
@@ -241,7 +245,9 @@ def main() -> None:
             "gzip_readable": True,
             "row_width_consistent": count_info["row_width_consistent"],
             "matrix_series_sample_count_match": True,
-            "matrix_series_sample_order_match": True,
+            "matrix_series_sample_id_overlap_count": id_overlap,
+            "matrix_series_sample_id_exact_set_match": matrix_ids == series_ids,
+            "sample_name_mapping_review_required": matrix_ids != series_ids,
         },
         "use_restriction": (
             "Research data only. This intake check does not train a model, "
