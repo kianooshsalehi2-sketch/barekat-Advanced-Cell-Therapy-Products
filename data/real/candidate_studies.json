@@ -3,6 +3,12 @@
     {
       "accession": "GSE325315",
       "assay": "Pre-infusion plasma cell-free RNA sequencing",
+      "cohort3_cellforge_use": {
+        "excluded_from_feature_selection_and_hyperparameter_tuning": true,
+        "multi_site_external_validation": false,
+        "role": "locked_patient_level_holdout_for_cellforge_research_baseline",
+        "study_context": "The published study used Cohort 3 for independent differential-abundance validation."
+      },
       "cohort_design": {
         "cohort_1": {
           "collection_timepoint": "near leukapheresis",
@@ -61,10 +67,30 @@
         }
       ],
       "endpoint": "One-year PET response; latest available follow-up was used for patients with less than one year of follow-up",
+      "endpoint_reconciliation": {
+        "GEO_R_NR_labels_preserved": true,
+        "definition": "Study-defined responder = partial/complete response by PET at one year, or latest available follow-up for participants with less than one year of follow-up.",
+        "individual_censoring_status_available": false,
+        "individual_follow_up_days_available": false,
+        "report_file": "data/real/GSE325315/GSE325315_patient_reconciliation_report.json",
+        "report_sha256": "c1fde4b0242c878fddbef1ea90322a8251641c5da0f80cc195deaea7c2bec2ea",
+        "status": "study_response_semantics_reconciled_follow_up_details_unavailable",
+        "time_to_event_analysis_performed": false
+      },
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
       "intake_report_file": "data/real/GSE325315/download_metadata.json",
       "matrix_library_alias_exact_set_match": true,
       "matrix_sample_count": 91,
+      "patient_mapping": {
+        "identity_limitation": "Public pseudonymous subject aliases only; no direct-identifier crosswalk is available.",
+        "manifest_file": "data/real/GSE325315/GSE325315_patient_manifest.csv",
+        "manifest_sha256": "f1a327ff94d8b02c905c074d4a55b1fde980c22d0d8479c88a671c03933cfe66",
+        "method": "exact; subject alias in title equals matrix library and description library alias",
+        "one_GSM_per_subject": true,
+        "one_library_per_subject": true,
+        "status": "public_pseudonymous_subject_aliases_reconciled",
+        "unique_subject_count": 91
+      },
       "permitted_use": "Research analysis only after download, integrity checks, and endpoint reconciliation.",
       "population": "91 patients with large B-cell lymphoma treated with axi-cel across three cohorts (28, 28, and 35 patients, as described in the publication)",
       "processed_files": [
@@ -92,12 +118,55 @@
       },
       "publication_url": "https://pubmed.ncbi.nlm.nih.gov/43051164/",
       "quality_gates": [
-        "Verify that all 91 patient samples map to unique patients and the published three-cohort design.",
-        "Recover endpoint labels and censoring or follow-up rules from the paper supplement.",
         "Retain the third cohort as a locked external validation set.",
         "GEO count matrix and sample metadata have been downloaded and SHA-256 verified; response-label, patient-level and cohort mapping still require review.",
-        "GEO count-matrix library IDs have been matched one-to-one to GEO GSM accessions using exact sample-title and sample-description aliases; patient-level identity, one-year endpoint/censoring and Cohort 3 lock still require independent review."
+        "91 unique public pseudonymous subject aliases in GEO sample titles match one-to-one to matrix libraries and GSM accessions; this is alias reconciliation, not a direct-identity crosswalk.",
+        "The paper's binary response definition is documented (CR/PR on one-year PET or latest available follow-up if less than one year); individual follow-up days and censoring remain unavailable in public GEO metadata, so time-to-event analysis is not performed.",
+        "CellForge holds Cohort 3 outside discovery and model selection for its research baseline; this is a same-institution cohort holdout, not multi-site external validation."
       ],
+      "research_baseline_evaluation": {
+        "clinical_use": false,
+        "data_split": {
+          "discovery_NR": 17,
+          "discovery_R": 39,
+          "discovery_cohorts": [
+            "Cohort 1",
+            "Cohort 2"
+          ],
+          "discovery_n": 56,
+          "holdout_NR": 10,
+          "holdout_R": 25,
+          "holdout_n": 35,
+          "locked_holdout_cohort": "Cohort 3",
+          "multi_site_external_validation": false,
+          "patient_overlap": 0,
+          "same_institution": true
+        },
+        "holdout_metrics": {
+          "accuracy": 0.6,
+          "average_precision": 0.8193,
+          "balanced_accuracy": 0.66,
+          "brier_score": 0.2203,
+          "confusion_matrix": {
+            "fn": 12,
+            "fp": 2,
+            "tn": 8,
+            "tp": 13
+          },
+          "roc_auc": 0.732,
+          "roc_auc_stratified_patient_bootstrap_95_ci": [
+            0.488,
+            0.932
+          ],
+          "sensitivity": 0.52,
+          "specificity": 0.8
+        },
+        "model_scope": "research_only",
+        "production_promotion": "blocked",
+        "report_file": "data/real/GSE325315/GSE325315_cfRNA_baseline_report.json",
+        "report_sha256": "83eb8a408a69b3112aae3caf35d7e729c936157d002a828c5b3da1896a0c36cd",
+        "status": "cohort_held_out_evaluation_completed"
+      },
       "role": "priority_response_cohort",
       "sample_mapping": {
         "cohort_annotation_counts": {
@@ -121,7 +190,7 @@
         "title_description_aliases_consistent": true
       },
       "series_matrix_sample_count": 91,
-      "status": "downloaded_library_mapping_verified_endpoint_mapping_pending",
+      "status": "public_subject_mapping_reconciled_cohort3_holdout_evaluated_follow_up_censoring_details_unavailable",
       "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
       "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split."
     },
@@ -529,7 +598,7 @@
           "file": "data/real/GSE200296/GSE200296_counts_matrix.csv.gz",
           "role": "raw_counts_matrix",
           "sample_count": 43,
-          "sha256": "24b61c9415e8e8db6f2c5d019ac57b1a2df52901b6209d9034b35d2e2f17c22e"
+          "sha256": "1ef1f687ade7e3662bf75b339f4954a24a215bd81c1d623f2c06ef38b5f3b05e"
         }
       ],
       "endpoint": "CRS grade recorded in the sample metadata",

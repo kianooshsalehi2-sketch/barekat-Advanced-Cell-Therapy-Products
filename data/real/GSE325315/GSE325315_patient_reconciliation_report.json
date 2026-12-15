@@ -1,0 +1,41 @@
+{
+  "Cohort_3_role": "Prespecified CellForge cohort-held-out evaluation set; not a multi-site external validation because the study is single-institution. The original paper used Cohort 3 for independent differential-abundance validation; CellForge's classifier test is a separate analysis and must not be conflated with published model metrics.",
+  "GEO_accession_count": 91,
+  "accession": "GSE325315",
+  "clinical_use": false,
+  "cohort_counts": {
+    "Cohort 1": 28,
+    "Cohort 2": 28,
+    "Cohort 3": 35
+  },
+  "cohort_response_counts": {
+    "Cohort 1": {
+      "NR": 11,
+      "R": 17
+    },
+    "Cohort 2": {
+      "NR": 6,
+      "R": 22
+    },
+    "Cohort 3": {
+      "NR": 10,
+      "R": 25
+    }
+  },
+  "endpoint_definition": "Study-defined responder = partial/complete response by PET at one year, or latest available follow-up for participants with less than one year of follow-up.",
+  "follow_up_and_censoring": "Individual follow-up duration and censoring events are not present in the public GEO sample metadata; time-to-event analysis is not enabled. The source R/NR label is retained without reconstructing or imputing follow-up.",
+  "mapping_file_sha256": "442abc7c9aeb470aa5da55a12f65833b42f24f1c717053ebfd5550b018572e21",
+  "matrix_library_count": 91,
+  "matrix_to_GEO_to_subject_mapping": "exact; subject alias in title equals matrix library and description library alias",
+  "one_GSM_per_subject": true,
+  "one_library_per_subject": true,
+  "patient_manifest_file": "GSE325315_patient_manifest.csv",
+  "patient_manifest_sha256": "f1a327ff94d8b02c905c074d4a55b1fde980c22d0d8479c88a671c03933cfe66",
+  "response_counts": {
+    "NR": 27,
+    "R": 64
+  },
+  "sample_metadata_sha256": "f48537bc140744cf9025bdba6efbab7a0d5c8e98e7e986bfe14d55c0cd54b697",
+  "status": "public_subject_level_identity_reconciled",
+  "unique_pseudonymous_subject_count": 91
+}

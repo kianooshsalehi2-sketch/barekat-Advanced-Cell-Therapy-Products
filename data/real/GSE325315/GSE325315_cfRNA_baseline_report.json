@@ -1,0 +1,140 @@
+{
+  "accession": "GSE325315",
+  "analysis": "research_only_cfRNA_response_baseline",
+  "clinical_use": false,
+  "data_split": {
+    "discovery_NR": 17,
+    "discovery_R": 39,
+    "discovery_cohorts": [
+      "Cohort 1",
+      "Cohort 2"
+    ],
+    "discovery_n": 56,
+    "holdout_NR": 10,
+    "holdout_R": 25,
+    "holdout_n": 35,
+    "locked_holdout_cohort": "Cohort 3",
+    "multi_site_external_validation": false,
+    "patient_overlap": 0,
+    "same_institution": true
+  },
+  "endpoint": "Study-provided R/NR label: CR/PR by PET at one year, or latest available follow-up for patients with less than one year of follow-up.",
+  "follow_up_and_censoring": "not_available_per_patient; no survival model or censoring imputation",
+  "holdout_metrics": {
+    "accuracy": 0.6,
+    "average_precision": 0.8193,
+    "balanced_accuracy": 0.66,
+    "brier_score": 0.2203,
+    "confusion_matrix": {
+      "fn": 12,
+      "fp": 2,
+      "tn": 8,
+      "tp": 13
+    },
+    "roc_auc": 0.732,
+    "roc_auc_stratified_patient_bootstrap_95_ci": [
+      0.488,
+      0.932
+    ],
+    "sensitivity": 0.52,
+    "specificity": 0.8
+  },
+  "methodological_limits": [
+    "Cohort 3 is a patient-independent cohort holdout from the same institution, not multi-site external validation.",
+    "The published study used Cohort 3 to validate differential-abundance findings; this CellForge classifier analysis is separate.",
+    "Per-patient follow-up duration and censoring are not present in public GEO sample metadata.",
+    "Model selection and feature selection are limited to discovery Cohorts 1+2; Cohort 3 is not used for tuning.",
+    "The study contains 91 participants from one institution; uncertainty and transportability remain substantial."
+  ],
+  "model_scope": "research_only",
+  "model_selection": {
+    "best_C": 0.1,
+    "inner_cv_mean_roc_auc": 0.7399,
+    "selected_feature_count": 15,
+    "top_selected_features": [
+      {
+        "coefficient": 0.20202,
+        "feature_id": "ENSG00000160325.15"
+      },
+      {
+        "coefficient": 0.136726,
+        "feature_id": "ENSG00000003249.15"
+      },
+      {
+        "coefficient": 0.126455,
+        "feature_id": "ENSG00000167920.10"
+      },
+      {
+        "coefficient": 0.106187,
+        "feature_id": "ENSG00000188585.9"
+      },
+      {
+        "coefficient": 0.071168,
+        "feature_id": "ENSG00000261644.2"
+      },
+      {
+        "coefficient": -0.06285,
+        "feature_id": "ENSG00000214787.10"
+      },
+      {
+        "coefficient": 0.057642,
+        "feature_id": "ENSG00000108511.10"
+      },
+      {
+        "coefficient": -0.043888,
+        "feature_id": "ENSG00000132549.20"
+      },
+      {
+        "coefficient": 0.043621,
+        "feature_id": "ENSG00000164683.18"
+      },
+      {
+        "coefficient": 0.037117,
+        "feature_id": "ENSG00000173320.12"
+      },
+      {
+        "coefficient": 0.034642,
+        "feature_id": "ENSG00000275342.5"
+      },
+      {
+        "coefficient": 0.028218,
+        "feature_id": "ENSG00000196793.14"
+      },
+      {
+        "coefficient": 0.0232,
+        "feature_id": "ENSG00000167840.13"
+      },
+      {
+        "coefficient": 0.022329,
+        "feature_id": "ENSG00000228672.4"
+      },
+      {
+        "coefficient": 0.007115,
+        "feature_id": "ENSG00000100151.16"
+      }
+    ]
+  },
+  "preprocessing": {
+    "candidate_C": [
+      0.001,
+      0.01,
+      0.1,
+      1.0
+    ],
+    "classifier": "L1-regularized logistic regression",
+    "count_input": "raw non-negative integer gene counts",
+    "decision_threshold": 0.5,
+    "feature_selection": "ANOVA F-test top 1000 inside each inner CV training fold",
+    "hyperparameter_search": "5-fold stratified CV within discovery Cohorts 1+2 only",
+    "normalization": "training-fold-fitted TMM effective library size followed by log2 CPM"
+  },
+  "production_promotion": "blocked; no multi-site external validation or clinical qualification",
+  "provenance": {
+    "count_matrix_sha256": "48ff29898dc06e391c5c0e9f97d230b032032b063e6822362ec0b9f293de2eb0",
+    "patient_manifest_sha256": "f1a327ff94d8b02c905c074d4a55b1fde980c22d0d8479c88a671c03933cfe66",
+    "sample_mapping_sha256": "442abc7c9aeb470aa5da55a12f65833b42f24f1c717053ebfd5550b018572e21",
+    "sample_metadata_sha256": "f48537bc140744cf9025bdba6efbab7a0d5c8e98e7e986bfe14d55c0cd54b697"
+  },
+  "software_version": "1.10.0",
+  "status": "cohort_held_out_evaluation_completed"
+}
