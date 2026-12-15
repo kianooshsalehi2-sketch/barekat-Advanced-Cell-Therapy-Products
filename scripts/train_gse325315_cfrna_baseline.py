@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 import sklearn
 from sklearn.base import BaseEstimator, TransformerMixin
-from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.feature_selection import SelectKBest, VarianceThreshold, f_classif
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -36,6 +36,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import GridSearchCV, RepeatedStratifiedKFold
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA_DIR = ROOT / "data" / "real" / "GSE325315"
@@ -531,10 +532,14 @@ def load_normalized_matrix(
 
 
 def build_model(n_features: int | None = None) -> Pipeline:
-    """Construct the author-aligned L1 model with fold-contained expression filtering."""
+    """Build a patient-level L1 model with every preprocessing step fitted inside each CV fold."""
     return Pipeline(
         steps=[
             ("expression_filter", ExpressionFilter(min_value=0.25, min_fraction=0.25)),
+            ("tmm_log_cpm", TMMLogCPM()),
+            ("variance", VarianceThreshold()),
+            ("feature_selection", AdaptiveSelectKBest(k=1000)),
+            ("scaler", StandardScaler()),
             (
                 "classifier",
                 LogisticRegression(
@@ -622,8 +627,14 @@ def evaluate_holdout(
     probabilities = model.predict_proba(x_test)[:, 1]
     predictions = (probabilities >= 0.5).astype(np.int8)
     tn, fp, fn, tp = confusion_matrix(y_test, predictions, labels=[0, 1]).ravel()
-    selected_support = model.named_steps["expression_filter"].get_support()
-    selected_names = [features[index] for index in np.flatnonzero(selected_support)]
+    expression_indexes = np.flatnonzero(
+        model.named_steps["expression_filter"].get_support()
+    )
+    variance_indexes = np.flatnonzero(model.named_steps["variance"].get_support())
+    retained_indexes = expression_indexes[variance_indexes]
+    selected_support = model.named_steps["feature_selection"].get_support()
+    selected_indexes = retained_indexes[selected_support]
+    selected_names = [features[index] for index in selected_indexes]
     coefficients = model.named_steps["classifier"].coef_[0]
     nonzero = np.flatnonzero(np.abs(coefficients) > 1e-10)
     ranked = sorted(nonzero, key=lambda idx: abs(float(coefficients[idx])), reverse=True)
@@ -660,11 +671,13 @@ def evaluate_holdout(
             "time-to-event modeling is not performed in this binary response baseline."
         ),
         "preprocessing": {
-            "count_input": "author-provided normalized cfRNA matrix (counts_norm_cart_paper.tsv.gz)",
-            "normalization": "author-provided normalized matrix; CellForge does not refit normalization",
+            "count_input": "GEO raw non-negative integer cfRNA gene counts (91 samples)",
+            "normalization": (
+                "training-fold-fitted TMM effective library size followed by log2 CPM"
+            ),
             "feature_selection": (
-                "author LASSO expression threshold (>0.25 in at least 25% of training samples), "
-                "fitted separately inside each inner CV training fold"
+                "raw-count expression filter (>0.25 in at least 25% of training samples), "
+                "fold-contained variance filter and ANOVA top-1000 selection"
             ),
             "classifier": "L1-regularized LogisticRegression (liblinear, class_weight=balanced)",
             "hyperparameter_search": (
@@ -973,10 +986,13 @@ def main() -> None:
     model: Pipeline | None = None
     matrix_path: Path | None = None
     if not args.manifest_only:
-        matrix_path = args.data_dir / "GSE325315_official_normalized_counts.tsv.gz"
-        matrix, sample_ids, features = load_normalized_matrix(
+        matrix_path = args.data_dir / "GSE325315_counts_raw_cart_paper.csv.gz"
+        matrix, sample_ids, features = load_count_matrix(
             matrix_path,
             {row["matrix_sample_id"] for row in manifest},
+        )
+        official_normalized_matrix_path = (
+            args.data_dir / "GSE325315_official_normalized_counts.tsv.gz"
         )
         report, model = evaluate_holdout(
             matrix,
