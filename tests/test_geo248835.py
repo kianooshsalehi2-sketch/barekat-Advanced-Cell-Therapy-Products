@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import csv
 import gzip
 
 import pandas as pd
@@ -68,7 +67,7 @@ def test_parse_series_matrix_rejects_misaligned_characteristic_rows(tmp_path):
                 + "\t".join(f'"{field}: {value}"' for value in values)
                 + "\n"
             )
-    with pytest.raises(ValueError, match="inconsistent lengths"):
+    with pytest.raises(ValueError, match="one value per GSM sample"):
         parse_series_matrix(path)
 
 
@@ -79,7 +78,7 @@ def test_normalized_matrix_audit_requires_exact_column_order(tmp_path):
         index=["GENE1", "GENE2"],
     )
     frame.to_csv(path, compression="gzip")
-    report = audit_normalized_matrix(path, ["sample-A", "sample-B"], expected_feature_count=None)
+    report = audit_normalized_matrix(path, ["sample-A", "sample-B"], expected_feature_count=None, expected_sample_count=None)
     assert report["feature_count"] == 2
     assert report["sample_count"] == 2
     assert report["series_matrix_sample_order_exact"] is True
@@ -94,5 +93,5 @@ def test_normalized_matrix_audit_rejects_reordered_sample_columns(tmp_path):
     frame.to_csv(path, compression="gzip")
     with pytest.raises(ValueError, match="not in the GEO Series Matrix sample order"):
         audit_normalized_matrix(
-            path, ["sample-A", "sample-B"], expected_feature_count=None
+            path, ["sample-A", "sample-B"], expected_feature_count=None, expected_sample_count=None
         )
