@@ -96,16 +96,29 @@ jobs:
           retention-days: 7
 
       - name: Commit verified public cohort files to the feature branch
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'data/real-cohort-ingestion' }}
+        if: >-
+          github.repository == github.event.repository.full_name &&
+          (
+            (
+              github.event_name == 'pull_request' &&
+              github.event.pull_request.head.repo.full_name == github.repository &&
+              github.head_ref == 'data/real-cohort-ingestion'
+            ) ||
+            (
+              (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+              github.ref == 'refs/heads/data/real-cohort-ingestion'
+            )
+          )
         run: |
           git add data/real/GSE325315/ data/real/GSE200296/ data/real/candidate_studies.json
           if git diff --cached --quiet; then
-            echo "GSE325315 snapshot is already current; no commit is needed."
+            echo "Verified GEO snapshots and manifests are already current; no commit is needed."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Ingest verified GSE325315 and GSE200296 GEO cohorts"
-            git push origin "HEAD:$GITHUB_HEAD_REF"
+            TARGET_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+            git push origin "HEAD:${TARGET_BRANCH}"
           fi
 
   compose-integration:
