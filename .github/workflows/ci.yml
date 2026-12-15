@@ -82,7 +82,25 @@ jobs:
         run: python scripts/download_geo325315.py --output-dir data/real/GSE325315
 
       - name: Reconcile GSE325315 subjects and evaluate locked Cohort 3 holdout
-        run: python scripts/train_gse325315_cfrna_baseline.py --data-dir data/real/GSE325315 --output-dir data/real/GSE325315 --bootstrap-iterations 2000
+        run: python scripts/train_gse325315_cfrna_baseline.py --data-dir data/real/GSE325315 --output-dir data/real/GSE325315 --bootstrap-iterations 2000 --save-model
+
+      - name: Verify persisted research-only cfRNA candidate artifact
+        run: |
+          python - <<'PY'
+          import joblib
+          from pathlib import Path
+
+          path = Path("data/real/GSE325315/GSE325315_cfRNA_research_candidate.joblib")
+          assert path.is_file(), "Research candidate artifact was not persisted"
+          bundle = joblib.load(path)
+          assert bundle["accession"] == "GSE325315"
+          assert bundle["model_scope"] == "research_only"
+          assert bundle["clinical_use"] is False
+          assert bundle["validation_design"]["multi_site_external_validation"] is False
+          assert bundle["provenance"]["patient_manifest_sha256"]
+          assert bundle["provenance"]["raw_geo_count_matrix_sha256"]
+          assert hasattr(bundle["model"], "predict_proba")
+          PY
 
       - name: Download and validate GSE248835 ZUMA-7 tumor-expression cohort
         run: python scripts/download_geo248835.py --output-dir data/real/GSE248835
