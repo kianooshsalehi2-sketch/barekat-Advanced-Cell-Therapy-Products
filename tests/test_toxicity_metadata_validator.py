@@ -48,6 +48,7 @@ def _write_source_and_extract(
             "bytes": extract.stat().st_size,
             "sha256": hashlib.sha256(extract.read_bytes()).hexdigest(),
             "row_count": len(parsed),
+            "column_count": len(source_header),
             "delimiter": delimiter,
             "columns": [
                 column if column.strip() else ("source_row_id" if index == 0 else column)
