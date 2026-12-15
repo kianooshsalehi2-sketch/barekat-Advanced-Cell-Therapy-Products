@@ -676,8 +676,8 @@ def evaluate_holdout(
                 "training-fold-fitted TMM effective library size followed by log2 CPM"
             ),
             "feature_selection": (
-                "raw-count expression filter (>0.25 in at least 25% of training samples), "
-                "fold-contained variance filter and ANOVA top-1000 selection"
+                "fold-contained expression filter (>0.25 log2-CPM in at least 25% of training "
+                "samples), variance filter and ANOVA top-1000 selection"
             ),
             "classifier": "L1-regularized LogisticRegression (liblinear, class_weight=balanced)",
             "hyperparameter_search": (
@@ -730,6 +730,12 @@ def evaluate_holdout(
             (
                 "Model selection and feature selection are limited to discovery Cohorts 1+2; "
                 "Cohort 3 is not used for tuning."
+            ),
+            (
+                "This is a CellForge research adaptation, not an exact reproduction of the "
+                "authors' published normalized-matrix pipeline. The author matrix failed "
+                "sample-coverage and row-integrity checks; CellForge uses all 91 raw GEO "
+                "samples with training-fold TMM/log2-CPM normalization instead."
             ),
             (
                 "The study contains 91 participants from one institution; uncertainty and "
