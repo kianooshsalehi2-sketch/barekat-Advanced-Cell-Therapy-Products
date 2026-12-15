@@ -160,3 +160,13 @@ A read-only catalog route exposes public cohort provenance and readiness gates t
 - `GET /api/v1/ml/research/cohorts/{accession}`
 
 The routes are protected by the viewer role when authentication is required. They return only curated study metadata, source URLs, data-availability status, permitted-use notes and quality gates. They do not return patient-level records, file-system paths, trained models or predictions. The responses explicitly identify the scope as research-only and clinical use as false. This endpoint integrates catalog visibility into the application; it does not claim that a cohort is model-ready or that the prediction API uses the cohort.
+
+## 8. Toxicity metadata integrity validation
+
+After acquiring the public metadata-only ICANS and ICAHT files, run:
+
+```bash
+make validate-toxicity-metadata
+```
+
+The validator re-hashes every retained compressed source and extracted CSV, verifies report paths against the candidate registry, and requires explicit `patient_level_endpoint_mapping=NOT_PERFORMED`, `clinical_event_label_mapping=NOT_PERFORMED`, `model_training=NOT_PERFORMED` and `clinical_use=false` flags. It also checks that the GSE216005 Series Matrix still contains 22 sample records. This is a provenance and scope validator; it does not establish a clinical endpoint or predictive validity.
