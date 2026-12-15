@@ -226,7 +226,7 @@ def count_values(rows: list[dict[str, str]], field: str) -> dict[str, int]:
 def inspect_official_normalized_matrix(
     path: Path, expected_samples: set[str]
 ) -> dict[str, Any]:
-    """Validate the authors' normalized modeling matrix without refitting normalization."""
+    """Audit the authors' normalized matrix; preserve defects as evidence, never as model input."""
     with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as handle:
         reader = csv.reader(handle, delimiter="\t")
         try:
@@ -236,52 +236,75 @@ def inspect_official_normalized_matrix(
         if len(header) < 3:
             raise ValueError("The official normalized matrix needs a feature column and samples.")
         sample_ids = [str(value).strip() for value in header[1:]]
-        if len(sample_ids) != len(set(sample_ids)):
-            raise ValueError("The official normalized matrix has duplicate sample IDs.")
+        duplicate_sample_ids = len(sample_ids) != len(set(sample_ids))
         actual_samples = set(sample_ids)
         missing = sorted(expected_samples - actual_samples)
         unexpected = sorted(actual_samples - expected_samples)
-        if unexpected:
-            raise ValueError(
-                "Official normalized matrix contains sample IDs absent from the author metadata. "
-                f"Unexpected={unexpected[:8]}."
-            )
+
         feature_ids: set[str] = set()
         row_count = 0
+        row_width_errors: list[int] = []
+        invalid_feature_rows: list[int] = []
+        non_numeric_rows: list[int] = []
+        non_finite_rows: list[int] = []
         for row in reader:
             if not row:
                 continue
             row_count += 1
+            source_row_number = row_count + 1
             if len(row) != len(header):
-                raise ValueError(f"Official normalized matrix row {row_count + 1} has invalid width.")
+                row_width_errors.append(source_row_number)
+                continue
             feature = str(row[0]).strip()
             if not feature or feature in feature_ids:
-                raise ValueError("Official normalized matrix has an empty or duplicate feature ID.")
+                invalid_feature_rows.append(source_row_number)
+                continue
             feature_ids.add(feature)
-            for value in row[1:]:
-                try:
-                    numeric = float(value)
-                except (TypeError, ValueError) as exc:
-                    raise ValueError("Official normalized matrix contains a non-numeric value.") from exc
-                if not math.isfinite(numeric):
-                    raise ValueError("Official normalized matrix contains a non-finite value.")
+            try:
+                values = [float(value) for value in row[1:]]
+            except (TypeError, ValueError):
+                non_numeric_rows.append(source_row_number)
+                continue
+            if any(not math.isfinite(value) for value in values):
+                non_finite_rows.append(source_row_number)
+
     if row_count == 0:
-        raise ValueError("Official normalized matrix contains no features.")
+        raise ValueError("Official normalized matrix contains no feature rows.")
+    integrity_valid = not any(
+        [
+            duplicate_sample_ids,
+            missing,
+            unexpected,
+            row_width_errors,
+            invalid_feature_rows,
+            non_numeric_rows,
+            non_finite_rows,
+        ]
+    )
     return {
         "sample_count": len(sample_ids),
         "expected_author_sample_count": len(expected_samples),
         "missing_author_sample_ids": missing,
         "unexpected_sample_ids": unexpected,
-        "sample_set_complete": not missing,
+        "sample_set_complete": not missing and not unexpected and not duplicate_sample_ids,
+        "duplicate_sample_ids": duplicate_sample_ids,
         "feature_row_count": row_count,
         "sample_ids": sample_ids,
         "column_count": len(header),
         "unique_feature_ids": len(feature_ids),
-        "all_values_finite_numeric": True,
+        "row_width_error_count": len(row_width_errors),
+        "row_width_error_examples": row_width_errors[:10],
+        "invalid_feature_row_count": len(invalid_feature_rows),
+        "non_numeric_row_count": len(non_numeric_rows),
+        "non_finite_row_count": len(non_finite_rows),
+        "all_values_finite_numeric": not (
+            row_width_errors or non_numeric_rows or non_finite_rows
+        ),
+        "matrix_integrity_valid": integrity_valid,
+        "status": "validated" if integrity_valid else "source_matrix_incomplete_or_malformed",
         "normalization_source": "author-provided counts_norm_cart_paper.tsv.gz",
         "source_commit": OFFICIAL_CFRNA_COMMIT,
     }
-
 
 def inspect_count_matrix(path: Path) -> dict[str, Any]:
     """Stream-check the compressed CSV matrix without loading it into memory."""
