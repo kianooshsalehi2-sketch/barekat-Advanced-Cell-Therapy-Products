@@ -514,7 +514,7 @@ def load_normalized_matrix(
     """Load the exact normalized matrix published with the authors' modeling code."""
     if not path.is_file():
         raise FileNotFoundError(f"Official normalized GSE325315 matrix not found: {path}")
-    frame = pd.read_csv(path, sep="\\t", compression="infer", index_col=0)
+    frame = pd.read_csv(path, sep="\t", compression="infer", index_col=0)
     features = frame.index.astype(str).str.strip().tolist()
     sample_ids = frame.columns.astype(str).str.strip().tolist()
     if not features or len(features) != len(set(features)):
