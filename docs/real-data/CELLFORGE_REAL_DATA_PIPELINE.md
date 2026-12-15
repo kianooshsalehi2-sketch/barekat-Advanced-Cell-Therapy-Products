@@ -77,7 +77,17 @@ This is the highest-priority next acquisition because the publication reports a 
 
 ### GSE200296 — CRS exploratory cohort
 
-The GEO series contains 43 CD22 CAR-T product NanoString samples. The source publication describes 40 CRS cases and only 3 samples without CRS. Retrieve all files and grade metadata before analysis. The 3-control group is too small for a reliable stand-alone occurrence predictor; this is exploratory evidence, not a model-ready clinical cohort.
+The GEO series contains 43 CD22 CAR-T product NanoString samples. The source publication describes 40 CRS cases and only 3 samples without CRS. The GEO FTP inventory exposes a 409,600-byte `GSE200296_RAW.tar` containing the 43 per-sample RCC gzip files and a 90 KB Series Matrix file.
+
+Acquire and validate the source files with:
+
+```bash
+make fetch-gse200296
+```
+
+The intake script `scripts/download_geo200296.py` downloads only the two reviewed GEO assets, extracts only flat `GSM*.RCC.gz` members (without `tar.extractall`), validates every gzip CRC, rejects unsafe archive paths, computes SHA-256 hashes, exports the unmodified GEO sample annotations, and requires an exact match between the 43 RCC accessions and Series Matrix sample IDs. It writes `data/real/GSE200296/download_metadata.json` and updates the candidate registry after successful validation.
+
+The intake deliberately preserves CRS-related sample annotations as raw strings. It does not infer a binary label, map grades, train a model, or merge the cohort with GSE267097. The published 40:3 class balance is too imbalanced for a reliable stand-alone clinical occurrence predictor. Use this cohort for exploratory product-expression and label-audit work only; independent patient-level endpoint reconciliation is still required.
 
 ### GSE269379 — ICANS mechanism cohort
 
@@ -85,7 +95,7 @@ This is a small CSF/cellular cohort enriched for ICANS cases. Neurological compa
 
 ### GSE216005 — ICAHT mechanism cohort
 
-This series includes bone-marrow sample records relevant to prolonged cytopenia after CAR-T. Raw-data access is controlled; patient-level cytopenia timing, grade and attribution must be obtained and checked before any training use.
+The GEO series describes 22 bone-marrow sample records in a study of prolonged cytopenia following CD19 CAR-T. The article defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days and reports an association with clonally expanded CX3CR1-high cytotoxic CD8 T cells expressing IFN-γ. GEO reports that privacy-restricted raw data are available through EGA; the FTP supplement also lists 22 per-sample tarballs, approximately 807 MB in total. The small Series Matrix file is not a substitute for patient-level phenotype data. Before intake or model use, verify data-access terms and map each sample to patient identity, cytopenia timing, grade, treatment product and attribution. This cohort supports mechanistic investigation until those fields are reconciled; it is not currently a validated ICAHT prediction set.
 
 ### GSE307356 — mechanistic support only
 
