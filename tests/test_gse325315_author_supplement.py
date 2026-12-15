@@ -95,6 +95,23 @@ def test_author_supplement_must_agree_with_geo_primary_response(tmp_path):
         )
 
 
+def test_unknown_secondary_response_is_preserved_without_overwriting_primary_label(tmp_path):
+    mapping, geo, official = _write_mapping_and_geo(tmp_path)
+    with official.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle, delimiter="\\t"))
+    rows[0]["response_pd_new"] = "UNK"
+    _write_tsv(official, rows)
+
+    manifest, report = build_patient_manifest(
+        mapping, geo, official_metadata_path=official, strict_study_design=False
+    )
+
+    assert manifest[0]["response_label"] == "R"
+    assert manifest[0]["source_response_pd_new"] == "UNK"
+    assert report["follow_up_and_censoring"]["response_pd_new_unknown_count"] == 1
+    assert report["follow_up_and_censoring"]["time_to_event_modeling"].startswith("not_performed")
+
+
 def test_official_metadata_validator_requires_91_unique_subjects(tmp_path):
     path = tmp_path / "official.tsv"
     rows = []
