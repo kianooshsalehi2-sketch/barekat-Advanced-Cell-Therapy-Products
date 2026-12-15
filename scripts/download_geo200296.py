@@ -84,7 +84,7 @@ def download_file(
         if size > max_bytes:
             raise ValueError(f"Existing file exceeds size limit: {destination}")
         return {
-            "path": str(destination),
+            "path": destination.name,
             "bytes": size,
             "sha256": sha256_file(destination),
             "downloaded": False,
@@ -115,7 +115,7 @@ def download_file(
         raise
 
     return {
-        "path": str(destination),
+        "path": destination.name,
         "bytes": total,
         "sha256": sha256_file(destination),
         "downloaded": True,
@@ -329,7 +329,7 @@ def build_counts_matrix(
             )
 
     return {
-        "path": str(output_path),
+        "path": output_path.name,
         "format": "gzip_csv_raw_counts",
         "sample_count": len(sample_ids),
         "feature_count": len(feature_keys),
@@ -529,6 +529,11 @@ def update_candidate_registry(
         "occurrence predictor; no clinical-use or predictive-validity claim."
     )
 
+    candidate["quality_gates"] = [
+        item
+        for item in candidate["quality_gates"]
+        if not item.startswith("Retrieve and hash all 43 RCC files")
+    ]
     gate_note = (
         "Public RCC files, raw-count matrix and GEO annotations were downloaded "
         "and SHA-256 checked. Counts are unnormalized. Preserve raw CRS annotation "
@@ -613,7 +618,7 @@ def main() -> None:
         "rcc_files": rcc_files,
         "raw_counts_matrix": counts_matrix_info,
         "rcc_attributes_file": {
-            "path": str(attributes_path),
+            "path": attributes_path.name,
             "bytes": attributes_path.stat().st_size,
             "sha256": sha256_file(attributes_path),
         },
@@ -640,7 +645,7 @@ def main() -> None:
         ),
     }
     report["sample_metadata_file"] = {
-        "path": str(sample_metadata_path),
+        "path": sample_metadata_path.name,
         "bytes": sample_metadata_path.stat().st_size,
         "sha256": sha256_file(sample_metadata_path),
     }
