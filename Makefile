@@ -1,4 +1,4 @@
-.PHONY: validate-trl5 setup infra generate-data train train-real-response fetch-gse325315 evaluate api worker test lint migrate
+.PHONY: validate-trl5 setup infra generate-data train train-real-response fetch-gse325315 fetch-gse200296 evaluate api worker test lint migrate
 
 setup:
 	pip install -e ".[dev]"
@@ -20,6 +20,11 @@ train-real-response:
 # Download and integrity-check the public GSE325315 cfRNA count matrix and sample metadata.
 fetch-gse325315:
 	python scripts/download_geo325315.py
+
+# Download and integrity-check the public GSE200296 NanoString RCC CRS cohort.
+# This is exploratory only; the published cohort has 40 CRS and 3 no-CRS samples.
+fetch-gse200296:
+	python scripts/download_geo200296.py
 
 evaluate:
 	python scripts/evaluate_model.py
