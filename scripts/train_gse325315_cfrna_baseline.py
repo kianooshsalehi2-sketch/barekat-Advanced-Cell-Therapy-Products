@@ -987,7 +987,7 @@ def write_outputs(
                 "accession": "GSE325315",
                 "endpoint": report["endpoint"],
                 "feature_contract": (
-                    "GSE325315 author-provided normalized cfRNA matrix; Gencode GRCh38 v38 source annotation"
+                    "Raw GEO integer-count cfRNA matrix; fold-local TMM/log2-CPM normalization and training-fold feature selection; Gencode GRCh38 v38 source annotation"
                 ),
                 "validation_design": report["data_split"],
                 "provenance": report["provenance"],
