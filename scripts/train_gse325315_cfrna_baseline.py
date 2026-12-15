@@ -23,8 +23,7 @@ import numpy as np
 import pandas as pd
 import sklearn
 from sklearn.base import BaseEstimator, TransformerMixin
-from sklearn.feature_selection import SelectKBest, VarianceThreshold, f_classif
-from sklearn.impute import SimpleImputer
+from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -34,9 +33,8 @@ from sklearn.metrics import (
     confusion_matrix,
     roc_auc_score,
 )
-from sklearn.model_selection import GridSearchCV, RepeatedStratifiedKFold, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, RepeatedStratifiedKFold
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA_DIR = ROOT / "data" / "real" / "GSE325315"
@@ -893,7 +891,7 @@ def write_outputs(
     report_path: Path | None = None
     if report is not None and matrix_path is not None:
         report["provenance"] = {
-            "count_matrix_sha256": sha256_file(matrix_path),
+            "official_normalized_matrix_sha256": sha256_file(matrix_path),
             "sample_mapping_sha256": sha256_file(mapping_path),
             "sample_metadata_sha256": sha256_file(metadata_path),
             "official_author_metadata_sha256": (
@@ -914,7 +912,7 @@ def write_outputs(
                 "accession": "GSE325315",
                 "endpoint": report["endpoint"],
                 "feature_contract": (
-                    "GSE325315 raw gene counts; Gencode GRCh38 v38 source annotation"
+                    "GSE325315 author-provided normalized cfRNA matrix; Gencode GRCh38 v38 source annotation"
                 ),
                 "validation_design": report["data_split"],
                 "provenance": report["provenance"],
@@ -962,8 +960,8 @@ def main() -> None:
     model: Pipeline | None = None
     matrix_path: Path | None = None
     if not args.manifest_only:
-        matrix_path = args.data_dir / "GSE325315_counts_raw_cart_paper.csv.gz"
-        matrix, sample_ids, features = load_count_matrix(
+        matrix_path = args.data_dir / "GSE325315_official_normalized_counts.tsv.gz"
+        matrix, sample_ids, features = load_normalized_matrix(
             matrix_path,
             {row["matrix_sample_id"] for row in manifest},
         )
