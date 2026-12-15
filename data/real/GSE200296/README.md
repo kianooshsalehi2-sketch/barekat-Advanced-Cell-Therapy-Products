@@ -11,6 +11,7 @@ Run from the repository root:
 
 \`\`\`bash
 make fetch-gse200296
+make qc-gse200296
 \`\`\`
 
 The allow-listed intake downloads the official NCBI GEO GSE200296_RAW.tar and GSE200296_series_matrix.txt.gz files. It extracts only the expected per-sample GSM*.RCC.gz entries using path-safe tar handling, validates gzip CRCs, and requires exact equality between RCC GSM accessions and Series Matrix sample identifiers.
@@ -26,6 +27,8 @@ The allow-listed intake downloads the official NCBI GEO GSE200296_RAW.tar and GS
 | GSE200296_sample_metadata.csv | GEO sample annotations, preserving repeated characteristics as separate fields |
 | GSE200296_rcc_attributes.csv | Instrument/RCC attributes and the original RCC Sample ID |
 | download_metadata.json | Byte sizes, SHA-256, accession reconciliation, probe-panel checks and use restrictions |
+| GSE200296_qc_report.json | Descriptive counts and input-hash QC report; not a normalization or model report |
+| GSE200296_qc_per_sample.csv | Per-sample raw totals, code-class totals and joined instrument attributes |
 
 ## Data handling rules
 
@@ -34,7 +37,8 @@ The allow-listed intake downloads the official NCBI GEO GSE200296_RAW.tar and GS
 - An empty Accession is retained for control probes when CodeClass and Name are present.
 - The parser rejects duplicate probe keys, negative or non-integer counts, inconsistent probe panels and sample-ID mismatches.
 - GEO CRS-related annotations remain raw strings. Binary labels and grades are not inferred.
-- The intake performs no model training, calibration, external validation or clinical inference.
+- Run `make qc-gse200296` to produce descriptive raw-count and instrument-attribute summaries; the QC command has no clinical thresholds and does not compare outcome groups.
+- The intake and QC commands perform no normalization, model training, calibration, external validation or clinical inference.
 - Never combine GSE200296 with GSE267097 as if their modalities or endpoints were interchangeable.
 - The 40:3 published class balance is too imbalanced for a reliable stand-alone occurrence predictor. Use it for descriptive and exploratory product-expression analysis only.
 
