@@ -99,7 +99,7 @@ Performance thresholds must be specified before evaluating the held-out cohort a
 
 ## Next implementation order
 
-1. Run and review the newly added GSE325315 subject-manifest and Cohort-3-held-out cfRNA baseline in CI; preserve follow-up/censoring as unknown where public metadata do not provide it.
+1. Run and review the author-supplement-linked GSE325315 manifest and Cohort-3-held-out cfRNA baseline in CI; review the PFS event/time field definitions before any survival modeling.
 2. Complete GSE267097 GEO-to-patient reconciliation and document the timepoint-specific response-label semantics.
 3. Resolve Haradhvala patient-level response categories and product coding before reporting any external score.
 4. Keep CRS, ICANS and ICAHT contracts separate; complete sample-to-patient and grade/timepoint mapping and obtain suitable comparator cohorts before toxicity model training.
