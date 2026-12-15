@@ -1,0 +1,826 @@
+#!/usr/bin/env python3
+"""Reconcile GSE325315 subjects and evaluate a research-only cfRNA baseline.
+
+The discovery set is Cohorts 1+2. Cohort 3 is held out before model selection.
+This is a same-institution cohort holdout, not a multi-site external validation
+and not a clinical model. Patient follow-up duration/censoring are not exposed in
+GEO sample metadata and are never imputed by this script.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import re
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+import joblib
+import numpy as np
+import pandas as pd
+import sklearn
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.feature_selection import SelectKBest, VarianceThreshold, f_classif
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    average_precision_score,
+    balanced_accuracy_score,
+    brier_score_loss,
+    confusion_matrix,
+    roc_auc_score,
+)
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_DATA_DIR = ROOT / "data" / "real" / "GSE325315"
+DEFAULT_OUTPUT_DIR = DEFAULT_DATA_DIR
+EXPECTED_COHORT_COUNTS = {"Cohort 1": 28, "Cohort 2": 28, "Cohort 3": 35}
+LABEL_MAP = {"NR": 0, "R": 1}
+SAMPLE_TITLE_SUBJECT = re.compile(r"subject:\s*([A-Za-z0-9_.-]+)", re.IGNORECASE)
+DESCRIPTION_LIBRARY = re.compile(r"Library name:\s*([A-Za-z0-9_.-]+)", re.IGNORECASE)
+
+
+class TMMLogCPM(BaseEstimator, TransformerMixin):
+    """Training-fold-fitted TMM normalization followed by log2 CPM.
+
+    The reference library is selected from the fit data only. Transforming a
+    held-out cohort uses that frozen reference and does not refit on test data.
+    """
+
+    def __init__(self, prior_count: float = 0.5, min_common_features: int = 20):
+        self.prior_count = prior_count
+        self.min_common_features = min_common_features
+
+    @staticmethod
+    def _library_sizes(x: np.ndarray) -> np.ndarray:
+        sizes = np.asarray(x, dtype=np.float64).sum(axis=1)
+        if np.any(~np.isfinite(sizes)) or np.any(sizes <= 0):
+            raise ValueError("Every sample must have a finite, positive library size.")
+        return sizes
+
+    @staticmethod
+    def _tmm_factor(
+        sample: np.ndarray,
+        sample_size: float,
+        reference: np.ndarray,
+        reference_size: float,
+        min_common_features: int,
+    ) -> float:
+        sample = np.asarray(sample, dtype=np.float64)
+        reference = np.asarray(reference, dtype=np.float64)
+        keep = (sample > 0) & (reference > 0)
+        if int(keep.sum()) < min_common_features:
+            return 1.0
+        y = sample[keep]
+        r = reference[keep]
+        m = np.log2((y / sample_size) / (r / reference_size))
+        a = 0.5 * np.log2((y / sample_size) * (r / reference_size))
+        variance = ((sample_size - y) / (sample_size * y)) + (
+            (reference_size - r) / (reference_size * r)
+        )
+        weights = np.divide(1.0, variance, out=np.zeros_like(variance), where=variance > 0)
+        m_low, m_high = np.quantile(m, [0.30, 0.70])
+        a_low, a_high = np.quantile(a, [0.05, 0.95])
+        trimmed = (
+            (m >= m_low)
+            & (m <= m_high)
+            & (a >= a_low)
+            & (a <= a_high)
+            & (weights > 0)
+        )
+        if int(trimmed.sum()) < min_common_features:
+            return 1.0
+        factor = float(2.0 ** np.average(m[trimmed], weights=weights[trimmed]))
+        if not np.isfinite(factor) or factor <= 0:
+            raise ValueError("TMM normalization produced an invalid factor.")
+        return factor
+
+    def fit(self, x: np.ndarray, y: np.ndarray | None = None) -> "TMMLogCPM":
+        values = np.asarray(x, dtype=np.float64)
+        if values.ndim != 2 or values.shape[0] < 2 or values.shape[1] < 2:
+            raise ValueError("TMMLogCPM expects a 2D sample-by-feature count matrix.")
+        if np.any(~np.isfinite(values)) or np.any(values < 0):
+            raise ValueError("Counts must be finite and non-negative.")
+        if np.any(np.abs(values - np.rint(values)) > 1e-8):
+            raise ValueError("The source matrix must contain integer counts.")
+        sizes = self._library_sizes(values)
+        cpm = values / sizes[:, None] * 1_000_000.0
+        upper_quartiles = np.nanquantile(
+            np.where(cpm > 0, cpm, np.nan), 0.75, axis=1
+        )
+        upper_quartiles = np.nan_to_num(upper_quartiles, nan=0.0)
+        target = float(np.mean(upper_quartiles))
+        self.reference_index_ = int(np.argmin(np.abs(upper_quartiles - target)))
+        self.reference_counts_ = values[self.reference_index_].copy()
+        self.reference_library_size_ = float(sizes[self.reference_index_])
+        self.n_features_in_ = int(values.shape[1])
+        return self
+
+    def transform(self, x: np.ndarray) -> np.ndarray:
+        values = np.asarray(x, dtype=np.float64)
+        if values.ndim != 2 or values.shape[1] != self.n_features_in_:
+            raise ValueError("Transform matrix feature count does not match the fitted matrix.")
+        if np.any(~np.isfinite(values)) or np.any(values < 0):
+            raise ValueError("Counts must be finite and non-negative.")
+        sizes = self._library_sizes(values)
+        normalized = np.empty_like(values, dtype=np.float64)
+        for index, (sample, size) in enumerate(zip(values, sizes, strict=True)):
+            factor = self._tmm_factor(
+                sample,
+                float(size),
+                self.reference_counts_,
+                self.reference_library_size_,
+                self.min_common_features,
+            )
+            effective_size = float(size) * factor
+            normalized[index] = np.log2(
+                ((sample + self.prior_count) / (effective_size + self.prior_count * 2.0))
+                * 1_000_000.0
+            )
+        if np.any(~np.isfinite(normalized)):
+            raise ValueError("TMM log-CPM transformation generated non-finite values.")
+        return normalized
+
+
+class AdaptiveSelectKBest(BaseEstimator, TransformerMixin):
+    """Select at most k features after fold-specific variance filtering."""
+
+    def __init__(self, k: int = 1000):
+        self.k = k
+
+    def fit(self, x: np.ndarray, y: np.ndarray) -> "AdaptiveSelectKBest":
+        self.selector_ = SelectKBest(score_func=f_classif, k=min(self.k, x.shape[1]))
+        self.selector_.fit(x, y)
+        self.n_features_in_ = int(x.shape[1])
+        return self
+
+    def transform(self, x: np.ndarray) -> np.ndarray:
+        if x.shape[1] != self.n_features_in_:
+            raise ValueError("Feature count differs from the fitted selector.")
+        return self.selector_.transform(x)
+
+    def get_support(self) -> np.ndarray:
+        return self.selector_.get_support()
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _read_csv(path: Path) -> list[dict[str, str]]:
+    if not path.is_file():
+        raise FileNotFoundError(f"Required GSE325315 file is missing: {path}")
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def build_patient_manifest(
+    mapping_path: Path,
+    metadata_path: Path,
+    *,
+    strict_study_design: bool = True,
+) -> tuple[list[dict[str, str]], dict[str, Any]]:
+    """Reconcile each matrix library to one public pseudonymous study subject."""
+    mapping = _read_csv(mapping_path)
+    metadata = _read_csv(metadata_path)
+    required_mapping = {
+        "matrix_sample_id",
+        "geo_accession",
+        "cohort_annotation",
+        "response_annotation",
+        "sample_title",
+        "sample_description",
+    }
+    if not mapping or not required_mapping.issubset(mapping[0]):
+        raise ValueError(f"Sample mapping is missing columns: {sorted(required_mapping)}")
+    if not metadata or "geo_accession" not in metadata[0]:
+        raise ValueError("GEO sample metadata has no geo_accession column.")
+
+    metadata_by_accession: dict[str, dict[str, str]] = {}
+    for row in metadata:
+        accession = row.get("geo_accession", "").strip()
+        if not accession or accession in metadata_by_accession:
+            raise ValueError(f"GEO metadata has a missing or duplicate accession: {accession!r}")
+        metadata_accession = row.get("!Sample_geo_accession", accession).strip()
+        if metadata_accession != accession:
+            raise ValueError(f"Metadata accession columns disagree for {accession}.")
+        metadata_by_accession[accession] = row
+
+    manifest: list[dict[str, str]] = []
+    seen_subjects: set[str] = set()
+    seen_libraries: set[str] = set()
+    seen_accessions: set[str] = set()
+    for row_number, row in enumerate(mapping, start=2):
+        library = row.get("matrix_sample_id", "").strip()
+        accession = row.get("geo_accession", "").strip()
+        title = row.get("sample_title", "").strip()
+        description = row.get("sample_description", "").strip()
+        subject_match = SAMPLE_TITLE_SUBJECT.search(title)
+        library_match = DESCRIPTION_LIBRARY.search(description)
+        if not library or not accession or not subject_match or not library_match:
+            raise ValueError(
+                f"Mapping row {row_number} lacks a library, GSM, subject or library alias."
+            )
+        patient_id = subject_match.group(1)
+        description_library = library_match.group(1)
+        if patient_id != library or description_library != library:
+            raise ValueError(
+                f"Subject/library identity mismatch at row {row_number}: "
+                f"subject={patient_id!r}, matrix={library!r}, description={description_library!r}."
+            )
+        if (
+            patient_id in seen_subjects
+            or library in seen_libraries
+            or accession in seen_accessions
+        ):
+            raise ValueError(f"Duplicate patient, library or GEO accession at row {row_number}.")
+        if accession not in metadata_by_accession:
+            raise ValueError(f"Mapped GEO accession {accession} is absent from sample metadata.")
+        source_meta = metadata_by_accession[accession]
+        if source_meta.get("!Sample_title", "").strip() != title:
+            raise ValueError(f"Sample title differs between mapping and metadata for {accession}.")
+        if source_meta.get("!Sample_description", "").strip() != description:
+            raise ValueError(
+                f"Sample description differs between mapping and metadata for {accession}."
+            )
+
+        cohort = row.get("cohort_annotation", "").replace("batch:", "", 1).strip()
+        response = row.get("response_annotation", "").replace("response:", "", 1).strip()
+        if cohort not in EXPECTED_COHORT_COUNTS or response not in LABEL_MAP:
+            raise ValueError(
+                f"Unexpected cohort/response annotation for {accession}: {cohort}/{response}."
+            )
+        timepoint = (
+            "near_leukapheresis"
+            if cohort == "Cohort 1"
+            else "before_lymphodepletion"
+        )
+        manifest.append(
+            {
+                "patient_id": patient_id,
+                "matrix_sample_id": library,
+                "geo_accession": accession,
+                "cohort": cohort,
+                "sample_timepoint": timepoint,
+                "response_label": response,
+                "response_binary": str(LABEL_MAP[response]),
+                "endpoint_definition": (
+                    "CR_or_PR_at_1y_PET_or_latest_available_follow_up_if_less_than_1y"
+                ),
+                "follow_up_days": "",
+                "follow_up_status": "not_available_in_public_GEO_sample_metadata",
+                "censoring_status": "not_determinable_from_public_GEO_sample_metadata",
+                "patient_identity_basis": (
+                    "unique_pseudonymous_subject_ID_matches_matrix_library_and_GEO_title_description"
+                ),
+            }
+        )
+        seen_subjects.add(patient_id)
+        seen_libraries.add(library)
+        seen_accessions.add(accession)
+
+    if seen_accessions != set(metadata_by_accession):
+        missing = sorted(set(metadata_by_accession) - seen_accessions)
+        extra = sorted(seen_accessions - set(metadata_by_accession))
+        raise ValueError(
+            f"Mapping/metadata accession sets differ; missing={missing[:10]}, extra={extra[:10]}."
+        )
+
+    cohort_counts = Counter(row["cohort"] for row in manifest)
+    response_counts = Counter(row["response_label"] for row in manifest)
+    cohort_response = {
+        cohort: dict(
+            Counter(
+                row["response_label"] for row in manifest if row["cohort"] == cohort
+            )
+        )
+        for cohort in sorted(cohort_counts)
+    }
+    if strict_study_design and dict(cohort_counts) != EXPECTED_COHORT_COUNTS:
+        raise ValueError(f"Cohort counts differ from the publication: {dict(cohort_counts)}")
+    if strict_study_design and dict(response_counts) != {"R": 64, "NR": 27}:
+        raise ValueError(
+            f"Response-label counts differ from staged GEO annotations: {dict(response_counts)}"
+        )
+
+    reconciliation = {
+        "accession": "GSE325315",
+        "status": "public_subject_level_identity_reconciled",
+        "matrix_library_count": len(seen_libraries),
+        "GEO_accession_count": len(seen_accessions),
+        "unique_pseudonymous_subject_count": len(seen_subjects),
+        "one_library_per_subject": len(seen_libraries) == len(seen_subjects),
+        "one_GSM_per_subject": len(seen_accessions) == len(seen_subjects),
+        "matrix_to_GEO_to_subject_mapping": (
+            "exact; subject alias in title equals matrix library and description library alias"
+        ),
+        "cohort_counts": dict(sorted(cohort_counts.items())),
+        "response_counts": dict(sorted(response_counts.items())),
+        "cohort_response_counts": cohort_response,
+        "endpoint_definition": (
+            "Study-defined responder = partial/complete response by PET at one year, "
+            "or latest available follow-up for participants with less than one year of follow-up."
+        ),
+        "follow_up_and_censoring": (
+            "Individual follow-up duration and censoring events are not present in the public "
+            "GEO sample metadata; time-to-event analysis is not enabled. The source R/NR label "
+            "is retained without reconstructing or imputing follow-up."
+        ),
+        "Cohort_3_role": (
+            "Prespecified CellForge cohort-held-out evaluation set; not a multi-site external "
+            "validation because the study is single-institution. The original paper used Cohort 3 "
+            "for independent differential-abundance validation; CellForge's classifier test is "
+            "a separate analysis and must not be conflated with published model metrics."
+        ),
+        "clinical_use": False,
+    }
+    return manifest, reconciliation
+
+
+def load_count_matrix(
+    path: Path,
+    expected_samples: set[str],
+) -> tuple[np.ndarray, list[str], list[str]]:
+    """Load and validate the raw featureCounts matrix; return samples x features."""
+    if not path.is_file():
+        raise FileNotFoundError(f"GSE325315 count matrix not found: {path}")
+    frame = pd.read_csv(path, compression="infer")
+    if frame.shape[1] < 3:
+        raise ValueError("Count matrix must contain a feature ID plus at least two samples.")
+    feature_column = frame.columns[0]
+    features = frame[feature_column].astype(str).str.strip().tolist()
+    if not all(features) or len(features) != len(set(features)):
+        raise ValueError("Count matrix feature IDs are empty or duplicated.")
+    sample_ids = [str(column).strip() for column in frame.columns[1:]]
+    if len(sample_ids) != len(set(sample_ids)) or set(sample_ids) != expected_samples:
+        raise ValueError(
+            "Count-matrix sample IDs do not exactly match the reconciled mapping."
+        )
+    values = frame.iloc[:, 1:].apply(pd.to_numeric, errors="coerce").to_numpy(
+        dtype=np.float64
+    ).T
+    if np.any(~np.isfinite(values)) or np.any(values < 0):
+        raise ValueError("Count matrix contains missing, non-finite or negative counts.")
+    if np.any(np.abs(values - np.rint(values)) > 1e-8):
+        raise ValueError("Count matrix contains non-integer values; expected raw integer counts.")
+    if np.any(values.sum(axis=1) <= 0):
+        raise ValueError("At least one sample has a zero total count.")
+    return values, sample_ids, features
+
+
+def build_model(n_features: int) -> Pipeline:
+    """Construct the fully fold-contained preprocessing and L1 model pipeline."""
+    selected_k = min(1000, n_features)
+    return Pipeline(
+        steps=[
+            ("tmm_log_cpm", TMMLogCPM()),
+            ("imputer", SimpleImputer(strategy="median")),
+            ("variance", VarianceThreshold(threshold=0.0)),
+            ("feature_selection", AdaptiveSelectKBest(k=selected_k)),
+            ("scaler", StandardScaler()),
+            (
+                "classifier",
+                LogisticRegression(
+                    solver="saga",
+                    l1_ratio=1.0,
+                    class_weight="balanced",
+                    max_iter=5000,
+                    tol=1e-3,
+                    random_state=42,
+                ),
+            ),
+        ]
+    )
+
+
+def stratified_auc_interval(
+    y_true: np.ndarray,
+    y_score: np.ndarray,
+    iterations: int = 2000,
+    seed: int = 42,
+) -> list[float] | None:
+    """Stratified patient bootstrap interval for the cohort-held-out AUC."""
+    rng = np.random.default_rng(seed)
+    positive = np.flatnonzero(y_true == 1)
+    negative = np.flatnonzero(y_true == 0)
+    if not len(positive) or not len(negative):
+        return None
+    aucs = np.empty(iterations, dtype=np.float64)
+    for i in range(iterations):
+        indexes = np.concatenate(
+            [
+                rng.choice(positive, size=len(positive), replace=True),
+                rng.choice(negative, size=len(negative), replace=True),
+            ]
+        )
+        aucs[i] = roc_auc_score(y_true[indexes], y_score[indexes])
+    low, high = np.quantile(aucs, [0.025, 0.975])
+    return [round(float(low), 4), round(float(high), 4)]
+
+
+def evaluate_holdout(
+    matrix: np.ndarray,
+    sample_ids: list[str],
+    features: list[str],
+    manifest: list[dict[str, str]],
+    *,
+    bootstrap_iterations: int = 2000,
+) -> tuple[dict[str, Any], Pipeline]:
+    order = [sample_ids.index(row["matrix_sample_id"]) for row in manifest]
+    x = matrix[order]
+    cohorts = np.asarray([row["cohort"] for row in manifest])
+    labels = np.asarray(
+        [LABEL_MAP[row["response_label"]] for row in manifest], dtype=np.int8
+    )
+    discovery = np.isin(cohorts, ["Cohort 1", "Cohort 2"])
+    holdout = cohorts == "Cohort 3"
+    x_train, y_train = x[discovery], labels[discovery]
+    x_test, y_test = x[holdout], labels[holdout]
+    if len(x_train) != 56 or len(x_test) != 35:
+        raise ValueError(
+            f"Expected 56 discovery and 35 holdout samples; got {len(x_train)} and {len(x_test)}."
+        )
+    if np.unique(y_train).size != 2 or np.unique(y_test).size != 2:
+        raise ValueError(
+            "Both response classes must be represented in discovery and holdout cohorts."
+        )
+    if min(np.bincount(y_train)) < 5:
+        raise ValueError(
+            "Discovery cohort has too few observations in the minority class for 5-fold CV."
+        )
+
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    search = GridSearchCV(
+        estimator=build_model(x.shape[1]),
+        param_grid={"classifier__C": [0.001, 0.01, 0.1, 1.0]},
+        scoring="roc_auc",
+        cv=cv,
+        refit=True,
+        n_jobs=1,
+        error_score="raise",
+        return_train_score=False,
+    )
+    search.fit(x_train, y_train)
+    model: Pipeline = search.best_estimator_
+    probabilities = model.predict_proba(x_test)[:, 1]
+    predictions = (probabilities >= 0.5).astype(np.int8)
+    tn, fp, fn, tp = confusion_matrix(y_test, predictions, labels=[0, 1]).ravel()
+    variance_support = model.named_steps["variance"].get_support()
+    selected_support = model.named_steps["feature_selection"].get_support()
+    selected_indexes = np.flatnonzero(variance_support)[selected_support]
+    selected_names = [features[index] for index in selected_indexes]
+    coefficients = model.named_steps["classifier"].coef_[0]
+    nonzero = np.flatnonzero(np.abs(coefficients) > 1e-10)
+    ranked = sorted(nonzero, key=lambda idx: abs(float(coefficients[idx])), reverse=True)
+    top_features = [
+        {
+            "feature_id": selected_names[index],
+            "coefficient": round(float(coefficients[index]), 6),
+        }
+        for index in ranked[:25]
+    ]
+    report = {
+        "accession": "GSE325315",
+        "analysis": "research_only_cfRNA_response_baseline",
+        "status": "cohort_held_out_evaluation_completed",
+        "data_split": {
+            "discovery_cohorts": ["Cohort 1", "Cohort 2"],
+            "discovery_n": int(len(y_train)),
+            "discovery_R": int((y_train == 1).sum()),
+            "discovery_NR": int((y_train == 0).sum()),
+            "locked_holdout_cohort": "Cohort 3",
+            "holdout_n": int(len(y_test)),
+            "holdout_R": int((y_test == 1).sum()),
+            "holdout_NR": int((y_test == 0).sum()),
+            "patient_overlap": 0,
+            "same_institution": True,
+            "multi_site_external_validation": False,
+        },
+        "endpoint": (
+            "Study-provided R/NR label: CR/PR by PET at one year, or latest available "
+            "follow-up for patients with less than one year of follow-up."
+        ),
+        "follow_up_and_censoring": (
+            "not_available_per_patient; no survival model or censoring imputation"
+        ),
+        "preprocessing": {
+            "count_input": "raw non-negative integer gene counts",
+            "normalization": (
+                "training-fold-fitted TMM effective library size followed by log2 CPM"
+            ),
+            "feature_selection": (
+                "ANOVA F-test top 1000 inside each inner CV training fold"
+            ),
+            "classifier": "L1-regularized logistic regression",
+            "hyperparameter_search": (
+                "5-fold stratified CV within discovery Cohorts 1+2 only"
+            ),
+            "candidate_C": [0.001, 0.01, 0.1, 1.0],
+            "decision_threshold": 0.5,
+        },
+        "model_selection": {
+            "best_C": float(search.best_params_["classifier__C"]),
+            "inner_cv_mean_roc_auc": round(float(search.best_score_), 4),
+            "selected_feature_count": int(len(nonzero)),
+            "top_selected_features": top_features,
+        },
+        "holdout_metrics": {
+            "roc_auc": round(float(roc_auc_score(y_test, probabilities)), 4),
+            "roc_auc_stratified_patient_bootstrap_95_ci": stratified_auc_interval(
+                y_test, probabilities, iterations=bootstrap_iterations
+            ),
+            "average_precision": round(
+                float(average_precision_score(y_test, probabilities)), 4
+            ),
+            "accuracy": round(float(accuracy_score(y_test, predictions)), 4),
+            "balanced_accuracy": round(
+                float(balanced_accuracy_score(y_test, predictions)), 4
+            ),
+            "sensitivity": round(float(tp / (tp + fn)), 4) if (tp + fn) else None,
+            "specificity": round(float(tn / (tn + fp)), 4) if (tn + fp) else None,
+            "brier_score": round(float(brier_score_loss(y_test, probabilities)), 4),
+            "confusion_matrix": {
+                "tn": int(tn),
+                "fp": int(fp),
+                "fn": int(fn),
+                "tp": int(tp),
+            },
+        },
+        "methodological_limits": [
+            (
+                "Cohort 3 is a patient-independent cohort holdout from the same institution, "
+                "not multi-site external validation."
+            ),
+            (
+                "The published study used Cohort 3 to validate differential-abundance findings; "
+                "this CellForge classifier analysis is separate."
+            ),
+            (
+                "Per-patient follow-up duration and censoring are not present in public GEO "
+                "sample metadata."
+            ),
+            (
+                "Model selection and feature selection are limited to discovery Cohorts 1+2; "
+                "Cohort 3 is not used for tuning."
+            ),
+            (
+                "The study contains 91 participants from one institution; uncertainty and "
+                "transportability remain substantial."
+            ),
+        ],
+        "model_scope": "research_only",
+        "clinical_use": False,
+        "production_promotion": (
+            "blocked; no multi-site external validation or clinical qualification"
+        ),
+        "software_version": sklearn.__version__,
+    }
+    return report, model
+
+
+def update_candidate_registry(
+    manifest_path: Path,
+    reconciliation_path: Path,
+    report_path: Path | None,
+    reconciliation: dict[str, Any],
+    report: dict[str, Any] | None,
+) -> None:
+    """Record verified subject mapping and research-only evaluation in the cohort registry."""
+    registry_path = ROOT / "data" / "real" / "candidate_studies.json"
+    if not registry_path.is_file():
+        return
+    registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    candidate = next(
+        (
+            item
+            for item in registry.get("candidates", [])
+            if item.get("accession") == "GSE325315"
+        ),
+        None,
+    )
+    if candidate is None:
+        raise ValueError("GSE325315 is missing from data/real/candidate_studies.json.")
+    candidate["patient_mapping"] = {
+        "status": "public_pseudonymous_subject_aliases_reconciled",
+        "method": reconciliation["matrix_to_GEO_to_subject_mapping"],
+        "unique_subject_count": reconciliation["unique_pseudonymous_subject_count"],
+        "one_library_per_subject": reconciliation["one_library_per_subject"],
+        "one_GSM_per_subject": reconciliation["one_GSM_per_subject"],
+        "manifest_file": manifest_path.relative_to(ROOT).as_posix(),
+        "manifest_sha256": sha256_file(manifest_path),
+        "identity_limitation": (
+            "Public pseudonymous subject aliases only; no direct-identifier crosswalk is available."
+        ),
+    }
+    candidate["endpoint_reconciliation"] = {
+        "status": "study_response_semantics_reconciled_follow_up_details_unavailable",
+        "definition": reconciliation["endpoint_definition"],
+        "GEO_R_NR_labels_preserved": True,
+        "individual_follow_up_days_available": False,
+        "individual_censoring_status_available": False,
+        "time_to_event_analysis_performed": False,
+        "report_file": reconciliation_path.relative_to(ROOT).as_posix(),
+        "report_sha256": sha256_file(reconciliation_path),
+    }
+    candidate["cohort3_cellforge_use"] = {
+        "role": "locked_patient_level_holdout_for_cellforge_research_baseline",
+        "excluded_from_feature_selection_and_hyperparameter_tuning": True,
+        "multi_site_external_validation": False,
+        "study_context": (
+            "The published study used Cohort 3 for independent differential-abundance validation."
+        ),
+    }
+    if report is not None and report_path is not None:
+        candidate["research_baseline_evaluation"] = {
+            "status": report["status"],
+            "report_file": report_path.relative_to(ROOT).as_posix(),
+            "report_sha256": sha256_file(report_path),
+            "data_split": report["data_split"],
+            "holdout_metrics": report["holdout_metrics"],
+            "model_scope": "research_only",
+            "clinical_use": False,
+            "production_promotion": "blocked",
+        }
+        candidate["status"] = (
+            "public_subject_mapping_reconciled_cohort3_holdout_evaluated_"
+            "follow_up_censoring_details_unavailable"
+        )
+    else:
+        candidate["status"] = (
+            "public_subject_mapping_reconciled_follow_up_censoring_details_unavailable"
+        )
+
+    replacement_notes = [
+        (
+            "91 unique public pseudonymous subject aliases in GEO sample titles match one-to-one "
+            "to matrix libraries and GSM accessions; this is alias reconciliation, not a "
+            "direct-identity crosswalk."
+        ),
+        (
+            "The paper's binary response definition is documented (CR/PR on one-year PET or "
+            "latest available follow-up if less than one year); individual follow-up days and "
+            "censoring remain unavailable in public GEO metadata, so time-to-event analysis is "
+            "not performed."
+        ),
+        (
+            "CellForge holds Cohort 3 outside discovery and model selection for its research "
+            "baseline; this is a same-institution cohort holdout, not multi-site external validation."
+        ),
+    ]
+    remove_prefixes = (
+        "Verify that all 91 patient samples map to unique patients",
+        "Recover endpoint labels and censoring or follow-up rules from the paper supplement",
+        "GEO count-matrix library IDs have been matched one-to-one to GEO GSM accessions",
+    )
+    notes = [
+        note
+        for note in candidate.get("quality_gates", [])
+        if not note.startswith(remove_prefixes)
+    ]
+    for note in replacement_notes:
+        if note not in notes:
+            notes.append(note)
+    candidate["quality_gates"] = notes
+    registry_path.write_text(
+        json.dumps(registry, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+
+def write_outputs(
+    output_dir: Path,
+    manifest: list[dict[str, str]],
+    reconciliation: dict[str, Any],
+    report: dict[str, Any] | None,
+    mapping_path: Path,
+    metadata_path: Path,
+    matrix_path: Path | None,
+    model: Pipeline | None,
+    save_model: bool,
+) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path = output_dir / "GSE325315_patient_manifest.csv"
+    with manifest_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(manifest[0].keys()))
+        writer.writeheader()
+        writer.writerows(manifest)
+    reconciliation.update(
+        {
+            "mapping_file_sha256": sha256_file(mapping_path),
+            "sample_metadata_sha256": sha256_file(metadata_path),
+            "patient_manifest_sha256": sha256_file(manifest_path),
+            "patient_manifest_file": manifest_path.name,
+        }
+    )
+    reconciliation_path = output_dir / "GSE325315_patient_reconciliation_report.json"
+    reconciliation_path.write_text(
+        json.dumps(reconciliation, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+    report_path: Path | None = None
+    if report is not None and matrix_path is not None:
+        report["provenance"] = {
+            "count_matrix_sha256": sha256_file(matrix_path),
+            "sample_mapping_sha256": sha256_file(mapping_path),
+            "sample_metadata_sha256": sha256_file(metadata_path),
+            "patient_manifest_sha256": sha256_file(manifest_path),
+        }
+        report_path = output_dir / "GSE325315_cfRNA_baseline_report.json"
+        report_path.write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        if save_model and model is not None:
+            bundle = {
+                "model": model,
+                "model_scope": "research_only",
+                "clinical_use": False,
+                "accession": "GSE325315",
+                "endpoint": report["endpoint"],
+                "feature_contract": (
+                    "GSE325315 raw gene counts; Gencode GRCh38 v38 source annotation"
+                ),
+                "validation_design": report["data_split"],
+                "provenance": report["provenance"],
+            }
+            joblib.dump(
+                bundle,
+                output_dir / "GSE325315_cfRNA_research_candidate.joblib",
+            )
+    if manifest_path.resolve().is_relative_to(ROOT.resolve()):
+        update_candidate_registry(
+            manifest_path,
+            reconciliation_path,
+            report_path,
+            reconciliation,
+            report,
+        )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--bootstrap-iterations", type=int, default=2000)
+    parser.add_argument(
+        "--manifest-only",
+        action="store_true",
+        help="Reconcile public sample identity without model fitting.",
+    )
+    parser.add_argument(
+        "--save-model",
+        action="store_true",
+        help="Save an explicitly research-only candidate artifact.",
+    )
+    args = parser.parse_args()
+    if args.bootstrap_iterations < 100:
+        parser.error("--bootstrap-iterations must be at least 100.")
+    mapping_path = args.data_dir / "GSE325315_sample_mapping.csv"
+    metadata_path = args.data_dir / "GSE325315_sample_metadata.csv"
+    manifest, reconciliation = build_patient_manifest(mapping_path, metadata_path)
+    report: dict[str, Any] | None = None
+    model: Pipeline | None = None
+    matrix_path: Path | None = None
+    if not args.manifest_only:
+        matrix_path = args.data_dir / "GSE325315_counts_raw_cart_paper.csv.gz"
+        matrix, sample_ids, features = load_count_matrix(
+            matrix_path,
+            {row["matrix_sample_id"] for row in manifest},
+        )
+        report, model = evaluate_holdout(
+            matrix,
+            sample_ids,
+            features,
+            manifest,
+            bootstrap_iterations=args.bootstrap_iterations,
+        )
+    write_outputs(
+        args.output_dir,
+        manifest,
+        reconciliation,
+        report,
+        mapping_path,
+        metadata_path,
+        matrix_path,
+        model,
+        args.save_model,
+    )
+    result: dict[str, Any] = {"patient_reconciliation": reconciliation}
+    if report is not None:
+        result["baseline"] = report
+    print(json.dumps(result, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
