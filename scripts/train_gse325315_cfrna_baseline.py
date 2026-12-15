@@ -764,6 +764,7 @@ def write_outputs(
     matrix_path: Path | None,
     official_normalized_matrix_path: Path | None,
     model: Pipeline | None,
+    feature_ids: list[str],
     save_model: bool,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -911,6 +912,7 @@ def main() -> None:
     report: dict[str, Any] | None = None
     model: Pipeline | None = None
     matrix_path: Path | None = None
+    features: list[str] = []
     if not args.manifest_only:
         matrix_path = args.data_dir / "GSE325315_counts_raw_cart_paper.csv.gz"
         matrix, sample_ids, features = load_count_matrix(
@@ -936,6 +938,7 @@ def main() -> None:
         matrix_path,
         official_normalized_matrix_path,
         model,
+        features,
         args.save_model,
     )
     result: dict[str, Any] = {"patient_reconciliation": reconciliation}
