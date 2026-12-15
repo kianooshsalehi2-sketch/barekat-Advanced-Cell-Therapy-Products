@@ -81,6 +81,6 @@ def test_haematologica_plasma_mirna_candidate_is_discoverable_without_patient_da
     assert len(cohort["supplement_urls"]) == 3
     assert cohort["sra_biosample_accession_range"] == "SAMN39307284-SAMN39307344"
     assert cohort["sra_biosample_accession_count"] == 61
-    assert "53 clinical patients" in cohort["sra_reconciliation_note"]
+    assert "clinical cohort contains 53 patients" in cohort["sra_reconciliation_note"]
     assert "cannot directly validate" in cohort["permitted_use"].lower()
     assert "downloaded_files" not in cohort
