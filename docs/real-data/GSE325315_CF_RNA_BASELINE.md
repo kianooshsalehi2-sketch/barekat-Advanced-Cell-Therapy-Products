@@ -48,6 +48,17 @@ These models are a prespecified biological comparison, not direct clinical valid
 
 The first executed Cohort-3 holdout (35 participants; 25 R / 10 NR) produced ROC-AUC 0.616 (95% patient-bootstrap CI 0.404–0.808), average precision 0.814, balanced accuracy 0.52, sensitivity 0.84, specificity 0.20 and Brier score 0.276. This is weak, uncertain exploratory performance and is not eligible for model promotion. Cohort 3 must not be reused for further model selection.
 
+The source-pinned fixed-signature comparison was also evaluated on the same locked holdout (35 participants; 25 R / 10 NR), using the same fold-local TMM/log2-CPM and training-only 5×5 CV. All classification metrics use the fixed 0.5 probability threshold.
+
+| Model | ROC-AUC (95% patient-bootstrap CI) | Balanced accuracy | Sensitivity | Specificity |
+|---|---:|---:|---:|---:|
+| All-transcript baseline | 0.616 (0.404–0.808) | 0.52 | 0.84 | 0.20 |
+| LN | 0.680 (0.448–0.880) | 0.66 | 0.72 | 0.60 |
+| FMAC | 0.712 (0.504–0.896) | 0.57 | 0.44 | 0.70 |
+| TEX | 0.632 (0.424–0.828) | 0.57 | 0.64 | 0.50 |
+
+FMAC had the highest observed AUC in this run; LN had the highest balanced accuracy. The bootstrap intervals are wide and overlap substantially. These small-sample estimates do not establish statistically reliable superiority, calibration for clinical decisions, or transportability. The result is a model-development comparison only; no signature is promoted.
+
 ## Reproduce
 
     make fetch-gse325315
