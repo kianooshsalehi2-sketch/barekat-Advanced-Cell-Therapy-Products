@@ -78,6 +78,9 @@ jobs:
       - name: Reconcile GSE325315 subjects and evaluate locked Cohort 3 holdout
         run: python scripts/train_gse325315_cfrna_baseline.py --data-dir data/real/GSE325315 --output-dir data/real/GSE325315 --bootstrap-iterations 2000
 
+      - name: Download and validate GSE248835 ZUMA-7 tumor-expression cohort
+        run: python scripts/download_geo248835.py --output-dir data/real/GSE248835
+
       - name: Download and validate GSE200296 NanoString CRS cohort
         run: python scripts/download_geo200296.py --output-dir data/real/GSE200296
 
@@ -109,6 +112,13 @@ jobs:
           path: data/real/GSE325315/
           retention-days: 7
 
+      - name: Upload GSE248835 ZUMA-7 tumor-expression artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gse248835-zuma7-tumor-expression
+          path: data/real/GSE248835/
+          retention-days: 7
+
       - name: Upload GSE200296 CRS intake and QC artifact
         uses: actions/upload-artifact@v4
         with:
@@ -124,7 +134,7 @@ jobs:
           (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
           github.ref == 'refs/heads/data/real-cohort-ingestion'
         run: |
-          git add data/real/GSE325315/ data/real/GSE200296/ data/real/GSE269379/ data/real/GSE216005/ data/real/candidate_studies.json
+          git add data/real/GSE325315/ data/real/GSE248835/ data/real/GSE200296/ data/real/GSE269379/ data/real/GSE216005/ data/real/candidate_studies.json
           if git diff --cached --quiet; then
             echo "Verified GEO snapshots and manifests are already current; no commit is needed."
           else
