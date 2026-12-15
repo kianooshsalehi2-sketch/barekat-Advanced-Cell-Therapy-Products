@@ -4,7 +4,11 @@ from pathlib import Path
 import pytest
 
 from scripts.download_geo325315 import inspect_official_sample_metadata
-from scripts.train_gse325315_cfrna_baseline import build_patient_manifest
+from scripts.train_gse325315_cfrna_baseline import (
+    ExpressionFilter,
+    build_patient_manifest,
+    load_normalized_matrix,
+)
 
 
 def _write_tsv(path: Path, rows: list[dict[str, str]]) -> None:
@@ -114,3 +118,36 @@ def test_official_metadata_validator_requires_91_unique_subjects(tmp_path):
     assert result["cohort_counts"] == {"Cohort 1": 28, "Cohort 2": 28, "Cohort 3": 35}
     assert result["response_counts"] == {"NR": 27, "R": 64}
     assert result["unknown_response_pd_new_count"] == 4
+
+
+def test_normalized_matrix_loader_requires_exact_sample_set(tmp_path):
+    import gzip
+
+    path = tmp_path / "normalized.tsv.gz"
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
+        handle.write("gene_id\tcar_t_cfrna_001\tcar_t_cfrna_002\n")
+        handle.write("ENSG000001\t0.1\t0.9\n")
+        handle.write("ENSG000002\t1.2\t0.2\n")
+    matrix, sample_ids, features = load_normalized_matrix(
+        path, {"car_t_cfrna_001", "car_t_cfrna_002"}
+    )
+    assert matrix.shape == (2, 2)
+    assert set(sample_ids) == {"car_t_cfrna_001", "car_t_cfrna_002"}
+    assert features == ["ENSG000001", "ENSG000002"]
+
+
+def test_expression_filter_is_fitted_on_training_rows_only():
+    import numpy as np
+
+    training = np.asarray(
+        [
+            [0.30, 0.10, 0.90],
+            [0.40, 0.20, 0.80],
+            [0.10, 0.15, 0.70],
+            [0.20, 0.10, 0.60],
+        ]
+    )
+    selector = ExpressionFilter(min_value=0.25, min_fraction=0.25).fit(training)
+    assert selector.get_support().tolist() == [True, False, True]
+    transformed = selector.transform(np.asarray([[0.0, 0.0, 0.5]]))
+    assert transformed.shape == (1, 2)
