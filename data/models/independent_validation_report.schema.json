@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CellForge Independent External Validation Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "validation_scope",
+    "validation_status",
+    "training_cohort_accession",
+    "validation_cohort_accession",
+    "patient_overlap_check",
+    "patient_overlap_count",
+    "feature_selection_on_validation_cohort",
+    "threshold_prespecified",
+    "acceptance_criteria_pre_registered",
+    "endpoint_definition",
+    "cohort_counts",
+    "metrics",
+    "confidence_intervals_95",
+    "data_manifest_sha256",
+    "code_commit_sha",
+    "clinical_use"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "validation_scope": {
+      "const": "independent_external"
+    },
+    "validation_status": {
+      "const": "PASS"
+    },
+    "training_cohort_accession": {
+      "type": "string",
+      "minLength": 1
+    },
+    "validation_cohort_accession": {
+      "type": "string",
+      "minLength": 1
+    },
+    "patient_overlap_check": {
+      "const": "PASS"
+    },
+    "patient_overlap_count": {
+      "const": 0
+    },
+    "feature_selection_on_validation_cohort": {
+      "const": false
+    },
+    "threshold_prespecified": {
+      "const": true
+    },
+    "acceptance_criteria_pre_registered": {
+      "const": true
+    },
+    "endpoint_definition": {
+      "type": "string",
+      "minLength": 12
+    },
+    "cohort_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n_patients",
+        "n_positive",
+        "n_negative"
+      ],
+      "properties": {
+        "n_patients": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "n_positive": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "n_negative": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roc_auc",
+        "average_precision",
+        "balanced_accuracy",
+        "brier_score",
+        "sensitivity",
+        "specificity"
+      ],
+      "properties": {
+        "roc_auc": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "average_precision": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "balanced_accuracy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "brier_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sensitivity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "specificity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "confidence_intervals_95": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roc_auc",
+        "average_precision",
+        "balanced_accuracy",
+        "brier_score",
+        "sensitivity",
+        "specificity"
+      ],
+      "properties": {
+        "roc_auc": {
+          "$ref": "#/$defs/interval"
+        },
+        "average_precision": {
+          "$ref": "#/$defs/interval"
+        },
+        "balanced_accuracy": {
+          "$ref": "#/$defs/interval"
+        },
+        "brier_score": {
+          "$ref": "#/$defs/interval"
+        },
+        "sensitivity": {
+          "$ref": "#/$defs/interval"
+        },
+        "specificity": {
+          "$ref": "#/$defs/interval"
+        }
+      }
+    },
+    "data_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "code_commit_sha": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{40}([a-fA-F0-9]{24})?$"
+    },
+    "clinical_use": {
+      "const": false
+    }
+  },
+  "$defs": {
+    "interval": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    }
+  }
+}
