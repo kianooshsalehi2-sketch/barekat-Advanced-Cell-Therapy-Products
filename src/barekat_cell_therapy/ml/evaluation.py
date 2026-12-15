@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.base import clone
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
@@ -16,7 +16,11 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
-from barekat_cell_therapy.ml.trainer import FEATURE_COLUMNS, prepare_features
+from barekat_cell_therapy.ml.trainer import (
+    FEATURE_COLUMNS,
+    build_response_estimator,
+    prepare_features,
+)
 
 
 def _wilson_ci(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -33,9 +37,7 @@ def evaluate_response_model(df: pd.DataFrame, model=None, n_splits: int = 5) -> 
     """Evaluate with CV and Wilson confidence interval for sensitivity/specificity."""
     X, y = prepare_features(df)
     if model is None:
-        model = RandomForestClassifier(
-            n_estimators=100, max_depth=8, random_state=42, class_weight="balanced"
-        )
+        model = build_response_estimator()
 
     min_class = int(y.value_counts().min())
     splits = min(n_splits, max(2, min_class))
@@ -51,9 +53,10 @@ def evaluate_response_model(df: pd.DataFrame, model=None, n_splits: int = 5) -> 
 
     folds = []
     for i, (train_idx, test_idx) in enumerate(skf.split(X, y), start=1):
-        fold_model = RandomForestClassifier(
-            n_estimators=100, max_depth=8, random_state=42, class_weight="balanced"
-        )
+        # Reuse the requested estimator in every fold. Previously the aggregate
+        # CV score honored the model argument while fold summaries silently used a
+        # different Random Forest.
+        fold_model = clone(model)
         fold_model.fit(X.iloc[train_idx], y.iloc[train_idx])
         fold_pred = fold_model.predict(X.iloc[test_idx])
         fold_proba = fold_model.predict_proba(X.iloc[test_idx])[:, 1]

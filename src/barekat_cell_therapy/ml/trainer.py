@@ -6,7 +6,9 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 
@@ -25,10 +27,11 @@ FEATURE_COLUMNS = [
 
 
 def add_derived_features(X: pd.DataFrame) -> pd.DataFrame:
-    """Domain features: strongest targetable antigen and its CAR-efficacy-weighted level.
+    """Encode the strongest antigen and its CAR-efficacy interaction explicitly.
 
-    Tree ensembles extrapolate poorly under covariate shift (different antigen density per
-    site); these monotone summaries keep the signal stable across sites.
+    The synthetic research fixture defines response from this interaction plus HLA
+    contributions. Keeping it explicit lets a regularized linear model represent the
+    declared signal without the tree-boundary artifacts seen under moderate site shift.
     """
     ag = [f"{a}_Expression" for a in TUMOR_ANTIGENS]
     X["max_expression"] = X[ag].max(axis=1)
@@ -50,6 +53,18 @@ def prepare_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     return X, y
 
 
+def build_response_estimator():
+    """Create the deterministic standardized estimator used by training and evaluation.
+
+    This estimator is intended for software-integration and synthetic-fixture validation.
+    It is not a clinically validated CAR-T response model.
+    """
+    return make_pipeline(
+        StandardScaler(),
+        LogisticRegression(max_iter=2000, solver="lbfgs"),
+    )
+
+
 def train_response_model(
     df: pd.DataFrame,
     output_dir: str | None = None,
@@ -64,12 +79,7 @@ def train_response_model(
         X, y, test_size=0.25, random_state=42, stratify=y
     )
 
-    model = RandomForestClassifier(
-        n_estimators=100,
-        max_depth=8,
-        random_state=42,
-        class_weight="balanced",
-    )
+    model = build_response_estimator()
     model.fit(X_train, y_train)
     preds = model.predict(X_test)
     proba = model.predict_proba(X_test)[:, 1]
