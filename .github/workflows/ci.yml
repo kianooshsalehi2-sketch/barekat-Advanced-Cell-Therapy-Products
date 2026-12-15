@@ -100,6 +100,19 @@ jobs:
           artifact_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
           assert report["provenance"]["candidate_model_artifact_file"] == path.name
           assert report["provenance"]["candidate_model_artifact_sha256"] == artifact_sha256
+          signatures = report["prespecified_signature_analysis"]
+          assert signatures["scope"] == "research_only"
+          assert signatures["clinical_use"] is False
+          assert signatures["feature_set_source"]["commit"] == "d77d13bd58171b93383536d457bae50777a0755e"
+          assert signatures["feature_set_file_sha256"]
+          assert set(signatures["signatures"]) == {"LN", "FMAC", "TEX"}
+          assert signatures["signatures"]["LN"]["feature_count"] == 21
+          assert signatures["signatures"]["FMAC"]["feature_count"] == 20
+          assert signatures["signatures"]["TEX"]["feature_count"] == 20
+          for signature in signatures["signatures"].values():
+              metrics = signature["holdout_metrics"]
+              assert isinstance(metrics["roc_auc"], (int, float))
+              assert len(metrics["roc_auc_stratified_patient_bootstrap_95_ci"]) == 2
           assert bundle["accession"] == "GSE325315"
           assert bundle["model_scope"] == "research_only"
           assert bundle["clinical_use"] is False
