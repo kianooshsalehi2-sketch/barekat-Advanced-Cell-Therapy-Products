@@ -547,8 +547,8 @@ def build_model(n_features: int | None = None) -> Pipeline:
     """Build a patient-level L1 model with every preprocessing step fitted inside each CV fold."""
     return Pipeline(
         steps=[
-            ("expression_filter", ExpressionFilter(min_value=0.25, min_fraction=0.25)),
             ("tmm_log_cpm", TMMLogCPM()),
+            ("expression_filter", ExpressionFilter(min_value=0.25, min_fraction=0.25)),
             ("variance", VarianceThreshold()),
             ("feature_selection", AdaptiveSelectKBest(k=1000)),
             ("scaler", StandardScaler()),
