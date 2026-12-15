@@ -79,5 +79,5 @@ def test_haematologica_plasma_mirna_candidate_is_discoverable_without_patient_da
     assert cohort["cohort_design"]["assay_feature_count"] == 573
     assert cohort["timepoint"] == "Pre-lymphodepletion plasma; small-RNA sequencing"
     assert len(cohort["supplement_urls"]) == 2
-    assert "not external validation" in cohort["permitted_use"].lower()
+    assert "cannot directly validate" in cohort["permitted_use"].lower()
     assert "downloaded_files" not in cohort
