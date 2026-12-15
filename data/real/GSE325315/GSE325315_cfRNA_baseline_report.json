@@ -195,12 +195,335 @@
     "hyperparameter_search": "5x5 repeated stratified CV within discovery Cohorts 1+2 only",
     "normalization": "training-fold-fitted TMM effective library size followed by log2 CPM"
   },
+  "prespecified_signature_analysis": {
+    "clinical_use": false,
+    "feature_set_file_sha256": "c7063f8a5fc2f9590a81b727916bdbffee5f1186ab1f5911c652cd3e05cf7792",
+    "feature_set_source": {
+      "commit": "d77d13bd58171b93383536d457bae50777a0755e",
+      "file": "utils/genesets.yaml",
+      "genome_annotation": "GENCODE GRCh38 v38; versioned Ensembl gene IDs",
+      "license": "MIT",
+      "repository": "conorloy/cfRNA_CAR_T"
+    },
+    "interpretation": "Prespecified biological signatures are evaluated as separate models; they are not direct clinical validation and are not merged with the all-transcript baseline.",
+    "normalization": "TMM/log2-CPM fitted independently inside each training fold",
+    "scope": "research_only",
+    "signatures": {
+      "FMAC": {
+        "feature_count": 20,
+        "feature_ids": [
+          "ENSG00000066056.14",
+          "ENSG00000099260.11",
+          "ENSG00000128052.10",
+          "ENSG00000187678.10",
+          "ENSG00000135218.19",
+          "ENSG00000159167.12",
+          "ENSG00000173269.14",
+          "ENSG00000134817.11",
+          "ENSG00000154133.15",
+          "ENSG00000176435.7",
+          "ENSG00000184916.9",
+          "ENSG00000140416.23",
+          "ENSG00000179776.19",
+          "ENSG00000161940.11",
+          "ENSG00000259207.9",
+          "ENSG00000167772.12",
+          "ENSG00000101384.12",
+          "ENSG00000124216.4",
+          "ENSG00000100311.17",
+          "ENSG00000147113.17"
+        ],
+        "holdout_metrics": {
+          "accuracy": 0.5143,
+          "average_precision": 0.8533,
+          "balanced_accuracy": 0.57,
+          "brier_score": 0.2385,
+          "confusion_matrix": {
+            "fn": 14,
+            "fp": 3,
+            "tn": 7,
+            "tp": 11
+          },
+          "roc_auc": 0.712,
+          "roc_auc_stratified_patient_bootstrap_95_ci": [
+            0.504,
+            0.896
+          ],
+          "sensitivity": 0.44,
+          "specificity": 0.7
+        },
+        "label": "fibroblast-macrophage-endothelial",
+        "model_selection": {
+          "best_C": 0.32903445623126676,
+          "inner_cv_mean_roc_auc": 0.6922
+        },
+        "selected_nonzero_features": [
+          {
+            "coefficient": 0.104389,
+            "feature_id": "ENSG00000187678.10"
+          },
+          {
+            "coefficient": -0.025354,
+            "feature_id": "ENSG00000135218.19"
+          },
+          {
+            "coefficient": 0.404664,
+            "feature_id": "ENSG00000159167.12"
+          },
+          {
+            "coefficient": 0.035245,
+            "feature_id": "ENSG00000134817.11"
+          },
+          {
+            "coefficient": 0.101214,
+            "feature_id": "ENSG00000154133.15"
+          },
+          {
+            "coefficient": 0.397198,
+            "feature_id": "ENSG00000184916.9"
+          },
+          {
+            "coefficient": -0.18567,
+            "feature_id": "ENSG00000259207.9"
+          }
+        ]
+      },
+      "LN": {
+        "feature_count": 21,
+        "feature_ids": [
+          "ENSG00000215788.11",
+          "ENSG00000171608.16",
+          "ENSG00000158481.13",
+          "ENSG00000122224.18",
+          "ENSG00000072694.21",
+          "ENSG00000188404.10",
+          "ENSG00000058085.15",
+          "ENSG00000152256.14",
+          "ENSG00000227507.3",
+          "ENSG00000185697.17",
+          "ENSG00000137077.8",
+          "ENSG00000106804.8",
+          "ENSG00000023445.16",
+          "ENSG00000149311.20",
+          "ENSG00000111796.4",
+          "ENSG00000172349.18",
+          "ENSG00000268500.6",
+          "ENSG00000105501.12",
+          "ENSG00000160223.17",
+          "ENSG00000049768.17",
+          "ENSG00000102245.8"
+        ],
+        "holdout_metrics": {
+          "accuracy": 0.6857,
+          "average_precision": 0.8303,
+          "balanced_accuracy": 0.66,
+          "brier_score": 0.2385,
+          "confusion_matrix": {
+            "fn": 7,
+            "fp": 4,
+            "tn": 6,
+            "tp": 18
+          },
+          "roc_auc": 0.68,
+          "roc_auc_stratified_patient_bootstrap_95_ci": [
+            0.448,
+            0.88
+          ],
+          "sensitivity": 0.72,
+          "specificity": 0.6
+        },
+        "label": "lymph-node-like",
+        "model_selection": {
+          "best_C": 0.8531678524172805,
+          "inner_cv_mean_roc_auc": 0.772
+        },
+        "selected_nonzero_features": [
+          {
+            "coefficient": 0.641332,
+            "feature_id": "ENSG00000122224.18"
+          },
+          {
+            "coefficient": 0.236126,
+            "feature_id": "ENSG00000072694.21"
+          },
+          {
+            "coefficient": 0.051451,
+            "feature_id": "ENSG00000188404.10"
+          },
+          {
+            "coefficient": 1.129036,
+            "feature_id": "ENSG00000227507.3"
+          },
+          {
+            "coefficient": 0.905371,
+            "feature_id": "ENSG00000137077.8"
+          },
+          {
+            "coefficient": -1.022178,
+            "feature_id": "ENSG00000149311.20"
+          },
+          {
+            "coefficient": 0.573513,
+            "feature_id": "ENSG00000111796.4"
+          },
+          {
+            "coefficient": -0.002612,
+            "feature_id": "ENSG00000172349.18"
+          },
+          {
+            "coefficient": 0.451248,
+            "feature_id": "ENSG00000268500.6"
+          },
+          {
+            "coefficient": 0.23869,
+            "feature_id": "ENSG00000160223.17"
+          },
+          {
+            "coefficient": 0.295981,
+            "feature_id": "ENSG00000049768.17"
+          }
+        ]
+      },
+      "TEX": {
+        "feature_count": 20,
+        "feature_ids": [
+          "ENSG00000173372.17",
+          "ENSG00000173369.17",
+          "ENSG00000117228.11",
+          "ENSG00000150337.14",
+          "ENSG00000026751.17",
+          "ENSG00000122223.13",
+          "ENSG00000117560.8",
+          "ENSG00000172215.6",
+          "ENSG00000160791.13",
+          "ENSG00000113088.6",
+          "ENSG00000145649.8",
+          "ENSG00000131203.13",
+          "ENSG00000180644.8",
+          "ENSG00000089692.9",
+          "ENSG00000100450.13",
+          "ENSG00000100453.13",
+          "ENSG00000275302.2",
+          "ENSG00000105374.10",
+          "ENSG00000101916.12",
+          "ENSG00000153563.16"
+        ],
+        "holdout_metrics": {
+          "accuracy": 0.6,
+          "average_precision": 0.8123,
+          "balanced_accuracy": 0.57,
+          "brier_score": 0.3561,
+          "confusion_matrix": {
+            "fn": 9,
+            "fp": 5,
+            "tn": 5,
+            "tp": 16
+          },
+          "roc_auc": 0.632,
+          "roc_auc_stratified_patient_bootstrap_95_ci": [
+            0.424,
+            0.828
+          ],
+          "sensitivity": 0.64,
+          "specificity": 0.5
+        },
+        "label": "T-cell-exhausted",
+        "model_selection": {
+          "best_C": 100.0,
+          "inner_cv_mean_roc_auc": 0.5962
+        },
+        "selected_nonzero_features": [
+          {
+            "coefficient": 0.017307,
+            "feature_id": "ENSG00000173372.17"
+          },
+          {
+            "coefficient": 4.567677,
+            "feature_id": "ENSG00000173369.17"
+          },
+          {
+            "coefficient": -20.369729,
+            "feature_id": "ENSG00000117228.11"
+          },
+          {
+            "coefficient": -5.097557,
+            "feature_id": "ENSG00000150337.14"
+          },
+          {
+            "coefficient": 8.445844,
+            "feature_id": "ENSG00000026751.17"
+          },
+          {
+            "coefficient": -4.349984,
+            "feature_id": "ENSG00000122223.13"
+          },
+          {
+            "coefficient": 2.701479,
+            "feature_id": "ENSG00000117560.8"
+          },
+          {
+            "coefficient": 0.805253,
+            "feature_id": "ENSG00000172215.6"
+          },
+          {
+            "coefficient": -0.86604,
+            "feature_id": "ENSG00000160791.13"
+          },
+          {
+            "coefficient": -0.658096,
+            "feature_id": "ENSG00000113088.6"
+          },
+          {
+            "coefficient": 9.011937,
+            "feature_id": "ENSG00000145649.8"
+          },
+          {
+            "coefficient": 11.542804,
+            "feature_id": "ENSG00000131203.13"
+          },
+          {
+            "coefficient": -7.080009,
+            "feature_id": "ENSG00000180644.8"
+          },
+          {
+            "coefficient": -3.171321,
+            "feature_id": "ENSG00000089692.9"
+          },
+          {
+            "coefficient": -9.367442,
+            "feature_id": "ENSG00000100450.13"
+          },
+          {
+            "coefficient": 3.272532,
+            "feature_id": "ENSG00000100453.13"
+          },
+          {
+            "coefficient": -5.534642,
+            "feature_id": "ENSG00000275302.2"
+          },
+          {
+            "coefficient": 5.346219,
+            "feature_id": "ENSG00000105374.10"
+          },
+          {
+            "coefficient": 2.999915,
+            "feature_id": "ENSG00000101916.12"
+          },
+          {
+            "coefficient": 9.95621,
+            "feature_id": "ENSG00000153563.16"
+          }
+        ]
+      }
+    },
+    "validation_design": "Cohorts 1+2 train; locked Cohort 3 holdout; same institution"
+  },
   "production_promotion": "blocked; no multi-site external validation or clinical qualification",
   "provenance": {
     "candidate_model_artifact_file": "GSE325315_cfRNA_research_candidate.joblib",
     "candidate_model_artifact_schema_version": 1,
-    "candidate_model_artifact_sha256": "f7d432cf70242b34870e50ab4f8ca7330473d443602feb804f0b5e7d87e56e62",
-    "code_revision": "d0980db19554024703e2170821c02ebdd64fca67",
+    "candidate_model_artifact_sha256": "98c0fbe2f34a91296f5e1789183d5aeb7801b1f5c95691c9f5c538252cdec475",
+    "code_revision": "13efecaca2c1f9fbc1f157d84fd304d9b29d07c9",
     "official_author_metadata_sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
     "official_author_repository_commit": "d77d13bd58171b93383536d457bae50777a0755e",
     "official_normalized_matrix_sha256": "d432f659587f96bb595dc2c111f5c6ac3437896fb7fc6982d8836d2b2188d6f7",
