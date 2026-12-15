@@ -39,6 +39,7 @@ A separate research-only response baseline is available for the staged GSE267097
 ```bash
 make train-real-response
 make fetch-gse325315
+make train-gse325315-cfrna
 make fetch-gse200296
 make qc-gse200296
 make fetch-gse269379-metadata
@@ -48,7 +49,7 @@ make validate-toxicity-metadata
 
 This uses 52 patients after reproducing the six source-notebook exclusions and performs leave-one-patient-out internal evaluation. It is not independently externally validated, is not wired into the production API, and must not be used for clinical prediction.
 
-The GSE325315 cfRNA count matrix and GEO sample metadata are staged in `data/real/GSE325315/`. A SHA-256-backed mapping file reconciles all 91 matrix library IDs one-to-one to 91 GEO GSM accessions using exact library names in both sample titles and descriptions. The current annotations show cohort counts of 28/28/35 and 64 R / 27 NR. Patient-level identity, one-year PET endpoint, follow-up/censoring and the Cohort 3 validation lock still require review; no cfRNA model is trained. Re-acquire and validate with `make fetch-gse325315`.
+The GSE325315 cfRNA count matrix and GEO sample metadata are staged in `data/real/GSE325315/`. The research pipeline reconciles the 91 public pseudonymous `subject:` aliases to 91 matrix libraries and 91 GEO GSM accessions, verifies the 28/28/35 cohort split and 64 R / 27 NR labels, and records the study-defined PET endpoint. It leaves individual follow-up duration and censoring explicitly unresolved because those fields are not present in the public GEO sample metadata. `make train-gse325315-cfrna` runs a TMM/log2-CPM, fold-contained L1-logistic baseline: Cohorts 1+2 are used for discovery/model selection and Cohort 3 is held out. This is a same-institution patient-cohort holdout, not multi-site external validation; the model remains research-only and is not connected to production inference. See [the GSE325315 cfRNA workflow](docs/real-data/GSE325315_CF_RNA_BASELINE.md).
 
 The GSE200296 CD22 CAR-T NanoString cohort is staged: 43 RCC samples, a 794-probe unnormalized raw-count matrix, SHA-256 provenance and descriptive QC. The 40:3 CRS/no-CRS balance is too imbalanced for a stand-alone clinical predictor; the cohort is exploratory only. Re-acquire with `make fetch-gse200296`; `make qc-gse200296` generates descriptive raw-count and instrument-attribute summaries without interpreting clinical labels or training a model.
 
@@ -88,6 +89,7 @@ The existing TRL-5 report evaluates a synthetic simulation environment. The real
 
 - `GET /api/v1/ml/research/cohorts` — list source-backed CAR-T cohorts and their data-readiness gates.
 - `GET /api/v1/ml/research/cohorts/{accession}` — inspect one cohort's public metadata and permitted-use restrictions.
+- `GET /api/v1/ml/research/cohorts/GSE325315/validation` — read aggregate holdout metrics and provenance only; no patient-level predictions are returned.
 
 These are read-only, research-only endpoints. They do not expose patient-level rows or make clinical predictions.
 
