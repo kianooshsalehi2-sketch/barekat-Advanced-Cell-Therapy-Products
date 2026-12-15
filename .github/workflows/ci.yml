@@ -88,12 +88,19 @@ jobs:
         run: |
           python - <<'PY'
           import hashlib
+          import hashlib
+          import json
           import joblib
           from pathlib import Path
 
           path = Path("data/real/GSE325315/GSE325315_cfRNA_research_candidate.joblib")
           assert path.is_file(), "Research candidate artifact was not persisted"
           bundle = joblib.load(path)
+          report_path = Path("data/real/GSE325315/GSE325315_cfRNA_baseline_report.json")
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          artifact_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+          assert report["provenance"]["candidate_model_artifact_file"] == path.name
+          assert report["provenance"]["candidate_model_artifact_sha256"] == artifact_sha256
           assert bundle["accession"] == "GSE325315"
           assert bundle["model_scope"] == "research_only"
           assert bundle["clinical_use"] is False
