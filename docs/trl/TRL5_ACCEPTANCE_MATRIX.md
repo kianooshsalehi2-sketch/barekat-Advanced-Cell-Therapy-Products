@@ -8,7 +8,7 @@ TRL 5 is a gate, not a project label. A feature being implemented or a report ex
 | Gate | Acceptance evidence | Current status | Remaining work |
 |---|---|---|---|
 | Intended-use and target environment | Signed scope, users, workflows, input/output contracts, operating constraints | In progress | Freeze the research decision-support workflow, roles, data boundary and target research deployment environment |
-| Real-data provenance | Source URLs/accessions, file hashes, cohort map, endpoint definitions and access rights | Improved / partial | GSE325315 public subject-alias-to-library-to-GSM mapping is implemented with 91 unique aliases and hashes; document permitted use and preserve the GSE267097 58-row versus 57-patient discrepancy |
+| Real-data provenance | Source URLs/accessions, file hashes, cohort map, endpoint definitions and access rights | Improved / partial | GSE325315 subject-alias-to-library-to-GSM mapping and pinned author-supplement PFS metadata are implemented with 91 unique aliases, 34 PFS events/57 non-events and source hashes; preserve the GSE267097 58-row versus 57-patient discrepancy |
 | Real-data processing | Versioned adapters, schema validation, patient-level grouping, missingness and QC reports | Implemented; latest CI pending | Run the patient manifest and count-matrix checks on the latest head; inspect the saved manifest/reconciliation report and review any warnings |
 | Real response model | Reproducible training, frozen features, patient-level validation and saved model metadata | Pipeline implemented; metrics pending | Run the TMM/log2-CPM and L1-logistic baseline: Cohorts 1+2 discovery, Cohort 3 holdout; review holdout metrics, bootstrap interval and selected features |
 | Model governance | Candidate-only training, source provenance, structured independent-validation report, patient-overlap check, metric CIs, model/report hashes, production fail-closed behavior | Implemented safeguard; validation gate not satisfied | Keep this cfRNA model research-only; obtain multi-site independent validation before any production promotion |
@@ -22,7 +22,7 @@ TRL 5 is a gate, not a project label. A feature being implemented or a report ex
 
 ## Endpoint and cohort interpretation
 
-The GSE325315 study defines responders as CR/PR by PET at one year or the latest available follow-up for participants with less than one year of follow-up. Public GEO sample metadata does not expose each participant's follow-up duration, last-contact date or censoring events. CellForge preserves the study-provided binary R/NR label and does not infer a survival outcome or censoring status.
+The GSE325315 study defines responders as CR/PR by PET at one year or the latest available follow-up for participants with less than one year of follow-up. The authors' pinned supplement provides PFS event/time fields for all 91 samples. CellForge preserves them as source fields; the official overview notebook notes that `pfs_time_km_days` is capped for plotting. No survival model is fitted until the exact endpoint semantics are independently reviewed.
 
 The patient manifest reconciles the public pseudonymous subject alias in each GEO sample title with the count-matrix library and Library name alias in the sample description. The 91 subject aliases, 91 matrix libraries and 91 GEO GSM accessions are required to be unique and to match one-to-one. This is public pseudonym reconciliation, not direct-identity linkage or medical-record review.
 
@@ -40,4 +40,4 @@ CellForge uses Cohorts 1+2 (56 participants) for discovery/model selection and h
 
 ## Current decision
 
-**Do not claim product TRL 5 yet.** The conservative whole-product baseline remains TRL 3. The GSE325315 subject reconciliation, cfRNA research pipeline, aggregate validation API and CI integration have been implemented, but the latest implementation still needs a fully green Actions run and review of its real-data metrics. The per-patient follow-up/censoring fields remain unavailable in public GEO metadata; multi-site response validation, separate toxicity evidence and end-to-end relevant-environment demonstration are also outstanding.
+**Do not claim product TRL 5 yet.** The conservative whole-product baseline remains TRL 3. The GSE325315 subject reconciliation, cfRNA research pipeline, aggregate validation API and CI integration have been implemented, but the latest implementation still needs a fully green Actions run and review of its real-data metrics. The author-supplement PFS fields are now reconciled, but no time-to-event model has been validated. Multi-site response validation, separate toxicity evidence and end-to-end relevant-environment demonstration remain outstanding.
