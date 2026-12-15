@@ -12,6 +12,7 @@ from sklearn.preprocessing import StandardScaler
 from barekat_cell_therapy.ml.preprocessing import (
     AdaptiveSelectKBest,
     ExpressionFilter,
+    FixedFeatureSubset,
     TMMLogCPM,
 )
 
@@ -62,3 +63,16 @@ def test_custom_cf_rna_estimators_have_stable_import_paths_and_fitted_round_trip
         [sys.executable, "-c", code, str(artifact), str(matrix_path)],
         check=True,
     )
+
+def test_fixed_feature_subset_preserves_order_and_rejects_invalid_contracts():
+    values = np.arange(30, dtype=np.float64).reshape(6, 5)
+    selector = FixedFeatureSubset([4, 1, 3]).fit(values)
+    transformed = selector.transform(values)
+    assert transformed.shape == (6, 3)
+    np.testing.assert_array_equal(transformed, values[:, [4, 1, 3]])
+    assert selector.get_support().tolist() == [False, True, False, True, True]
+
+    with np.testing.assert_raises(ValueError):
+        FixedFeatureSubset([1, 1]).fit(values)
+    with np.testing.assert_raises(ValueError):
+        FixedFeatureSubset([5]).fit(values)
