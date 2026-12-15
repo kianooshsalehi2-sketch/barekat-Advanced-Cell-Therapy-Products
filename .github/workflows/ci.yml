@@ -68,6 +68,16 @@ jobs:
       - name: Evaluate GSE267097 research baseline
         run: python scripts/train_real_response_baseline.py --bootstrap-iterations 1000
 
+      - name: Download and validate GSE325315 public files
+        run: python scripts/download_geo325315.py --output-dir "$RUNNER_TEMP/GSE325315"
+
+      - name: Upload GSE325315 intake artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gse325315-public-count-matrix-and-metadata
+          path: ${{ runner.temp }}/GSE325315/
+          retention-days: 7
+
   compose-integration:
     name: Full Compose integration smoke test
     runs-on: ubuntu-latest
