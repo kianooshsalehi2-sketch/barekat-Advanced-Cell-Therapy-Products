@@ -14,6 +14,8 @@ As of this assessment:
 - the earlier report records tests on a single-node SQLite/local-storage simulation, not on the full PostgreSQL/MinIO/Redis/Celery stack;
 - the legacy predictor still expects the synthetic CAR_Type/HLA/antigen schema;
 - real cohorts have been staged and a separate GSE267097 research baseline has been added, but no current CI run or external-validation result is evidenced;
+- a GSE200296 intake adapter and unit tests have been added for the 43 public NanoString RCC files and GEO Series Matrix; this adapter has not yet been executed in CI or committed source files;
+- the published GSE200296 cohort has a 40:3 CRS/no-CRS class balance, so it is limited to exploratory product-expression and label-audit work, not a stand-alone occurrence predictor;
 - CRS and neurotoxicity outputs remain heuristic probabilities, not independently trained and validated patient-outcome models.
 
 Therefore, the conservative whole-product baseline remains TRL 3. Some software components are more mature than the biological prediction functions, but a product-level TRL 5 claim is not yet supported.
