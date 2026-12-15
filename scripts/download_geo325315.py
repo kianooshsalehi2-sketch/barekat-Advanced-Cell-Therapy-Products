@@ -31,6 +31,8 @@ OFFICIAL_CFRNA_METADATA_URL = (
     "data/metadata/sample_metadata.tsv"
 )
 OFFICIAL_CFRNA_METADATA_FILE = "GSE325315_official_sample_metadata.tsv"
+OFFICIAL_AUTHOR_SAMPLE_SUFFIX = "_bp150x150"
+OFFICIAL_AUTHOR_MAPPING_FILE = "GSE325315_author_sample_mapping.csv"
 OFFICIAL_CFRNA_NORMALIZED_FILE = "GSE325315_official_normalized_counts.tsv.gz"
 OFFICIAL_CFRNA_NORMALIZED_URL = (
     f"https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/{OFFICIAL_CFRNA_COMMIT}/"
@@ -306,6 +308,68 @@ def inspect_official_normalized_matrix(
         "source_commit": OFFICIAL_CFRNA_COMMIT,
     }
 
+def reconcile_author_sample_ids(
+    matrix_sample_ids: list[str],
+    official_metadata_path: Path,
+    geo_mapping_path: Path,
+    output_path: Path,
+) -> dict[str, Any]:
+    """Map author sample IDs to GEO library IDs by the exact terminal assay suffix."""
+    with official_metadata_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle, delimiter="\\t"))
+    author_to_matrix: dict[str, str] = {}
+    for row in rows:
+        author_id = str(row.get("sample_id", "")).strip()
+        if not author_id.endswith(OFFICIAL_AUTHOR_SAMPLE_SUFFIX):
+            raise ValueError(
+                f"Author sample ID does not carry the expected assay suffix: {author_id!r}"
+            )
+        matrix_id = author_id[: -len(OFFICIAL_AUTHOR_SAMPLE_SUFFIX)]
+        if not matrix_id or matrix_id in author_to_matrix:
+            raise ValueError("Author sample IDs are not unique after exact suffix normalization.")
+        author_to_matrix[matrix_id] = author_id
+    matrix_set = set(matrix_sample_ids)
+    author_matrix_set = set(author_to_matrix)
+    if author_matrix_set != matrix_set:
+        raise ValueError(
+            "Author sample IDs do not reconcile to GEO libraries by the exact assay suffix. "
+            f"Missing from GEO matrix={sorted(author_matrix_set - matrix_set)[:8]}; "
+            f"missing from author supplement={sorted(matrix_set - author_matrix_set)[:8]}."
+        )
+    with geo_mapping_path.open("r", encoding="utf-8", newline="") as handle:
+        geo_rows = list(csv.DictReader(handle))
+    geo_by_matrix = {
+        row["matrix_sample_id"]: row["geo_accession"]
+        for row in geo_rows
+    }
+    if set(geo_by_matrix) != matrix_set:
+        raise ValueError("GEO accession mapping does not cover all matrix libraries.")
+    with output_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["matrix_sample_id", "author_sample_id", "geo_accession"],
+        )
+        writer.writeheader()
+        for matrix_id in matrix_sample_ids:
+            writer.writerow(
+                {
+                    "matrix_sample_id": matrix_id,
+                    "author_sample_id": author_to_matrix[matrix_id],
+                    "geo_accession": geo_by_matrix[matrix_id],
+                }
+            )
+    return {
+        "record_count": len(author_to_matrix),
+        "unique_matrix_sample_count": len(author_matrix_set),
+        "unique_author_sample_count": len(author_to_matrix.values()),
+        "unique_geo_accession_count": len(set(geo_by_matrix.values())),
+        "mapping_method": f"exact removal of terminal {OFFICIAL_AUTHOR_SAMPLE_SUFFIX!r}",
+        "suffix": OFFICIAL_AUTHOR_SAMPLE_SUFFIX,
+        "file": output_path.name,
+        "sha256": sha256_file(output_path),
+    }
+
+
 def inspect_count_matrix(path: Path) -> dict[str, Any]:
     """Stream-check the compressed CSV matrix without loading it into memory."""
     with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as handle:
@@ -561,8 +625,9 @@ def update_candidate_registry(
     report: dict[str, Any],
     sample_metadata_path: Path,
     official_metadata_path: Path,
+    author_mapping_path: Path,
 ) -> None:
-    """Record downloaded GEO assets in the candidate registry."""
+    """Record downloaded GEO assets and author-ID crosswalk in the candidate registry."""
     root = ROOT.resolve()
     try:
         relative_output = output_dir.resolve().relative_to(root)
@@ -591,6 +656,7 @@ def update_candidate_registry(
         ),
         ("sample_metadata", sample_metadata_path.name, None, "csv"),
         ("official_sample_metadata", official_metadata_path.name, OFFICIAL_CFRNA_METADATA_URL, "tsv_author_supplement"),
+        ("author_sample_mapping", author_mapping_path.name, None, "csv_author_suffix_crosswalk"),
         ("official_normalized_counts", GSE325315_FILES["official_normalized_counts"]["filename"], OFFICIAL_CFRNA_NORMALIZED_URL, "gzip_tsv_author_normalized_counts"),
         (
             "sample_mapping",
@@ -630,6 +696,10 @@ def update_candidate_registry(
         elif role == "official_sample_metadata":
             asset["records_in_file"] = report["official_author_metadata"]["record_count"]
             asset["source_commit"] = OFFICIAL_CFRNA_COMMIT
+        elif role == "author_sample_mapping":
+            asset["records_in_file"] = report["author_sample_mapping"]["record_count"]
+            asset["mapping_method"] = report["author_sample_mapping"]["mapping_method"]
+            asset["unique_geo_accession_count"] = report["author_sample_mapping"]["unique_geo_accession_count"]
         elif role == "sample_mapping":
             asset["records_in_file"] = report["sample_mapping"]["matched_count"]
             asset["mapping_method"] = report["sample_mapping"]["method"]
@@ -653,6 +723,7 @@ def update_candidate_registry(
     ]["direct_matrix_id_to_geo_accession_overlap_count"]
     candidate["sample_mapping"] = report["sample_mapping"]
     candidate["author_supplement_metadata"] = report["official_author_metadata"]
+    candidate["author_sample_mapping"] = report["author_sample_mapping"]
     candidate["intake_report_file"] = (relative_output / report_path.name).as_posix()
     candidate["quality_gates"] = [
         item
@@ -663,10 +734,10 @@ def update_candidate_registry(
         and not item.startswith("GEO count-matrix library identifiers")
     ]
     gate_note = (
-        "GEO count-matrix library IDs have been matched one-to-one to GEO GSM "
-        "accessions using exact sample-title and sample-description aliases; "
-        "public subject alias reconciliation is complete; author-supplement follow-up/PFS "
-        "fields are staged separately and require endpoint-specific review."
+        "GEO library IDs map one-to-one to GSM accessions through exact title/description aliases. "
+        "The author supplement uses a distinct sample_id with the exact terminal _bp150x150 "
+        "assay suffix; removing only that suffix reconciles all 91 IDs one-to-one. "
+        "PFS event/time fields are retained separately for endpoint-specific review."
     )
     if gate_note not in candidate["quality_gates"]:
         candidate["quality_gates"].append(gate_note)
@@ -727,16 +798,13 @@ def main() -> None:
         sample_metadata_path,
         mapping_csv_path,
     )
-    official_sample_ids = set(official_metadata_info["sample_ids"])
-    if official_sample_ids != matrix_ids:
-        missing_from_matrix = sorted(official_sample_ids - matrix_ids)
-        missing_from_author_metadata = sorted(matrix_ids - official_sample_ids)
-        raise ValueError(
-            "Official author metadata sample IDs do not exactly match count-matrix libraries. "
-            f"Missing from count matrix={missing_from_matrix[:8]}; "
-            f"missing from author metadata={missing_from_author_metadata[:8]}; "
-            f"matrix_n={len(matrix_ids)}; author_metadata_n={len(official_sample_ids)}."
-        )
+    author_mapping_path = args.output_dir / OFFICIAL_AUTHOR_MAPPING_FILE
+    author_sample_mapping = reconcile_author_sample_ids(
+        count_info["sample_ids"],
+        official_metadata_path,
+        mapping_csv_path,
+        author_mapping_path,
+    )
 
     report = {
         "schema_version": 1,
@@ -772,6 +840,7 @@ def main() -> None:
         "official_author_metadata": {
             key: value for key, value in official_metadata_info.items() if key != "sample_ids"
         },
+        "author_sample_mapping": author_sample_mapping,
         "official_normalized_matrix": {
             key: value for key, value in official_normalized_info.items() if key != "sample_ids"
         },
@@ -795,7 +864,12 @@ def main() -> None:
 
     if not args.no_update_registry:
         update_candidate_registry(
-            args.output_dir, report_path, report, sample_metadata_path, official_metadata_path
+            args.output_dir,
+            report_path,
+            report,
+            sample_metadata_path,
+            official_metadata_path,
+            author_mapping_path,
         )
 
     print(json.dumps(report, indent=2, sort_keys=True))
