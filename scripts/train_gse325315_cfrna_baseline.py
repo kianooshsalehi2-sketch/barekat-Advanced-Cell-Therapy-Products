@@ -248,7 +248,7 @@ def build_patient_manifest(
                 f"Official author-level GSE325315 metadata is missing: {official_metadata_path}"
             )
         with official_metadata_path.open("r", encoding="utf-8-sig", newline="") as handle:
-            official_rows = list(csv.DictReader(handle, delimiter="\\t"))
+            official_rows = list(csv.DictReader(handle, delimiter="\t"))
         required_official = {
             "sample_id", "cohort", "timepoint", "response", "pfs_event",
             "pfs_time_fu_days", "pfs_time_km_days", "last_fu_days", "days_to_death",
