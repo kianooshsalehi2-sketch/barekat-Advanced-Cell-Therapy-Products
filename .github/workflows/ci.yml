@@ -78,6 +78,9 @@ jobs:
       - name: Download and validate GSE200296 NanoString CRS cohort
         run: python scripts/download_geo200296.py --output-dir data/real/GSE200296
 
+      - name: Generate descriptive GSE200296 assay QC report
+        run: python scripts/qc_geo200296.py --data-dir data/real/GSE200296
+
       - name: Upload GSE325315 intake artifact
         uses: actions/upload-artifact@v4
         with:
@@ -85,7 +88,7 @@ jobs:
           path: data/real/GSE325315/
           retention-days: 7
 
-      - name: Upload GSE200296 CRS intake artifact
+      - name: Upload GSE200296 CRS intake and QC artifact
         uses: actions/upload-artifact@v4
         with:
           name: gse200296-nanostring-crs-cohort
