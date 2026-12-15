@@ -128,13 +128,13 @@ def test_official_metadata_validator_requires_91_unique_subjects(tmp_path):
                 "response": response,
                 "pfs_days": "NA",
                 "pfs_event": "0" if 56 <= i < 60 else ("1" if i >= 57 or i in {53, 54, 55} else "0"),
-                "km_include": "FALSE" if 56 <= i < 60 or i >= 85 else "TRUE",
+                "km_include": "FALSE" if 56 <= i < 60 or i in {85, 86} else "TRUE",
                 "pfs_time_km_days": "500",
                 "last_fu_days": "28" if 56 <= i < 60 else "500",
                 "pfs_time_fu_days": str([113, 28, 120, 99][i - 56]) if 56 <= i < 60 else "500",
                 "days_to_death": "NA",
                 "response_pd_new": "UNK" if 56 <= i < 60 else response,
-                "in_12mo_cohort": "FALSE" if 56 <= i < 60 or i >= 85 else "TRUE",
+                "in_12mo_cohort": "FALSE" if 56 <= i < 60 or i in {85, 86} else "TRUE",
             }
         )
     _write_tsv(path, rows)
