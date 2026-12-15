@@ -21,22 +21,24 @@ def _write_source_and_extract(
     extract_name: str,
     rows: int = 2,
     header: list[str] | None = None,
+    delimiter: str = ",",
 ) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     source = folder / source_name
     with gzip.open(source, "wt", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, delimiter=delimiter)
         source_header = header or ["sample_id", "group"]
         writer.writerow(source_header)
         for index in range(rows):
-            writer.writerow([f"S{index + 1}", "metadata-only"])
+            row = [f"S{index + 1}"] + ["metadata-only"] * (len(source_header) - 1)
+            writer.writerow(row)
     extract = folder / extract_name
     with gzip.open(source, "rt", encoding="utf-8", newline="") as inp, extract.open(
         "w", encoding="utf-8", newline=""
     ) as out:
         out.write(inp.read())
     with extract.open("r", encoding="utf-8", newline="") as handle:
-        parsed = list(csv.DictReader(handle))
+        parsed = list(csv.DictReader(handle, delimiter=delimiter))
     return {
         "source_filename": source.name,
         "source_bytes": source.stat().st_size,
@@ -46,6 +48,7 @@ def _write_source_and_extract(
             "bytes": extract.stat().st_size,
             "sha256": hashlib.sha256(extract.read_bytes()).hexdigest(),
             "row_count": len(parsed),
+            "delimiter": delimiter,
             "columns": [
                 column if column.strip() else ("source_row_id" if index == 0 else column)
                 for index, column in enumerate(source_header)
@@ -89,6 +92,8 @@ def test_metadata_validator_accepts_complete_metadata_only_cohorts(tmp_path: Pat
             "GSE269379_IIH_pool1_sample_ID.csv.gz",
             "GSE269379_IIH_pool1_sample_ID.csv",
             rows=3,
+            header=["cell", "donor_id"],
+            delimiter="\\t",
         ),
     }
     files_216 = {
@@ -229,4 +234,48 @@ def test_metadata_validator_rejects_series_matrix_declared_sample_count_mismatch
     )
 
     with pytest.raises(ValueError, match="report declares 22 records.*contains 21"):
+        validate_all(data_root)
+
+
+def test_metadata_validator_rejects_tsv_when_delimiter_metadata_is_wrong(
+    tmp_path: Path,
+) -> None:
+    data_root = tmp_path / "data" / "real"
+    gse269 = data_root / "GSE269379"
+    gse216 = data_root / "GSE216005"
+    tsv = _write_source_and_extract(
+        gse269,
+        "pool.tsv.gz",
+        "pool.tsv",
+        rows=2,
+        header=["cell", "donor_id"],
+        delimiter="\t",
+    )
+    matrix = _write_source_and_extract(
+        gse216, "series_matrix.txt.gz", "sample_metadata.csv", rows=22
+    )
+    matrix["metadata_extract"]["sample_count"] = 22
+    _write_report(gse269, "GSE269379", {"pool_1_sample_mapping": tsv})
+    _write_report(gse216, "GSE216005", {"series_matrix": matrix})
+    candidates = [
+        {
+            "accession": accession,
+            "metadata_in_repository": True,
+            "metadata_sample_mapping_review": "PENDING",
+            "metadata_intake_report_file": (
+                f"data/real/{accession}/metadata_intake_report.json"
+            ),
+        }
+        for accession in ("GSE269379", "GSE216005")
+    ]
+    (data_root / "candidate_studies.json").write_text(
+        json.dumps({"candidates": candidates}), encoding="utf-8"
+    )
+    report = json.loads((gse269 / "metadata_intake_report.json").read_text())
+    report["files"]["pool_1_sample_mapping"]["metadata_extract"]["delimiter"] = ","
+    (gse269 / "metadata_intake_report.json").write_text(
+        json.dumps(report), encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="report declares 2 columns.*contains 1"):
         validate_all(data_root)

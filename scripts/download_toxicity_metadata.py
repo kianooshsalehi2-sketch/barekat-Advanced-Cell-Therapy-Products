@@ -40,6 +40,7 @@ COHORTS: dict[str, dict[str, Any]] = {
                 ),
                 "max_bytes": 256 * 1024,
                 "format": "csv_gzip",
+                "delimiter": ",",
             },
             {
                 "role": "pool_1_sample_mapping",
@@ -50,6 +51,7 @@ COHORTS: dict[str, dict[str, Any]] = {
                 ),
                 "max_bytes": 128 * 1024,
                 "format": "csv_gzip",
+                "delimiter": "\t",
             },
             {
                 "role": "pool_2_sample_mapping",
@@ -60,6 +62,7 @@ COHORTS: dict[str, dict[str, Any]] = {
                 ),
                 "max_bytes": 64 * 1024,
                 "format": "csv_gzip",
+                "delimiter": "\t",
             },
         ],
     },
@@ -159,8 +162,14 @@ def download_file(url: str, destination: Path, max_bytes: int, force: bool) -> d
     }
 
 
-def decompress_csv_gzip(source: Path, destination: Path) -> dict[str, Any]:
-    """Preserve a gzip source and export its CSV rows without rewriting values."""
+def decompress_csv_gzip(
+    source: Path,
+    destination: Path,
+    delimiter: str = ",",
+) -> dict[str, Any]:
+    """Preserve a gzip source and export CSV/TSV rows without rewriting values."""
+    if delimiter not in {",", "\\t"}:
+        raise ValueError("Metadata delimiter must be comma or tab.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")
     total_bytes = 0
@@ -181,7 +190,7 @@ def decompress_csv_gzip(source: Path, destination: Path) -> dict[str, Any]:
 
     row_count = 0
     with destination.open("r", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.reader(handle)
+        reader = csv.reader(handle, delimiter=delimiter)
         try:
             header = next(reader)
         except StopIteration as exc:
@@ -216,6 +225,8 @@ def decompress_csv_gzip(source: Path, destination: Path) -> dict[str, Any]:
         "sha256": sha256_file(destination),
         "row_count": row_count,
         "column_count": len(header),
+        "delimiter": delimiter,
+        "delimiter_name": "tab" if delimiter == "\\t" else "comma",
         "columns": normalized_header,
         "source_columns": source_header,
         "column_name_normalizations": normalizations,
@@ -295,7 +306,11 @@ def process_cohort(accession: str, data_root: Path, force: bool = False) -> dict
         )
         if spec["format"] == "csv_gzip":
             extracted_path = output_dir / spec["filename"][:-3]
-            parsed = decompress_csv_gzip(source_path, extracted_path)
+            parsed = decompress_csv_gzip(
+                source_path,
+                extracted_path,
+                delimiter=spec.get("delimiter", ","),
+            )
         elif spec["format"] == "geo_series_matrix":
             extracted_path = output_dir / "GSE216005_sample_metadata.csv"
             parsed = extract_geo_series_matrix(source_path, extracted_path)
@@ -372,6 +387,11 @@ def update_candidate_registry(data_root: Path, reports: list[dict[str, Any]]) ->
                     "format": "csv",
                     "record_count": extracted.get("row_count", extracted.get("sample_count")),
                     "columns": extracted.get("columns", extracted.get("annotation_fields")),
+                    **(
+                        {"delimiter": extracted["delimiter_name"]}
+                        if extracted.get("delimiter_name")
+                        else {}
+                    ),
                 }
             )
         report_rel = (folder / "metadata_intake_report.json").as_posix()

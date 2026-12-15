@@ -68,14 +68,26 @@ def validate_one(accession: str, data_root: Path, candidates: dict[str, dict]) -
 
         # Validate the actual extracted records against the intake report. This
         # prevents a stale or fabricated sample_count from passing validation.
+        delimiter = extracted.get("delimiter", ",")
+        if delimiter not in {",", "\\t"}:
+            raise ValueError(f"{accession}/{role}: unsupported extracted CSV delimiter.")
         with extract_path.open("r", encoding="utf-8-sig", newline="") as handle:
-            reader = csv.reader(handle)
+            reader = csv.reader(handle, delimiter=delimiter)
             try:
                 header = next(reader)
             except StopIteration as exc:
                 raise ValueError(f"{accession}/{role}: extracted CSV is empty.") from exc
             if not header or any(not item.strip() for item in header[1:]):
                 raise ValueError(f"{accession}/{role}: extracted CSV has invalid headers.")
+            declared_columns = extracted.get("column_count")
+            if (
+                declared_columns is not None
+                and declared_columns != len(header)
+            ):
+                raise ValueError(
+                    f"{accession}/{role}: report declares {declared_columns} columns, "
+                    f"but extracted file contains {len(header)}."
+                )
             actual_row_count = sum(1 for row in reader if row)
 
         declared_row_count = (

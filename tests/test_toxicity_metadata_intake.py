@@ -184,3 +184,29 @@ def test_csv_gzip_metadata_preserves_unnamed_leading_index_column(
         ["row-001", "S1", "pool1"],
         ["row-002", "S2", "pool2"],
     ]
+
+
+def test_tsv_gzip_sample_mapping_uses_tab_delimiter_and_preserves_values(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "pool_sample_ID.csv.gz"
+    destination = tmp_path / "pool_sample_ID.csv"
+    with gzip.open(source, "wt", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, delimiter="\t")
+        writer.writerow(["cell", "donor_id"])
+        writer.writerow(["AAACCTGAGAAACCAT-1", "Donor_01"])
+        writer.writerow(["AAACCTGAGAAACCGC-1", "Donor_02"])
+
+    result = intake.decompress_csv_gzip(source, destination, delimiter="\t")
+
+    assert result["delimiter_name"] == "tab"
+    assert result["column_count"] == 2
+    assert result["columns"] == ["cell", "donor_id"]
+    assert result["row_count"] == 2
+    with destination.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle, delimiter="\t"))
+    assert rows == [
+        ["cell", "donor_id"],
+        ["AAACCTGAGAAACCAT-1", "Donor_01"],
+        ["AAACCTGAGAAACCGC-1", "Donor_02"],
+    ]

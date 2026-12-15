@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -258,6 +259,126 @@ def extract_series_sample_metadata(
 
 
 
+def reconcile_matrix_samples(
+    matrix_sample_ids: list[str],
+    sample_metadata_path: Path,
+    mapping_csv_path: Path,
+) -> dict[str, Any]:
+    """Match count-matrix library IDs to GEO GSM accessions via exact sample aliases.
+
+    GSE325315 matrix columns are library identifiers, while GEO Series Matrix
+    records use GSM accessions. A match requires identical library strings in
+    both the sample title and description, unique IDs, and exact set equality.
+    """
+    required = {
+        "geo_accession",
+        "!Sample_title",
+        "!Sample_description",
+        "!Sample_characteristics_ch1_2",
+        "!Sample_characteristics_ch1_3",
+    }
+    with sample_metadata_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        fields = set(reader.fieldnames or [])
+        missing_fields = required - fields
+        if missing_fields:
+            raise ValueError(
+                f"GSE325315 sample metadata is missing required fields: {sorted(missing_fields)}"
+            )
+        rows = list(reader)
+
+    mapping: list[dict[str, str]] = []
+    geo_ids: set[str] = set()
+    library_ids: set[str] = set()
+    for row_number, row in enumerate(rows, start=2):
+        accession = str(row.get("geo_accession", "")).strip()
+        title = str(row.get("!Sample_title", "")).strip()
+        description = str(row.get("!Sample_description", "")).strip()
+        title_match = re.search(
+            r"subject:\s*([A-Za-z0-9_.-]+)", title, flags=re.IGNORECASE
+        )
+        description_match = re.search(
+            r"Library name:\s*([A-Za-z0-9_.-]+)",
+            description,
+            flags=re.IGNORECASE,
+        )
+        if not accession or not title_match or not description_match:
+            raise ValueError(
+                f"GSE325315 metadata row {row_number} has no GEO accession or library alias."
+            )
+        title_library = title_match.group(1)
+        description_library = description_match.group(1)
+        if title_library != description_library:
+            raise ValueError(
+                f"GSE325315 metadata row {row_number} has inconsistent title/description "
+                f"library aliases: {title_library!r} != {description_library!r}."
+            )
+        if accession in geo_ids:
+            raise ValueError(f"GSE325315 has duplicate GEO accession: {accession}.")
+        if title_library in library_ids:
+            raise ValueError(f"GSE325315 has duplicate library alias: {title_library}.")
+        geo_ids.add(accession)
+        library_ids.add(title_library)
+        mapping.append(
+            {
+                "matrix_sample_id": title_library,
+                "geo_accession": accession,
+                "cohort_annotation": str(
+                    row["!Sample_characteristics_ch1_3"]
+                ).strip(),
+                "response_annotation": str(
+                    row["!Sample_characteristics_ch1_2"]
+                ).strip(),
+                "sample_title": title,
+                "sample_description": description,
+            }
+        )
+
+    matrix_ids = [str(value).strip() for value in matrix_sample_ids]
+    if len(matrix_ids) != len(set(matrix_ids)):
+        raise ValueError("GSE325315 count matrix contains duplicate library IDs.")
+    matrix_set = set(matrix_ids)
+    if library_ids != matrix_set:
+        missing_metadata = sorted(matrix_set - library_ids)
+        extra_metadata = sorted(library_ids - matrix_set)
+        raise ValueError(
+            "GSE325315 library-to-GEO mapping is not an exact one-to-one match; "
+            f"missing metadata aliases={missing_metadata[:10]}, "
+            f"extra metadata aliases={extra_metadata[:10]}."
+        )
+
+    mapping_by_library = {item["matrix_sample_id"]: item for item in mapping}
+    ordered_mapping = [mapping_by_library[library] for library in matrix_ids]
+    mapping_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with mapping_csv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(ordered_mapping[0].keys()))
+        writer.writeheader()
+        writer.writerows(ordered_mapping)
+
+    cohort_counts: dict[str, int] = {}
+    response_counts: dict[str, int] = {}
+    for item in ordered_mapping:
+        cohort = item["cohort_annotation"]
+        response = item["response_annotation"]
+        cohort_counts[cohort] = cohort_counts.get(cohort, 0) + 1
+        response_counts[response] = response_counts.get(response, 0) + 1
+
+    return {
+        "method": "exact_library_name_in_sample_title_and_description",
+        "matrix_sample_count": len(matrix_ids),
+        "geo_accession_count": len(geo_ids),
+        "matched_count": len(ordered_mapping),
+        "library_aliases_unique": True,
+        "geo_accessions_unique": True,
+        "title_description_aliases_consistent": True,
+        "exact_matrix_library_set_match": True,
+        "direct_matrix_id_to_geo_accession_overlap_count": len(matrix_set & geo_ids),
+        "cohort_annotation_counts": dict(sorted(cohort_counts.items())),
+        "response_annotation_counts": dict(sorted(response_counts.items())),
+        "mapping_csv": mapping_csv_path.name,
+    }
+
+
 def update_candidate_registry(
     output_dir: Path,
     report_path: Path,
@@ -292,6 +413,12 @@ def update_candidate_registry(
             "gzip_text",
         ),
         ("sample_metadata", sample_metadata_path.name, None, "csv"),
+        (
+            "sample_mapping",
+            report["sample_mapping"]["mapping_csv"],
+            None,
+            "csv_library_to_geo_accession_mapping",
+        ),
     ]
     assets: list[dict[str, Any]] = []
     for role, filename, source_url, file_format in file_specs:
@@ -314,6 +441,9 @@ def update_candidate_registry(
         elif role == "sample_metadata":
             asset["records_in_file"] = report["series_metadata"]["sample_count"]
             asset["columns"] = len(report["series_metadata"]["metadata_fields"]) + 1
+        elif role == "sample_mapping":
+            asset["records_in_file"] = report["sample_mapping"]["matched_count"]
+            asset["mapping_method"] = report["sample_mapping"]["method"]
         assets.append(asset)
 
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
@@ -321,23 +451,28 @@ def update_candidate_registry(
         item for item in registry["candidates"] if item.get("accession") == "GSE325315"
     )
     candidate["data_in_repository"] = True
-    candidate["status"] = "downloaded_integrity_verified_endpoint_mapping_pending"
+    candidate["status"] = "downloaded_library_mapping_verified_endpoint_mapping_pending"
     candidate["downloaded_files"] = assets
     candidate["matrix_sample_count"] = report["matrix"]["sample_count"]
     candidate["series_matrix_sample_count"] = report["series_metadata"]["sample_count"]
     candidate["matrix_series_sample_id_exact_set_match"] = (
         report["integrity"]["matrix_series_sample_id_exact_set_match"]
     )
+    candidate["sample_mapping"] = report["sample_mapping"]
     candidate["intake_report_file"] = (relative_output / report_path.name).as_posix()
     candidate["quality_gates"] = [
         item
         for item in candidate["quality_gates"]
         if not item.startswith("Retrieve the GEO sample metadata")
         and not item.startswith("The official GEO FTP index lists")
+        and not item.startswith("GEO sample-title/description aliases")
+        and not item.startswith("GEO count-matrix library identifiers")
     ]
     gate_note = (
-        "GEO count matrix and sample metadata have been downloaded and SHA-256 "
-        "verified; response-label, patient-level and cohort mapping still require review."
+        "GEO count-matrix library IDs have been matched one-to-one to GEO GSM "
+        "accessions using exact sample-title and sample-description aliases; "
+        "patient-level identity, one-year endpoint/censoring and Cohort 3 lock "
+        "still require independent review."
     )
     if gate_note not in candidate["quality_gates"]:
         candidate["quality_gates"].append(gate_note)
@@ -383,7 +518,14 @@ def main() -> None:
         )
     matrix_ids = set(count_info["sample_ids"])
     series_ids = set(metadata_info["sample_ids"])
-    id_overlap = len(matrix_ids.intersection(series_ids))
+    direct_geo_id_overlap = len(matrix_ids.intersection(series_ids))
+    sample_metadata_path = args.output_dir / "GSE325315_sample_metadata.csv"
+    mapping_csv_path = args.output_dir / "GSE325315_sample_mapping.csv"
+    sample_mapping = reconcile_matrix_samples(
+        count_info["sample_ids"],
+        sample_metadata_path,
+        mapping_csv_path,
+    )
 
     report = {
         "schema_version": 1,
@@ -405,20 +547,30 @@ def main() -> None:
             "gzip_readable": True,
             "row_width_consistent": count_info["row_width_consistent"],
             "matrix_series_sample_count_match": True,
-            "matrix_series_sample_id_overlap_count": id_overlap,
-            "matrix_series_sample_id_exact_set_match": matrix_ids == series_ids,
-            "sample_name_mapping_review_required": matrix_ids != series_ids,
+            "direct_matrix_id_to_geo_accession_overlap_count": direct_geo_id_overlap,
+            "matrix_library_alias_overlap_count": sample_mapping["matched_count"],
+            "matrix_series_sample_id_exact_set_match": sample_mapping[
+                "exact_matrix_library_set_match"
+            ],
+            "sample_name_mapping_review_required": not sample_mapping[
+                "exact_matrix_library_set_match"
+            ],
         },
+        "sample_mapping": sample_mapping,
         "use_restriction": (
             "Research data only. This intake check does not train a model, "
             "establish endpoint validity, or authorize clinical use."
         ),
     }
-    sample_metadata_path = args.output_dir / "GSE325315_sample_metadata.csv"
     report["sample_metadata_file"] = {
         "path": sample_metadata_path.name,
         "bytes": sample_metadata_path.stat().st_size,
         "sha256": sha256_file(sample_metadata_path),
+    }
+    report["sample_mapping_file"] = {
+        "path": mapping_csv_path.name,
+        "bytes": mapping_csv_path.stat().st_size,
+        "sha256": sha256_file(mapping_csv_path),
     }
     report_path = args.output_dir / "download_metadata.json"
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
