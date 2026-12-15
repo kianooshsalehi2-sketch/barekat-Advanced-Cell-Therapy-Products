@@ -13,6 +13,8 @@ COPY src/ src/
 COPY alembic/ alembic/
 COPY alembic.ini .
 COPY static/ static/
+# Keep the non-patient cohort source/readiness catalog available in standalone images.
+COPY data/real/candidate_studies.json data/real/candidate_studies.json
 
 ENV PYTHONPATH=/app/src
 EXPOSE 8000
