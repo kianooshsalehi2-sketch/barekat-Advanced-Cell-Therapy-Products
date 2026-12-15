@@ -12,12 +12,14 @@ The previous repository documentation described TRL 5 for a software-only simula
 As of this assessment:
 - the API, database models, ML training/prediction code, authentication, audit and Docker Compose configuration exist;
 - the earlier report records tests on a single-node SQLite/local-storage simulation, not on the full PostgreSQL/MinIO/Redis/Celery stack;
-- the legacy predictor still expects the synthetic CAR_Type/HLA/antigen schema;
+- the legacy predictor still expects the synthetic CAR_Type/HLA/antigen schema; this legacy model has been demoted to a candidate and cannot be promoted without an independently validated report hash and a matching model-artifact hash;
 - real cohorts have been staged and a separate GSE267097 research baseline has been added, but no current CI run or external-validation result is evidenced;
-- a GSE200296 intake adapter and unit tests have been added for the 43 public NanoString RCC files and GEO Series Matrix; this adapter has not yet been executed in CI or committed source files;
+- a GSE200296 intake adapter, NanoString RCC parser, raw-count matrix builder, descriptive QC utility and tests are committed; the 43-sample source archive is not staged and CI has not yet executed the intake;
 - a descriptive GSE200296 raw-count QC utility and a read-only research cohort catalog API have been added; the API exposes only public cohort metadata and readiness gates, not patient-level data or clinical predictions;
 - the published GSE200296 cohort has a 40:3 CRS/no-CRS class balance, so it is limited to exploratory product-expression and label-audit work, not a stand-alone occurrence predictor;
-- CRS and neurotoxicity outputs remain heuristic probabilities, not independently trained and validated patient-outcome models.
+- CRS grade remains randomized heuristic output and neurotoxicity risk remains a fixed heuristic value, not separately trained or clinically validated patient-outcome models;
+- model training creates a candidate version only; simulated/development mode may load a registered candidate for engineering tests, while production mode fails closed with HTTP 503 unless an independently validated model is registered with a SHA-256 validation-report hash and matching model-artifact hash;
+- the existing illustrative manufacturing workflow is explicitly marked as not GMP-validated and never authorizes manufacturing release.
 
 Therefore, the conservative whole-product baseline remains TRL 3. Some software components are more mature than the biological prediction functions, but a product-level TRL 5 claim is not yet supported.
 
@@ -92,6 +94,14 @@ Performance thresholds must be specified before evaluating the held-out cohort a
 ## Safety boundary
 
 CellForge remains a research and simulation platform. Nothing in this TRL plan authorizes patient treatment recommendations, autonomous therapy selection, or clinical use. Medical-device, privacy and regulatory requirements require a separate scoped assessment.
+
+## Model governance and release controls
+
+The existing v1 response model was trained on synthetic generated records. Its historic metrics (accuracy 0.64, F1 0.6591 and ROC-AUC 0.6836) remain recorded as synthetic/internal-holdout evidence only. The registry now records v1 as a candidate, sets `production_version=null`, marks `independent_validation_passed=false` and `clinical_use_authorized=false`.
+
+All retraining paths register a candidate rather than automatically promoting it. Training records a source classification and source-file SHA-256 when available. Model promotion is blocked unless an independent validation report is attested with a valid SHA-256 hash and the model artifact exists; the registry binds the release to the artifact SHA-256. The predictor verifies that hash before loading. Production mode does not fall back to a candidate or heuristic: when no qualifying release exists, inference fails closed and the API returns HTTP 503. Simulated/development mode may still load a candidate for engineering demonstration, but every response carries an evidence status and data provenance.
+
+This is a governance safeguard, not evidence that an independent model has been validated. At present, no production model is approved.
 
 ## Simulation and manufacturing evidence boundaries
 
