@@ -1,0 +1,52 @@
+{
+  "shared_experiment_id_count": 15,
+  "shared_experiment_ids": [
+    "EXP900RNA1",
+    "EXP900RNA2",
+    "EXP900RNA6",
+    "EXP900RNA7",
+    "EXP925RNA12",
+    "EXP925RNA4",
+    "EXP925RNA5",
+    "EXP925RNA8",
+    "EXP925RNA9",
+    "EXP964RNA13",
+    "EXP964RNA2",
+    "EXP964RNA5",
+    "EXP964RNA6",
+    "EXP964RNA7",
+    "EXP964RNA8"
+  ],
+  "response_label_agreement": {
+    "matched": 15,
+    "total": 15,
+    "status": "PASS"
+  },
+  "neurotoxicity_label_agreement": {
+    "matched": 14,
+    "discordant": 1,
+    "total": 15,
+    "status": "REVIEW_REQUIRED"
+  },
+  "discordant_neurotoxicity_labels": [
+    {
+      "experiment_id": "EXP964RNA13",
+      "gse153437_neurotoxicity": "High",
+      "gse153438_neurotoxicity": "Low"
+    }
+  ],
+  "cohort_relationship": "GSE153437 and GSE153438 are paired assay subseries within GSE153439, not independent cohorts.",
+  "crosswalk_interpretation": "EXP tokens establish specimen-level matching only; they do not establish direct patient identity.",
+  "clinical_use": false,
+  "model_training_allowed": false,
+  "source_series": {
+    "GSE153437": {
+      "series_matrix_sha256": "40acb9c3b3cb980d90ce8d68fa9147dfe4ee3bb48b54fb6a68f19933283d8e12",
+      "sample_count": 25
+    },
+    "GSE153438": {
+      "series_matrix_sha256": "aa6d0e24c14fcae7271861c7285ddde635e1cdc6e4aed5288f5fc3624f333d94",
+      "sample_count": 36
+    }
+  }
+}

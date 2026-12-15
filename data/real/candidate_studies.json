@@ -145,6 +145,58 @@
     {
       "accession": "GSE153437",
       "assay": "Pretreatment lymphoma tumor-biopsy bulk RNA-seq; submitter-provided DESeq2-normalized gene expression matrix",
+      "assay_pairing_audit": {
+        "clinical_use": false,
+        "cohort_relationship": "GSE153437 and GSE153438 are paired assay subseries within GSE153439, not independent cohorts.",
+        "crosswalk_interpretation": "EXP tokens establish specimen-level matching only; they do not establish direct patient identity.",
+        "discordant_neurotoxicity_labels": [
+          {
+            "experiment_id": "EXP964RNA13",
+            "gse153437_neurotoxicity": "High",
+            "gse153438_neurotoxicity": "Low"
+          }
+        ],
+        "model_training_allowed": false,
+        "neurotoxicity_label_agreement": {
+          "discordant": 1,
+          "matched": 14,
+          "status": "REVIEW_REQUIRED",
+          "total": 15
+        },
+        "response_label_agreement": {
+          "matched": 15,
+          "status": "PASS",
+          "total": 15
+        },
+        "shared_experiment_id_count": 15,
+        "shared_experiment_ids": [
+          "EXP900RNA1",
+          "EXP900RNA2",
+          "EXP900RNA6",
+          "EXP900RNA7",
+          "EXP925RNA12",
+          "EXP925RNA4",
+          "EXP925RNA5",
+          "EXP925RNA8",
+          "EXP925RNA9",
+          "EXP964RNA13",
+          "EXP964RNA2",
+          "EXP964RNA5",
+          "EXP964RNA6",
+          "EXP964RNA7",
+          "EXP964RNA8"
+        ],
+        "source_series": {
+          "GSE153437": {
+            "sample_count": 25,
+            "series_matrix_sha256": "40acb9c3b3cb980d90ce8d68fa9147dfe4ee3bb48b54fb6a68f19933283d8e12"
+          },
+          "GSE153438": {
+            "sample_count": 36,
+            "series_matrix_sha256": "aa6d0e24c14fcae7271861c7285ddde635e1cdc6e4aed5288f5fc3624f333d94"
+          }
+        }
+      },
       "cohort_design": {
         "center": "Moffitt Cancer Center",
         "patient_overlap_with_GSE153438": "15 shared specimen experiment IDs across the related assay subseries; one neurotoxicity label discordance; do not count as independent cohorts",
@@ -152,9 +204,39 @@
         "related_super_series": "GSE153439",
         "total_samples": 25
       },
-      "data_in_repository": false,
+      "data_in_repository": true,
+      "downloaded_files": [
+        {
+          "bytes": 2842,
+          "file": "real/GSE153437/GSE153437_series_matrix.txt.gz",
+          "role": "geo_series_matrix_and_sample_metadata",
+          "sha256": "40acb9c3b3cb980d90ce8d68fa9147dfe4ee3bb48b54fb6a68f19933283d8e12",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE153nnn/GSE153437/matrix/GSE153437_series_matrix.txt.gz"
+        },
+        {
+          "bytes": 1593,
+          "file": "real/GSE153437/GSE153437_sample_manifest.csv",
+          "role": "reconciled_sample_manifest",
+          "sha256": "ab85ef46c6d46c89cdc00031f1aa54b80c007e3edbe75588ca9d1bd236478187"
+        },
+        {
+          "bytes": 4758107,
+          "file": "real/GSE153437/GSE153437_read_counts_normalized_20200414.csv.gz",
+          "role": "submitter_normalized_bulk_rnaseq_expression_matrix",
+          "sha256": "29569b223a39b5b3cdbbaee36f9a6a01eafbe3801a56a64fbdb04ff02188f5f5",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE153nnn/GSE153437/suppl/GSE153437_read_counts_normalized_20200414.csv.gz"
+        }
+      ],
       "endpoint": "Severe neurotoxicity grade 3-4 versus grade 0-2; durable response versus non-durable response among patients with at least six months follow-up; some records have insufficient follow-up",
+      "expression_data_in_repository": true,
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153437",
+      "metadata_files": [
+        "data/real/GSE153437/GSE153437_sample_manifest.csv",
+        "data/real/GSE153437/GSE153437_expression_qc_report.json"
+      ],
+      "metadata_in_repository": true,
+      "metadata_intake_report_file": "data/real/GSE153437/GSE153437_expression_qc_report.json",
+      "metadata_sample_mapping_review": "RECONCILED",
       "permitted_use": "Small, independent-center orthogonal tumor-microenvironment signature validation only after sample-level endpoint audit and pre-specified gene/signature harmonization. Not plasma cfRNA, not a direct cfRNA classifier validation set, and not a stand-alone toxicity model training cohort.",
       "population": "25 LBCL patients treated with axi-cel at Moffitt Cancer Center; one pretreatment tumor biopsy per GEO sample",
       "publication_url": "https://doi.org/10.1158/1078-0432.CCR-20-1434",
@@ -168,14 +250,36 @@
       ],
       "role": "independent_external_tumor_signature_validation_candidate",
       "source_type": "Public GEO RNA-seq subseries; Moffitt Cancer Center; part of GSE153439",
-      "status": "sample_metadata_audited_assay_overlap_reconciled_expression_ingestion_pending",
-      "timepoint": "Pretreatment tumor biopsy collected within one month before CAR-T infusion",
+      "status": "public_expression_and_sample_metadata_ingested_orthogonal_research_only",
+      "timepoint": "Pretreatment tumor biopsy collected within one month before CAR-T infusion"
+    },
+    {
+      "accession": "GSE153438",
+      "assay": "Pretreatment lymphoma tumor-biopsy NanoString PanCancer IO360; normalized expression values for 770 genes",
       "assay_pairing_audit": {
-        "audit_source": "NCBI GEO GSM sample records; titles parsed for exact EXP########RNA# specimen token",
-        "related_super_series": "GSE153439",
+        "clinical_use": false,
+        "cohort_relationship": "GSE153437 and GSE153438 are paired assay subseries within GSE153439, not independent cohorts.",
+        "crosswalk_interpretation": "EXP tokens establish specimen-level matching only; they do not establish direct patient identity.",
+        "discordant_neurotoxicity_labels": [
+          {
+            "experiment_id": "EXP964RNA13",
+            "gse153437_neurotoxicity": "High",
+            "gse153438_neurotoxicity": "Low"
+          }
+        ],
+        "model_training_allowed": false,
+        "neurotoxicity_label_agreement": {
+          "discordant": 1,
+          "matched": 14,
+          "status": "REVIEW_REQUIRED",
+          "total": 15
+        },
+        "response_label_agreement": {
+          "matched": 15,
+          "status": "PASS",
+          "total": 15
+        },
         "shared_experiment_id_count": 15,
-        "gse153437_total_samples": 25,
-        "gse153438_total_samples": 36,
         "shared_experiment_ids": [
           "EXP900RNA1",
           "EXP900RNA2",
@@ -193,46 +297,51 @@
           "EXP964RNA7",
           "EXP964RNA8"
         ],
-        "response_label_agreement": {
-          "matched": 15,
-          "total": 15,
-          "status": "PASS"
-        },
-        "neurotoxicity_label_agreement": {
-          "matched": 14,
-          "discordant": 1,
-          "total": 15,
-          "status": "REVIEW_REQUIRED",
-          "discordant_experiment_ids": [
-            "EXP964RNA13"
-          ]
-        },
-        "discordant_neurotoxicity_labels": [
-          {
-            "experiment_id": "EXP964RNA13",
-            "gse153437_gsm": "GSM4644268",
-            "gse153437_severe_neurotoxicity_grade3_4": "High",
-            "gse153438_gsm": "GSM4644304",
-            "gse153438_neurotoxicity": "Low"
+        "source_series": {
+          "GSE153437": {
+            "sample_count": 25,
+            "series_matrix_sha256": "40acb9c3b3cb980d90ce8d68fa9147dfe4ee3bb48b54fb6a68f19933283d8e12"
+          },
+          "GSE153438": {
+            "sample_count": 36,
+            "series_matrix_sha256": "aa6d0e24c14fcae7271861c7285ddde635e1cdc6e4aed5288f5fc3624f333d94"
           }
-        ],
-        "interpretation": "The two GEO accessions are assay subseries of one Moffitt study, not independent cohorts. Fifteen shared specimen experiment IDs were identified. The two response labels agree for all 15; neurotoxicity labels disagree for one. Exclude the discordant pair from paired neurotoxicity analysis until source adjudication. Shared experiment IDs are specimen-level crosswalk evidence, not direct patient-identity verification."
-      }
-    },
-    {
-      "accession": "GSE153438",
-      "assay": "Pretreatment lymphoma tumor-biopsy NanoString PanCancer IO360; normalized expression values for 770 genes",
+        }
+      },
       "cohort_design": {
         "center": "Moffitt Cancer Center",
         "patient_overlap_with_GSE153437": "not yet established",
+        "patient_overlap_with_GSE153438": "15 shared specimen experiment IDs across the related assay subseries; one neurotoxicity label discordance; do not count as independent cohorts",
         "related_assay_subseries": "GSE153437",
         "related_super_series": "GSE153439",
-        "total_samples": 36,
-        "patient_overlap_with_GSE153438": "15 shared specimen experiment IDs across the related assay subseries; one neurotoxicity label discordance; do not count as independent cohorts"
+        "total_samples": 36
       },
-      "data_in_repository": false,
+      "data_in_repository": true,
+      "downloaded_files": [
+        {
+          "bytes": 79104,
+          "file": "real/GSE153438/GSE153438_series_matrix.txt.gz",
+          "role": "geo_series_matrix_and_sample_metadata",
+          "sha256": "aa6d0e24c14fcae7271861c7285ddde635e1cdc6e4aed5288f5fc3624f333d94",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE153nnn/GSE153438/matrix/GSE153438_series_matrix.txt.gz"
+        },
+        {
+          "bytes": 2555,
+          "file": "real/GSE153438/GSE153438_sample_manifest.csv",
+          "role": "reconciled_sample_manifest",
+          "sha256": "9d89f01756e334e98e37ee23ed117fd11630a3b4d3b3ae7ed283dc72621cd097"
+        }
+      ],
       "endpoint": "Severe neurotoxicity grade 3 or higher versus grade 0-2; durable response versus non-durable response among patients with at least six months follow-up",
+      "expression_data_in_repository": true,
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153438",
+      "metadata_files": [
+        "data/real/GSE153438/GSE153438_sample_manifest.csv",
+        "data/real/GSE153438/GSE153438_expression_qc_report.json"
+      ],
+      "metadata_in_repository": true,
+      "metadata_intake_report_file": "data/real/GSE153438/GSE153438_expression_qc_report.json",
+      "metadata_sample_mapping_review": "RECONCILED",
       "permitted_use": "Orthogonal NanoString tumor-microenvironment signature validation only after exact sample-level arm/endpoint and assay review. Not plasma cfRNA, not a direct cfRNA classifier validation set, and not a stand-alone toxicity model training cohort.",
       "population": "36 LBCL patients treated with axi-cel at Moffitt Cancer Center; pretreatment tumor biopsies",
       "publication_url": "https://doi.org/10.1158/1078-0432.CCR-20-1434",
@@ -246,56 +355,8 @@
       ],
       "role": "independent_external_tumor_signature_validation_candidate",
       "source_type": "Public GEO NanoString subseries; Moffitt Cancer Center; part of GSE153439",
-      "status": "sample_metadata_audited_assay_overlap_reconciled_expression_ingestion_pending",
-      "timepoint": "Pretreatment tumor biopsy collected within one month before CAR-T infusion",
-      "assay_pairing_audit": {
-        "audit_source": "NCBI GEO GSM sample records; titles parsed for exact EXP########RNA# specimen token",
-        "related_super_series": "GSE153439",
-        "shared_experiment_id_count": 15,
-        "gse153437_total_samples": 25,
-        "gse153438_total_samples": 36,
-        "shared_experiment_ids": [
-          "EXP900RNA1",
-          "EXP900RNA2",
-          "EXP900RNA6",
-          "EXP900RNA7",
-          "EXP925RNA12",
-          "EXP925RNA4",
-          "EXP925RNA5",
-          "EXP925RNA8",
-          "EXP925RNA9",
-          "EXP964RNA13",
-          "EXP964RNA2",
-          "EXP964RNA5",
-          "EXP964RNA6",
-          "EXP964RNA7",
-          "EXP964RNA8"
-        ],
-        "response_label_agreement": {
-          "matched": 15,
-          "total": 15,
-          "status": "PASS"
-        },
-        "neurotoxicity_label_agreement": {
-          "matched": 14,
-          "discordant": 1,
-          "total": 15,
-          "status": "REVIEW_REQUIRED",
-          "discordant_experiment_ids": [
-            "EXP964RNA13"
-          ]
-        },
-        "discordant_neurotoxicity_labels": [
-          {
-            "experiment_id": "EXP964RNA13",
-            "gse153437_gsm": "GSM4644268",
-            "gse153437_severe_neurotoxicity_grade3_4": "High",
-            "gse153438_gsm": "GSM4644304",
-            "gse153438_neurotoxicity": "Low"
-          }
-        ],
-        "interpretation": "The two GEO accessions are assay subseries of one Moffitt study, not independent cohorts. Fifteen shared specimen experiment IDs were identified. The two response labels agree for all 15; neurotoxicity labels disagree for one. Exclude the discordant pair from paired neurotoxicity analysis until source adjudication. Shared experiment IDs are specimen-level crosswalk evidence, not direct patient-identity verification."
-      }
+      "status": "public_expression_and_sample_metadata_ingested_orthogonal_research_only",
+      "timepoint": "Pretreatment tumor biopsy collected within one month before CAR-T infusion"
     },
     {
       "accession": "GSE325315",
@@ -582,7 +643,7 @@
         "model_scope": "research_only",
         "production_promotion": "blocked",
         "report_file": "data/real/GSE325315/GSE325315_cfRNA_baseline_report.json",
-        "report_sha256": "d59bc70770603eb24259b67404c5c3519a146f9dd264a7f3bda556571da4b790",
+        "report_sha256": "f2dde59f99b1881cbc2c711b3a0effe6734072861b353807afb4e8987aed0cc5",
         "status": "cohort_held_out_evaluation_completed"
       },
       "role": "priority_response_cohort",
@@ -1016,7 +1077,7 @@
           "file": "data/real/GSE200296/GSE200296_counts_matrix.csv.gz",
           "role": "raw_counts_matrix",
           "sample_count": 43,
-          "sha256": "da7a310c6b70b2b419e2230569079f8cf2ae7f260591c8b621e79f13dba8f588"
+          "sha256": "43ed4f9b49532740515ea97555ced0ca225cf59a64479946bb27783cd9383270"
         }
       ],
       "endpoint": "CRS grade recorded in the sample metadata",
@@ -1277,7 +1338,7 @@
       "publication_pmid": "37586321",
       "quality_gates": [
         "GEO describes 22 bone-marrow sample records and reports that privacy-restricted raw data are available through EGA; the GEO FTP supplement lists 22 per-sample tarballs totalling approximately 807 MB.",
-        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFNγ-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
+        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFN\u03b3-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
         "Verify current access terms and whether sample-level supplementary files can legally and technically be staged before downloading the large archive.",
         "Recover patient-level cytopenia timing, grade, treatment product and attribution; map longitudinal repeat samples to patients before any analysis.",
         "Use for mechanistic research only until patient-level endpoint mapping and independent controls are verified.",
@@ -1285,7 +1346,7 @@
       ],
       "role": "icaht_mechanistic_cohort",
       "status": "public_series_metadata_ingested_endpoint_mapping_pending_mechanistic_only",
-      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells"
+      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFN\u03b3-expressing CD8 T cells"
     },
     {
       "accession": "GSE307356",
@@ -1348,7 +1409,7 @@
         "The CRS, ICANS and response endpoints must remain separate. The reported 12-month response cohort has 49 evaluable patients; preserve all missing and insufficient-follow-up labels.",
         "Extract Supplementary Table 1 and Table 2, verify patient IDs, expression values, endpoint labels and product covariates, and compute SHA-256 before any model training.",
         "Small cohort size and class imbalance preclude claiming a qualified clinical predictor; keep clinical_use=false.",
-        "The NCBI BioSample XML audit confirms 61 unique BioSample accessions, 61 unique LNHC sample names, 61 unique SRA sample accessions and 61 unique pseudonymous patient codes (002–062), all with plasma specimen metadata. This is not a duplicate-library issue.",
+        "The NCBI BioSample XML audit confirms 61 unique BioSample accessions, 61 unique LNHC sample names, 61 unique SRA sample accessions and 61 unique pseudonymous patient codes (002\u2013062), all with plasma specimen metadata. This is not a duplicate-library issue.",
         "The published clinical analysis contains 53 patients, leaving eight SRA patient codes unreconciled to the reported analysis cohort. The exact eight are not identifiable from the public paper/supplement metadata inspected so far; do not guess which patients were excluded.",
         "The repository stores only a privacy-minimized BioSample manifest (pseudonymous identifiers, specimen and disease); age, sex, exact collection dates, contact names and addresses are deliberately excluded.",
         "Supplementary tables provide patient characteristics and differential-miRNA summaries, not a patient-level 573-miRNA expression matrix. Raw SRA reads have not yet been downloaded or processed.",
