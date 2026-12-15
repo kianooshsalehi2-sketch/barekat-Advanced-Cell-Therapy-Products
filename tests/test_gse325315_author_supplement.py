@@ -99,6 +99,7 @@ def test_unknown_secondary_response_is_preserved_without_overwriting_primary_lab
     mapping, geo, official = _write_mapping_and_geo(tmp_path)
     with official.open("r", encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
+    assert len(rows) == 1
     rows[0]["response_pd_new"] = "UNK"
     _write_tsv(official, rows)
 
