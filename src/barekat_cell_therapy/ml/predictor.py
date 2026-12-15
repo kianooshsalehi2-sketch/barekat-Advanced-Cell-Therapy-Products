@@ -50,7 +50,8 @@ def _registered_candidate(registry: dict, pipeline_mode: str) -> dict | None:
         if (
             entry is None
             or entry.get("independent_validation_passed") is not True
-            or not entry.get("metrics", {}).get("independent_validation_report_sha256")
+            or not entry.get("independent_validation_report_file")
+            or not entry.get("independent_validation_report_sha256")
         ):
             return None
         return entry
@@ -91,7 +92,11 @@ def load_response_model(model_file: str | None = None) -> dict | None:
     if not path.is_file():
         return None
     recorded_model_hash = entry.get("model_file_sha256")
-    if settings.pipeline_mode == "production" and not recorded_model_hash:
+    if settings.pipeline_mode == "production" and (
+        not recorded_model_hash
+        or not entry.get("independent_validation_report_file")
+        or not entry.get("independent_validation_report_sha256")
+    ):
         return None
     if recorded_model_hash:
         digest = hashlib.sha256()
@@ -99,6 +104,17 @@ def load_response_model(model_file: str | None = None) -> dict | None:
             for chunk in iter(lambda: handle.read(1024 * 1024), b""):
                 digest.update(chunk)
         if digest.hexdigest() != recorded_model_hash:
+            return None
+
+    if settings.pipeline_mode == "production":
+        report_path = Path(settings.model_path) / entry["independent_validation_report_file"]
+        if not report_path.is_file():
+            return None
+        digest = hashlib.sha256()
+        with report_path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != entry["independent_validation_report_sha256"]:
             return None
     try:
         bundle = joblib.load(path)
