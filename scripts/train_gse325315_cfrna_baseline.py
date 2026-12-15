@@ -607,8 +607,9 @@ def evaluate_holdout(
             "Study-provided R/NR label: CR/PR by PET at one year, or latest available "
             "follow-up for patients with less than one year of follow-up."
         ),
-        "follow_up_and_censoring": follow_up_and_censoring or (
-            "Author-supplement follow-up metadata was not supplied to this evaluation."
+        "follow_up_and_censoring": (
+            "Author-supplement PFS fields are retained in the patient manifest; "
+            "time-to-event modeling is not performed in this binary response baseline."
         ),
         "preprocessing": {
             "count_input": "raw non-negative integer gene counts",
