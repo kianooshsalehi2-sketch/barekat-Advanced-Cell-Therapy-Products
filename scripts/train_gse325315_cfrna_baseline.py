@@ -828,10 +828,28 @@ def write_outputs(
         )
         if save_model and model is not None:
             bundle = {
+                "artifact_schema_version": 1,
                 "model": model,
                 "model_scope": "research_only",
                 "clinical_use": False,
                 "accession": "GSE325315",
+                "input_contract": {
+                    "matrix_orientation": "samples_by_features",
+                    "input_values": "raw_non_negative_integer_counts",
+                    "feature_count": int(len(features)),
+                    "feature_ids_in_required_order": list(features),
+                    "feature_order_sha256": hashlib.sha256(
+                        "\\n".join(features).encode("utf-8")
+                    ).hexdigest(),
+                    "sample_identifier_required": "GEO GSM accession",
+                },
+                "runtime": {
+                    "python_version": __import__("platform").python_version(),
+                    "scikit_learn_version": sklearn.__version__,
+                    "joblib_version": joblib.__version__,
+                    "numpy_version": np.__version__,
+                },
+                "promotion_status": "blocked_pending_independent_external_validation",
                 "endpoint": report["endpoint"],
                 "feature_contract": (
                     "Raw GEO integer-count cfRNA matrix; fold-local TMM/log2-CPM normalization and training-fold feature selection; Gencode GRCh38 v38 source annotation"
