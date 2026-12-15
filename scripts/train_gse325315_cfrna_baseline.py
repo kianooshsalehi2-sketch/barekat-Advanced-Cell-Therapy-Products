@@ -34,7 +34,7 @@ from sklearn.metrics import (
     confusion_matrix,
     roc_auc_score,
 )
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, RepeatedStratifiedKFold, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -147,6 +147,40 @@ class TMMLogCPM(BaseEstimator, TransformerMixin):
         if np.any(~np.isfinite(normalized)):
             raise ValueError("TMM log-CPM transformation generated non-finite values.")
         return normalized
+
+
+class ExpressionFilter(BaseEstimator, TransformerMixin):
+    """Fold-contained expression filter used by the authors' LASSO analysis."""
+
+    def __init__(self, min_value: float = 0.25, min_fraction: float = 0.25):
+        self.min_value = min_value
+        self.min_fraction = min_fraction
+
+    def fit(self, x: np.ndarray, y: np.ndarray | None = None) -> "ExpressionFilter":
+        values = np.asarray(x, dtype=np.float64)
+        if values.ndim != 2 or values.shape[0] < 2 or values.shape[1] < 1:
+            raise ValueError("ExpressionFilter expects a non-empty sample-by-feature matrix.")
+        if np.any(~np.isfinite(values)):
+            raise ValueError("Expression matrix contains non-finite values.")
+        self.support_ = (
+            (values > self.min_value).sum(axis=0)
+            >= self.min_fraction * values.shape[0]
+        )
+        if not np.any(self.support_):
+            raise ValueError("No features passed the training-fold expression filter.")
+        self.n_features_in_ = int(values.shape[1])
+        return self
+
+    def transform(self, x: np.ndarray) -> np.ndarray:
+        values = np.asarray(x, dtype=np.float64)
+        if values.ndim != 2 or values.shape[1] != self.n_features_in_:
+            raise ValueError("Expression matrix feature count differs from fitted data.")
+        if np.any(~np.isfinite(values)):
+            raise ValueError("Expression matrix contains non-finite values.")
+        return values[:, self.support_]
+
+    def get_support(self) -> np.ndarray:
+        return self.support_.copy()
 
 
 class AdaptiveSelectKBest(BaseEstimator, TransformerMixin):
@@ -474,24 +508,41 @@ def load_count_matrix(
     return values, sample_ids, features
 
 
-def build_model(n_features: int) -> Pipeline:
-    """Construct the fully fold-contained preprocessing and L1 model pipeline."""
-    selected_k = min(1000, n_features)
+def load_normalized_matrix(
+    path: Path,
+    expected_samples: set[str],
+) -> tuple[np.ndarray, list[str], list[str]]:
+    """Load the exact normalized matrix published with the authors' modeling code."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Official normalized GSE325315 matrix not found: {path}")
+    frame = pd.read_csv(path, sep="\\t", compression="infer", index_col=0)
+    features = frame.index.astype(str).str.strip().tolist()
+    sample_ids = frame.columns.astype(str).str.strip().tolist()
+    if not features or len(features) != len(set(features)):
+        raise ValueError("Official normalized matrix has empty or duplicate feature IDs.")
+    if len(sample_ids) != len(set(sample_ids)) or set(sample_ids) != expected_samples:
+        raise ValueError("Official normalized matrix sample IDs do not exactly match the patient manifest.")
+    values = frame.apply(pd.to_numeric, errors="coerce").to_numpy(dtype=np.float64).T
+    if np.any(~np.isfinite(values)):
+        raise ValueError("Official normalized matrix contains missing or non-finite values.")
+    if np.any(np.std(values, axis=0) == 0):
+        # Constant features are retained here; the fold-specific model will naturally ignore them.
+        pass
+    return values, sample_ids, features
+
+
+def build_model(n_features: int | None = None) -> Pipeline:
+    """Construct the author-aligned L1 model with fold-contained expression filtering."""
     return Pipeline(
         steps=[
-            ("tmm_log_cpm", TMMLogCPM()),
-            ("imputer", SimpleImputer(strategy="median")),
-            ("variance", VarianceThreshold(threshold=0.0)),
-            ("feature_selection", AdaptiveSelectKBest(k=selected_k)),
-            ("scaler", StandardScaler()),
+            ("expression_filter", ExpressionFilter(min_value=0.25, min_fraction=0.25)),
             (
                 "classifier",
                 LogisticRegression(
-                    solver="saga",
-                    l1_ratio=1.0,
+                    penalty="l1",
+                    solver="liblinear",
                     class_weight="balanced",
-                    max_iter=5000,
-                    tol=1e-3,
+                    max_iter=100000,
                     random_state=42,
                 ),
             ),
@@ -556,14 +607,14 @@ def evaluate_holdout(
             "Discovery cohort has too few observations in the minority class for 5-fold CV."
         )
 
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=5, random_state=42)
     search = GridSearchCV(
         estimator=build_model(x.shape[1]),
-        param_grid={"classifier__C": [0.001, 0.01, 0.1, 1.0]},
+        param_grid={"classifier__C": np.logspace(-2, 2, 30)},
         scoring="roc_auc",
         cv=cv,
         refit=True,
-        n_jobs=1,
+        n_jobs=2,
         error_score="raise",
         return_train_score=False,
     )
@@ -572,10 +623,8 @@ def evaluate_holdout(
     probabilities = model.predict_proba(x_test)[:, 1]
     predictions = (probabilities >= 0.5).astype(np.int8)
     tn, fp, fn, tp = confusion_matrix(y_test, predictions, labels=[0, 1]).ravel()
-    variance_support = model.named_steps["variance"].get_support()
-    selected_support = model.named_steps["feature_selection"].get_support()
-    selected_indexes = np.flatnonzero(variance_support)[selected_support]
-    selected_names = [features[index] for index in selected_indexes]
+    selected_support = model.named_steps["expression_filter"].get_support()
+    selected_names = [features[index] for index in np.flatnonzero(selected_support)]
     coefficients = model.named_steps["classifier"].coef_[0]
     nonzero = np.flatnonzero(np.abs(coefficients) > 1e-10)
     ranked = sorted(nonzero, key=lambda idx: abs(float(coefficients[idx])), reverse=True)
@@ -612,18 +661,17 @@ def evaluate_holdout(
             "time-to-event modeling is not performed in this binary response baseline."
         ),
         "preprocessing": {
-            "count_input": "raw non-negative integer gene counts",
-            "normalization": (
-                "training-fold-fitted TMM effective library size followed by log2 CPM"
-            ),
+            "count_input": "author-provided normalized cfRNA matrix (counts_norm_cart_paper.tsv.gz)",
+            "normalization": "author-provided normalized matrix; CellForge does not refit normalization",
             "feature_selection": (
-                "ANOVA F-test top 1000 inside each inner CV training fold"
+                "author LASSO expression threshold (>0.25 in at least 25% of training samples), "
+                "fitted separately inside each inner CV training fold"
             ),
-            "classifier": "L1-regularized logistic regression",
+            "classifier": "L1-regularized LogisticRegression (liblinear, class_weight=balanced)",
             "hyperparameter_search": (
-                "5-fold stratified CV within discovery Cohorts 1+2 only"
+                "5x5 repeated stratified CV within discovery Cohorts 1+2 only"
             ),
-            "candidate_C": [0.001, 0.01, 0.1, 1.0],
+            "candidate_C": np.logspace(-2, 2, 30).tolist(),
             "decision_threshold": 0.5,
         },
         "model_selection": {
