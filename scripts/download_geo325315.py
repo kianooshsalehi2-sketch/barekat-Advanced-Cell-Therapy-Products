@@ -302,9 +302,15 @@ def update_candidate_registry(
         report["integrity"]["matrix_series_sample_id_exact_set_match"]
     )
     candidate["intake_report_file"] = (relative_output / report_path.name).as_posix()
+    candidate["quality_gates"] = [
+        item
+        for item in candidate["quality_gates"]
+        if not item.startswith("Retrieve the GEO sample metadata")
+        and not item.startswith("The official GEO FTP index lists")
+    ]
     gate_note = (
-        "Downloaded assets are hashed and structurally checked; response-label, "
-        "patient-level and cohort mapping still require review."
+        "GEO count matrix and sample metadata have been downloaded and SHA-256 "
+        "verified; response-label, patient-level and cohort mapping still require review."
     )
     if gate_note not in candidate["quality_gates"]:
         candidate["quality_gates"].append(gate_note)
