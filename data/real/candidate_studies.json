@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "product": "CellForge",
+  "reviewed_on": "2026-12-15",
+  "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
+  "candidates": [
+    {
+      "accession": "GSE325315",
+      "role": "priority_response_cohort",
+      "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
+      "population": "91 patients with large B-cell lymphoma treated with axi-cel across three cohorts (28, 28, and 35 patients, as described in the publication)",
+      "assay": "Pre-infusion plasma cell-free RNA sequencing",
+      "endpoint": "One-year PET response; latest available follow-up was used for patients with less than one year of follow-up",
+      "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split.",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
+      "publication_url": "https://pubmed.ncbi.nlm.nih.gov/43051164/",
+      "publication_doi": "10.1016/j.xcrm.2026.103176",
+      "data_in_repository": false,
+      "status": "priority_download_and_file_inventory_required",
+      "quality_gates": [
+        "Retrieve the GEO sample metadata and exact processed count-matrix or supplementary file inventory.",
+        "Verify that all 91 patient samples map to unique patients and the published three-cohort design.",
+        "Recover endpoint labels and censoring or follow-up rules from the paper supplement.",
+        "Retain the third cohort as a locked external validation set."
+      ],
+      "permitted_use": "Research analysis only after download, integrity checks, and endpoint reconciliation."
+    },
+    {
+      "accession": "GSE267097",
+      "role": "primary_real_response_baseline",
+      "study_title": "Distinct Cellular and Molecular Patterns in Pretreatment Peripheral Blood Are Associated with CAR T-cell Outcomes in Diffuse Large B-cell Lymphoma",
+      "population": "57-patient DLBCL cohort; anti-CD19 CAR-T products included axi-cel and tisa-cel",
+      "assay": "Pretreatment peripheral-blood and CAR-T infusion-product single-cell RNA sequencing; the staged feature CSV is a derived patient-level export.",
+      "endpoint": "response_1m_or_3m; source analysis maps R to 1 and NR to 0.",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE267097",
+      "source_repository": "https://github.com/AmitLab/CAR_T",
+      "source_feature_file": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/250126_Features_for_model.csv",
+      "publication_url": "https://aacrjournals.org/cancerres/article/85/24/5066/770543/Distinct-Cellular-and-Molecular-Patterns-in",
+      "publication_doi": "10.1158/0008-5472.CAN-25-3596",
+      "data_in_repository": true,
+      "staged_records": 58,
+      "staged_unique_patient_ids": 58,
+      "published_analysis_exclusion_ids": [
+        "Poc-6",
+        "Poc-7",
+        "Poc-8",
+        "Poc-9",
+        "Poc-10",
+        "Poc-11"
+      ],
+      "research_baseline_records_after_source_exclusions": 52,
+      "research_baseline_outcome_counts_after_source_exclusions": {
+        "R": 38,
+        "NR": 14
+      },
+      "status": "research_only_internal_baseline_allowed_external_validation_pending",
+      "quality_gates": [
+        "The paper reports 57 patients while the derived feature CSV contains 58 unique patient IDs; the source notebook excludes six low-quality IDs, leaving 52 rows for the reproduced baseline. Preserve this discrepancy in all reports.",
+        "Reconcile the derived CSV against GEO and the publication supplement before describing it as the full cohort.",
+        "Use the patient identifier as the grouping unit; this file has one row per patient after the published exclusions.",
+        "The feature schema describes immune-cell composition, cell ratios, B-cell category, and a TNF/NF-kB pathway score. It is not interchangeable with the synthetic CAR_Type/HLA/antigen schema."
+      ],
+      "permitted_use": "Exploratory research baseline and internal leave-one-patient-out evaluation only. Not a clinical model and not evidence of independent external validation."
+    },
+    {
+      "accession": "GSE197268",
+      "role": "external_response_validation_candidate",
+      "study_title": "Distinct cellular dynamics associated with response to CAR-T therapy for refractory B-cell lymphoma",
+      "population": "32 patients with large B-cell lymphoma; GEO reports 109 sample records",
+      "assay": "Longitudinal PBMC and CAR-T infusion-product single-cell RNA sequencing",
+      "endpoint": "The source study and subsequent analyses distinguish durable response, relapse, and non-response categories.",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE197268",
+      "publication_url": "https://www.nature.com/articles/s41591-022-01959-0",
+      "publication_doi": "10.1038/s41591-022-01959-0",
+      "derived_feature_file": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/haradvala_cell_type_abundance_by_response_complete_renamed_NEW.csv",
+      "derived_records_in_repository": 20,
+      "data_in_repository": true,
+      "status": "external_validation_blocked_until_patient_label_mapping",
+      "quality_gates": [
+        "The staged derived table contains 20 baseline rows, not all 32 donors or 109 GEO sample records.",
+        "Do not interpret the binary R label until each derived patient ID is mapped to the source outcome categories; the source literature distinguishes long-term responders, relapsed patients, and non-responders.",
+        "Verify the binary reduction and the Product 0/1 coding from the supplementary patient-level metadata.",
+        "Use only after feature definitions, units, and cell annotations are harmonized with GSE267097."
+      ],
+      "permitted_use": "Quarantined from model fitting and external performance reporting until every label and patient mapping gate passes."
+    },
+    {
+      "accession": "GSE200296",
+      "role": "crs_mechanistic_cohort",
+      "study_title": "Gene expression profile of CD22 CAR T-cell products",
+      "population": "43 pre-infusion CD22 CAR-T product samples",
+      "assay": "NanoString gene-expression profiling",
+      "endpoint": "CRS grade recorded in the sample metadata",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE200296",
+      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9331024/",
+      "publication_doi": "10.1186/s12967-022-03531-3",
+      "reported_class_balance": {
+        "CRS": 40,
+        "no_CRS": 3
+      },
+      "data_in_repository": false,
+      "status": "public_data_candidate_severe_class_imbalance",
+      "quality_gates": [
+        "Retrieve and hash all 43 RCC files and sample metadata.",
+        "Map each sample to patient identity and exact CRS grade.",
+        "The three no-CRS samples are insufficient for a reliable stand-alone predictive model; retain for descriptive or exploratory analysis only.",
+        "Do not use as an ICANS or ICAHT endpoint."
+      ],
+      "permitted_use": "Exploratory CRS feature analysis; no clinical prediction claim."
+    },
+    {
+      "accession": "GSE269379",
+      "role": "icans_mechanistic_cohort",
+      "study_title": "CSF and cellular profiles associated with CAR-T-related immune effector cell-associated neurotoxicity syndrome",
+      "population": "Five CAR-T-treated patients with ICANS and neurological comparator samples",
+      "assay": "CSF single-cell and related molecular profiling",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE269379",
+      "data_in_repository": false,
+      "status": "mechanistic_only_no_car_t_non_icans_control_cohort",
+      "quality_gates": [
+        "Retrieve full GEO sample annotations and confirm case/control composition.",
+        "Comparator neurological samples are not a substitute for CAR-T-treated patients without ICANS.",
+        "Do not train an ICANS occurrence predictor from this case-enriched cohort."
+      ],
+      "permitted_use": "Mechanistic analysis only."
+    },
+    {
+      "accession": "GSE216005",
+      "role": "icaht_mechanistic_cohort",
+      "study_title": "Bone-marrow single-cell profiles related to prolonged cytopenia after CAR-T",
+      "population": "22 bone-marrow sample records across CAR-T, chemotherapy, and healthy comparator groups",
+      "assay": "Bone-marrow single-cell RNA sequencing",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE216005",
+      "data_in_repository": false,
+      "status": "controlled_access_raw_data_not_staged",
+      "quality_gates": [
+        "Verify current access terms and any controlled-access authorization.",
+        "Recover patient-level cytopenia timing, grade, and attribution before modeling.",
+        "Do not treat bone-marrow sample count as patient count without checking longitudinal repeats."
+      ],
+      "permitted_use": "Mechanistic research subject to access and endpoint validation."
+    },
+    {
+      "accession": "GSE307356",
+      "role": "crs_icans_mechanistic_support",
+      "study_title": "Monocyte transcriptomic perturbation related to WRS signaling",
+      "population": "In-vitro human monocyte perturbation samples; not a patient-level CAR-T outcome cohort",
+      "assay": "Bulk RNA sequencing",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307356",
+      "publication_url": "https://www.jci.org/articles/view/188817",
+      "data_in_repository": false,
+      "status": "in_vitro_mechanistic_only",
+      "quality_gates": [
+        "Do not use the GEO experiment as a patient-level CRS or ICANS training cohort.",
+        "Evaluate the associated clinical plasma and proteomics data separately, including their patient-level outcome availability and access terms."
+      ],
+      "permitted_use": "Mechanistic hypothesis generation only."
+    },
+    {
+      "accession": "GSE283351",
+      "role": "small_car_t_product_exploratory_cohort",
+      "study_title": "Single-cell CAR-T infusion-product profiles associated with clinical response",
+      "population": "Eight patients in the reported exploratory cohort",
+      "assay": "Single-cell profiling of CAR-T product",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE283351",
+      "data_in_repository": false,
+      "status": "exploratory_small_sample_only",
+      "quality_gates": [
+        "Verify exact sample and patient counts in GEO and the publication.",
+        "Avoid training or external validation claims from this small cohort."
+      ],
+      "permitted_use": "Exploratory biological analysis only."
+    }
+  ]
+}
