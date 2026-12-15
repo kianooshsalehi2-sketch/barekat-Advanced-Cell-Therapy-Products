@@ -158,3 +158,11 @@ def test_cohort3_is_evaluated_once_after_discovery_model_selection() -> None:
     assert report["data_split"]["patient_overlap"] == 0
     assert report["data_split"]["multi_site_external_validation"] is False
     assert report["clinical_use"] is False
+    assert any(
+        "91/91 sample coverage" in item
+        for item in report["methodological_limits"]
+    )
+    assert not any(
+        "author matrix failed" in item.lower()
+        for item in report["methodological_limits"]
+    )
