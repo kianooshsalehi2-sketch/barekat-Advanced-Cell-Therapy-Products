@@ -134,7 +134,7 @@ def test_official_metadata_validator_requires_91_unique_subjects(tmp_path):
                 "pfs_time_fu_days": str([113, 28, 120, 99][i - 56]) if 56 <= i < 60 else "500",
                 "days_to_death": "NA",
                 "response_pd_new": "UNK" if 56 <= i < 60 else response,
-                "in_12mo_cohort": "FALSE" if 56 <= i < 60 or i in {85, 86} else "TRUE",
+                "in_12mo_cohort": "FALSE" if 56 <= i < 60 or i in {87, 88} else "TRUE",
             }
         )
     _write_tsv(path, rows)
@@ -143,6 +143,8 @@ def test_official_metadata_validator_requires_91_unique_subjects(tmp_path):
     assert result["cohort_counts"] == {"Cohort 1": 28, "Cohort 2": 28, "Cohort 3": 35}
     assert result["response_counts"] == {"NR": 27, "R": 64}
     assert result["unknown_response_pd_new_count"] == 4
+    assert result["km_include_counts"] == {"FALSE": 6, "TRUE": 85}
+    assert result["in_12mo_cohort_counts"] == {"FALSE": 6, "TRUE": 85}
     unknown = [row for row in rows if row["response_pd_new"] == "UNK"]
     assert all(row["cohort"] == "Cohort 3" and row["response"] == "R" for row in unknown)
     assert all(row["km_include"] == "FALSE" for row in unknown)
