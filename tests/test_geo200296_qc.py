@@ -50,10 +50,7 @@ def test_qc_summarizes_probe_classes_and_raw_sample_totals(tmp_path: Path) -> No
         "Negative": 1,
         "Positive": 1,
     }
-    assert report["sample_count_sum_range"] == {"minimum": 29, "maximum": 20} or (
-        report["sample_count_sum_range"]["minimum"] == 16
-        and report["sample_count_sum_range"]["maximum"] == 29
-    )
+    assert report["sample_count_sum_range"] == {"minimum": 16, "maximum": 29}
     assert report["normalization"] == "NOT_PERFORMED"
     assert report["clinical_labels_used"] is False
     assert per_sample[0]["rcc_sample_id"] == "RUN-1"
