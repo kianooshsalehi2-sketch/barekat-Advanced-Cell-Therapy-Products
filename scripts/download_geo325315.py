@@ -60,9 +60,12 @@ def download_file(
     """Download a single allow-listed GEO asset atomically and compute its hash."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists() and destination.stat().st_size > 0 and not force:
+        size = destination.stat().st_size
+        if size > min(max_bytes, MAX_DOWNLOAD_BYTES):
+            raise ValueError(f"Existing file exceeds the configured size limit: {destination}")
         return {
             "path": str(destination),
-            "bytes": destination.stat().st_size,
+            "bytes": size,
             "sha256": sha256_file(destination),
             "downloaded": False,
         }
@@ -110,6 +113,8 @@ def inspect_count_matrix(path: Path) -> dict[str, Any]:
 
         if len(header) < 3:
             raise ValueError("Expected a feature column and at least two sample columns.")
+        if not str(header[0]).strip():
+            raise ValueError("The count matrix feature column has an empty name.")
         sample_ids = [str(value).strip() for value in header[1:]]
         if any(not value for value in sample_ids):
             raise ValueError("The count matrix contains an empty sample column name.")
@@ -119,6 +124,8 @@ def inspect_count_matrix(path: Path) -> dict[str, Any]:
         row_count = 0
         inconsistent_rows = 0
         invalid_count_cells = 0
+        duplicate_feature_ids = 0
+        seen_feature_ids: set[str] = set()
         for row in reader:
             if not row:
                 continue
@@ -126,13 +133,23 @@ def inspect_count_matrix(path: Path) -> dict[str, Any]:
             if len(row) != len(header):
                 inconsistent_rows += 1
                 continue
+            feature_id = str(row[0]).strip()
+            if not feature_id:
+                raise ValueError(f"The count matrix has an empty feature ID at row {row_count + 1}.")
+            if feature_id in seen_feature_ids:
+                duplicate_feature_ids += 1
+            seen_feature_ids.add(feature_id)
             for value in row[1:]:
                 try:
                     numeric_value = float(value)
                 except (TypeError, ValueError):
                     invalid_count_cells += 1
                     continue
-                if not math.isfinite(numeric_value) or numeric_value < 0:
+                if (
+                    not math.isfinite(numeric_value)
+                    or numeric_value < 0
+                    or not numeric_value.is_integer()
+                ):
                     invalid_count_cells += 1
 
     if row_count == 0:
@@ -143,8 +160,10 @@ def inspect_count_matrix(path: Path) -> dict[str, Any]:
         )
     if invalid_count_cells:
         raise ValueError(
-            f"The count matrix contains {invalid_count_cells} missing, non-numeric or negative cells."
+            f"The count matrix contains {invalid_count_cells} missing, non-integer or negative cells."
         )
+    if duplicate_feature_ids:
+        raise ValueError(f"The count matrix contains {duplicate_feature_ids} duplicate feature IDs.")
 
     return {
         "feature_id_column": str(header[0]).strip(),
@@ -283,9 +302,12 @@ def update_candidate_registry(
         report["integrity"]["matrix_series_sample_id_exact_set_match"]
     )
     candidate["intake_report_file"] = (relative_output / report_path.name).as_posix()
-    candidate["quality_gates"].append(
-        "Downloaded assets are hashed and structurally checked; response-label, patient-level and cohort mapping still require review."
+    gate_note = (
+        "Downloaded assets are hashed and structurally checked; response-label, "
+        "patient-level and cohort mapping still require review."
     )
+    if gate_note not in candidate["quality_gates"]:
+        candidate["quality_gates"].append(gate_note)
     registry_path.write_text(
         json.dumps(registry, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
@@ -364,7 +386,7 @@ def main() -> None:
     report_path = args.output_dir / "download_metadata.json"
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
 
-    if not args.no_update_manifest:
+    if not args.no_update_registry:
         update_candidate_registry(args.output_dir, report_path, report, sample_metadata_path)
 
     print(json.dumps(report, indent=2, sort_keys=True))
