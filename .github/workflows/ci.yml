@@ -166,7 +166,19 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Ingest verified GSE325315 and GSE200296 GEO cohorts"
             TARGET_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
-            git push origin "HEAD:${TARGET_BRANCH}"
+            # Other authorized branch updates can land while this data audit runs.
+            # Rebase the verified-data commit onto the latest branch before pushing.
+            for attempt in 1 2 3; do
+              git fetch origin "${TARGET_BRANCH}"
+              git rebase "origin/${TARGET_BRANCH}"
+              if git push origin "HEAD:${TARGET_BRANCH}"; then
+                exit 0
+              fi
+              echo "Push raced with another branch update; retrying rebase (attempt ${attempt}/3)."
+              sleep 2
+            done
+            echo "Could not persist verified cohort files after three push attempts."
+            exit 1
           fi
 
   compose-integration:
