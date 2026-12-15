@@ -85,9 +85,16 @@ Acquire and validate the source files with:
 make fetch-gse200296
 ```
 
-The intake script `scripts/download_geo200296.py` downloads only the two reviewed GEO assets, extracts only flat `GSM*.RCC.gz` members (without `tar.extractall`), validates every gzip CRC, rejects unsafe archive paths, computes SHA-256 hashes, exports the unmodified GEO sample annotations, and requires an exact match between the 43 RCC accessions and Series Matrix sample IDs. It writes `data/real/GSE200296/download_metadata.json` and updates the candidate registry after successful validation.
+The intake script `scripts/download_geo200296.py` downloads only the two reviewed GEO assets, extracts only flat `GSM*.RCC.gz` members (without `tar.extractall`), validates every gzip CRC, rejects unsafe archive paths, computes SHA-256 hashes, exports unmodified GEO sample annotations, and requires an exact match between the 43 RCC accessions and Series Matrix sample IDs. It then parses each NanoString Code_Summary block into an unnormalized raw-count matrix:
 
-The intake deliberately preserves CRS-related sample annotations as raw strings. It does not infer a binary label, map grades, train a model, or merge the cohort with GSE267097. The published 40:3 class balance is too imbalanced for a reliable stand-alone clinical occurrence predictor. Use this cohort for exploratory product-expression and label-audit work only; independent patient-level endpoint reconciliation is still required.
+- `GSE200296_counts_matrix.csv.gz`: one row per probe, retaining CodeClass, Name and Accession, with one column per GEO GSM sample; raw integer counts only.
+- `GSE200296_sample_metadata.csv`: original GEO sample-level annotations, with repeated characteristics preserved as separate columns.
+- `GSE200296_rcc_attributes.csv`: instrument/sample attributes, keeping the RCC sample identifier distinct from the GEO accession.
+- `download_metadata.json`: per-file SHA-256, byte sizes, sample reconciliation, probe-panel consistency and explicit "not performed" flags for normalization, label mapping and model training.
+
+The raw-count adapter requires the same probe key set across all samples. It preserves control probes, including controls with an empty accession, and fails closed on duplicate features, missing/non-integer/negative counts or mismatched probe panels. Counts are not normalized and no feature selection, training or outcome inference is performed by intake.
+
+The intake deliberately preserves CRS-related sample annotations as raw strings. It does not infer a binary label, map CRS grades, train a model, or merge the cohort with GSE267097. The published 40:3 class balance is too imbalanced for a reliable stand-alone clinical occurrence predictor. Use this cohort for exploratory product-expression and label-audit work only; independent patient-level endpoint reconciliation is still required.
 
 ### GSE269379 — ICANS mechanism cohort
 
