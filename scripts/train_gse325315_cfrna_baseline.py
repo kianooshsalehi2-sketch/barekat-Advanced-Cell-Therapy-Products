@@ -2,9 +2,10 @@
 """Reconcile GSE325315 subjects and evaluate a research-only cfRNA baseline.
 
 The discovery set is Cohorts 1+2. Cohort 3 is held out before model selection.
-This is a same-institution cohort holdout, not a multi-site external validation
-and not a clinical model. Patient follow-up duration/censoring are not exposed in
-GEO sample metadata and are never imputed by this script.
+The author-published supplementary sample metadata are joined by matrix library
+ID to retain source PFS event/time fields; these fields are not used to train the
+binary response model. This is a same-institution holdout, not multi-site external
+validation and not a clinical model.
 """
 from __future__ import annotations
 
@@ -659,8 +660,8 @@ def evaluate_holdout(
                 "this CellForge classifier analysis is separate."
             ),
             (
-                "Author-supplement PFS event/time fields are retained, but no time-to-event "
-                "model is fitted until endpoint semantics and analysis criteria are separately reviewed."
+                "Author-supplement PFS event/time fields are retained as source fields, but no "
+                "time-to-event model is fitted in this binary-response baseline."
             ),
             (
                 "Model selection and feature selection are limited to discovery Cohorts 1+2; "
@@ -686,6 +687,7 @@ def update_candidate_registry(
     reconciliation_path: Path,
     report_path: Path | None,
     reconciliation: dict[str, Any],
+    report: dict[str, Any] | None,
     official_metadata_path: Path | None,
 ) -> None:
     """Record verified subject mapping and author-supplement endpoint metadata."""
@@ -758,12 +760,11 @@ def update_candidate_registry(
             "production_promotion": "blocked",
         }
         candidate["status"] = (
-            "public_subject_mapping_reconciled_cohort3_holdout_evaluated_"
-            "follow_up_censoring_details_unavailable"
+            "author_supplement_reconciled_cohort3_holdout_evaluated_research_only"
         )
     else:
         candidate["status"] = (
-            "public_subject_mapping_reconciled_follow_up_censoring_details_unavailable"
+            "author_supplement_reconciled_follow_up_fields_available_time_to_event_model_not_run"
         )
 
     replacement_notes = [
@@ -876,6 +877,7 @@ def write_outputs(
             reconciliation_path,
             report_path,
             reconciliation,
+            report,
             official_metadata_path,
         )
 
