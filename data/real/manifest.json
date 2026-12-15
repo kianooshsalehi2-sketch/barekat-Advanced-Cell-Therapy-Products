@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "product": "CellForge",
+  "acquired_on": "2026-12-15",
+  "policy": "Raw source snapshots only. No feature harmonization, cohort merging, training, or clinical prediction is authorized by this manifest.",
+  "datasets": [
+    {
+      "id": "GSE267097",
+      "accession": "GSE267097",
+      "study_title": "Distinct Cellular and Molecular Patterns in Pretreatment Peripheral Blood Are Associated with CAR T-cell Outcomes in Diffuse Large B-cell Lymphoma",
+      "publication_doi": "10.1158/0008-5472.CAN-25-3596",
+      "publication_url": "https://aacrjournals.org/cancerres/article/85/24/5066",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE267097",
+      "source_repository": "https://github.com/AmitLab/CAR_T",
+      "source_file_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/250126_Features_for_model.csv",
+      "file": "data/real/GSE267097/250126_Features_for_model.csv",
+      "sha256": "0b2bb43a5b1435850b3453b0751622bad922e5b9ef9a987f32ff60f9a2e5efcd",
+      "bytes": 26607,
+      "records_in_file": 58,
+      "columns": 29,
+      "unique_identifiers_in_file": 58,
+      "identifier_column": "Patient_ID",
+      "outcome_column": "response_1m_or_3m",
+      "outcome_values": {
+        "NR": 15,
+        "R": 43
+      },
+      "study_size_reported_in_publication": 57,
+      "status": "raw_staged_label_and_record_count_reconciliation_required",
+      "quality_flags": [
+        "The source feature CSV contains 58 records and 58 distinct Patient_ID values, while the publication describes a 57-patient cohort. This discrepancy must be reconciled against the paper supplement and GEO metadata.",
+        "The CSV outcome field is named response_1m_or_3m. R/NR values are preserved verbatim; the endpoint and exact responder definition must be confirmed before training.",
+        "This is a derived feature table, not raw single-cell sequencing counts or a complete clinical data export.",
+        "The file's feature columns do not match the current synthetic CAR_Type/HLA/antigen feature schema."
+      ],
+      "permitted_use": "raw archival and schema audit only until all quality flags are resolved"
+    },
+    {
+      "id": "Haradhvala",
+      "accession": "GSE197268",
+      "study_title": "Differential dynamics of response at single cell resolution following CAR-T therapy in refractory B-cell lymphoma",
+      "publication_pmid": "36097221",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE197268",
+      "study_source_repository": "https://github.com/getzlab/Haradhvala_et_al_2022",
+      "feature_file_source_repository": "https://github.com/AmitLab/CAR_T",
+      "source_file_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/haradvala_cell_type_abundance_by_response_complete_renamed_NEW.csv",
+      "file": "data/real/Haradhvala/haradvala_cell_type_abundance_by_response.csv",
+      "sha256": "81e4a96f999b98bcd08726bff70ae9c2a15dc32a5d0e2fe5069dab2e49ecdf17",
+      "bytes": 3135,
+      "records_in_file": 20,
+      "columns": 19,
+      "unique_sample_ids_in_file": 20,
+      "identifier_column": "sample_id",
+      "outcome_column": "response",
+      "outcome_values": {
+        "NR": 10,
+        "R": 10
+      },
+      "study_donors_reported_by_geo": 32,
+      "status": "candidate_derived_subset_provenance_and_label_mapping_required",
+      "quality_flags": [
+        "The staged feature table contains 20 baseline rows, not the full 32-donor GEO series.",
+        "The response field is retained as supplied. The source study distinguishes long-term responders (LtR), relapsed patients (R), and non-responders (NR); this binary R/NR export may collapse clinically distinct groups and must not be interpreted without tracing its derivation.",
+        "The Product field is coded 0/1 but its meaning is not established by the staged file; exclude it from modelling until mapped.",
+        "The exact derivation of this CSV from GSE197268 and its subject-level linkage have not yet been verified."
+      ],
+      "permitted_use": "raw archival only; excluded from training and external validation until provenance and label semantics are resolved"
+    }
+  ]
+}
