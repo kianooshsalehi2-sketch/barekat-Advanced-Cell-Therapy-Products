@@ -127,7 +127,7 @@ def test_official_metadata_validator_requires_91_unique_subjects(tmp_path):
                 "timepoint": "leuk" if cohort == "Cohort 1" else "PRE",
                 "response": response,
                 "pfs_days": "NA",
-                "pfs_event": "0" if 56 <= i < 60 else ("1" if i >= 57 else "0"),
+                "pfs_event": "0" if 56 <= i < 60 else ("1" if i >= 57 or i in {53, 54, 55} else "0"),
                 "km_include": "FALSE" if 56 <= i < 60 or i >= 85 else "TRUE",
                 "pfs_time_km_days": "500",
                 "last_fu_days": "28" if 56 <= i < 60 else "500",
