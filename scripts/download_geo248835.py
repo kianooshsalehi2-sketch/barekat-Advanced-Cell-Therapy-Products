@@ -218,13 +218,19 @@ def validate_cohort_metadata(records: list[dict[str, str]]) -> dict[str, Any]:
 def audit_normalized_matrix(
     path: Path,
     expected_sample_titles: list[str],
+    expected_feature_count: int | None = 817,
+    expected_sample_count: int | None = 256,
 ) -> dict[str, Any]:
     frame = pd.read_csv(path, compression="gzip", index_col=0)
     feature_ids = frame.index.astype(str).str.strip().tolist()
     sample_titles = frame.columns.astype(str).str.strip().tolist()
-    if len(feature_ids) != 817 or len(sample_titles) != 256:
+    if expected_feature_count is not None and len(feature_ids) != expected_feature_count:
         raise ValueError(
-            f"Expected 817 features x 256 samples; found {len(feature_ids)} x {len(sample_titles)}."
+            f"Expected {expected_feature_count} features; found {len(feature_ids)}."
+        )
+    if expected_sample_count is not None and len(sample_titles) != expected_sample_count:
+        raise ValueError(
+            f"Expected {expected_sample_count} samples; found {len(sample_titles)}."
         )
     if len(feature_ids) != len(set(feature_ids)):
         raise ValueError("GSE248835 normalized matrix contains duplicate feature IDs.")
