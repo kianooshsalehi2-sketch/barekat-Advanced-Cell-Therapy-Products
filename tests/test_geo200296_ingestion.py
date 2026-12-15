@@ -147,6 +147,28 @@ def test_counts_matrix_is_written_with_sample_accessions_and_no_normalization(
     assert rows[1] == ["Endogenous", "CD19", "NM_001", "17", "27"]
 
 
+
+
+def test_rcc_parser_preserves_control_probe_with_empty_accession(tmp_path: Path) -> None:
+    source = tmp_path / "controls.RCC.gz"
+    payload = _rcc_text(
+        "RUN-SAMPLE-CONTROL",
+        [
+            ("Positive", "POS_A", "", 4),
+            ("Negative", "NEG_A", "", 0),
+        ],
+    )
+    with gzip.open(source, "wt", encoding="utf-8", newline="") as handle:
+        handle.write(payload)
+
+    parsed = parse_rcc_counts(source, geo_accession="GSM0003")
+
+    assert parsed["features"] == [
+        ("Positive", "POS_A", "", 4),
+        ("Negative", "NEG_A", "", 0),
+    ]
+
+
 def test_counts_matrix_rejects_mismatched_probe_panels(tmp_path: Path) -> None:
     records = [
         {
