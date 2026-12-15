@@ -1,4 +1,4 @@
-"""Load and run inference of the response prediction model."""
+"""Load response models only through the evidence-aware model registry."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import pandas as pd
 
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, TUMOR_ANTIGENS
+from barekat_cell_therapy.ml.registry import load_registry
 from barekat_cell_therapy.ml.trainer import FEATURE_COLUMNS, add_derived_features
 
 
@@ -18,7 +19,7 @@ def features_from_patient(
     hla_profile: dict[str, int],
     car_version: str,
 ) -> dict[str, float]:
-    """Build a feature dictionary aligned with model training."""
+    """Build a feature dictionary aligned with the legacy model's training schema."""
     features: dict[str, float] = {}
     for ag in TUMOR_ANTIGENS:
         features[f"{ag}_Expression"] = float(antigen_expression.get(ag, 0.0))
@@ -31,13 +32,74 @@ def features_from_patient(
     return features
 
 
+def _registered_candidate(registry: dict, pipeline_mode: str) -> dict | None:
+    versions = registry.get("versions", [])
+    production_version = registry.get("production_version")
+
+    if production_version:
+        entry = next(
+            (
+                item
+                for item in versions
+                if item.get("version") == production_version
+                and item.get("status") == "production"
+            ),
+            None,
+        )
+        if (
+            entry is None
+            or entry.get("independent_validation_passed") is not True
+            or not entry.get("metrics", {}).get("independent_validation_report_sha256")
+        ):
+            return None
+        return entry
+
+    # Development/simulated mode may load the latest candidate for engineering
+    # tests and demonstrations. Production mode never falls back to candidates.
+    if pipeline_mode == "production":
+        return None
+    candidates = [item for item in versions if item.get("status") == "candidate"]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda item: item.get("created_at", ""))
+
+
 @lru_cache
 def load_response_model(model_file: str | None = None) -> dict | None:
+    """Load an approved production model, or a candidate only in simulated mode.
+
+    A file on disk is not sufficient for activation. The model must be present in
+    the registry; production mode additionally requires an independent validation
+    flag and a hashed validation report.
+    """
     settings = get_settings()
-    path = Path(settings.model_path) / (model_file or settings.response_model)
-    if not path.exists():
+    try:
+        registry = load_registry(settings.model_path)
+    except (OSError, ValueError):
         return None
-    return joblib.load(path)
+
+    entry = _registered_candidate(registry, settings.pipeline_mode)
+    if entry is None:
+        return None
+
+    registered_file = entry.get("file")
+    if not registered_file or (model_file and model_file != registered_file):
+        return None
+
+    path = Path(settings.model_path) / registered_file
+    if not path.is_file():
+        return None
+    try:
+        bundle = joblib.load(path)
+    except (OSError, ValueError, EOFError):
+        return None
+
+    if settings.pipeline_mode == "production" and (
+        bundle.get("independent_validation_passed") is not True
+        or not bundle.get("independent_validation_report_sha256")
+    ):
+        return None
+    return bundle
 
 
 def predict_response(
@@ -45,7 +107,7 @@ def predict_response(
     hla_profile: dict[str, int],
     car_version: str,
 ) -> dict | None:
-    """Predict response; None if the model is unavailable (fallback to heuristic)."""
+    """Predict response; return None if no registry-approved bundle is available."""
     bundle = load_response_model()
     if bundle is None:
         return None
@@ -56,12 +118,21 @@ def predict_response(
     X = pd.DataFrame([[features.get(c, 0.0) for c in feature_columns]], columns=feature_columns)
     proba = float(model.predict_proba(X)[0][1])
     pred = int(model.predict(X)[0])
+    metrics = bundle.get("metrics", {})
     return {
         "response_probability": proba,
         "predicted_response": bool(pred == 1),
         "features": features,
         "feature_columns": feature_columns,
         "model": model,
-        "model_version": bundle.get("metrics", {}).get("model_version", "v1"),
-        "metrics": bundle.get("metrics", {}),
+        "model_version": metrics.get("model_version", "v1"),
+        "metrics": metrics,
+        "evidence_status": metrics.get("evidence_status", "not_independently_validated"),
+        "training_data_provenance": bundle.get(
+            "training_data_provenance",
+            metrics.get("training_data_provenance", {"source_classification": "unverified"}),
+        ),
+        "independent_validation_passed": bundle.get(
+            "independent_validation_passed", metrics.get("independent_validation_passed", False)
+        ),
     }
