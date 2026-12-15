@@ -117,7 +117,14 @@ def test_tmm_log_cpm_fit_transform_is_finite_and_fold_local() -> None:
 def test_model_feature_selection_is_inside_pipeline() -> None:
     model = build_model(12)
     names = [name for name, _ in model.steps]
-    assert names == ["expression_filter", "classifier"]
+    assert names == [
+        "expression_filter",
+        "tmm_log_cpm",
+        "variance",
+        "feature_selection",
+        "scaler",
+        "classifier",
+    ]
     assert model.named_steps["classifier"].penalty == "l1"
     assert model.named_steps["classifier"].solver == "liblinear"
 
