@@ -533,6 +533,8 @@ def update_candidate_registry(
         item
         for item in candidate["quality_gates"]
         if not item.startswith("Retrieve and hash all 43 RCC files")
+        and not item.startswith("Official GEO FTP filelist exposes 43")
+        and not item.startswith("No cohort files are confirmed as staged")
     ]
     gate_note = (
         "Public RCC files, raw-count matrix and GEO annotations were downloaded "
