@@ -23,7 +23,16 @@ REPO_REGISTRY = Path(__file__).resolve().parents[1] / "data" / "models" / "regis
 def client():
     Base.metadata.create_all(engine)
     df = generate_cell_therapy_data(300, seed=1)
-    train_response_model(df, output_dir=get_settings().model_path)
+    train_response_model(
+        df,
+        output_dir=get_settings().model_path,
+        training_data_provenance={
+            "source_classification": "synthetic_generated_test_fixture",
+            "generation_source": "generate_cell_therapy_data",
+            "seed": 1,
+            "clinical_use": False,
+        },
+    )
     load_response_model.cache_clear()
     return TestClient(create_app())
 
@@ -50,7 +59,7 @@ def test_end_to_end_plan_uses_trained_model(client):
     assert body["simulation"]["clinical_use"] is False
     assert body["simulation"]["response_evidence_status"] == "internal_holdout_only"
     assert body["simulation"]["response_training_data_provenance"]["source_classification"] == (
-        "unverified_dataframe"
+        "synthetic_generated_test_fixture"
     )
     assert body["simulation"]["toxicity_evidence_status"] == "heuristic_simulation_only"
     assert "Research simulation only" in body["simulation"]["use_restriction"]
