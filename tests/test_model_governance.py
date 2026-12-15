@@ -107,8 +107,14 @@ def test_production_simulation_fails_without_approved_response_model(
 
 
 
-def test_model_promotion_requires_existing_and_hash_bound_artifact(tmp_path: Path) -> None:
-    report_hash = "a" * 64
+def test_model_promotion_requires_existing_report_and_hash_bound_artifact(
+    tmp_path: Path,
+) -> None:
+    import hashlib
+
+    report = tmp_path / "independent-validation.json"
+    report.write_text('{"external_validation": "passed"}', encoding="utf-8")
+    report_hash = hashlib.sha256(report.read_bytes()).hexdigest()
     metrics = {
         "independent_validation_passed": True,
         "independent_validation_report_sha256": report_hash,
@@ -121,6 +127,7 @@ def test_model_promotion_requires_existing_and_hash_bound_artifact(tmp_path: Pat
             metrics=metrics,
             promote=True,
             model_dir=tmp_path,
+            independent_validation_report_file=report.name,
         )
 
     artifact = tmp_path / "model.pkl"
@@ -131,11 +138,35 @@ def test_model_promotion_requires_existing_and_hash_bound_artifact(tmp_path: Pat
         metrics=metrics,
         promote=True,
         model_dir=tmp_path,
+        independent_validation_report_file=report.name,
     )
     entry = registry["versions"][0]
     assert registry["production_version"] == "v1"
     assert entry["status"] == "production"
     assert len(entry["model_file_sha256"]) == 64
+    assert entry["independent_validation_report_sha256"] == report_hash
+    assert entry["independent_validation_report_file"] == report.name
+
+
+def test_model_promotion_rejects_a_forged_validation_hash(tmp_path: Path) -> None:
+    report = tmp_path / "independent-validation.json"
+    report.write_text('{"external_validation": "failed"}', encoding="utf-8")
+    metrics = {
+        "independent_validation_passed": True,
+        "independent_validation_report_sha256": "a" * 64,
+    }
+    model = tmp_path / "model.pkl"
+    model.write_bytes(b"model bytes")
+
+    with pytest.raises(ValueError, match="actual SHA-256"):
+        register_model(
+            version="v1",
+            file=model.name,
+            metrics=metrics,
+            promote=True,
+            model_dir=tmp_path,
+            independent_validation_report_file=report.name,
+        )
 
 
 
