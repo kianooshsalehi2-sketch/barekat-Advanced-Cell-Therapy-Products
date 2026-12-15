@@ -1,4 +1,4 @@
-"""Generate manufacturing instructions for engineered cells."""
+"""Create an illustrative CAR-T workflow template; this is not GMP manufacturing instruction."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ def generate_protocol(
     vector_type: str = "lentiviral",
     target_cell_dose: float = 1e8,
 ) -> dict:
-    """Build the manufacturing protocol for CAR-T cells."""
+    """Build an illustrative research workflow, not a controlled GMP batch record."""
     transduction = {"lentiviral": 0.55, "retroviral": 0.45, "transposon": 0.35}.get(
         vector_type, 0.5
     )
