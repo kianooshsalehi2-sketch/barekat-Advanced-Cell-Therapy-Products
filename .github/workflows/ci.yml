@@ -81,6 +81,21 @@ jobs:
       - name: Generate descriptive GSE200296 assay QC report
         run: python scripts/qc_geo200296.py --data-dir data/real/GSE200296
 
+      - name: Acquire public GSE269379 ICANS metadata only
+        run: python scripts/download_toxicity_metadata.py --accession GSE269379
+
+      - name: Acquire public GSE216005 ICAHT Series Matrix metadata only
+        run: python scripts/download_toxicity_metadata.py --accession GSE216005
+
+      - name: Upload ICANS and ICAHT metadata-only artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: car-t-toxicity-cohort-metadata-only
+          path: |
+            data/real/GSE269379/
+            data/real/GSE216005/
+          retention-days: 7
+
       - name: Upload GSE325315 intake artifact
         uses: actions/upload-artifact@v4
         with:
@@ -110,7 +125,7 @@ jobs:
             )
           )
         run: |
-          git add data/real/GSE325315/ data/real/GSE200296/ data/real/candidate_studies.json
+          git add data/real/GSE325315/ data/real/GSE200296/ data/real/GSE269379/ data/real/GSE216005/ data/real/candidate_studies.json
           if git diff --cached --quiet; then
             echo "Verified GEO snapshots and manifests are already current; no commit is needed."
           else
