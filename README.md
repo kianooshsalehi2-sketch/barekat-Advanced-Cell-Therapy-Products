@@ -38,9 +38,12 @@ A separate research-only response baseline is available for the staged GSE267097
 
 ```bash
 make train-real-response
+make fetch-gse325315
 ```
 
 This uses 52 patients after reproducing the six source-notebook exclusions and performs leave-one-patient-out internal evaluation. It is not independently externally validated, is not wired into the production API, and must not be used for clinical prediction.
+
+The GSE325315 public cfRNA count matrix and GEO sample metadata can be acquired and checked with `make fetch-gse325315`. This creates local source files, a sample metadata CSV and a SHA-256 intake report; it does not train a cfRNA model.
 
 See:
 - [Real-data pipeline and cohort restrictions](docs/real-data/CELLFORGE_REAL_DATA_PIPELINE.md)
