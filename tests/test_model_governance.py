@@ -104,3 +104,35 @@ def test_production_simulation_fails_without_approved_response_model(
             antigen_expression={"CD19": 80.0},
             hla_profile={},
         )
+
+
+
+def test_model_promotion_requires_existing_and_hash_bound_artifact(tmp_path: Path) -> None:
+    report_hash = "a" * 64
+    metrics = {
+        "independent_validation_passed": True,
+        "independent_validation_report_sha256": report_hash,
+    }
+
+    with pytest.raises(ValueError, match="model artifact is missing"):
+        register_model(
+            version="v1",
+            file="missing.pkl",
+            metrics=metrics,
+            promote=True,
+            model_dir=tmp_path,
+        )
+
+    artifact = tmp_path / "model.pkl"
+    artifact.write_bytes(b"approved model test bytes")
+    registry = register_model(
+        version="v1",
+        file="model.pkl",
+        metrics=metrics,
+        promote=True,
+        model_dir=tmp_path,
+    )
+    entry = registry["versions"][0]
+    assert registry["production_version"] == "v1"
+    assert entry["status"] == "production"
+    assert len(entry["model_file_sha256"]) == 64
