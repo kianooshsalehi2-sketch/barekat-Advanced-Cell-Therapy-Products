@@ -837,10 +837,10 @@ def write_outputs(
                 "input_contract": {
                     "matrix_orientation": "samples_by_features",
                     "input_values": "raw_non_negative_integer_counts",
-                    "feature_count": int(len(features)),
-                    "feature_ids_in_required_order": list(features),
+                    "feature_count": int(len(feature_ids)),
+                    "feature_ids_in_required_order": list(feature_ids),
                     "feature_order_sha256": hashlib.sha256(
-                        "\n".join(features).encode("utf-8")
+                        "\n".join(feature_ids).encode("utf-8")
                     ).hexdigest(),
                     "sample_identifier_required": "GEO GSM accession",
                 },
