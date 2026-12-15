@@ -71,7 +71,7 @@ Until that mapping is verified:
 
 ### GSE325315 — primary cfRNA cohort, files staged
 
-The November 18, 2026 Cell Reports Medicine publication describes 91 patients with LBCL treated with axi-cel across three cohorts (28, 28 and 35 patients). It uses pre-infusion plasma cfRNA and describes the third cohort as validation. The endpoint is one-year PET response, with the latest follow-up used for patients with less than one year of follow-up.
+The March 18, 2026 Cell Reports Medicine publication describes 91 patients with LBCL treated with axi-cel across three cohorts (28, 28 and 35 patients). It uses pre-infusion plasma cfRNA and describes the third cohort as validation. The endpoint is one-year PET response, with the latest follow-up used for patients with less than one year of follow-up.
 
 The GEO raw-count matrix, the authors' pinned normalized modeling matrix (`counts_norm_cart_paper.tsv.gz`), official sample metadata, GEO Series Matrix, extracted sample metadata and mapping file are acquired from versioned sources and staged in `data/real/GSE325315/`. The matrix contains 60,708 features and 91 library columns; the GEO Series Matrix contains 91 GSM records. The exact mapping extracts the library name from both `!Sample_title` (subject alias) and `!Sample_description` (Library name), requires the two strings to agree, requires unique library and GEO identifiers, and requires exact set equality with the matrix columns. The resulting `GSE325315_sample_mapping.csv` contains 91 one-to-one mappings with no unmatched aliases.
 
