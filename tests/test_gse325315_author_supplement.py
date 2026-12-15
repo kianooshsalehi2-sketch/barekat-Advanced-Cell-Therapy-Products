@@ -3,7 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from scripts.download_geo325315 import inspect_official_sample_metadata
+from scripts.download_geo325315 import (
+    inspect_official_normalized_matrix,
+    inspect_official_sample_metadata,
+)
 from scripts.train_gse325315_cfrna_baseline import (
     ExpressionFilter,
     build_patient_manifest,
@@ -151,3 +154,19 @@ def test_expression_filter_is_fitted_on_training_rows_only():
     assert selector.get_support().tolist() == [True, False, True]
     transformed = selector.transform(np.asarray([[0.0, 0.0, 0.5]]))
     assert transformed.shape == (1, 2)
+
+
+def test_official_normalized_matrix_validator_checks_samples_and_numeric_values(tmp_path):
+    import gzip
+
+    path = tmp_path / "official_norm.tsv.gz"
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
+        handle.write("gene_id\tcar_t_cfrna_001\tcar_t_cfrna_002\n")
+        handle.write("ENSG000001\t0.1\t0.9\n")
+        handle.write("ENSG000002\t1.2\t0.2\n")
+    result = inspect_official_normalized_matrix(
+        path, {"car_t_cfrna_001", "car_t_cfrna_002"}
+    )
+    assert result["sample_count"] == 2
+    assert result["feature_row_count"] == 2
+    assert result["all_values_finite_numeric"] is True
