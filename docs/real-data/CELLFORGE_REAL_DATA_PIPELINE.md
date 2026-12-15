@@ -94,6 +94,14 @@ The intake script `scripts/download_geo200296.py` downloads only the two reviewe
 
 The raw-count adapter requires the same probe key set across all samples. It preserves control probes, including controls with an empty accession, and fails closed on duplicate features, missing/non-integer/negative counts or mismatched probe panels. Counts are not normalized and no feature selection, training or outcome inference is performed by intake.
 
+Run a descriptive assay QC summary after a successful intake:
+
+```bash
+make qc-gse200296
+```
+
+The QC report computes unnormalized sample totals and code-class feature/count summaries, joins available instrument attributes, and records the count-matrix hash. It does not define acceptance thresholds, normalize counts, compare CRS groups, use CRS labels or train a model. Assay acceptance must be judged against the panel-specific NanoString documentation and the study's experimental protocol.
+
 The intake deliberately preserves CRS-related sample annotations as raw strings. It does not infer a binary label, map CRS grades, train a model, or merge the cohort with GSE267097. The published 40:3 class balance is too imbalanced for a reliable stand-alone clinical occurrence predictor. Use this cohort for exploratory product-expression and label-audit work only; independent patient-level endpoint reconciliation is still required.
 
 ### GSE269379 — ICANS mechanism cohort
