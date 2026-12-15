@@ -316,7 +316,7 @@ def reconcile_author_sample_ids(
 ) -> dict[str, Any]:
     """Map author sample IDs to GEO library IDs by the exact terminal assay suffix."""
     with official_metadata_path.open("r", encoding="utf-8-sig", newline="") as handle:
-        rows = list(csv.DictReader(handle, delimiter="\\t"))
+        rows = list(csv.DictReader(handle, delimiter="\t"))
     author_to_matrix: dict[str, str] = {}
     for row in rows:
         author_id = str(row.get("sample_id", "")).strip()
