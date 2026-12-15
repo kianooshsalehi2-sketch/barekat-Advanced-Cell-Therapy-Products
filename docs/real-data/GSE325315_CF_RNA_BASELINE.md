@@ -50,7 +50,7 @@ The CI workflow runs the downloader and baseline in sequence. It stores:
 - GSE325315_sample_mapping.csv (GEO library-to-GSM crosswalk)
 - GSE325315_author_sample_mapping.csv (exact author suffix-to-library crosswalk)
 - GSE325315_official_sample_metadata.tsv
-- GSE325315_official_normalized_counts.tsv.gz (audit-only; 90/91 sample coverage)
+- GSE325315_official_normalized_counts.tsv.gz (authors' normalized matrix; 91/91 sample coverage; audit asset)
 - GSE325315_patient_manifest.csv
 - GSE325315_patient_reconciliation_report.json
 - GSE325315_cfRNA_baseline_report.json
