@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 
+import numpy as np
 import pandas as pd
 import os
 import re
@@ -257,7 +258,7 @@ def inspect_official_normalized_matrix(
     unique_features = len(feature_ids) == len(set(feature_ids)) and all(feature_ids)
     try:
         values = frame.apply(pd.to_numeric, errors="coerce").to_numpy(dtype="float64")
-        all_finite = bool(pd.notna(values).all() and __import__("numpy").isfinite(values).all())
+        all_finite = bool(pd.notna(values).all() and np.isfinite(values).all())
     except (TypeError, ValueError):
         all_finite = False
     valid = (
