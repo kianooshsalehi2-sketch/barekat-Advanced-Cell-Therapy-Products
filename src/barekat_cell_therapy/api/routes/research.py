@@ -44,7 +44,12 @@ def _catalog_path() -> Path:
 PUBLIC_FIELDS = (
     "accession",
     "role",
+    "source_type",
     "study_title",
+    "cohort_design",
+    "timepoint",
+    "supplement_urls",
+    "doi",
     "population",
     "assay",
     "endpoint",
