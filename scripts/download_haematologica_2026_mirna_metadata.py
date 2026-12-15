@@ -16,9 +16,9 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
-
-import requests
 
 FIRST_BIOSAMPLE = 39307284
 LAST_BIOSAMPLE = 39307344
@@ -139,18 +139,18 @@ def audit_records(
     }
 
 
-def download_biosample_xml(session: requests.Session | None = None) -> bytes:
-    session = session or requests.Session()
+def download_biosample_xml() -> bytes:
     ids = ",".join(f"SAMN{number}" for number in range(FIRST_BIOSAMPLE, LAST_BIOSAMPLE + 1))
-    response = session.get(
-        EUTILS_URL,
-        params={"db": "biosample", "id": ids, "retmode": "xml"},
-        timeout=90,
+    query = urlencode({"db": "biosample", "id": ids, "retmode": "xml"})
+    request = Request(
+        f"{EUTILS_URL}?{query}",
+        headers={"User-Agent": "CellForge-Research-Data-Intake/1.0"},
     )
-    response.raise_for_status()
-    if b"<BioSampleSet" not in response.content:
+    with urlopen(request, timeout=90) as response:
+        xml_bytes = response.read()
+    if b"<BioSampleSet" not in xml_bytes:
         raise ValueError("NCBI E-utilities response does not contain a BioSampleSet.")
-    return response.content
+    return xml_bytes
 
 
 def write_outputs(xml_bytes: bytes, output_dir: Path = OUTPUT_DIR) -> dict[str, Any]:
