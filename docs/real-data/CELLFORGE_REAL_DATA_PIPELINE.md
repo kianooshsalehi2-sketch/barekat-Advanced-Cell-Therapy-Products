@@ -88,6 +88,22 @@ Two related Moffitt Cancer Center GEO subseries are now registered as orthogonal
 
 These Moffitt cohorts are independent-center relative to Dana-Farber GSE325315 and may support pre-specified orthogonal tumor-microenvironment signature checks. They are not plasma cfRNA and cannot directly validate the GSE325315 classifier. They are two assay subseries of one super-series; patient overlap is not established, so they must not be pooled or counted as two independent cohorts until a patient-level crosswalk proves independence. Preserve insufficient-follow-up labels, do not infer missing outcomes from sample titles, and do not automatically relabel the source neurotoxicity grade as ASTCT ICANS. Their small sample sizes do not support stand-alone toxicity prediction.
 
+### Haematologica 2026 — independent-center plasma-miRNA candidate (metadata audited; model blocked)
+
+The prospective Bologna study reports 53 patients treated with anti-CD19 CAR-T, 573 detectable pre-lymphodepletion plasma miRNAs, and separate endpoints for grade >=2 CRS, any/grade >=2 ICANS, and 3-/12-month response. It is a different analyte and assay from GSE325315 mRNA cfRNA, so it is not a direct validation cohort for that classifier. The publication reports exploratory LOOCV/feature-selection results, not external validation.
+
+A reproducible metadata-only intake is available:
+
+```bash
+make fetch-haematologica-2026-mirna-metadata
+```
+
+The script downloads the public NCBI BioSample XML for BioProject `PRJNA1062594`, extracts only pseudonymous sample/patient identifiers, specimen and disease, and writes `biosample_manifest.tsv` plus a SHA-256-bound `biosample_audit.json`. It deliberately excludes age, sex, exact dates, contact details and addresses.
+
+**Blocking data-quality finding:** the public SRA/BioSample range contains 61 unique sample names, 61 unique SRA sample accessions and 61 unique pseudonymous patient codes (002–062), while the article's clinical analysis contains 53 patients. The eight-code discrepancy is unresolved. The supplements provide differential-miRNA summaries, not a patient-level 573-miRNA expression matrix. Do not infer that the eight are technical replicates or controls; do not build a matrix or train until the patient inclusion crosswalk, outcome labels, product covariates and raw-read provenance are reconciled.
+
+Sources: [peer-reviewed article](https://haematologica.org/article/view/14143), [NCBI BioProject PRJNA1062594](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1062594).
+
 ### GSE200296 — CRS exploratory cohort
 
 The GEO series contains 43 CD22 CAR-T product NanoString samples. The source publication describes 40 CRS cases and only 3 samples without CRS. The GEO FTP inventory exposes a 409,600-byte `GSE200296_RAW.tar` containing the 43 per-sample RCC gzip files and a 90 KB Series Matrix file. Both reviewed public source assets are now staged in `data/real/GSE200296/`.
