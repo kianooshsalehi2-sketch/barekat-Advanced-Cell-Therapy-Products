@@ -258,8 +258,10 @@ def parse_rcc_counts(
         name = row[positions["name"]].strip()
         accession = row[positions["accession"]].strip()
         raw_count = row[positions["count"]].strip()
-        if not code_class or not name or not accession:
-            raise ValueError(f"RCC row {row_number} has an empty feature key: {path.name}")
+        # Control probes may legitimately have no gene accession; retain the
+        # empty value as part of the feature key rather than dropping the probe.
+        if not code_class or not name:
+            raise ValueError(f"RCC row {row_number} has an empty code class or probe name: {path.name}")
         try:
             count = int(raw_count)
         except (TypeError, ValueError) as exc:
