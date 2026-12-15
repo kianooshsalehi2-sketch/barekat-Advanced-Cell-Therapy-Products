@@ -1,0 +1,257 @@
+gsm_accession,sample_title,visit,treatment_arm,baseline_tumor_burden_spd,cell_of_origin,ongoing_2grps,ongoing_response,duration_of_response_months,duration_of_response_event,event_free_survival_months,event_free_survival_event,histologically_proven_dlbcl_group,grade3_ne,grade3_crs
+GSM7920866,N1800110-KTP-00001_01,Screening,Axicabtagene Ciloleucel,1033.5,GCB,Missing,Missing,1.675564682,0,3.449691992,1,DLBCL+Others,N,N
+GSM7920867,N1800110-KTP-00002_02,Screening,Axicabtagene Ciloleucel,2851.5,GCB,Others,Relapsed,1.18275154,1,3.449691992,1,DLBCL+Others,N,N
+GSM7920868,N1800110-KTP-00003_03,Screening,Axicabtagene Ciloleucel,1494.9,GCB,Others,Relapsed,1.412731006,1,3.252566735,1,DLBCL+Others,N,N
+GSM7920869,N1800110-KTP-00004_04,Screening,Standard of Care Chemotherapy,null,GCB,Others,Nonresponders,NA,NA,1.577002053,1,DLBCL+Others,N,N
+GSM7920870,N1800110-KTP-00006_06,Screening,Standard of Care Chemotherapy,12712.9,GCB,Missing,Missing,0.032854209,0,1.511293634,1,HGBL,N,N
+GSM7920871,N1800110-KTP-00007_07,Screening,Standard of Care Chemotherapy,2654.8,GCB,Others,Relapsed,1.18275154,1,2.694045175,1,DLBCL+Others,N,N
+GSM7920872,N1800110-KTP-00008_08,Screening,Axicabtagene Ciloleucel,6714,GCB,Others,Relapsed,16.22997947,1,17.83983573,1,DLBCL+Others,N,Y
+GSM7920873,N1800110-KTP-00010_10,Screening,Axicabtagene Ciloleucel,null,GCB,Others,Relapsed,1.905544148,1,3.646817248,1,DLBCL+Others,Y,N
+GSM7920874,N1800110-KTP-00012_12,Screening,Axicabtagene Ciloleucel,1487.1,Unclassified,Others,Relapsed,26.87474333,1,28.64887064,1,DLBCL+Others,Y,Y
+GSM7920875,N1800110-KTP-00013_01,Screening,Axicabtagene Ciloleucel,5443.9,GCB,Ongoing,Ongoing Response,28.28747433,0,29.99589322,0,DLBCL+Others,N,Y
+GSM7920876,N1800110-KTP-00014_02,Screening,Axicabtagene Ciloleucel,1026.8,GCB,Ongoing,Ongoing Response,27.86036961,0,29.70020534,0,HGBL,N,N
+GSM7920877,N1800110-KTP-00015_03,Screening,Standard of Care Chemotherapy,8888.1,GCB,Others,Relapsed,4.862422998,1,6.472279261,1,DLBCL+Others,N,N
+GSM7920878,N1800110-KTP-00016_04,Screening,Axicabtagene Ciloleucel,1491,GCB,Others,Relapsed,1.412731006,1,3.416837782,1,DLBCL+Others,N,N
+GSM7920879,N1800110-KTP-00017_05,Screening,Standard of Care Chemotherapy,938.1,ABC,Others,Nonresponders,NA,NA,1.577002053,1,DLBCL+Others,N,N
+GSM7920880,N1800110-KTP-00018_06,Screening,Axicabtagene Ciloleucel,2071.7,GCB,Others,Relapsed,13.99589322,1,15.83572895,1,DLBCL+Others,Y,N
+GSM7920881,N1800110-KTP-00019_07,Screening,Axicabtagene Ciloleucel,1244.9,GCB,Ongoing,Ongoing Response,23.81930185,0,25.75770021,0,DLBCL+Others,Y,Y
+GSM7920882,N1800110-KTP-00020_08,Screening,Axicabtagene Ciloleucel,181,GCB,Ongoing,Ongoing Response,22.275154,0,24.11498973,0,DLBCL+Others,N,N
+GSM7920883,N1800110-KTP-00021_09,Screening,Axicabtagene Ciloleucel,714.3,Unclassified,Others,Relapsed,1.18275154,1,3.252566735,1,DLBCL+Others,N,Y
+GSM7920884,N1800110-KTP-00022_10,Screening,Axicabtagene Ciloleucel,1358.3,GCB,Others,Relapsed,6.209445585,1,8.476386037,1,DLBCL+Others,N,N
+GSM7920885,N1800110-KTP-00023_11,Screening,Standard of Care Chemotherapy,7219.2,GCB,Others,Nonresponders,NA,NA,1.642710472,1,DLBCL+Others,N,N
+GSM7920886,N1800110-KTP-00024_12,Screening,Standard of Care Chemotherapy,508.4,GCB,Others,Nonresponders,NA,NA,1.642710472,1,DLBCL+Others,N,N
+GSM7920887,N1800110-KTP-00025_01,Screening,Standard of Care Chemotherapy,13791.8,GCB,Others,Relapsed,2.168377823,1,3.679671458,1,DLBCL+Others,N,N
+GSM7920888,N1800110-KTP-00026_02,Screening,Standard of Care Chemotherapy,1330.3,GCB,Others,Nonresponders,NA,NA,1.445585216,1,DLBCL+Others,N,N
+GSM7920889,N1800110-KTP-00027_03,Screening,Standard of Care Chemotherapy,1825.1,GCB,Others,Relapsed,5.749486653,1,7.260780287,1,DLBCL+Others,N,N
+GSM7920890,N1800110-KTP-00028_04,Screening,Axicabtagene Ciloleucel,1105.8,null,Others,Relapsed,1.905544148,1,3.679671458,1,HGBL,N,N
+GSM7920891,N1800110-KTP-00029_05,Screening,Axicabtagene Ciloleucel,12322.7,GCB,Others,Relapsed,1.642710472,1,3.811088296,1,HGBL,N,Y
+GSM7920892,N1800110-KTP-00030_06,Screening,Standard of Care Chemotherapy,4883.7,GCB,Ongoing,Ongoing Response,31.93429158,0,33.34702259,0,DLBCL+Others,N,N
+GSM7920893,N1800110-KTP-00046_01,Screening,Axicabtagene Ciloleucel,1549.9,GCB,Others,Relapsed,0.657084189,1,2.825462012,1,DLBCL+Others,Y,N
+GSM7920894,N1800110-KTP-00047_02,Screening,Axicabtagene Ciloleucel,9403.8,Unclassified,Ongoing,Ongoing Response,20.23819302,0,23.95071869,0,DLBCL+Others,N,N
+GSM7920895,N1800110-KTP-00048_03,Screening,Axicabtagene Ciloleucel,692.7,Unclassified,Missing,Missing,1.18275154,0,3.252566735,1,HGBL,N,N
+GSM7920896,N1800110-KTP-00049_04,Screening,Standard of Care Chemotherapy,323.6,GCB,Others,Nonresponders,NA,NA,1.708418891,1,DLBCL+Others,N,N
+GSM7920897,N1800110-KTP-00050_05,Screening,Standard of Care Chemotherapy,1982.1,GCB,Missing,Missing,5.749486653,0,7.983572895,0,DLBCL+Others,N,N
+GSM7920898,N1800110-KTP-00051_06,Screening,Standard of Care Chemotherapy,2493.7,GCB,Missing,Missing,1.445585216,0,3.154004107,1,DLBCL+Others,N,N
+GSM7920899,N1800110-KTP-00052_07,Screening,Standard of Care Chemotherapy,5950.5,GCB,Others,Relapsed,3.449691992,1,4.960985626,1,DLBCL+Others,N,N
+GSM7920900,N1800110-KTP-00053_08,Screening,Standard of Care Chemotherapy,5459,GCB,Others,Nonresponders,NA,NA,1.478439425,1,HGBL,N,N
+GSM7920901,N1800110-KTP-00056_10,Screening,Axicabtagene Ciloleucel,16551.2,GCB,Others,Nonresponders,NA,NA,2.004106776,1,HGBL,N,N
+GSM7920902,N1800110-KTP-00058_12,Screening,Standard of Care Chemotherapy,16649.4,Unclassified,Others,Nonresponders,NA,NA,1.478439425,1,DLBCL+Others,N,N
+GSM7920903,N1800110-KTP-00059_01,Screening,Standard of Care Chemotherapy,683.3,GCB,Others,Relapsed,0.919917864,1,2.595482546,1,DLBCL+Others,N,N
+GSM7920904,N1800110-KTP-00060_02,Screening,Axicabtagene Ciloleucel,3745.6,GCB,Ongoing,Ongoing Response,22.40657084,0,24.0164271,0,DLBCL+Others,N,N
+GSM7920905,N1800110-KTP-00061_03,Screening,Axicabtagene Ciloleucel,4559.8,GCB,Ongoing,Ongoing Response,21.88090349,0,23.95071869,0,HGBL,Y,N
+GSM7920906,N1800110-KTP-00065_07,Screening,Standard of Care Chemotherapy,560.4,GCB,Others,Nonresponders,NA,NA,1.544147844,1,DLBCL+Others,N,N
+GSM7920907,N1800110-KTP-00066_08,Screening,Standard of Care Chemotherapy,867.9,ABC,Others,Nonresponders,NA,NA,0.722792608,1,DLBCL+Others,N,N
+GSM7920908,N1800110-KTP-00067_09,Screening,Axicabtagene Ciloleucel,5312.5,GCB,Ongoing,Ongoing Response,21.94661191,0,23.45790554,0,HGBL,N,N
+GSM7920909,N1800110-KTP-00068_10,Screening,Standard of Care Chemotherapy,545.9,GCB,Others,Nonresponders,NA,NA,1.544147844,1,DLBCL+Others,N,N
+GSM7920910,N1800110-KTP-00069_11,Screening,Axicabtagene Ciloleucel,1393.4,Unclassified,Ongoing,Ongoing Response,28.09034908,0,30.02874743,0,DLBCL+Others,N,N
+GSM7920911,N1800110-KTP-00070_12,Screening,Axicabtagene Ciloleucel,721.3,ABC,Ongoing,Ongoing Response,21.65092402,0,23.6550308,0,DLBCL+Others,N,N
+GSM7920912,N1800110-KTP-00071_01,Screening,Axicabtagene Ciloleucel,22538.4,GCB,Ongoing,Ongoing Response,21.88090349,0,23.9835729,0,DLBCL+Others,N,N
+GSM7920913,N1800110-KTP-00072_02,Screening,Axicabtagene Ciloleucel,2790.8,ABC,Others,Nonresponders,NA,NA,2.201232033,1,DLBCL+Others,N,N
+GSM7920914,N1800110-KTP-00073_03,Screening,Axicabtagene Ciloleucel,3907.4,null,Missing,Missing,1.872689938,0,3.745379877,1,DLBCL+Others,N,Y
+GSM7920915,N1800110-KTP-00074_04,Screening,Standard of Care Chemotherapy,5454.2,ABC,Others,Nonresponders,NA,NA,1.577002053,1,DLBCL+Others,N,N
+GSM7920916,N1800110-KTP-00075_05,Screening,Axicabtagene Ciloleucel,7273.9,GCB,Ongoing,Ongoing Response,20.89527721,0,22.57084189,0,HGBL,N,N
+GSM7920917,N1800110-KTP-00076_06,Screening,Axicabtagene Ciloleucel,1111.6,GCB,Others,Relapsed,15.96714579,1,17.80698152,1,DLBCL+Others,N,N
+GSM7920918,N1800110-KTP-00077_07,Screening,Standard of Care Chemotherapy,921.1,ABC,Others,Nonresponders,NA,NA,1.18275154,1,DLBCL+Others,N,N
+GSM7920919,N1800110-KTP-00078_08,Screening,Axicabtagene Ciloleucel,2114.2,GCB,Others,Relapsed,2.792607803,1,5.35523614,1,DLBCL+Others,N,N
+GSM7920920,N1800110-KTP-00080_10,Screening,Axicabtagene Ciloleucel,3788.1,GCB,Others,Nonresponders,NA,NA,2.036960986,1,DLBCL+Others,N,N
+GSM7920921,N1800110-KTP-00081_11,Screening,Axicabtagene Ciloleucel,2231.4,GCB,Missing,Missing,1.642710472,0,3.285420945,1,DLBCL+Others,N,N
+GSM7920922,N1800110-KTP-00082_12,Screening,Standard of Care Chemotherapy,4793.3,GCB,Ongoing,Ongoing Response,19.25256674,0,21.5523614,0,DLBCL+Others,N,N
+GSM7920923,N1800110-KTP-00084_01,Screening,Standard of Care Chemotherapy,1775,GCB,Missing,Missing,10.61190965,0,12.12320329,1,DLBCL+Others,N,N
+GSM7920924,N1800110-KTP-00085_02,Screening,Standard of Care Chemotherapy,null,GCB,Others,Relapsed,1.379876797,1,2.792607803,1,DLBCL+Others,N,N
+GSM7920925,N1800110-KTP-00086_03,Screening,Axicabtagene Ciloleucel,997.5,GCB,Others,Relapsed,28.35318275,1,30.16016427,1,HGBL,N,N
+GSM7920926,N1800110-KTP-00087_04,Screening,Axicabtagene Ciloleucel,2075.7,GCB,Ongoing,Ongoing Response,22.34086242,0,24.14784394,0,DLBCL+Others,N,N
+GSM7920927,N1800110-KTP-00089_05,Screening,Axicabtagene Ciloleucel,1965.7,GCB,Others,Relapsed,1.675564682,1,4.073921971,1,DLBCL+Others,Y,N
+GSM7920928,N1800110-KTP-00090_06,Screening,Axicabtagene Ciloleucel,809,null,Others,Nonresponders,NA,NA,1.642710472,1,DLBCL+Others,Y,N
+GSM7920929,N1800110-KTP-00091_07,Screening,Axicabtagene Ciloleucel,796.4,GCB,Ongoing,Ongoing Response,22.34086242,0,24.21355236,0,HGBL,N,N
+GSM7920930,N1800110-KTP-00093_09,Screening,Standard of Care Chemotherapy,506.1,GCB,Others,Relapsed,8.87063655,1,10.34907598,1,DLBCL+Others,N,N
+GSM7920931,N1800110-KTP-00095_11,Screening,Standard of Care Chemotherapy,800,GCB,Ongoing,Ongoing Response,20.56673511,0,22.07802875,0,HGBL,Y,N
+GSM7920932,N1800110-KTP-00096_12,Screening,Standard of Care Chemotherapy,2016.5,GCB,Others,Nonresponders,NA,NA,1.445585216,1,DLBCL+Others,N,N
+GSM7920933,N1800110-KTP-00097_09,Screening,Standard of Care Chemotherapy,1664.6,Unclassified,Others,Nonresponders,NA,NA,1.347022587,1,DLBCL+Others,N,N
+GSM7920934,N1800110-KTP-00098_10,Screening,Standard of Care Chemotherapy,1192.4,null,Others,Relapsed,16.59137577,1,18.1026694,1,DLBCL+Others,N,N
+GSM7920935,N1800110-KTP-00099_11,Screening,Axicabtagene Ciloleucel,766.4,null,Ongoing,Ongoing Response,19.1211499,0,20.92813142,0,DLBCL+Others,N,N
+GSM7920936,N1800110-KTP-00100_12,Screening,Axicabtagene Ciloleucel,8265.6,ABC,Others,Relapsed,2.529774127,1,4.533880903,1,DLBCL+Others,N,N
+GSM7920937,N1800110-KTP-00106_04,Screening,Axicabtagene Ciloleucel,null,null,Others,Relapsed,13.63449692,1,15.50718686,1,DLBCL+Others,N,N
+GSM7920938,N1800110-KTP-00108_06,Screening,Standard of Care Chemotherapy,5525.9,GCB,Others,Nonresponders,NA,NA,1.215605749,1,HGBL,N,N
+GSM7920939,N1800110-KTP-00109_07,Screening,Standard of Care Chemotherapy,2600.9,GCB,Others,Relapsed,10.51334702,1,11.99178645,1,DLBCL+Others,N,N
+GSM7920940,N1800110-KTP-00112_10,Screening,Standard of Care Chemotherapy,458.1,null,Ongoing,Ongoing Response,12.8788501,0,14.58726899,0,DLBCL+Others,N,N
+GSM7920941,N1800110-KTP-00113_11,Screening,Standard of Care Chemotherapy,3155.9,GCB,Missing,Missing,0.032854209,0,1.445585216,1,DLBCL+Others,N,N
+GSM7920942,N1800110-KTP-00115_06,Screening,Axicabtagene Ciloleucel,9453,GCB,Others,Relapsed,2.759753593,1,4.993839836,1,DLBCL+Others,N,N
+GSM7920943,N1800110-KTP-00117_08,Screening,Standard of Care Chemotherapy,732.6,GCB,Others,Nonresponders,NA,NA,0.985626283,1,DLBCL+Others,N,N
+GSM7920944,N1800110-KTP-00118_01,Screening,Standard of Care Chemotherapy,1054.1,Unclassified,Missing,Missing,0.032854209,0,1.609856263,1,DLBCL+Others,N,N
+GSM7920945,N1800110-KTP-00120_03,Screening,Axicabtagene Ciloleucel,273.2,GCB,Others,Relapsed,3.515400411,1,5.32238193,1,DLBCL+Others,N,N
+GSM7920946,N1800110-KTP-00121_04,Screening,Axicabtagene Ciloleucel,5798.9,ABC,Ongoing,Ongoing Response,27.99178645,0,29.99589322,0,DLBCL+Others,Y,N
+GSM7920947,N1800110-KTP-00122_05,Screening,Standard of Care Chemotherapy,1614.2,Unclassified,Others,Nonresponders,NA,NA,3.186858316,1,DLBCL+Others,N,N
+GSM7920948,N1800110-KTP-00123_06,Screening,Standard of Care Chemotherapy,1071.6,Unclassified,Ongoing,Ongoing Response,28.68172485,0,30.02874743,0,HGBL,N,N
+GSM7920949,N1800110-KTP-00124_07,Screening,Axicabtagene Ciloleucel,2511.2,Unclassified,Ongoing,Ongoing Response,28.71457906,0,30.78439425,0,HGBL,Y,Y
+GSM7920950,N1800110-KTP-00125_08,Screening,Axicabtagene Ciloleucel,278.6,ABC,Ongoing,Ongoing Response,28.41889117,0,30.71868583,0,DLBCL+Others,Y,Y
+GSM7920951,N1800110-KTP-00127_10,Screening,Axicabtagene Ciloleucel,3583.3,Unclassified,Ongoing,Ongoing Response,17.87268994,0,19.97535934,0,DLBCL+Others,N,N
+GSM7920952,N1800110-KTP-00128_11,Screening,Standard of Care Chemotherapy,630.5,null,Others,Relapsed,6.636550308,1,8.90349076,1,DLBCL+Others,N,N
+GSM7920953,N1800110-KTP-00129_12,Screening,Standard of Care Chemotherapy,272.5,GCB,Others,Nonresponders,NA,NA,1.412731006,1,DLBCL+Others,N,N
+GSM7920954,N1800110-KTP-00130_01,Screening,Axicabtagene Ciloleucel,2913.3,GCB,Ongoing,Ongoing Response,27.137577,0,28.91170431,0,HGBL,N,N
+GSM7920955,N1800110-KTP-00131_02,Screening,Standard of Care Chemotherapy,3949.8,GCB,Others,Nonresponders,NA,NA,2.299794661,1,DLBCL+Others,N,N
+GSM7920956,N1800110-KTP-00134_05,Screening,Axicabtagene Ciloleucel,364.1,ABC,Others,Relapsed,12.45174538,1,14.2587269,1,DLBCL+Others,N,N
+GSM7920957,N1800110-KTP-00137_01,Screening,Axicabtagene Ciloleucel,1135.2,GCB,Others,Relapsed,1.872689938,1,3.679671458,1,DLBCL+Others,N,N
+GSM7920958,N1800110-KTP-00138_02,Screening,Axicabtagene Ciloleucel,10063.8,GCB,Others,Relapsed,0.952772074,1,3.088295688,1,HGBL,N,N
+GSM7920959,N1800110-KTP-00139_03,Screening,Axicabtagene Ciloleucel,2842.7,Unclassified,Ongoing,Ongoing Response,29.07597536,0,30.65297741,0,DLBCL+Others,N,N
+GSM7920960,N1800110-KTP-00140_04,Screening,Standard of Care Chemotherapy,4968.1,GCB,Others,Relapsed,3.285420945,1,5.32238193,1,DLBCL+Others,N,N
+GSM7920961,N1800110-KTP-00143_05,Screening,Standard of Care Chemotherapy,470,GCB,Missing,Missing,0.032854209,0,1.609856263,1,DLBCL+Others,N,N
+GSM7920962,N1800110-KTP-00144_06,Screening,Axicabtagene Ciloleucel,222.5,Unclassified,Ongoing,Ongoing Response,8.542094456,0,1.80698152,1,HGBL,N,N
+GSM7920963,N1800110-KTP-00146_08,Screening,Axicabtagene Ciloleucel,1718.7,GCB,Others,Relapsed,1.642710472,1,3.482546201,1,DLBCL+Others,N,N
+GSM7920964,N1800110-KTP-00148_10,Screening,Standard of Care Chemotherapy,1331.7,GCB,Others,Nonresponders,NA,NA,1.445585216,1,HGBL,N,N
+GSM7920965,N1800110-KTP-00149_11,Screening,Standard of Care Chemotherapy,697.9,Unclassified,Others,Nonresponders,NA,NA,1.445585216,1,DLBCL+Others,N,N
+GSM7920966,N1800110-KTP-00150_12,Screening,Axicabtagene Ciloleucel,7765.9,GCB,Others,Relapsed,19.84394251,1,21.51950719,1,HGBL,N,N
+GSM7920967,N1800110-KTP-00151_01,Screening,Standard of Care Chemotherapy,8756.9,GCB,Others,Nonresponders,NA,NA,1.511293634,1,DLBCL+Others,N,N
+GSM7920968,N1800110-KTP-00152_02,Screening,Standard of Care Chemotherapy,5137,GCB,Ongoing,Ongoing Response,28.78028747,0,30.29158111,0,HGBL,N,N
+GSM7920969,N1800110-KTP-00153_03,Screening,Axicabtagene Ciloleucel,null,GCB,Others,Nonresponders,NA,NA,2.95687885,1,DLBCL+Others,N,N
+GSM7920970,N1800110-KTP-00154_04,Screening,Axicabtagene Ciloleucel,3766.1,GCB,Others,Relapsed,2.234086242,1,3.909650924,1,HGBL,Y,N
+GSM7920971,N1800110-KTP-00155_05,Screening,Standard of Care Chemotherapy,null,GCB,Ongoing,Ongoing Response,27.10472279,0,29.47022587,0,DLBCL+Others,N,N
+GSM7920972,N1800110-KTP-00156_06,Screening,Standard of Care Chemotherapy,1050.7,Unclassified,Others,Nonresponders,NA,NA,0.887063655,1,DLBCL+Others,N,N
+GSM7920973,N1800110-KTP-00157_07,Screening,Axicabtagene Ciloleucel,6698.9,ABC,Others,Nonresponders,NA,NA,2.069815195,1,DLBCL+Others,N,N
+GSM7920974,N1800110-KTP-00158_08,Screening,Axicabtagene Ciloleucel,null,ABC,Others,Relapsed,1.412731006,1,3.482546201,1,DLBCL+Others,N,N
+GSM7920975,N1800110-KTP-00160_10,Screening,Standard of Care Chemotherapy,270.2,GCB,Others,Relapsed,5.749486653,1,7.589322382,1,DLBCL+Others,N,N
+GSM7920976,N1800110-KTP-00161_11,Screening,Axicabtagene Ciloleucel,10240.7,Unclassified,Others,Nonresponders,NA,NA,2.266940452,1,DLBCL+Others,N,N
+GSM7920977,N1800110-KTP-00162_12,Screening,Standard of Care Chemotherapy,341.4,GCB,Others,Relapsed,2.266940452,1,3.679671458,1,DLBCL+Others,N,N
+GSM7920978,N1800110-KTP-00164_01,Screening,Axicabtagene Ciloleucel,504,ABC,Ongoing,Ongoing Response,15.90143737,0,18.03696099,0,DLBCL+Others,N,N
+GSM7920979,N1800110-KTP-00166_03,Screening,Standard of Care Chemotherapy,2714.9,GCB,Missing,Missing,0.032854209,0,2.036960986,1,DLBCL+Others,N,N
+GSM7920980,N1800110-KTP-00167_04,Screening,Axicabtagene Ciloleucel,3889.6,GCB,Others,Relapsed,1.478439425,1,3.613963039,1,DLBCL+Others,N,N
+GSM7920981,N1800110-KTP-00168_05,Screening,Axicabtagene Ciloleucel,6697.2,GCB,Others,Nonresponders,NA,NA,2.332648871,1,DLBCL+Others,Y,N
+GSM7920982,N1800110-KTP-00169_06,Screening,Standard of Care Chemotherapy,4809.9,GCB,Others,Relapsed,7.392197125,1,8.936344969,1,DLBCL+Others,N,N
+GSM7920983,N1800110-KTP-00170_07,Screening,Standard of Care Chemotherapy,958.1,GCB,Others,Relapsed,4.960985626,1,6.472279261,1,DLBCL+Others,N,N
+GSM7920984,N1800110-KTP-00171_08,Screening,Axicabtagene Ciloleucel,302.7,ABC,Ongoing,Ongoing Response,18.20123203,0,20.30390144,0,HGBL,N,N
+GSM7920985,N1800110-KTP-00173_10,Screening,Axicabtagene Ciloleucel,2137.3,GCB,Others,Relapsed,1.281314168,1,3.383983573,1,DLBCL+Others,N,N
+GSM7920986,N1800110-KTP-00174_11,Screening,Axicabtagene Ciloleucel,3294,GCB,Ongoing,Ongoing Response,15.60574949,0,17.64271047,0,DLBCL+Others,N,N
+GSM7920987,N1800110-KTP-00175_12,Screening,Axicabtagene Ciloleucel,3115,null,Others,Relapsed,4.665297741,1,7.162217659,1,DLBCL+Others,N,N
+GSM7920988,N1800110-KTP-00176_01,Screening,Standard of Care Chemotherapy,470.1,ABC,Missing,Missing,3.186858316,0,5.190965092,1,DLBCL+Others,N,N
+GSM7920989,N1800110-KTP-00177_02,Screening,Axicabtagene Ciloleucel,6642.9,ABC,Others,Relapsed,7.72073922,1,10.18480493,1,DLBCL+Others,N,N
+GSM7920990,N1800110-KTP-00178_03,Screening,Standard of Care Chemotherapy,5753.7,GCB,Ongoing,Ongoing Response,17.28131417,0,19.61396304,0,DLBCL+Others,N,N
+GSM7920991,N1800110-KTP-00179_04,Screening,Axicabtagene Ciloleucel,null,GCB,Ongoing,Ongoing Response,22.6036961,0,24.24640657,0,DLBCL+Others,N,N
+GSM7920992,N1800110-KTP-00180_05,Screening,Standard of Care Chemotherapy,2022.9,GCB,Missing,Missing,0.032854209,0,1.675564682,1,HGBL,N,N
+GSM7920993,N1800110-KTP-00181_06,Screening,Axicabtagene Ciloleucel,711.3,GCB,Ongoing,Ongoing Response,22.40657084,0,25.06776181,0,DLBCL+Others,N,N
+GSM7920994,N1800110-KTP-00185_10,Screening,Axicabtagene Ciloleucel,null,GCB,Ongoing,Ongoing Response,21.84804928,0,23.68788501,0,DLBCL+Others,N,N
+GSM7920995,N1800110-KTP-00187_12,Screening,Standard of Care Chemotherapy,3869,GCB,Ongoing,Ongoing Response,25.29774127,0,26.80903491,0,DLBCL+Others,N,N
+GSM7920996,N1800110-KTP-00188_01,Screening,Axicabtagene Ciloleucel,2068.1,GCB,Ongoing,Ongoing Response,12.22176591,0,14.39014374,0,DLBCL+Others,Y,N
+GSM7920997,N1800110-KTP-00189_02,Screening,Standard of Care Chemotherapy,7952.9,GCB,Others,Relapsed,0.624229979,1,2.069815195,1,DLBCL+Others,N,N
+GSM7920998,N1800110-KTP-00191_04,Screening,Axicabtagene Ciloleucel,4368.1,GCB,Others,Relapsed,1.18275154,1,3.482546201,1,HGBL,Y,N
+GSM7920999,N1800110-KTP-00192_05,Screening,Axicabtagene Ciloleucel,2634,GCB,Others,Relapsed,1.839835729,1,3.646817248,1,DLBCL+Others,N,N
+GSM7921000,N1800110-KTP-00193_06,Screening,Axicabtagene Ciloleucel,6083.4,GCB,Others,Relapsed,12.84599589,1,14.71868583,1,HGBL,N,N
+GSM7921001,N1800110-KTP-00194_07,Screening,Axicabtagene Ciloleucel,null,Unclassified,Ongoing,Ongoing Response,19.8110883,0,21.61806982,0,DLBCL+Others,N,N
+GSM7921002,N1800110-KTP-00195_08,Screening,Standard of Care Chemotherapy,4783.9,ABC,Others,Nonresponders,NA,NA,1.511293634,1,HGBL,N,N
+GSM7921003,N1800110-KTP-00196_09,Screening,Axicabtagene Ciloleucel,893.9,GCB,Ongoing,Ongoing Response,21.88090349,0,24.04928131,0,DLBCL+Others,N,N
+GSM7921004,N1800110-KTP-00197_10,Screening,Axicabtagene Ciloleucel,10966.4,GCB,Ongoing,Ongoing Response,20.73100616,0,22.76796715,0,HGBL,Y,N
+GSM7921005,N1800110-KTP-00198_11,Screening,Standard of Care Chemotherapy,null,ABC,Missing,Missing,1.872689938,0,3.449691992,1,DLBCL+Others,N,N
+GSM7921006,N1800110-KTP-00199_12,Screening,Axicabtagene Ciloleucel,3796.5,GCB,Ongoing,Ongoing Response,22.57084189,0,24.80492813,0,DLBCL+Others,N,N
+GSM7921007,N1800110-KTP-00201_02,Screening,Axicabtagene Ciloleucel,null,GCB,Others,Relapsed,0.854209446,1,2.792607803,1,DLBCL+Others,N,N
+GSM7921008,N1800110-KTP-00202_03,Screening,Axicabtagene Ciloleucel,1925.7,GCB,Ongoing,Ongoing Response,20.36960986,0,24.21355236,0,DLBCL+Others,N,N
+GSM7921009,N1800110-KTP-00203_04,Screening,Standard of Care Chemotherapy,1892.2,GCB,Others,Relapsed,5.815195072,1,7.293634497,1,DLBCL+Others,N,N
+GSM7921010,N1800110-KTP-00204_05,Screening,Standard of Care Chemotherapy,null,Unclassified,Others,Nonresponders,NA,NA,0.887063655,1,HGBL,N,N
+GSM7921011,N1800110-KTP-00205_06,Screening,Standard of Care Chemotherapy,4841.7,Unclassified,Others,Nonresponders,NA,NA,1.478439425,1,DLBCL+Others,N,N
+GSM7921012,N1800110-KTP-00206_07,Screening,Standard of Care Chemotherapy,null,GCB,Missing,Missing,NA,NA,0.032854209,1,DLBCL+Others,N,N
+GSM7921013,N1800110-KTP-00207_08,Screening,Standard of Care Chemotherapy,1232.7,GCB,Ongoing,Ongoing Response,2.332648871,0,4.205338809,0,HGBL,N,N
+GSM7921014,N1800110-KTP-00208_09,Screening,Axicabtagene Ciloleucel,1424,GCB,Others,Nonresponders,NA,NA,3.745379877,1,DLBCL+Others,N,N
+GSM7921015,N1800110-KTP-00209_10,Screening,Axicabtagene Ciloleucel,2630.8,GCB,Others,Relapsed,1.412731006,1,3.482546201,1,DLBCL+Others,N,N
+GSM7921016,N1800110-KTP-00210_11,Screening,Axicabtagene Ciloleucel,5373.3,ABC,Others,Relapsed,1.609856263,1,3.351129363,1,DLBCL+Others,N,N
+GSM7921017,N1800110-KTP-00211_12,Screening,Axicabtagene Ciloleucel,2683.9,GCB,Ongoing,Ongoing Response,15.73716632,0,17.77412731,0,HGBL,Y,N
+GSM7921018,N1800110-KTP-00212_01,Screening,Axicabtagene Ciloleucel,8508.6,GCB,Ongoing,Ongoing Response,19.15400411,0,20.76386037,0,HGBL,N,N
+GSM7921019,N1800110-KTP-00213_02,Screening,Axicabtagene Ciloleucel,1979.5,GCB,Others,Relapsed,11.86036961,1,13.5687885,1,DLBCL+Others,Y,N
+GSM7921020,N1800110-KTP-00214_03,Screening,Standard of Care Chemotherapy,925.9,ABC,Missing,Missing,3.942505133,0,5.979466119,1,DLBCL+Others,N,N
+GSM7921021,N1800110-KTP-00216_05,Screening,Axicabtagene Ciloleucel,2370.9,Unclassified,Ongoing,Ongoing Response,16.95277207,0,19.08829569,0,DLBCL+Others,N,N
+GSM7921022,N1800110-KTP-00220_08,Screening,Axicabtagene Ciloleucel,3259.6,GCB,Ongoing,Ongoing Response,17.7412731,0,19.54825462,0,HGBL,N,N
+GSM7921023,N1800110-KTP-00222_10,Screening,Axicabtagene Ciloleucel,2430.3,GCB,Others,Relapsed,3.252566735,1,5.32238193,1,DLBCL+Others,N,N
+GSM7921024,N1800110-KTP-00223_11,Screening,Standard of Care Chemotherapy,9173.8,GCB,Others,Nonresponders,NA,NA,1.445585216,1,DLBCL+Others,N,N
+GSM7921025,N1800110-KTP-00225_01,Screening,Axicabtagene Ciloleucel,1087.6,GCB,Others,Relapsed,1.18275154,1,3.482546201,1,DLBCL+Others,N,N
+GSM7921026,N1800110-KTP-00226_02,Screening,Axicabtagene Ciloleucel,542.5,GCB,Others,Relapsed,7.819301848,1,9.691991786,1,DLBCL+Others,N,N
+GSM7921027,N1800110-KTP-00227_03,Screening,Standard of Care Chemotherapy,906,GCB,Ongoing,Ongoing Response,16.03285421,0,17.44558522,0,DLBCL+Others,N,N
+GSM7921028,N1800110-KTP-00228_04,Screening,Standard of Care Chemotherapy,5518.7,null,Others,Nonresponders,NA,NA,1.445585216,1,DLBCL+Others,N,N
+GSM7921029,N1800110-KTP-00231_05,Screening,Axicabtagene Ciloleucel,1761.7,GCB,Others,Relapsed,1.839835729,1,3.712525667,1,HGBL,Y,N
+GSM7921030,N1800110-KTP-00232_06,Screening,Standard of Care Chemotherapy,null,GCB,Missing,Missing,NA,NA,0.032854209,0,DLBCL+Others,N,N
+GSM7921031,N1800110-KTP-00233_01,Screening,Standard of Care Chemotherapy,2300.2,GCB,Ongoing,Ongoing Response,16.88706366,0,18.29979466,0,DLBCL+Others,N,N
+GSM7921032,N1800110-KTP-00234_07,Screening,Axicabtagene Ciloleucel,5191.3,GCB,Ongoing,Ongoing Response,16.88706366,0,18.75975359,0,DLBCL+Others,Y,N
+GSM7921033,N1800110-KTP-00235_08,Screening,Axicabtagene Ciloleucel,1208.4,GCB,Ongoing,Ongoing Response,17.47843943,0,19.15400411,0,HGBL,N,N
+GSM7921034,N1800110-KTP-00237_10,Screening,Axicabtagene Ciloleucel,3640.6,GCB,Ongoing,Ongoing Response,16.59137577,0,18.62833676,0,DLBCL+Others,Y,N
+GSM7921035,N1800110-KTP-00238_11,Screening,Standard of Care Chemotherapy,4279.9,GCB,Others,Relapsed,6.899383984,1,8.476386037,1,DLBCL+Others,N,N
+GSM7921036,N1800110-KTP-00239_12,Screening,Standard of Care Chemotherapy,1704.6,GCB,Others,Relapsed,1.347022587,1,6.603696099,1,HGBL,N,N
+GSM7921037,N1800110-KTP-00240_01,Screening,Axicabtagene Ciloleucel,null,GCB,Ongoing,Ongoing Response,10.34907598,0,1.872689938,1,DLBCL+Others,N,N
+GSM7921038,N1800110-KTP-00241_02,Screening,Axicabtagene Ciloleucel,244,GCB,Others,Relapsed,1.379876797,1,3.252566735,1,DLBCL+Others,Y,N
+GSM7921039,N1800110-KTP-00242_03,Screening,Standard of Care Chemotherapy,1154.6,GCB,Others,Nonresponders,NA,NA,1.445585216,1,HGBL,N,N
+GSM7921040,N1800110-KTP-00243_04,Screening,Standard of Care Chemotherapy,1137,GCB,Missing,Missing,0.032854209,0,1.971252567,1,DLBCL+Others,N,N
+GSM7921041,N1800110-KTP-00244_05,Screening,Axicabtagene Ciloleucel,null,GCB,Others,Nonresponders,NA,NA,1.905544148,1,DLBCL+Others,N,N
+GSM7921042,N1800110-KTP-00245_05,Screening,Standard of Care Chemotherapy,null,GCB,Others,Nonresponders,NA,NA,1.839835729,1,DLBCL+Others,N,N
+GSM7921043,N1800110-KTP-00247_11,Screening,Axicabtagene Ciloleucel,929.4,GCB,Ongoing,Ongoing Response,16.32854209,0,18.20123203,0,DLBCL+Others,N,N
+GSM7921044,N1800110-KTP-00248_07,Screening,Axicabtagene Ciloleucel,2120.8,GCB,Others,Relapsed,7.786447639,1,9.790554415,1,DLBCL+Others,N,N
+GSM7921045,N1800110-KTP-00249_12,Screening,Axicabtagene Ciloleucel,1825.8,GCB,Others,Relapsed,0.59137577,1,3.975359343,1,HGBL,N,N
+GSM7921046,N1800110-KTP-00251_09,Screening,Standard of Care Chemotherapy,2115.5,GCB,Others,Nonresponders,NA,NA,1.445585216,1,DLBCL+Others,N,N
+GSM7921047,N1800110-KTP-00252_10,Screening,Standard of Care Chemotherapy,null,GCB,Ongoing,Ongoing Response,20.07392197,0,21.61806982,0,HGBL,N,N
+GSM7921048,N1800110-KTP-00253_11,Screening,Standard of Care Chemotherapy,1259.1,GCB,Others,Nonresponders,NA,NA,1.708418891,1,DLBCL+Others,N,N
+GSM7921049,N1800110-KTP-00254_04,Screening,Standard of Care Chemotherapy,6641.8,GCB,Missing,Missing,6.965092402,0,8.31211499,1,DLBCL+Others,N,N
+GSM7921050,N1800110-KTP-00255_10,Screening,Standard of Care Chemotherapy,9540.5,GCB,Others,Nonresponders,NA,NA,0.919917864,1,DLBCL+Others,N,N
+GSM7921051,N1800110-KTP-00256_01,Screening,Standard of Care Chemotherapy,2326.2,GCB,Others,Nonresponders,NA,NA,1.149897331,1,DLBCL+Others,N,N
+GSM7921052,N1800110-KTP-00257_12,Screening,Standard of Care Chemotherapy,8697.8,GCB,Others,Nonresponders,NA,NA,1.675564682,1,DLBCL+Others,N,N
+GSM7921053,N1800110-KTP-00260_01,Screening,Standard of Care Chemotherapy,null,GCB,Others,Nonresponders,NA,NA,0.525667351,1,DLBCL+Others,N,N
+GSM7921054,N1800110-KTP-00261_01,Screening,Axicabtagene Ciloleucel,461.2,GCB,Ongoing,Ongoing Response,22.89938398,0,24.90349076,0,DLBCL+Others,N,N
+GSM7921055,N1800110-KTP-00262_05,Screening,Standard of Care Chemotherapy,740.6,GCB,Ongoing,Ongoing Response,22.17659138,0,23.68788501,0,DLBCL+Others,N,N
+GSM7921056,N1800110-KTP-00263_12,Screening,Standard of Care Chemotherapy,9685.8,null,Others,Nonresponders,NA,NA,0.788501027,1,DLBCL+Others,N,N
+GSM7921057,N1800110-KTP-00264_08,Screening,Standard of Care Chemotherapy,2800.9,GCB,Others,Relapsed,0.722792608,1,2.891170431,1,DLBCL+Others,N,N
+GSM7921058,N1800110-KTP-00265_09,Screening,Axicabtagene Ciloleucel,2103.2,GCB,Ongoing,Ongoing Response,22.37371663,0,24.47638604,0,DLBCL+Others,N,N
+GSM7921059,N1800110-KTP-00266_06,Screening,Standard of Care Chemotherapy,null,GCB,Missing,Missing,NA,NA,0.032854209,0,DLBCL+Others,N,N
+GSM7921060,N1800110-KTP-00268_03,Screening,Standard of Care Chemotherapy,6028.3,GCB,Others,Relapsed,1.248459959,1,3.449691992,1,DLBCL+Others,N,N
+GSM7921061,N1800110-KTP-00278_11,Screening,Standard of Care Chemotherapy,6101.2,GCB,Missing,Missing,1.051334702,0,2.792607803,1,DLBCL+Others,N,N
+GSM7921062,N1800110-KTP-00279_05,Screening,Standard of Care Chemotherapy,null,GCB,Ongoing,Ongoing Response,19.61396304,0,21.15811088,0,DLBCL+Others,N,N
+GSM7921063,N1800110-KTP-00281_12,Screening,Axicabtagene Ciloleucel,2218.2,GCB,Ongoing,Ongoing Response,18.95687885,0,21.2238193,0,HGBL,N,N
+GSM7921064,N1800110-KTP-00282_07,Screening,Standard of Care Chemotherapy,9988.3,GCB,Others,Nonresponders,NA,NA,1.642710472,1,DLBCL+Others,N,N
+GSM7921065,N1800110-KTP-00283_06,Screening,Standard of Care Chemotherapy,1630.4,GCB,Others,Relapsed,3.876796715,1,5.486652977,1,HGBL,N,N
+GSM7921066,N1800110-KTP-00284_04,Screening,Standard of Care Chemotherapy,null,GCB,Ongoing,Ongoing Response,18.69404517,0,20.40246407,0,DLBCL+Others,N,N
+GSM7921067,N1800110-KTP-00286_05,Screening,Axicabtagene Ciloleucel,980.6,GCB,Others,Relapsed,13.07597536,1,14.91581109,1,DLBCL+Others,N,N
+GSM7921068,N1800110-KTP-00295_04,Screening,Axicabtagene Ciloleucel,1110.4,GCB,Missing,Missing,0.032854209,0,2.201232033,1,DLBCL+Others,N,N
+GSM7921069,N1800110-KTP-00296_10,Screening,Axicabtagene Ciloleucel,1139.7,GCB,Others,Nonresponders,NA,NA,3.351129363,1,DLBCL+Others,N,N
+GSM7921070,N1800110-KTP-00297_09,Screening,Standard of Care Chemotherapy,2154.7,GCB,Others,Nonresponders,NA,NA,1.544147844,1,DLBCL+Others,N,N
+GSM7921071,N1800110-KTP-00300_08,Screening,Axicabtagene Ciloleucel,3603.9,GCB,Others,Relapsed,1.18275154,1,3.449691992,1,DLBCL+Others,N,N
+GSM7921072,N1800110-KTP-00301_11,Screening,Standard of Care Chemotherapy,827.9,GCB,Others,Nonresponders,NA,NA,2.069815195,1,HGBL,N,N
+GSM7921073,N1800110-KTP-00304_12,Screening,Standard of Care Chemotherapy,2872.4,GCB,Others,Relapsed,1.642710472,1,3.088295688,1,DLBCL+Others,N,N
+GSM7921074,N1800110-KTP-00307_01,Screening,Standard of Care Chemotherapy,6343.7,GCB,Others,Nonresponders,NA,NA,0.919917864,1,HGBL,N,N
+GSM7921075,N1800110-KTP-00308_02,Screening,Standard of Care Chemotherapy,null,GCB,Others,Nonresponders,NA,NA,1.445585216,1,DLBCL+Others,N,N
+GSM7921076,N1800110-KTP-00309_10,Screening,Axicabtagene Ciloleucel,603.2,GCB,Ongoing,Ongoing Response,17.70841889,0,19.51540041,0,DLBCL+Others,N,N
+GSM7921077,N1800110-KTP-00310_03,Screening,Standard of Care Chemotherapy,8086.7,GCB,Others,Nonresponders,NA,NA,0.887063655,1,DLBCL+Others,N,N
+GSM7921078,N1800110-KTP-00311_04,Screening,Standard of Care Chemotherapy,20117.1,GCB,Others,Nonresponders,NA,NA,1.577002053,1,DLBCL+Others,N,N
+GSM7921079,N1800110-KTP-00313_05,Screening,Standard of Care Chemotherapy,4075.5,GCB,Ongoing,Ongoing Response,10.67761807,0,12.35318275,0,DLBCL+Others,N,N
+GSM7921080,N1800110-KTP-00314_06,Screening,Standard of Care Chemotherapy,2705.6,GCB,Missing,Missing,NA,NA,0.032854209,1,DLBCL+Others,N,N
+GSM7921081,N1800110-KTP-00315_07,Screening,Axicabtagene Ciloleucel,17549.7,GCB,Ongoing,Ongoing Response,16.59137577,0,18.95687885,0,DLBCL+Others,Y,Y
+GSM7921082,N1800110-KTP-00317_09,Screening,Standard of Care Chemotherapy,1029.2,GCB,Others,Nonresponders,NA,NA,1.609856263,1,DLBCL+Others,N,N
+GSM7921083,N1800110-KTP-00318_10,Screening,Axicabtagene Ciloleucel,4315.4,GCB,Ongoing,Ongoing Response,21.19096509,0,23.03080082,0,DLBCL+Others,N,N
+GSM7921084,N1800110-KTP-00319_11,Screening,Axicabtagene Ciloleucel,null,GCB,Ongoing,Ongoing Response,15.83572895,0,17.7412731,0,DLBCL+Others,N,N
+GSM7921085,N1800110-KTP-00320_12,Screening,Standard of Care Chemotherapy,3434.4,GCB,Missing,Missing,0.032854209,0,1.511293634,1,DLBCL+Others,N,N
+GSM7921086,N1800110-KTP-00321_07,Screening,Axicabtagene Ciloleucel,335.1,Unclassified,Others,Relapsed,3.318275154,1,5.486652977,1,DLBCL+Others,N,N
+GSM7921087,N1800110-KTP-00322_06,Screening,Axicabtagene Ciloleucel,4911.6,Unclassified,Ongoing,Ongoing Response,18.7926078,0,20.69815195,0,DLBCL+Others,N,N
+GSM7921088,N1800110-KTP-00323_02,Screening,Standard of Care Chemotherapy,941,GCB,Others,Nonresponders,NA,NA,3.449691992,1,DLBCL+Others,N,N
+GSM7921089,N1800110-KTP-00326_03,Screening,Axicabtagene Ciloleucel,4184.9,GCB,Others,Relapsed,1.642710472,1,3.383983573,1,DLBCL+Others,N,N
+GSM7921090,N1800110-KTP-00327_04,Screening,Axicabtagene Ciloleucel,560.5,GCB,Ongoing,Ongoing Response,18.52977413,0,21.5523614,0,DLBCL+Others,N,N
+GSM7921091,N1800110-KTP-00330_05,Screening,Standard of Care Chemotherapy,3249.1,GCB,Others,Nonresponders,NA,NA,3.712525667,1,DLBCL+Others,N,N
+GSM7921092,N1800110-KTP-00334_08,Screening,Standard of Care Chemotherapy,1362,GCB,Ongoing,Ongoing Response,21.78234086,0,24.04928131,0,DLBCL+Others,N,N
+GSM7921093,N1800110-KTP-00335_07,Screening,Axicabtagene Ciloleucel,6777.8,ABC,Others,Relapsed,1.577002053,1,3.745379877,1,DLBCL+Others,N,N
+GSM7921094,N1800110-KTP-00337_02,Screening,Axicabtagene Ciloleucel,494.4,GCB,Others,Relapsed,8.344969199,1,10.51334702,1,DLBCL+Others,N,N
+GSM7921095,N1800110-KTP-00338_09,Screening,Axicabtagene Ciloleucel,264.5,GCB,Ongoing,Ongoing Response,15.54004107,0,17.80698152,0,HGBL,N,N
+GSM7921096,N1800110-KTP-00339_09,Screening,Axicabtagene Ciloleucel,1483.7,GCB,Ongoing,Ongoing Response,13.27310062,0,15.34291581,0,HGBL,N,N
+GSM7921097,N1800110-KTP-00341_11,Screening,Standard of Care Chemotherapy,2179.9,GCB,Missing,Missing,0.032854209,0,1.544147844,1,DLBCL+Others,N,N
+GSM7921098,N1800110-KTP-00342_12,Screening,Axicabtagene Ciloleucel,null,GCB,Others,Nonresponders,NA,NA,1.642710472,1,DLBCL+Others,N,N
+GSM7921099,N1800110-KTP-00343_08,Screening,Standard of Care Chemotherapy,713.9,ABC,Others,Relapsed,7.326488706,1,8.772073922,1,DLBCL+Others,N,N
+GSM7921100,N1800110-KTP-00344_02,Screening,Axicabtagene Ciloleucel,4276.4,Unclassified,Others,Nonresponders,NA,NA,2.004106776,1,DLBCL+Others,N,N
+GSM7921101,N1800110-KTP-00345_03,Screening,Standard of Care Chemotherapy,7533.9,GCB,Others,Relapsed,0.624229979,1,2.332648871,1,DLBCL+Others,N,N
+GSM7921102,N1800110-KTP-00346_04,Screening,Standard of Care Chemotherapy,15828.8,GCB,Others,Relapsed,2.332648871,1,3.942505133,1,DLBCL+Others,N,N
+GSM7921103,N1800110-KTP-00349_05,Screening,Axicabtagene Ciloleucel,1474.2,GCB,Others,Relapsed,5.94661191,1,8.049281314,1,DLBCL+Others,Y,Y
+GSM7921104,N1800110-KTP-00350_06,Screening,Standard of Care Chemotherapy,2507,GCB,Others,Relapsed,0.854209446,1,2.332648871,1,DLBCL+Others,N,N
+GSM7921105,N1800110-KTP-00351_07,Screening,Axicabtagene Ciloleucel,4725.4,GCB,Others,Relapsed,2.858316222,1,4.895277207,1,DLBCL+Others,N,N
+GSM7921106,N1800110-KTP-00352_08,Screening,Axicabtagene Ciloleucel,3389.6,GCB,Ongoing,Ongoing Response,21.88090349,0,23.85215606,0,DLBCL+Others,N,N
+GSM7921107,N1800110-KTP-00353_09,Screening,Standard of Care Chemotherapy,2693.5,Unclassified,Missing,Missing,NA,NA,0.032854209,1,DLBCL+Others,N,N
+GSM7921108,N1800110-KTP-00355_03,Screening,Standard of Care Chemotherapy,575.4,GCB,Others,Nonresponders,NA,NA,1.741273101,1,HGBL,N,N
+GSM7921109,N1800110-KTP-00358_03,Screening,Axicabtagene Ciloleucel,2124.9,GCB,Ongoing,Ongoing Response,22.43942505,0,24.41067762,0,DLBCL+Others,N,N
+GSM7921110,N1800110-KTP-00359_04,Screening,Standard of Care Chemotherapy,2875.3,GCB,Missing,Missing,0.032854209,0,1.577002053,1,DLBCL+Others,N,N
+GSM7921111,N1800110-KTP-00360_05,Screening,Standard of Care Chemotherapy,2809.7,GCB,Missing,Missing,0.032854209,0,1.609856263,1,DLBCL+Others,N,N
+GSM7921112,N1800110-KTP-00362_06,Screening,Standard of Care Chemotherapy,null,GCB,Others,Nonresponders,NA,NA,0.952772074,1,DLBCL+Others,N,N
+GSM7921113,N1800110-KTP-00363_09,Screening,Axicabtagene Ciloleucel,6267.6,GCB,Missing,Missing,1.347022587,0,3.613963039,1,DLBCL+Others,N,N
+GSM7921114,N1800110-KTP-00364_11,Screening,Axicabtagene Ciloleucel,2820.4,GCB,Others,Relapsed,10.21765914,1,12.28747433,1,DLBCL+Others,Y,N
+GSM7921115,N1800110-KTP-00365_09,Screening,Axicabtagene Ciloleucel,2262.6,GCB,Others,Nonresponders,NA,NA,2.36550308,1,HGBL,N,N
+GSM7921116,N1800110-KTP-00366_04,Screening,Axicabtagene Ciloleucel,null,GCB,Others,Nonresponders,NA,NA,1.872689938,1,DLBCL+Others,N,N
+GSM7921117,N1800110-KTP-00368_01,Screening,Standard of Care Chemotherapy,9366.8,Unclassified,Others,Nonresponders,NA,NA,1.445585216,1,DLBCL+Others,N,N
+GSM7921118,N1800110-KTP-00370_03,Screening,Axicabtagene Ciloleucel,955.9,GCB,Others,Nonresponders,NA,NA,3.515400411,1,DLBCL+Others,Y,N
+GSM7921119,N1800110-KTP-00373_02,Screening,Standard of Care Chemotherapy,3673.8,Unclassified,Others,Nonresponders,NA,NA,1.609856263,1,DLBCL+Others,N,N
+GSM7921120,N1800110-KTP-00375_06,Screening,Axicabtagene Ciloleucel,1219.5,Unclassified,Ongoing,Ongoing Response,18.95687885,0,20.79671458,0,DLBCL+Others,N,N
+GSM7921121,N1800110-KTP-00377_08,Screening,Axicabtagene Ciloleucel,5489.6,GCB,Ongoing,Ongoing Response,16.3613963,0,18.62833676,0,DLBCL+Others,N,N

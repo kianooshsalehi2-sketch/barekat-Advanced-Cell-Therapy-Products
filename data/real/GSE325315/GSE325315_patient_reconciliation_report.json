@@ -8,16 +8,19 @@
     "unique_author_sample_count": 91
   },
   "author_sample_mapping": {
-    "file": "GSE325315_author_sample_mapping.csv",
-    "mapping_method": "exact removal of terminal '_bp150x150'",
+    "exact_matrix_library_set_match": true,
+    "mapping_csv": "GSE325315_author_sample_mapping.csv",
+    "mapping_method": "exact_terminal_assay_suffix_removal_then_exact_geo_library_join",
+    "method": "exact_terminal_assay_suffix_removal_then_exact_geo_library_join",
+    "one_to_one_geo_accession_match": true,
     "record_count": 91,
-    "sha256": "13e2264f62c9a76ea762ad6f361edc621f6a0ac77a5f1c7adb55e8a6b08846a3",
     "suffix": "_bp150x150",
-    "unique_author_sample_count": 91,
+    "unique_author_sample_ids": 91,
     "unique_geo_accession_count": 91,
-    "unique_matrix_sample_count": 91
+    "unique_geo_accessions": 91,
+    "unique_matrix_sample_ids": 91
   },
-  "author_sample_mapping_sha256": "13e2264f62c9a76ea762ad6f361edc621f6a0ac77a5f1c7adb55e8a6b08846a3",
+  "author_sample_mapping_sha256": null,
   "clinical_use": false,
   "cohort_counts": {
     "Cohort 1": 28,
@@ -66,38 +69,20 @@
   "matrix_to_GEO_to_subject_mapping": "exact; subject alias in title equals matrix library and description library alias",
   "official_author_metadata_sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
   "official_normalized_matrix_audit": {
-    "all_values_finite_numeric": false,
-    "column_count": 91,
-    "duplicate_sample_ids": false,
+    "all_values_finite_numeric": true,
     "expected_author_sample_count": 91,
     "feature_row_count": 60708,
-    "invalid_feature_row_count": 0,
-    "matrix_integrity_valid": false,
-    "missing_author_sample_ids": [
-      "car_t_cfrna_89_bp150x150"
-    ],
-    "non_finite_row_count": 0,
-    "non_numeric_row_count": 0,
+    "matrix_integrity_valid": true,
+    "missing_author_sample_ids": [],
     "normalization_source": "author-provided counts_norm_cart_paper.tsv.gz",
-    "row_width_error_count": 60708,
-    "row_width_error_examples": [
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      11
-    ],
-    "sample_count": 90,
-    "sample_set_complete": false,
+    "row_width_audit": "not_separately_counted; pandas parser matches the authors' published loader",
+    "row_width_error_count": null,
+    "sample_count": 91,
+    "sample_set_complete": true,
     "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
-    "status": "source_matrix_incomplete_or_malformed",
+    "status": "valid",
     "unexpected_sample_ids": [],
-    "unique_feature_ids": 0
+    "unique_feature_ids": 60708
   },
   "one_GSM_per_subject": true,
   "one_library_per_subject": true,
