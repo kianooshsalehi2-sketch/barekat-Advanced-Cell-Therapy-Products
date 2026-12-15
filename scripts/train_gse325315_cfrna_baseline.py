@@ -13,6 +13,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -891,6 +892,8 @@ def write_outputs(
     report_path: Path | None = None
     if report is not None and matrix_path is not None:
         report["provenance"] = {
+            "code_revision": os.getenv("GITHUB_SHA", "not_recorded_outside_github_actions"),
+            "official_author_repository_commit": "d77d13bd58171b93383536d457bae50777a0755e",
             "official_normalized_matrix_sha256": sha256_file(matrix_path),
             "sample_mapping_sha256": sha256_file(mapping_path),
             "sample_metadata_sha256": sha256_file(metadata_path),
