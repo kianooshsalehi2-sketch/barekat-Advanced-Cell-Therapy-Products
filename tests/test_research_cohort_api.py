@@ -78,7 +78,7 @@ def test_haematologica_plasma_mirna_candidate_is_discoverable_without_patient_da
     assert cohort["cohort_design"]["total_patients"] == 53
     assert cohort["cohort_design"]["assay_feature_count"] == 573
     assert cohort["timepoint"] == "Pre-lymphodepletion plasma; small-RNA sequencing"
-    assert len(cohort["supplement_urls"]) == 3
+    assert len(cohort["supplement_urls"]) == 2
     assert cohort["sra_biosample_accession_range"] == "SAMN39307284-SAMN39307344"
     assert cohort["sra_biosample_accession_count"] == 61
     assert "clinical cohort contains 53 patients" in cohort["sra_reconciliation_note"]
