@@ -12,6 +12,40 @@ from barekat_cell_therapy.ml.registry import load_registry, register_model
 from barekat_cell_therapy.pipeline.simulation import ModelNotApprovedError, simulate_therapy
 
 
+def _valid_external_report() -> dict:
+    metric_names = (
+        "roc_auc",
+        "average_precision",
+        "balanced_accuracy",
+        "brier_score",
+        "sensitivity",
+        "specificity",
+    )
+    return {
+        "schema_version": 1,
+        "validation_scope": "independent_external",
+        "validation_status": "PASS",
+        "training_cohort_accession": "GSE267097",
+        "validation_cohort_accession": "GSE325315_COHORT_3",
+        "patient_overlap_check": "PASS",
+        "patient_overlap_count": 0,
+        "feature_selection_on_validation_cohort": False,
+        "threshold_prespecified": True,
+        "acceptance_criteria_pre_registered": True,
+        "endpoint_definition": "Prespecified binary response at the declared follow-up timepoint.",
+        "cohort_counts": {
+            "n_patients": 35,
+            "n_positive": 20,
+            "n_negative": 15,
+        },
+        "metrics": {name: 0.75 for name in metric_names},
+        "confidence_intervals_95": {name: [0.60, 0.85] for name in metric_names},
+        "data_manifest_sha256": "b" * 64,
+        "code_commit_sha": "c" * 40,
+        "clinical_use": False,
+    }
+
+
 def test_model_training_registers_candidate_not_production(tmp_path: Path) -> None:
     registry = register_model(
         version="v1",
@@ -114,7 +148,9 @@ def test_model_promotion_requires_existing_report_and_hash_bound_artifact(
     import hashlib
 
     report = tmp_path / "independent-validation.json"
-    report.write_text('{"external_validation": "passed"}', encoding="utf-8")
+    report.write_text(
+        json.dumps(_valid_external_report()), encoding="utf-8"
+    )
     report_hash = hashlib.sha256(report.read_bytes()).hexdigest()
     metrics = {
         "independent_validation_passed": True,
@@ -151,7 +187,9 @@ def test_model_promotion_requires_existing_report_and_hash_bound_artifact(
 
 def test_model_promotion_rejects_a_forged_validation_hash(tmp_path: Path) -> None:
     report = tmp_path / "independent-validation.json"
-    report.write_text('{"external_validation": "failed"}', encoding="utf-8")
+    failed_report = _valid_external_report()
+    failed_report["validation_status"] = "FAIL"
+    report.write_text(json.dumps(failed_report), encoding="utf-8")
     metrics = {
         "independent_validation_passed": True,
         "independent_validation_report_sha256": "a" * 64,
