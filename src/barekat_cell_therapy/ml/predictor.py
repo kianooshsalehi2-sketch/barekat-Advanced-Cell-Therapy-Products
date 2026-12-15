@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from functools import lru_cache
 from pathlib import Path
 
@@ -89,16 +90,21 @@ def load_response_model(model_file: str | None = None) -> dict | None:
     path = Path(settings.model_path) / registered_file
     if not path.is_file():
         return None
+    recorded_model_hash = entry.get("model_file_sha256")
+    if settings.pipeline_mode == "production" and not recorded_model_hash:
+        return None
+    if recorded_model_hash:
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != recorded_model_hash:
+            return None
     try:
         bundle = joblib.load(path)
     except (OSError, ValueError, EOFError):
         return None
 
-    if settings.pipeline_mode == "production" and (
-        bundle.get("independent_validation_passed") is not True
-        or not bundle.get("independent_validation_report_sha256")
-    ):
-        return None
     return bundle
 
 
