@@ -1230,7 +1230,8 @@
       "doi": "10.3324/haematol.2025.300294",
       "supplement_urls": [
         "https://haematologica.org/article/download/14143/81017",
-        "https://haematologica.org/article/view/14143/81018"
+        "https://haematologica.org/article/view/14143/81018",
+        "https://haematologica.org/article/view/14143/81019"
       ],
       "population": "53 patients with relapsed/refractory B-cell NHL treated with anti-CD19 CAR-T at one center; 46 LBCL and 7 PMBCL; 28 axi-cel and 25 tisa-cel",
       "cohort_design": {
@@ -1256,8 +1257,12 @@
         "The study is single-center and explicitly reports no external validation; its reported LOOCV performance is exploratory, not an independent validation result.",
         "The CRS, ICANS and response endpoints must remain separate. The reported 12-month response cohort has 49 evaluable patients; preserve all missing and insufficient-follow-up labels.",
         "Extract Supplementary Table 1 and Table 2, verify patient IDs, expression values, endpoint labels and product covariates, and compute SHA-256 before any model training.",
-        "Small cohort size and class imbalance preclude claiming a qualified clinical predictor; keep clinical_use=false."
-      ]
+        "Small cohort size and class imbalance preclude claiming a qualified clinical predictor; keep clinical_use=false.",
+        "Reconcile the 61 reported SRA BioSample accession identifiers to the 53 clinical patients and identify technical replicates or non-patient controls before building any expression matrix."
+      ],
+      "sra_biosample_accession_range": "SAMN39307284-SAMN39307344",
+      "sra_biosample_accession_count": 61,
+      "sra_reconciliation_note": "The article reports this BioSample accession range (61 sequential accession identifiers) for sequencing data, while the clinical cohort contains 53 patients. Resolve BioSample-to-patient and library/technical replicate mapping before using the sequencing data; do not assume 61 independent patients."
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
