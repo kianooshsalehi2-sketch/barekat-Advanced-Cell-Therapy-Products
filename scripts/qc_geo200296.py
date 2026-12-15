@@ -38,11 +38,15 @@ def read_attributes(path: Path | None) -> dict[str, dict[str, str]]:
         reader = csv.DictReader(handle)
         if not reader.fieldnames or "geo_accession" not in reader.fieldnames:
             raise ValueError("RCC attributes file must contain geo_accession.")
-        return {
-            (row.get("geo_accession") or "").strip(): row
-            for row in reader
-            if (row.get("geo_accession") or "").strip()
-        }
+        records: dict[str, dict[str, str]] = {}
+        for row in reader:
+            accession = (row.get("geo_accession") or "").strip()
+            if not accession:
+                raise ValueError("RCC attributes contain an empty geo_accession.")
+            if accession in records:
+                raise ValueError(f"Duplicate GEO accession in RCC attributes: {accession}")
+            records[accession] = row
+        return records
 
 
 def summarize_counts_matrix(
@@ -182,15 +186,20 @@ def write_outputs(
     output_dir.mkdir(parents=True, exist_ok=True)
     report_path = output_dir / "GSE200296_qc_report.json"
     csv_path = output_dir / "GSE200296_qc_per_sample.csv"
-    report_path.write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
     if per_sample:
         with csv_path.open("w", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(handle, fieldnames=list(per_sample[0].keys()))
             writer.writeheader()
             writer.writerows(per_sample)
+    report["per_sample_qc_file"] = {
+        "filename": csv_path.name,
+        "bytes": csv_path.stat().st_size if csv_path.is_file() else 0,
+        "sha256": sha256_file(csv_path) if csv_path.is_file() else None,
+    }
+    report_path.write_text(
+        json.dumps(report, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     return report_path, csv_path
 
 
