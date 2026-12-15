@@ -17,9 +17,11 @@ import os
 import re
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 import joblib
+from joblib import Memory
 import numpy as np
 import pandas as pd
 import sklearn
@@ -415,7 +417,9 @@ def build_model(n_features: int | None = None) -> Pipeline:
     )
 
 
-def build_signature_model(feature_indices: list[int]) -> Pipeline:
+def build_signature_model(
+    feature_indices: list[int], *, memory: Memory | None = None
+) -> Pipeline:
     """Build a fixed, externally specified signature model with fold-local normalization."""
     return Pipeline(
         steps=[
@@ -452,67 +456,78 @@ def evaluate_prespecified_signatures(
     feature_positions = {feature: index for index, feature in enumerate(features)}
     cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=5, random_state=42)
 
-    for name, definition in payload["signatures"].items():
-        signature_ids = definition["ensembl_ids"]
-        if len(signature_ids) != definition["expected_feature_count"]:
-            raise ValueError(f"{name} signature count does not match its pinned definition.")
-        if len(set(signature_ids)) != len(signature_ids):
-            raise ValueError(f"{name} signature contains duplicate feature IDs.")
-        missing = [feature for feature in signature_ids if feature not in feature_positions]
-        if missing:
-            raise ValueError(f"{name} signature features are absent from the count matrix: {missing}")
-        indexes = [feature_positions[feature] for feature in signature_ids]
-        search = GridSearchCV(
-            estimator=build_signature_model(indexes),
-            param_grid={"classifier__C": np.logspace(-2, 2, 30)},
-            scoring="roc_auc",
-            cv=cv,
-            refit=True,
-            n_jobs=2,
-            error_score="raise",
-            return_train_score=False,
-        )
-        search.fit(x_train, y_train)
-        model: Pipeline = search.best_estimator_
-        probabilities = model.predict_proba(x_test)[:, 1]
-        predictions = (probabilities >= 0.5).astype(np.int8)
-        tn, fp, fn, tp = confusion_matrix(y_test, predictions, labels=[0, 1]).ravel()
-        coefficients = model.named_steps["classifier"].coef_[0]
-        nonzero = np.flatnonzero(np.abs(coefficients) > 1e-10)
-        results[name] = {
-            "label": definition["label"],
-            "feature_count": len(signature_ids),
-            "feature_ids": signature_ids,
-            "selected_nonzero_features": [
-                {
-                    "feature_id": signature_ids[index],
-                    "coefficient": round(float(coefficients[index]), 6),
-                }
-                for index in nonzero
-            ],
-            "model_selection": {
-                "best_C": float(search.best_params_["classifier__C"]),
-                "inner_cv_mean_roc_auc": round(float(search.best_score_), 4),
-            },
-            "holdout_metrics": {
-                "roc_auc": round(float(roc_auc_score(y_test, probabilities)), 4),
-                "roc_auc_stratified_patient_bootstrap_95_ci": stratified_auc_interval(
-                    y_test, probabilities, iterations=bootstrap_iterations
-                ),
-                "average_precision": round(float(average_precision_score(y_test, probabilities)), 4),
-                "accuracy": round(float(accuracy_score(y_test, predictions)), 4),
-                "balanced_accuracy": round(float(balanced_accuracy_score(y_test, predictions)), 4),
-                "sensitivity": round(float(tp / (tp + fn)), 4) if (tp + fn) else None,
-                "specificity": round(float(tn / (tn + fp)), 4) if (tn + fp) else None,
-                "brier_score": round(float(brier_score_loss(y_test, probabilities)), 4),
-                "confusion_matrix": {
-                    "tn": int(tn),
-                    "fp": int(fp),
-                    "fn": int(fn),
-                    "tp": int(tp),
+    # Pipeline caching reuses each fold's expensive full-transcriptome TMM fit
+    # across C values and across the three fixed signatures. It does not reuse
+    # transformations across different train/test folds.
+    with TemporaryDirectory(prefix="cellforge-cfrna-signature-cache-") as cache_dir:
+        memory = Memory(location=cache_dir, verbose=0)
+        for name, definition in payload["signatures"].items():
+            signature_ids = definition["ensembl_ids"]
+            if len(signature_ids) != definition["expected_feature_count"]:
+                raise ValueError(f"{name} signature count does not match its pinned definition.")
+            if len(set(signature_ids)) != len(signature_ids):
+                raise ValueError(f"{name} signature contains duplicate feature IDs.")
+            missing = [feature for feature in signature_ids if feature not in feature_positions]
+            if missing:
+                raise ValueError(
+                    f"{name} signature features are absent from the count matrix: {missing}"
+                )
+            indexes = [feature_positions[feature] for feature in signature_ids]
+            search = GridSearchCV(
+                estimator=build_signature_model(indexes, memory=memory),
+                param_grid={"classifier__C": np.logspace(-2, 2, 30)},
+                scoring="roc_auc",
+                cv=cv,
+                refit=True,
+                n_jobs=2,
+                error_score="raise",
+                return_train_score=False,
+            )
+            search.fit(x_train, y_train)
+            model: Pipeline = search.best_estimator_
+            probabilities = model.predict_proba(x_test)[:, 1]
+            predictions = (probabilities >= 0.5).astype(np.int8)
+            tn, fp, fn, tp = confusion_matrix(y_test, predictions, labels=[0, 1]).ravel()
+            coefficients = model.named_steps["classifier"].coef_[0]
+            nonzero = np.flatnonzero(np.abs(coefficients) > 1e-10)
+            results[name] = {
+                "label": definition["label"],
+                "feature_count": len(signature_ids),
+                "feature_ids": signature_ids,
+                "selected_nonzero_features": [
+                    {
+                        "feature_id": signature_ids[index],
+                        "coefficient": round(float(coefficients[index]), 6),
+                    }
+                    for index in nonzero
+                ],
+                "model_selection": {
+                    "best_C": float(search.best_params_["classifier__C"]),
+                    "inner_cv_mean_roc_auc": round(float(search.best_score_), 4),
                 },
-            },
-        }
+                "holdout_metrics": {
+                    "roc_auc": round(float(roc_auc_score(y_test, probabilities)), 4),
+                    "roc_auc_stratified_patient_bootstrap_95_ci": stratified_auc_interval(
+                        y_test, probabilities, iterations=bootstrap_iterations
+                    ),
+                    "average_precision": round(
+                        float(average_precision_score(y_test, probabilities)), 4
+                    ),
+                    "accuracy": round(float(accuracy_score(y_test, predictions)), 4),
+                    "balanced_accuracy": round(
+                        float(balanced_accuracy_score(y_test, predictions)), 4
+                    ),
+                    "sensitivity": round(float(tp / (tp + fn)), 4) if (tp + fn) else None,
+                    "specificity": round(float(tn / (tn + fp)), 4) if (tn + fp) else None,
+                    "brier_score": round(float(brier_score_loss(y_test, probabilities)), 4),
+                    "confusion_matrix": {
+                        "tn": int(tn),
+                        "fp": int(fp),
+                        "fn": int(fn),
+                        "tp": int(tp),
+                    },
+                },
+            }
     return {
         "scope": "research_only",
         "clinical_use": False,
