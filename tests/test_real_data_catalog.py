@@ -39,7 +39,10 @@ def test_moffitt_tumor_cohorts_are_orthogonal_candidates_not_direct_cfrna_valida
     candidates = {item["accession"]: item for item in registry["candidates"]}
     for accession in ("GSE153437", "GSE153438"):
         item = candidates[accession]
-        assert item["data_in_repository"] is False
+        assert isinstance(item["data_in_repository"], bool)
         assert item["role"] == "independent_external_tumor_signature_validation_candidate"
         assert "not plasma cfrna" in item["permitted_use"].lower()
         assert any("patient overlap" in gate.lower() for gate in item["quality_gates"])
+        if item["data_in_repository"]:
+            assert item["expression_data_in_repository"] is True
+            assert item["metadata_sample_mapping_review"] == "RECONCILED"
