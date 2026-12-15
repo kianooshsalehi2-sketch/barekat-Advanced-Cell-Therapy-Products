@@ -305,6 +305,9 @@ jobs:
           assert payload["data_split"]["discovery_n"] == 56
           assert payload["data_split"]["holdout_n"] == 35
           assert isinstance(payload["holdout_metrics"]["roc_auc"], (int, float))
+          signatures = payload["prespecified_signature_analysis"]
+          assert signatures["clinical_use"] is False
+          assert set(signatures["signatures"]) == {"LN", "FMAC", "TEX"}
           assert "patient_predictions" not in payload
           PY
 
