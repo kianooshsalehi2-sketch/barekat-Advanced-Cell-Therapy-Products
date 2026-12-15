@@ -12,7 +12,7 @@ CellForge therefore uses separate, versioned data/model tracks:
 | Track | Input modality | Target | Current disposition |
 |---|---|---|---|
 | Response baseline | Pretreatment PBMC immune-cell frequencies, cell ratios, B-cell category and TNF/NF-kB signature | Response at 1 or 3 months | Research-only baseline script added for GSE267097 |
-| cfRNA response | Pretreatment plasma cfRNA | One-year PET response / follow-up-defined response | GSE325315 counts, GEO metadata and exact 91-sample library-to-GSM mapping staged; patient-level endpoint/follow-up review pending |
+| cfRNA response | Pretreatment plasma cfRNA | One-year PET response / follow-up-defined response | GSE325315 counts, GEO metadata, exact 91-sample library-to-GSM mapping and pinned author-supplement PFS fields staged; survival modeling pending endpoint review |
 | CRS | CAR-T product expression and patient CRS grade | CRS occurrence or grade | GSE200296 candidate; class imbalance is severe |
 | ICANS | CSF/cellular measurements and neurological phenotype | ICANS mechanism/severity | GSE269379 is case-enriched and lacks a suitable CAR-T no-ICANS control cohort |
 | ICAHT | Bone-marrow and clinical cytopenia measurements | Cytopenia occurrence, duration and grade | GSE216005 requires access and endpoint review |
@@ -77,7 +77,7 @@ The processed count matrix, GEO Series Matrix, extracted sample metadata and map
 
 The preserved GEO annotations show Cohort 1/2/3 counts of 28/28/35 and response annotations of 64 R / 27 NR. Direct raw-string overlap between matrix library names and GSM accessions is zero because these are different identifier namespaces; the alias reconciliation is the relevant integrity check.
 
-This is sample/library-to-GEO reconciliation only. Patient identity, possible repeat sampling, one-year endpoint semantics, follow-up/censoring and the exact Cohort 3 validation lock still require scientific review. Intake does not train a cfRNA model, report external predictive performance or connect the cohort to production inference.
+The public pseudonymous subject aliases, GEO accessions and author-supplement sample IDs now reconcile one-to-one across all 91 records. The supplement provides `pfs_event`, `pfs_time_fu_days`, `last_fu_days`, `days_to_death` and `in_12mo_cohort`; the capped `pfs_time_km_days` field is retained only as a source field. The binary cfRNA baseline remains research-only, and no time-to-event model is fitted. Intake does not establish multi-site external predictive validity or connect the cohort to production inference.
 
 ### GSE200296 — CRS exploratory cohort
 
