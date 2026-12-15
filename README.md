@@ -48,9 +48,9 @@ make validate-toxicity-metadata
 
 This uses 52 patients after reproducing the six source-notebook exclusions and performs leave-one-patient-out internal evaluation. It is not independently externally validated, is not wired into the production API, and must not be used for clinical prediction.
 
-The GSE325315 public cfRNA count matrix and GEO sample metadata can be acquired and checked with `make fetch-gse325315`. This creates local source files, a sample metadata CSV and a SHA-256 intake report; it does not train a cfRNA model.
+The GSE325315 cfRNA count matrix and GEO sample metadata are staged in `data/real/GSE325315/`. A SHA-256-backed mapping file reconciles all 91 matrix library IDs one-to-one to 91 GEO GSM accessions using exact library names in both sample titles and descriptions. The current annotations show cohort counts of 28/28/35 and 64 R / 27 NR. Patient-level identity, one-year PET endpoint, follow-up/censoring and the Cohort 3 validation lock still require review; no cfRNA model is trained. Re-acquire and validate with `make fetch-gse325315`.
 
-The GSE200296 CD22 CAR-T NanoString CRS cohort can be acquired and checked with `make fetch-gse200296`. The intake validates all 43 RCC samples against GEO metadata and creates an unnormalized probe-by-sample count matrix with SHA-256 provenance. Its reported 40:3 CRS/no-CRS balance is too imbalanced for a stand-alone clinical predictor; the cohort is exploratory only. A separate `make qc-gse200296` command generates descriptive raw-count and instrument-attribute summaries without interpreting clinical labels or training a model.
+The GSE200296 CD22 CAR-T NanoString cohort is staged: 43 RCC samples, a 794-probe unnormalized raw-count matrix, SHA-256 provenance and descriptive QC. The 40:3 CRS/no-CRS balance is too imbalanced for a stand-alone clinical predictor; the cohort is exploratory only. Re-acquire with `make fetch-gse200296`; `make qc-gse200296` generates descriptive raw-count and instrument-attribute summaries without interpreting clinical labels or training a model.
 
 See:
 - [Real-data pipeline and cohort restrictions](docs/real-data/CELLFORGE_REAL_DATA_PIPELINE.md)
@@ -101,8 +101,12 @@ The CAR-T process-plan endpoint returns an illustrative workflow template, not a
 
 The legacy response model has been demoted to a synthetic-only candidate; there is currently no approved production model. Training creates a candidate and records source provenance. Promoting a model is blocked unless the independent validation report file is stored beside the model registry, matches its actual SHA-256, satisfies `data/models/independent_validation_report.schema.json`, and the exact model artifact is SHA-256 bound in the registry. Production inference fails closed when no approved model is available. Development/simulated mode can still load candidates for engineering demonstrations, with evidence status exposed in the response.
 
-The GSE269379 and GSE216005 commands acquire small public metadata only. They do not download large or restricted raw single-cell data, infer patient-level toxicity outcomes, or train ICANS/ICAHT predictors. Both cohorts remain mechanistic pending endpoint reconciliation and suitable controls.
+GSE269379 public metadata (8,661 sample rows plus 3,720 and 254 tab-delimited pool-mapping rows) and GSE216005 GEO Series Matrix metadata (22 sample records) are staged and hash-validated. The commands can reacquire these small public metadata assets; they do not download large or restricted raw single-cell data, infer patient-level toxicity outcomes, or train ICANS/ICAHT predictors. Both cohorts remain mechanistic pending endpoint reconciliation and suitable controls.
 
 Run `make validate-toxicity-metadata` after metadata acquisition to verify the ICANS/ICAHT source hashes, extracted CSV hashes and non-clinical scope flags.
+
+### Latest CI evidence
+
+The latest full CI run on 2026-12-15 is [run 49524234504](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49524234504). It passed 67 unit tests, lint, real-data intake and baseline jobs, synthetic simulation acceptance, full PostgreSQL/Redis/Silo Compose integration and Docker build. The synthetic simulation result does not establish biological or clinical validity; the conservative whole-product maturity assessment remains TRL 3.
 
 The independent validation report contract is documented in [the JSON Schema](data/models/independent_validation_report.schema.json). It requires separate training/external cohorts, zero patient overlap, prespecified acceptance criteria, performance metrics with 95% confidence intervals, and data/code provenance hashes.

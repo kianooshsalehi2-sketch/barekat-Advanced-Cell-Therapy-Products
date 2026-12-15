@@ -12,7 +12,7 @@ CellForge therefore uses separate, versioned data/model tracks:
 | Track | Input modality | Target | Current disposition |
 |---|---|---|---|
 | Response baseline | Pretreatment PBMC immune-cell frequencies, cell ratios, B-cell category and TNF/NF-kB signature | Response at 1 or 3 months | Research-only baseline script added for GSE267097 |
-| cfRNA response | Pretreatment plasma cfRNA | One-year PET response / follow-up-defined response | GSE325315 prioritized; files not yet staged |
+| cfRNA response | Pretreatment plasma cfRNA | One-year PET response / follow-up-defined response | GSE325315 counts, GEO metadata and exact 91-sample library-to-GSM mapping staged; patient-level endpoint/follow-up review pending |
 | CRS | CAR-T product expression and patient CRS grade | CRS occurrence or grade | GSE200296 candidate; class imbalance is severe |
 | ICANS | CSF/cellular measurements and neurological phenotype | ICANS mechanism/severity | GSE269379 is case-enriched and lacks a suitable CAR-T no-ICANS control cohort |
 | ICAHT | Bone-marrow and clinical cytopenia measurements | Cytopenia occurrence, duration and grade | GSE216005 requires access and endpoint review |
@@ -69,66 +69,52 @@ Until that mapping is verified:
 
 ## 4. Priority additional cohorts
 
-### GSE325315 — primary next acquisition target
+### GSE325315 — primary cfRNA cohort, files staged
 
 The November 18, 2026 Cell Reports Medicine publication describes 91 patients with LBCL treated with axi-cel across three cohorts (28, 28 and 35 patients). It uses pre-infusion plasma cfRNA and describes the third cohort as validation. The endpoint is one-year PET response, with the latest follow-up used for patients with less than one year of follow-up.
 
-This is the highest-priority next acquisition because the publication reports a held-out cohort. The exact GEO sample inventory, processed count matrix, patient-level labels, follow-up/censoring and cohort IDs still need to be retrieved and reconciled. The 91-patient count in the paper must not be assumed to equal the number of GEO sample records.
+The processed count matrix, GEO Series Matrix, extracted sample metadata and mapping file are now staged in `data/real/GSE325315/`. The matrix contains 60,708 features and 91 library columns; the GEO Series Matrix contains 91 GSM records. The exact mapping extracts the library name from both `!Sample_title` (subject alias) and `!Sample_description` (Library name), requires the two strings to agree, requires unique library and GEO identifiers, and requires exact set equality with the matrix columns. The resulting `GSE325315_sample_mapping.csv` contains 91 one-to-one mappings with no unmatched aliases.
+
+The preserved GEO annotations show Cohort 1/2/3 counts of 28/28/35 and response annotations of 64 R / 27 NR. Direct raw-string overlap between matrix library names and GSM accessions is zero because these are different identifier namespaces; the alias reconciliation is the relevant integrity check.
+
+This is sample/library-to-GEO reconciliation only. Patient identity, possible repeat sampling, one-year endpoint semantics, follow-up/censoring and the exact Cohort 3 validation lock still require scientific review. Intake does not train a cfRNA model, report external predictive performance or connect the cohort to production inference.
 
 ### GSE200296 — CRS exploratory cohort
 
-The GEO series contains 43 CD22 CAR-T product NanoString samples. The source publication describes 40 CRS cases and only 3 samples without CRS. The GEO FTP inventory exposes a 409,600-byte `GSE200296_RAW.tar` containing the 43 per-sample RCC gzip files and a 90 KB Series Matrix file.
+The GEO series contains 43 CD22 CAR-T product NanoString samples. The source publication describes 40 CRS cases and only 3 samples without CRS. The GEO FTP inventory exposes a 409,600-byte `GSE200296_RAW.tar` containing the 43 per-sample RCC gzip files and a 90 KB Series Matrix file. Both reviewed public source assets are now staged in `data/real/GSE200296/`.
 
-Acquire and validate the source files with:
+The intake and descriptive QC have been executed in CI. The output contains 43 RCC samples and an unnormalized raw-count matrix with 794 probe features, source/extract hashes and a descriptive QC report. The pipeline validates gzip CRC, safe archive member paths, Code_Summary parsing, probe-panel consistency and exact RCC-to-GEO sample matching. It preserves raw integer counts and does not normalize or infer clinical labels.
+
+The published 40:3 CRS/no-CRS class balance is too imbalanced for a reliable stand-alone clinical occurrence predictor. Use this cohort for exploratory product-expression and label-audit work only; independent patient-level endpoint reconciliation is still required. Re-run the acquisition and QC with:
 
 ```bash
 make fetch-gse200296
-```
-
-The intake script `scripts/download_geo200296.py` downloads only the two reviewed GEO assets, extracts only flat `GSM*.RCC.gz` members (without `tar.extractall`), validates every gzip CRC, rejects unsafe archive paths, computes SHA-256 hashes, exports unmodified GEO sample annotations, and requires an exact match between the 43 RCC accessions and Series Matrix sample IDs. It then parses each NanoString Code_Summary block into an unnormalized raw-count matrix:
-
-- `GSE200296_counts_matrix.csv.gz`: one row per probe, retaining CodeClass, Name and Accession, with one column per GEO GSM sample; raw integer counts only.
-- `GSE200296_sample_metadata.csv`: original GEO sample-level annotations, with repeated characteristics preserved as separate columns.
-- `GSE200296_rcc_attributes.csv`: instrument/sample attributes, keeping the RCC sample identifier distinct from the GEO accession.
-- `download_metadata.json`: per-file SHA-256, byte sizes, sample reconciliation, probe-panel consistency and explicit "not performed" flags for normalization, label mapping and model training.
-
-The raw-count adapter requires the same probe key set across all samples. It preserves control probes, including controls with an empty accession, and fails closed on duplicate features, missing/non-integer/negative counts or mismatched probe panels. Counts are not normalized and no feature selection, training or outcome inference is performed by intake.
-
-Run a descriptive assay QC summary after a successful intake:
-
-```bash
 make qc-gse200296
 ```
 
-The QC report computes unnormalized sample totals and code-class feature/count summaries, joins available instrument attributes, and records the count-matrix hash. It does not define acceptance thresholds, normalize counts, compare CRS groups, use CRS labels or train a model. Assay acceptance must be judged against the panel-specific NanoString documentation and the study's experimental protocol.
-
-The intake deliberately preserves CRS-related sample annotations as raw strings. It does not infer a binary label, map CRS grades, train a model, or merge the cohort with GSE267097. The published 40:3 class balance is too imbalanced for a reliable stand-alone clinical occurrence predictor. Use this cohort for exploratory product-expression and label-audit work only; independent patient-level endpoint reconciliation is still required.
-
 ### GSE269379 — ICANS mechanism cohort
 
-Acquire the three small public sample metadata and pool mapping files without retrieving the large single-cell/TCR archive:
+The three small public sample-metadata and pool-mapping files are now staged in `data/real/GSE269379/`; the large single-cell/TCR archive is not downloaded. The sample-metadata extract contains 8,661 rows and eight source columns. The unnamed leading source index is reported as `source_row_id`, while the raw source values remain unchanged. The two pool mappings are parsed as explicit tab-delimited, two-column files: 3,720 rows for pool 1 and 254 rows for pool 2. Source gzip bytes and extracted-file hashes are recorded in `metadata_intake_report.json`.
+
+Re-run the metadata acquisition if needed:
 
 ```bash
 make fetch-gse269379-metadata
 ```
 
-The downloader preserves the original compressed GEO files, exports lossless CSV extracts, checks row widths and byte/hash provenance, and updates the candidate registry. It does not infer a clinical ICANS label or a patient-level case/control mapping. The outputs remain mechanistic metadata only; they do not supply a valid CAR-T-treated no-ICANS comparator cohort.
-
-
-This is a small CSF/cellular cohort enriched for ICANS cases. Neurological comparator samples are not equivalent to CAR-T-treated patients who did not develop ICANS. It may support mechanism exploration but not a predictor of ICANS occurrence.
+The downloader does not infer a clinical ICANS label or a patient-level case/control mapping. This is a small CSF/cellular cohort enriched for ICANS cases; neurological comparator samples are not equivalent to CAR-T-treated patients who did not develop ICANS. It remains mechanistic metadata only and is not suitable for ICANS occurrence prediction.
 
 ### GSE216005 — ICAHT mechanism cohort
 
-Acquire only the small public GEO Series Matrix and its sample-level annotations:
+The small public GEO Series Matrix and sample-level annotations are staged in `data/real/GSE216005/`. The extracted Series Matrix contains 22 sample records, with repeated characteristics preserved as separate fields and SHA-256 provenance recorded in `metadata_intake_report.json`. The approximately 807 MB supplementary archive and privacy-restricted EGA raw data are not downloaded.
+
+Re-run the metadata acquisition if needed:
 
 ```bash
 make fetch-gse216005-metadata
 ```
 
-The downloader does not fetch the approximately 807 MB supplementary archive or privacy-restricted EGA raw data. It preserves the Series Matrix gzip source, exports sample annotations with repeated characteristics retained as separate columns, and records sample IDs and SHA-256 provenance. Clinical cytopenia grade, onset timing, attribution and patient mapping remain unresolved and must not be inferred from sample annotations.
-
-
-The GEO series describes 22 bone-marrow sample records in a study of prolonged cytopenia following CD19 CAR-T. The article defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days and reports an association with clonally expanded CX3CR1-high cytotoxic CD8 T cells expressing IFN-γ. GEO reports that privacy-restricted raw data are available through EGA; the FTP supplement also lists 22 per-sample tarballs, approximately 807 MB in total. The small Series Matrix file is not a substitute for patient-level phenotype data. Before intake or model use, verify data-access terms and map each sample to patient identity, cytopenia timing, grade, treatment product and attribution. This cohort supports mechanistic investigation until those fields are reconciled; it is not currently a validated ICAHT prediction set.
+Clinical cytopenia grade, onset timing, attribution and patient mapping remain unresolved and must not be inferred from sample annotations. The cohort is mechanistic research only until patient-level endpoint review and appropriate comparator design are complete.
 
 ### GSE307356 — mechanistic support only
 
@@ -170,3 +156,10 @@ make validate-toxicity-metadata
 ```
 
 The validator re-hashes every retained compressed source and extracted CSV, verifies report paths against the candidate registry, and requires explicit `patient_level_endpoint_mapping=NOT_PERFORMED`, `clinical_event_label_mapping=NOT_PERFORMED`, `model_training=NOT_PERFORMED` and `clinical_use=false` flags. It also checks that the GSE216005 Series Matrix still contains 22 sample records. This is a provenance and scope validator; it does not establish a clinical endpoint or predictive validity.
+
+
+## 9. Latest CI and ingestion evidence
+
+The GitHub Actions run completed successfully on 2026-12-15: [run 49524234504](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49524234504). It passed 67 unit tests, Ruff lint, the immutable real-data snapshot validator, the GSE267097 research baseline, GSE325315 and GSE200296 acquisition/QC, GSE269379/GSE216005 metadata-only intake and validation, synthetic simulation acceptance, full Compose integration and the API Docker image build. The data-ingestion job committed its verified outputs and manifests to the feature branch.
+
+These results demonstrate reproducible software/data engineering and synthetic simulation behavior. They do not establish independent biological predictive performance, patient-level endpoint validity or clinical utility. Product-level TRL remains 3 pending the acceptance gates in [docs/TRL.md](../TRL.md).
