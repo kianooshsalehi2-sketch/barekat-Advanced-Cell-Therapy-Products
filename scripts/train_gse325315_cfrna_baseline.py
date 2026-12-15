@@ -260,10 +260,16 @@ def build_patient_manifest(
                 "Official author metadata is missing required sample/endpoint fields."
             )
         for source_row in official_rows:
-            sample_id = source_row.get("sample_id", "").strip()
+            author_sample_id = source_row.get("sample_id", "").strip()
+            if not author_sample_id.endswith("_bp150x150"):
+                raise ValueError(
+                    f"Official author sample ID lacks the exact _bp150x150 suffix: {author_sample_id!r}"
+                )
+            sample_id = author_sample_id[: -len("_bp150x150")]
             if not sample_id or sample_id in official_by_sample:
                 raise ValueError(
-                    f"Official author metadata has a missing or duplicate sample_id: {sample_id!r}"
+                    "Official author metadata has a missing or duplicate matrix ID after "
+                    f"exact suffix removal: {sample_id!r}"
                 )
             official_by_sample[sample_id] = source_row
 
@@ -365,6 +371,7 @@ def build_patient_manifest(
                 "endpoint_definition": (
                     "CR_or_PR_at_1y_PET_or_latest_available_follow_up_if_less_than_1y"
                 ),
+                "source_author_sample_id": author.get("sample_id", ""),
                 "source_pfs_time_fu_days": author.get("pfs_time_fu_days", ""),
                 "source_pfs_event": author.get("pfs_event", ""),
                 "source_pfs_days": author.get("pfs_days", ""),
@@ -433,6 +440,11 @@ def build_patient_manifest(
             "Study-defined responder = partial/complete response by PET at one year, "
             "or latest available follow-up for participants with less than one year of follow-up."
         ),
+        "author_sample_id_mapping": {
+            "method": "exact removal of terminal _bp150x150 assay suffix",
+            "suffix": "_bp150x150",
+            "unique_author_sample_count": len(official_by_sample),
+        },
         "follow_up_and_censoring": (
             {
                 "source": "author-provided sample_metadata.tsv from conorloy/cfRNA_CAR_T",
@@ -535,8 +547,8 @@ def build_model(n_features: int | None = None) -> Pipeline:
     """Build a patient-level L1 model with every preprocessing step fitted inside each CV fold."""
     return Pipeline(
         steps=[
-            ("tmm_log_cpm", TMMLogCPM()),
             ("expression_filter", ExpressionFilter(min_value=0.25, min_fraction=0.25)),
+            ("tmm_log_cpm", TMMLogCPM()),
             ("variance", VarianceThreshold()),
             ("feature_selection", AdaptiveSelectKBest(k=1000)),
             ("scaler", StandardScaler()),
@@ -797,6 +809,9 @@ def update_candidate_registry(
     candidate["official_normalized_matrix_audit"] = reconciliation.get(
         "official_normalized_matrix_audit", {}
     )
+    candidate["author_sample_mapping"] = reconciliation.get(
+        "author_sample_mapping", reconciliation.get("author_sample_id_mapping", {})
+    )
     candidate["endpoint_reconciliation"] = {
         "status": "author_supplement_pfs_fields_reconciled_time_to_event_model_not_run",
         "definition": reconciliation["endpoint_definition"],
@@ -923,6 +938,9 @@ def write_outputs(
             "official_author_metadata_sha256": (
                 sha256_file(official_metadata_path) if official_metadata_path is not None else None
             ),
+            "author_sample_mapping_sha256": reconciliation.get(
+                "author_sample_mapping", {}
+            ).get("sha256"),
             "patient_manifest_sha256": sha256_file(manifest_path),
             "patient_manifest_file": manifest_path.name,
         }
@@ -1014,6 +1032,9 @@ def main() -> None:
         download_report = json.loads(download_report_path.read_text(encoding="utf-8"))
         reconciliation["official_normalized_matrix_audit"] = download_report.get(
             "official_normalized_matrix", {}
+        )
+        reconciliation["author_sample_mapping"] = download_report.get(
+            "author_sample_mapping", {}
         )
     official_normalized_matrix_path = (
         args.data_dir / "GSE325315_official_normalized_counts.tsv.gz"
