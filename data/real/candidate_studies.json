@@ -377,7 +377,7 @@
         "GEO library IDs map one-to-one to GSM accessions through exact title/description aliases. The author supplement uses a distinct sample_id with the exact terminal _bp150x150 assay suffix; removing only that suffix reconciles all 91 IDs one-to-one. PFS event/time fields are retained separately for endpoint-specific review.",
         "The paper's binary response definition and author-supplement PFS event/time fields are retained. The capped KM plotting time is not treated as exact follow-up, and no time-to-event model is fitted pending endpoint-specific review.",
         "The distinct response_pd_new field is UNK for four Cohort-3 responders; it is kept separate and does not overwrite the primary response field used by the authors' loader.",
-        "The authors' normalized counts_norm_cart_paper.tsv.gz matrix is retained for audit but is missing one author-metadata sample; CellForge uses all 91 raw GEO samples with fold-local TMM/log2-CPM rather than silently dropping that patient."
+        "The authors' normalized counts_norm_cart_paper.tsv.gz matrix passes the authors-compatible pandas audit with 91/91 author sample IDs and finite numeric values. CellForge uses raw GEO counts with fold-local TMM/log2-CPM so normalization is fitted within each training fold; this is a research adaptation, not an exact reproduction of the authors' normalized-matrix model."
       ],
       "research_baseline_evaluation": {
         "clinical_use": false,
