@@ -4,12 +4,12 @@
   "files": {
     "counts_matrix": {
       "bytes": 2796795,
-      "path": "GSE325315_counts_raw_cart_paper.csv.gz",
+      "path": "data/real/GSE325315/GSE325315_counts_raw_cart_paper.csv.gz",
       "sha256": "48ff29898dc06e391c5c0e9f97d230b032032b063e6822362ec0b9f293de2eb0"
     },
     "series_matrix": {
       "bytes": 6789,
-      "path": "GSE325315_series_matrix.txt.gz",
+      "path": "data/real/GSE325315/GSE325315_series_matrix.txt.gz",
       "sha256": "0dac0570da5107ca637068d4cfb4e56dbf65bf4c4016003fca8c207b85c0c02f"
     }
   },
