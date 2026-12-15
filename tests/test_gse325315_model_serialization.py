@@ -9,6 +9,8 @@ from sklearn.feature_selection import VarianceThreshold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+from scripts.train_gse325315_cfrna_baseline import build_signature_model
+
 from barekat_cell_therapy.ml.preprocessing import (
     AdaptiveSelectKBest,
     ExpressionFilter,
@@ -76,3 +78,19 @@ def test_fixed_feature_subset_preserves_order_and_rejects_invalid_contracts():
         FixedFeatureSubset([1, 1]).fit(values)
     with np.testing.assert_raises(ValueError):
         FixedFeatureSubset([5]).fit(values)
+
+def test_prespecified_signature_pipeline_normalizes_before_fixed_feature_selection():
+    rng = np.random.default_rng(2027)
+    labels = np.repeat([0, 1], 20)
+    counts = rng.poisson(lam=100, size=(40, 60)).astype(np.int64)
+    counts[labels == 1, :8] += 80
+
+    model = build_signature_model([2, 5, 9, 14])
+    model.fit(counts, labels)
+    transformed = model[:-1].transform(counts)
+
+    assert list(model.named_steps) == [
+        "tmm_log_cpm", "fixed_signature", "scaler", "classifier"
+    ]
+    assert transformed.shape == (40, 4)
+    assert np.isfinite(transformed).all()
