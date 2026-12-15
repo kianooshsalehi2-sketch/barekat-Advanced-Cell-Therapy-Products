@@ -205,7 +205,10 @@
           "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_RAW.tar",
           "reported_bytes": 210903040
         }
-      ]
+      ],
+      "metadata_in_repository": false,
+      "metadata_sample_mapping_review": "NOT_STARTED",
+      "metadata_files": []
     },
     {
       "accession": "GSE216005",
@@ -240,7 +243,10 @@
           "reported_bytes": 846530560,
           "reported_size": "807.3 MB"
         }
-      ]
+      ],
+      "metadata_in_repository": false,
+      "metadata_sample_mapping_review": "NOT_STARTED",
+      "metadata_files": []
     },
     {
       "accession": "GSE307356",

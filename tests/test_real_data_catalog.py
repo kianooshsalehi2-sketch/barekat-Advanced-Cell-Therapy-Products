@@ -28,6 +28,6 @@ def test_candidate_external_cohort_is_not_approved_for_training():
         item for item in manifest["datasets"] if item["id"] == "Haradhvala"
     )
     assert haradhvala["status"] == (
-        "candidate_derived_subset_provenance_and_label_mapping_required"
+        "external_validation_blocked_until_patient_label_and_product_mapping"
     )
-    assert haradhvala["permitted_use"].startswith("raw archival only")
+    assert haradhvala["permitted_use"].startswith("Raw archival and schema audit only")

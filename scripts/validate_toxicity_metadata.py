@@ -78,7 +78,11 @@ def validate_one(accession: str, data_root: Path, candidates: dict[str, dict]) -
                 raise ValueError(f"{accession}/{role}: extracted CSV has invalid headers.")
             actual_row_count = sum(1 for row in reader if row)
 
-        declared_row_count = extracted.get("row_count", extracted.get("sample_count"))
+        declared_row_count = (
+            extracted.get("sample_count")
+            if role == "series_matrix"
+            else extracted.get("row_count")
+        )
         if not isinstance(declared_row_count, int) or isinstance(declared_row_count, bool):
             raise ValueError(f"{accession}/{role}: declared extracted row count is missing.")
         if actual_row_count != declared_row_count:

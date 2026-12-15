@@ -72,7 +72,12 @@ def _read_catalog() -> list[dict[str, Any]]:
 
 def _safe_candidate(candidate: dict[str, Any]) -> dict[str, Any]:
     """Expose source and quality-gate metadata, never file paths or patient rows."""
-    return {key: candidate[key] for key in PUBLIC_FIELDS if key in candidate}
+    safe = {key: candidate[key] for key in PUBLIC_FIELDS if key in candidate}
+    # Keep ingestion state explicit before and after the CI metadata-acquisition job.
+    safe.setdefault("metadata_in_repository", False)
+    safe.setdefault("metadata_sample_mapping_review", "NOT_STARTED")
+    safe.setdefault("metadata_files", [])
+    return safe
 
 
 @router.get("/ml/research/cohorts")

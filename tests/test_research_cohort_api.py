@@ -53,7 +53,7 @@ def test_catalog_exposes_metadata_only_status_for_toxicity_cohorts() -> None:
     for accession in ("GSE269379", "GSE216005"):
         cohort = cohorts[accession]
         assert cohort["data_in_repository"] is False
-        assert cohort["metadata_in_repository"] is True
-        assert cohort["metadata_sample_mapping_review"] == "PENDING"
-        assert cohort["metadata_files"]
+        assert cohort["metadata_in_repository"] is False
+        assert cohort["metadata_sample_mapping_review"] == "NOT_STARTED"
+        assert cohort["metadata_files"] == []
         assert cohort["permitted_use"].lower().find("mechanistic") >= 0
