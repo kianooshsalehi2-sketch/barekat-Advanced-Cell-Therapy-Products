@@ -106,9 +106,27 @@ The intake deliberately preserves CRS-related sample annotations as raw strings.
 
 ### GSE269379 — ICANS mechanism cohort
 
+Acquire the three small public sample metadata and pool mapping files without retrieving the large single-cell/TCR archive:
+
+```bash
+make fetch-gse269379-metadata
+```
+
+The downloader preserves the original compressed GEO files, exports lossless CSV extracts, checks row widths and byte/hash provenance, and updates the candidate registry. It does not infer a clinical ICANS label or a patient-level case/control mapping. The outputs remain mechanistic metadata only; they do not supply a valid CAR-T-treated no-ICANS comparator cohort.
+
+
 This is a small CSF/cellular cohort enriched for ICANS cases. Neurological comparator samples are not equivalent to CAR-T-treated patients who did not develop ICANS. It may support mechanism exploration but not a predictor of ICANS occurrence.
 
 ### GSE216005 — ICAHT mechanism cohort
+
+Acquire only the small public GEO Series Matrix and its sample-level annotations:
+
+```bash
+make fetch-gse216005-metadata
+```
+
+The downloader does not fetch the approximately 807 MB supplementary archive or privacy-restricted EGA raw data. It preserves the Series Matrix gzip source, exports sample annotations with repeated characteristics retained as separate columns, and records sample IDs and SHA-256 provenance. Clinical cytopenia grade, onset timing, attribution and patient mapping remain unresolved and must not be inferred from sample annotations.
+
 
 The GEO series describes 22 bone-marrow sample records in a study of prolonged cytopenia following CD19 CAR-T. The article defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days and reports an association with clonally expanded CX3CR1-high cytotoxic CD8 T cells expressing IFN-γ. GEO reports that privacy-restricted raw data are available through EGA; the FTP supplement also lists 22 per-sample tarballs, approximately 807 MB in total. The small Series Matrix file is not a substitute for patient-level phenotype data. Before intake or model use, verify data-access terms and map each sample to patient identity, cytopenia timing, grade, treatment product and attribution. This cohort supports mechanistic investigation until those fields are reconciled; it is not currently a validated ICAHT prediction set.
 
