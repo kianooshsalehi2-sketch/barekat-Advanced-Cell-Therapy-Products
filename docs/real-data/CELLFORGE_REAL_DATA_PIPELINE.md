@@ -1,0 +1,110 @@
+# CellForge real-data pipeline
+
+**Review date:** 2026-12-15  
+**Scope:** research-stage CAR-T response and toxicity analysis. This document does not authorize clinical use.
+
+## 1. Separation of model tracks
+
+The legacy application model in `src/barekat_cell_therapy/ml/trainer.py` expects synthetic CAR-type, HLA, and tumor-antigen-expression features. The currently staged real cohorts do not provide that same feature contract. They must not be forced into the legacy schema by zero-filling or renaming unrelated biological measurements.
+
+CellForge therefore uses separate, versioned data/model tracks:
+
+| Track | Input modality | Target | Current disposition |
+|---|---|---|---|
+| Response baseline | Pretreatment PBMC immune-cell frequencies, cell ratios, B-cell category and TNF/NF-kB signature | Response at 1 or 3 months | Research-only baseline script added for GSE267097 |
+| cfRNA response | Pretreatment plasma cfRNA | One-year PET response / follow-up-defined response | GSE325315 prioritized; files not yet staged |
+| CRS | CAR-T product expression and patient CRS grade | CRS occurrence or grade | GSE200296 candidate; class imbalance is severe |
+| ICANS | CSF/cellular measurements and neurological phenotype | ICANS mechanism/severity | GSE269379 is case-enriched and lacks a suitable CAR-T no-ICANS control cohort |
+| ICAHT | Bone-marrow and clinical cytopenia measurements | Cytopenia occurrence, duration and grade | GSE216005 requires access and endpoint review |
+
+No cohorts are concatenated into one training table. A model is tied to one modality, one endpoint definition, a specific preprocessing version and a traceable cohort manifest.
+
+## 2. First real response baseline: GSE267097
+
+The staged file is:
+
+`data/real/GSE267097/250126_Features_for_model.csv`
+
+The published study describes 57 patients with DLBCL treated with anti-CD19 CAR-T products (axi-cel or tisa-cel). The public feature export has 58 rows and 58 unique patient IDs. The source analysis notebook explicitly excludes six IDs (`Poc-6` through `Poc-11`) before its model analysis. Applying those same exclusions yields 52 patient rows: 38 `R` and 14 `NR`.
+
+The staged feature table contains 25 model features after removal of the row index, patient identifier, outcome and `Bcategory_number`. `Bcategory` is mapped using the source notebook's coding: `not_defined=0`, `malignant=-1`, `healthy_like=1`. The response label map used by that notebook is `R=1`, `NR=0`.
+
+### Reproducible baseline
+
+Run:
+
+```bash
+python scripts/train_real_response_baseline.py
+```
+
+The script performs one leave-one-patient-out prediction per included patient using a fixed logistic-regression pipeline with median imputation and standard scaling. It reports ROC-AUC, average precision, accuracy, balanced accuracy, sensitivity, specificity, Brier score, confusion matrix and a patient-resampled AUC interval.
+
+To save a separate research artifact:
+
+```bash
+python scripts/train_real_response_baseline.py --save-model --output-dir data/models/research
+```
+
+The resulting bundle is explicitly marked research-only and is not loaded by the current production API. No independent external-validation result is produced by this script.
+
+### Why this is not yet a production model
+
+- The feature export has 58 rows while the paper reports 57 patients. The six exclusions are reproduced from the source notebook, but the complete patient-to-GEO reconciliation remains open.
+- The features are derived summaries, not raw single-cell counts or a complete clinical export.
+- The endpoint is the published `response_1m_or_3m` field. The timepoint-specific clinical definition must remain attached to every result.
+- Internal leave-one-out estimates are not independent external validation.
+- The external Haradhvala-derived table is currently quarantined because its binary `R` label and patient mapping have not been reconciled to the source categories.
+
+## 3. External validation candidate: GSE197268 / Haradhvala
+
+The original GEO series describes 32 patients and 109 longitudinal samples. The derived file used in the published analysis repository contains only 20 baseline rows. It is not the full GEO cohort.
+
+The original and subsequent source literature distinguish durable/long-term response, relapse and non-response. The 20-row export contains only `R` and `NR`; the derived mapping must be checked against the patient-level supplementary metadata before scoring it as an external validation set. The export's `Product` 0/1 coding must also be traced.
+
+Until that mapping is verified:
+- do not train on this file;
+- do not report an external AUC using it;
+- do not merge it with GSE267097;
+- do not infer that the label `R` means responder solely from its column name.
+
+## 4. Priority additional cohorts
+
+### GSE325315 — primary next acquisition target
+
+The November 18, 2026 Cell Reports Medicine publication describes 91 patients with LBCL treated with axi-cel across three cohorts (28, 28 and 35 patients). It uses pre-infusion plasma cfRNA and describes the third cohort as validation. The endpoint is one-year PET response, with the latest follow-up used for patients with less than one year of follow-up.
+
+This is the highest-priority next acquisition because the publication reports a held-out cohort. The exact GEO sample inventory, processed count matrix, patient-level labels, follow-up/censoring and cohort IDs still need to be retrieved and reconciled. The 91-patient count in the paper must not be assumed to equal the number of GEO sample records.
+
+### GSE200296 — CRS exploratory cohort
+
+The GEO series contains 43 CD22 CAR-T product NanoString samples. The source publication describes 40 CRS cases and only 3 samples without CRS. Retrieve all files and grade metadata before analysis. The 3-control group is too small for a reliable stand-alone occurrence predictor; this is exploratory evidence, not a model-ready clinical cohort.
+
+### GSE269379 — ICANS mechanism cohort
+
+This is a small CSF/cellular cohort enriched for ICANS cases. Neurological comparator samples are not equivalent to CAR-T-treated patients who did not develop ICANS. It may support mechanism exploration but not a predictor of ICANS occurrence.
+
+### GSE216005 — ICAHT mechanism cohort
+
+This series includes bone-marrow sample records relevant to prolonged cytopenia after CAR-T. Raw-data access is controlled; patient-level cytopenia timing, grade and attribution must be obtained and checked before any training use.
+
+### GSE307356 — mechanistic support only
+
+The GEO series contains in-vitro human monocyte perturbation data, not a patient-level CAR-T outcome cohort. Associated clinical plasma/proteomic material must be evaluated separately for patient-level labels and access rights.
+
+## 5. Data-engineering controls
+
+Every future intake must include:
+1. Source accession, publication and exact file URL.
+2. Acquisition date, byte size and SHA-256.
+3. GEO sample-to-patient mapping, with repeat samples identified.
+4. Tissue, assay, collection timepoint and treatment product.
+5. Endpoint definition, label mapping, censoring and missingness.
+6. Inclusion/exclusion criteria and reason for every excluded patient.
+7. Feature units, transformations and software versions.
+8. Data-use and access restrictions.
+
+All train/test and cross-validation partitions are patient-grouped. Feature selection, imputation, scaling and model fitting occur inside each training fold. External-validation patients must not participate in feature selection, hyperparameter tuning or calibration.
+
+## 6. Current development boundary
+
+The synthetic generator remains available only as a demo/test fixture for the legacy CAR/HLA simulation path. The new GSE267097 baseline is a separate research path. It must not be exposed as clinical decision support or wired into the live prediction endpoint until its input schema, independent validation, safety controls and target-environment integration are accepted.
