@@ -98,7 +98,7 @@ def test_author_supplement_must_agree_with_geo_primary_response(tmp_path):
 def test_unknown_secondary_response_is_preserved_without_overwriting_primary_label(tmp_path):
     mapping, geo, official = _write_mapping_and_geo(tmp_path)
     with official.open("r", encoding="utf-8", newline="") as handle:
-        rows = list(csv.DictReader(handle, delimiter="\\t"))
+        rows = list(csv.DictReader(handle, delimiter="\t"))
     rows[0]["response_pd_new"] = "UNK"
     _write_tsv(official, rows)
 
