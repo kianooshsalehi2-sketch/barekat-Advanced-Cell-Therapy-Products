@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from barekat_cell_therapy.ml import predictor
+from barekat_cell_therapy.ml.registry import load_registry, register_model
+from barekat_cell_therapy.pipeline.simulation import ModelNotApprovedError, simulate_therapy
+
+
+def test_model_training_registers_candidate_not_production(tmp_path: Path) -> None:
+    registry = register_model(
+        version="v1",
+        file="response_predictor_v1.pkl",
+        metrics={
+            "evidence_status": "internal_holdout_only",
+            "independent_validation_passed": False,
+        },
+        model_dir=tmp_path,
+    )
+
+    assert registry["production_version"] is None
+    assert registry["versions"][0]["status"] == "candidate"
+    assert registry["versions"][0]["clinical_use_authorized"] is False
+    assert registry["versions"][0]["independent_validation_passed"] is False
+
+
+def test_registry_refuses_promotion_without_hashed_independent_validation(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(ValueError, match="independently validated report"):
+        register_model(
+            version="v1",
+            file="response_predictor_v1.pkl",
+            metrics={
+                "independent_validation_passed": False,
+                "independent_validation_report_sha256": None,
+            },
+            promote=True,
+            model_dir=tmp_path,
+        )
+
+    assert load_registry(tmp_path)["production_version"] is None
+
+
+def test_production_predictor_never_loads_candidate_model(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    registry = {
+        "production_version": None,
+        "versions": [
+            {
+                "version": "v1",
+                "file": "response_predictor_v1.pkl",
+                "status": "candidate",
+                "created_at": "2026-12-15T00:00:00+00:00",
+            }
+        ],
+    }
+    (tmp_path / "registry.json").write_text(
+        json.dumps(registry), encoding="utf-8"
+    )
+    monkeypatch.setattr(
+        predictor,
+        "get_settings",
+        lambda: SimpleNamespace(
+            model_path=str(tmp_path),
+            response_model="response_predictor_v1.pkl",
+            pipeline_mode="production",
+        ),
+    )
+    predictor.load_response_model.cache_clear()
+    try:
+        assert predictor.load_response_model() is None
+    finally:
+        predictor.load_response_model.cache_clear()
+
+
+def test_production_simulation_fails_without_approved_response_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "barekat_cell_therapy.pipeline.simulation.get_settings",
+        lambda: SimpleNamespace(
+            pipeline_mode="production",
+            simulation_horizon_days=90,
+        ),
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.pipeline.simulation.predict_response",
+        lambda *_args, **_kwargs: None,
+    )
+
+    with pytest.raises(ModelNotApprovedError, match="independently validated"):
+        simulate_therapy(
+            patient_id="RESEARCH_TEST_001",
+            design_id="DESIGN_TEST_001",
+            target_antigen="CD19",
+            car_version="CARv3",
+            antigen_expression={"CD19": 80.0},
+            hla_profile={},
+        )
