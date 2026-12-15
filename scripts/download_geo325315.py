@@ -161,7 +161,7 @@ def inspect_official_sample_metadata(path: Path) -> dict[str, Any]:
         "days_to_death", "response_pd_new", "in_12mo_cohort",
     }
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle, delimiter="\\t")
+        reader = csv.DictReader(handle, delimiter="\t")
         fields = set(reader.fieldnames or [])
         missing = required - fields
         if missing:
@@ -228,7 +228,7 @@ def inspect_official_normalized_matrix(
 ) -> dict[str, Any]:
     """Validate the authors' normalized modeling matrix without refitting normalization."""
     with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.reader(handle, delimiter="\\t")
+        reader = csv.reader(handle, delimiter="\t")
         try:
             header = next(reader)
         except StopIteration as exc:
