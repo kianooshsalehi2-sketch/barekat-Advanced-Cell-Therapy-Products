@@ -149,4 +149,10 @@ def simulate_therapy(
         "explanation": explanation_payload,
         "clinical_narrative": narrative,
         "inference_source": inference_source,
+        "response_evidence_status": "not_independently_validated",
+        "toxicity_evidence_status": "heuristic_simulation_only",
+        "clinical_use": False,
+        "use_restriction": (
+            "Research simulation only; not validated for patient-level clinical decisions."
+        ),
     }
