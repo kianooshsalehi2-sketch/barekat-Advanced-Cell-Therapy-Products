@@ -133,3 +133,12 @@ All train/test and cross-validation partitions are patient-grouped. Feature sele
 ## 6. Current development boundary
 
 The synthetic generator remains available only as a demo/test fixture for the legacy CAR/HLA simulation path. The new GSE267097 baseline is a separate research path. It must not be exposed as clinical decision support or wired into the live prediction endpoint until its input schema, independent validation, safety controls and target-environment integration are accepted.
+
+## 7. Research cohort catalog API
+
+A read-only catalog route exposes public cohort provenance and readiness gates to the research dashboard:
+
+- `GET /api/v1/ml/research/cohorts`
+- `GET /api/v1/ml/research/cohorts/{accession}`
+
+The routes are protected by the viewer role when authentication is required. They return only curated study metadata, source URLs, data-availability status, permitted-use notes and quality gates. They do not return patient-level records, file-system paths, trained models or predictions. The responses explicitly identify the scope as research-only and clinical use as false. This endpoint integrates catalog visibility into the application; it does not claim that a cohort is model-ready or that the prediction API uses the cohort.
