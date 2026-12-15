@@ -188,6 +188,7 @@ def build_patient_manifest(
     mapping_path: Path,
     metadata_path: Path,
     *,
+    official_metadata_path: Path | None = None,
     strict_study_design: bool = True,
 ) -> tuple[list[dict[str, str]], dict[str, Any]]:
     """Reconcile each matrix library to one public pseudonymous study subject."""
@@ -206,6 +207,31 @@ def build_patient_manifest(
     if not metadata or "geo_accession" not in metadata[0]:
         raise ValueError("GEO sample metadata has no geo_accession column.")
 
+    official_by_sample: dict[str, dict[str, str]] = {}
+    if official_metadata_path is not None:
+        if not official_metadata_path.is_file():
+            raise FileNotFoundError(
+                f"Official author-level GSE325315 metadata is missing: {official_metadata_path}"
+            )
+        with official_metadata_path.open("r", encoding="utf-8-sig", newline="") as handle:
+            official_rows = list(csv.DictReader(handle, delimiter="\\t"))
+        required_official = {
+            "sample_id", "cohort", "timepoint", "response", "pfs_event",
+            "pfs_time_fu_days", "pfs_time_km_days", "last_fu_days", "days_to_death",
+            "pfs_days", "km_include", "response_pd_new", "in_12mo_cohort",
+        }
+        if not official_rows or not required_official.issubset(official_rows[0]):
+            raise ValueError(
+                "Official author metadata is missing required sample/endpoint fields."
+            )
+        for source_row in official_rows:
+            sample_id = source_row.get("sample_id", "").strip()
+            if not sample_id or sample_id in official_by_sample:
+                raise ValueError(
+                    f"Official author metadata has a missing or duplicate sample_id: {sample_id!r}"
+                )
+            official_by_sample[sample_id] = source_row
+
     metadata_by_accession: dict[str, dict[str, str]] = {}
     for row in metadata:
         accession = row.get("geo_accession", "").strip()
@@ -215,6 +241,11 @@ def build_patient_manifest(
         if metadata_accession != accession:
             raise ValueError(f"Metadata accession columns disagree for {accession}.")
         metadata_by_accession[accession] = row
+
+    if official_metadata_path is not None and set(official_by_sample) != {
+        row["matrix_sample_id"].strip() for row in mapping
+    }:
+        raise ValueError("Official author metadata sample IDs do not exactly match mapped matrix libraries.")
 
     manifest: list[dict[str, str]] = []
     seen_subjects: set[str] = set()
@@ -265,6 +296,28 @@ def build_patient_manifest(
             if cohort == "Cohort 1"
             else "before_lymphodepletion"
         )
+        author = official_by_sample.get(library, {})
+        if author:
+            expected_source_timepoint = "leuk" if cohort == "Cohort 1" else "PRE"
+            if (
+                author.get("cohort", "").strip() != cohort
+                or author.get("timepoint", "").strip() != expected_source_timepoint
+                or author.get("response", "").strip() != response
+            ):
+                raise ValueError(
+                    f"GEO and author-supplement cohort/timepoint/response disagree for {library}."
+                )
+            if author.get("pfs_event", "").strip() not in {"0", "1"}:
+                raise ValueError(f"Invalid pfs_event value for {library}.")
+            try:
+                source_pfs_time = float(author.get("pfs_time_fu_days", ""))
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Missing or invalid pfs_time_fu_days for {library}.") from exc
+            if not np.isfinite(source_pfs_time) or source_pfs_time <= 0:
+                raise ValueError(f"Non-positive pfs_time_fu_days for {library}.")
+            for flag in ("km_include", "in_12mo_cohort"):
+                if author.get(flag, "").strip() not in {"TRUE", "FALSE"}:
+                    raise ValueError(f"Invalid {flag} flag for {library}.")
         manifest.append(
             {
                 "patient_id": patient_id,
@@ -277,9 +330,23 @@ def build_patient_manifest(
                 "endpoint_definition": (
                     "CR_or_PR_at_1y_PET_or_latest_available_follow_up_if_less_than_1y"
                 ),
-                "follow_up_days": "",
-                "follow_up_status": "not_available_in_public_GEO_sample_metadata",
-                "censoring_status": "not_determinable_from_public_GEO_sample_metadata",
+                "source_pfs_time_fu_days": author.get("pfs_time_fu_days", ""),
+                "source_pfs_event": author.get("pfs_event", ""),
+                "source_pfs_days": author.get("pfs_days", ""),
+                "source_last_fu_days": author.get("last_fu_days", ""),
+                "source_days_to_death": author.get("days_to_death", ""),
+                "source_pfs_time_km_days": author.get("pfs_time_km_days", ""),
+                "source_km_include": author.get("km_include", ""),
+                "source_in_12mo_cohort": author.get("in_12mo_cohort", ""),
+                "source_response_pd_new": author.get("response_pd_new", ""),
+                "follow_up_status": (
+                    "author_supplement_metadata_available"
+                    if author else "not_available_in_public_GEO_sample_metadata"
+                ),
+                "censoring_status": (
+                    "source_pfs_event_flag_available; detailed survival interpretation not independently audited"
+                    if author else "not_determinable_from_public_GEO_sample_metadata"
+                ),
                 "patient_identity_basis": (
                     "unique_pseudonymous_subject_ID_matches_matrix_library_and_GEO_title_description"
                 ),
@@ -332,9 +399,37 @@ def build_patient_manifest(
             "or latest available follow-up for participants with less than one year of follow-up."
         ),
         "follow_up_and_censoring": (
-            "Individual follow-up duration and censoring events are not present in the public "
-            "GEO sample metadata; time-to-event analysis is not enabled. The source R/NR label "
-            "is retained without reconstructing or imputing follow-up."
+            {
+                "source": "author-provided sample_metadata.tsv from conorloy/cfRNA_CAR_T",
+                "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+                "sample_records": len(official_by_sample),
+                "pfs_event_counts": dict(sorted(Counter(
+                    row["source_pfs_event"] for row in manifest if row["source_pfs_event"]
+                ).items())),
+                "km_include_counts": dict(sorted(Counter(
+                    row["source_km_include"] for row in manifest if row["source_km_include"]
+                ).items())),
+                "in_12mo_cohort_counts": dict(sorted(Counter(
+                    row["source_in_12mo_cohort"] for row in manifest if row["source_in_12mo_cohort"]
+                ).items())),
+                "pfs_time_fu_days_available": sum(bool(row["source_pfs_time_fu_days"]) for row in manifest),
+                "pfs_time_km_days_caution": (
+                    "The official Cohort overview notebook states pfs_time_km_days sets censored "
+                    "patients to 500 days for a 400-day plot window; do not treat it as exact "
+                    "individual follow-up time."
+                ),
+                "response_pd_new_unknown_count": sum(
+                    row["source_response_pd_new"] == "UNK" for row in manifest
+                ),
+                "response_label_policy": (
+                    "The official modeling loader uses the separate response column as y. "
+                    "response_pd_new is retained as a distinct endpoint field; its UNK values "
+                    "are not overwritten into the primary R/NR label."
+                ),
+                "time_to_event_modeling": "not_performed; source semantics and analysis plan require separate review",
+            }
+            if official_by_sample
+            else "Author supplemental metadata not supplied; follow-up and censoring are not available."
         ),
         "Cohort_3_role": (
             "Prespecified CellForge cohort-held-out evaluation set; not a multi-site external "
@@ -510,9 +605,7 @@ def evaluate_holdout(
             "Study-provided R/NR label: CR/PR by PET at one year, or latest available "
             "follow-up for patients with less than one year of follow-up."
         ),
-        "follow_up_and_censoring": (
-            "not_available_per_patient; no survival model or censoring imputation"
-        ),
+        "follow_up_and_censoring": reconciliation["follow_up_and_censoring"],
         "preprocessing": {
             "count_input": "raw non-negative integer gene counts",
             "normalization": (
@@ -566,8 +659,8 @@ def evaluate_holdout(
                 "this CellForge classifier analysis is separate."
             ),
             (
-                "Per-patient follow-up duration and censoring are not present in public GEO "
-                "sample metadata."
+                "Author-supplement PFS event/time fields are retained, but no time-to-event "
+                "model is fitted until endpoint semantics and analysis criteria are separately reviewed."
             ),
             (
                 "Model selection and feature selection are limited to discovery Cohorts 1+2; "
@@ -711,6 +804,7 @@ def write_outputs(
     report: dict[str, Any] | None,
     mapping_path: Path,
     metadata_path: Path,
+    official_metadata_path: Path | None,
     matrix_path: Path | None,
     model: Pipeline | None,
     save_model: bool,
@@ -725,6 +819,9 @@ def write_outputs(
         {
             "mapping_file_sha256": sha256_file(mapping_path),
             "sample_metadata_sha256": sha256_file(metadata_path),
+            "official_author_metadata_sha256": (
+                sha256_file(official_metadata_path) if official_metadata_path is not None else None
+            ),
             "patient_manifest_sha256": sha256_file(manifest_path),
             "patient_manifest_file": manifest_path.name,
         }
@@ -795,7 +892,10 @@ def main() -> None:
         parser.error("--bootstrap-iterations must be at least 100.")
     mapping_path = args.data_dir / "GSE325315_sample_mapping.csv"
     metadata_path = args.data_dir / "GSE325315_sample_metadata.csv"
-    manifest, reconciliation = build_patient_manifest(mapping_path, metadata_path)
+    official_metadata_path = args.data_dir / "GSE325315_official_sample_metadata.tsv"
+    manifest, reconciliation = build_patient_manifest(
+        mapping_path, metadata_path, official_metadata_path=official_metadata_path
+    )
     report: dict[str, Any] | None = None
     model: Pipeline | None = None
     matrix_path: Path | None = None
@@ -819,6 +919,7 @@ def main() -> None:
         report,
         mapping_path,
         metadata_path,
+        official_metadata_path,
         matrix_path,
         model,
         args.save_model,
