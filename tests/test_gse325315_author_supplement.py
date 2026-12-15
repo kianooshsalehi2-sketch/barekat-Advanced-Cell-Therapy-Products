@@ -234,6 +234,10 @@ def test_author_sample_suffix_crosswalk_is_exact_and_one_to_one(tmp_path):
     )
     assert result["record_count"] == 1
     assert result["suffix"] == "_bp150x150"
+    assert result["mapping_method"] == (
+        "exact_terminal_assay_suffix_removal_then_exact_geo_library_join"
+    )
+    assert result["unique_geo_accession_count"] == 1
     with output_path.open("r", encoding="utf-8", newline="") as handle:
         row = next(csv.DictReader(handle))
     assert row["matrix_sample_id"] == "car_t_cfrna_001"
