@@ -85,7 +85,7 @@ jobs:
       - name: Commit verified public cohort files to the feature branch
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'data/real-cohort-ingestion' }}
         run: |
-          git add data/real/GSE325315/
+          git add data/real/GSE325315/ data/real/candidate_studies.json
           if git diff --cached --quiet; then
             echo "GSE325315 snapshot is already current; no commit is needed."
           else
