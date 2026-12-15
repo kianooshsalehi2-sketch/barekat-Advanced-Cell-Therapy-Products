@@ -99,6 +99,12 @@ class SimulationResponse(BaseModel):
     explanation: ModelExplanation | None = None
     clinical_narrative: str | None = None
     inference_source: str | None = None
+    response_evidence_status: str = "not_independently_validated"
+    toxicity_evidence_status: str = "heuristic_simulation_only"
+    clinical_use: bool = False
+    use_restriction: str = (
+        "Research simulation only; not validated for patient-level clinical decisions."
+    )
     created_at: datetime | None = None
 
 
@@ -117,6 +123,12 @@ class ProtocolResponse(BaseModel):
     transduction_efficiency: float | None = None
     target_cell_dose: float | None = None
     steps: list[dict] = Field(default_factory=list)
+    protocol_evidence_status: str = "illustrative_template_not_GMP_validated"
+    manufacturing_release_authorized: bool = False
+    clinical_use: bool = False
+    use_restriction: str = (
+        "Research planning only; not a controlled GMP manufacturing batch record or release protocol."
+    )
     created_at: datetime | None = None
 
 
