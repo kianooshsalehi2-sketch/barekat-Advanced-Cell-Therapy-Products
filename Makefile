@@ -1,4 +1,4 @@
-.PHONY: validate-trl5 setup infra generate-data train evaluate api worker test lint migrate
+.PHONY: validate-trl5 setup infra generate-data train train-real-response evaluate api worker test lint migrate
 
 setup:
 	pip install -e ".[dev]"
@@ -9,8 +9,13 @@ infra:
 generate-data:
 	python scripts/generate_data.py --patients 300
 
+# Legacy synthetic demo model; not a real-data or clinical model.
 train:
 	python scripts/train_model.py
+
+# Exploratory GSE267097 research baseline; not connected to the production API.
+train-real-response:
+	python scripts/train_real_response_baseline.py
 
 evaluate:
 	python scripts/evaluate_model.py
