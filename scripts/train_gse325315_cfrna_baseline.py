@@ -610,13 +610,20 @@ def update_candidate_registry(
     )
     if candidate is None:
         raise ValueError("GSE325315 is missing from data/real/candidate_studies.json.")
+    manifest_repo_path = manifest_path.resolve().relative_to(ROOT.resolve()).as_posix()
+    reconciliation_repo_path = reconciliation_path.resolve().relative_to(ROOT.resolve()).as_posix()
+    report_repo_path = (
+        report_path.resolve().relative_to(ROOT.resolve()).as_posix()
+        if report_path is not None
+        else None
+    )
     candidate["patient_mapping"] = {
         "status": "public_pseudonymous_subject_aliases_reconciled",
         "method": reconciliation["matrix_to_GEO_to_subject_mapping"],
         "unique_subject_count": reconciliation["unique_pseudonymous_subject_count"],
         "one_library_per_subject": reconciliation["one_library_per_subject"],
         "one_GSM_per_subject": reconciliation["one_GSM_per_subject"],
-        "manifest_file": manifest_path.relative_to(ROOT).as_posix(),
+        "manifest_file": manifest_repo_path,
         "manifest_sha256": sha256_file(manifest_path),
         "identity_limitation": (
             "Public pseudonymous subject aliases only; no direct-identifier crosswalk is available."
@@ -629,7 +636,7 @@ def update_candidate_registry(
         "individual_follow_up_days_available": False,
         "individual_censoring_status_available": False,
         "time_to_event_analysis_performed": False,
-        "report_file": reconciliation_path.relative_to(ROOT).as_posix(),
+        "report_file": reconciliation_repo_path,
         "report_sha256": sha256_file(reconciliation_path),
     }
     candidate["cohort3_cellforge_use"] = {
@@ -643,7 +650,7 @@ def update_candidate_registry(
     if report is not None and report_path is not None:
         candidate["research_baseline_evaluation"] = {
             "status": report["status"],
-            "report_file": report_path.relative_to(ROOT).as_posix(),
+            "report_file": report_repo_path,
             "report_sha256": sha256_file(report_path),
             "data_split": report["data_split"],
             "holdout_metrics": report["holdout_metrics"],
