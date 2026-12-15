@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 from barekat_cell_therapy.core.database import SessionLocal
 from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
@@ -26,8 +28,20 @@ def generate_synthetic_data_task(n_patients: int = 300) -> dict:
 def train_model_task(csv_path: str = "data/raw/synthetic_patients.csv") -> dict:
     import pandas as pd
 
-    df = pd.read_csv(csv_path)
-    return train_response_model(df)
+    source_path = Path(csv_path)
+    df = pd.read_csv(source_path)
+    source_classification = (
+        "synthetic_generated"
+        if source_path.as_posix() == "data/raw/synthetic_patients.csv"
+        else "user_supplied_unverified"
+    )
+    provenance = {
+        "source_classification": source_classification,
+        "source_file": source_path.as_posix(),
+        "source_file_sha256": hashlib.sha256(source_path.read_bytes()).hexdigest(),
+        "clinical_use": False,
+    }
+    return train_response_model(df, training_data_provenance=provenance)
 
 
 @celery_app.task(name="barekat_cell_therapy.batch_simulate")
