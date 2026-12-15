@@ -872,9 +872,11 @@ def update_candidate_registry(
             "separate and does not overwrite the primary response field used by the authors' loader."
         ),
         (
-            "The authors' normalized counts_norm_cart_paper.tsv.gz matrix is retained for audit "
-            "but is missing one author-metadata sample; CellForge uses all 91 raw GEO samples "
-            "with fold-local TMM/log2-CPM rather than silently dropping that patient."
+            "The authors' normalized counts_norm_cart_paper.tsv.gz matrix passes the authors-compatible "
+            "pandas audit with 91/91 author sample IDs and finite numeric values. CellForge's "
+            "baseline nevertheless starts from raw GEO counts and fits TMM/log2-CPM within each "
+            "training fold to keep normalization inside the validation pipeline; this is a "
+            "research adaptation, not an exact reproduction of the authors' normalized-matrix model."
         ),
         (
             "CellForge holds Cohort 3 outside discovery and model selection for its research "
