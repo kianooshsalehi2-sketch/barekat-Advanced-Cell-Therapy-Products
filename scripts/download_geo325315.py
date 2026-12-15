@@ -238,13 +238,13 @@ def inspect_official_normalized_matrix(
         sample_ids = [str(value).strip() for value in header[1:]]
         if len(sample_ids) != len(set(sample_ids)):
             raise ValueError("The official normalized matrix has duplicate sample IDs.")
-        if set(sample_ids) != expected_samples:
-            missing = sorted(expected_samples - set(sample_ids))
-            unexpected = sorted(set(sample_ids) - expected_samples)
+        actual_samples = set(sample_ids)
+        missing = sorted(expected_samples - actual_samples)
+        unexpected = sorted(actual_samples - expected_samples)
+        if unexpected:
             raise ValueError(
-                "Official normalized matrix sample IDs do not match the 91 author metadata IDs. "
-                f"Missing={missing[:8]}; unexpected={unexpected[:8]}; "
-                f"header_samples={len(sample_ids)}; expected_samples={len(expected_samples)}."
+                "Official normalized matrix contains sample IDs absent from the author metadata. "
+                f"Unexpected={unexpected[:8]}."
             )
         feature_ids: set[str] = set()
         row_count = 0
@@ -269,6 +269,10 @@ def inspect_official_normalized_matrix(
         raise ValueError("Official normalized matrix contains no features.")
     return {
         "sample_count": len(sample_ids),
+        "expected_author_sample_count": len(expected_samples),
+        "missing_author_sample_ids": missing,
+        "unexpected_sample_ids": unexpected,
+        "sample_set_complete": not missing,
         "feature_row_count": row_count,
         "sample_ids": sample_ids,
         "column_count": len(header),
@@ -595,6 +599,9 @@ def update_candidate_registry(
             asset["columns"] = len(report["series_metadata"]["metadata_fields"]) + 1
         elif role == "official_normalized_counts":
             asset["sample_count"] = report["official_normalized_matrix"]["sample_count"]
+            asset["expected_author_sample_count"] = report["official_normalized_matrix"]["expected_author_sample_count"]
+            asset["missing_author_sample_ids"] = report["official_normalized_matrix"]["missing_author_sample_ids"]
+            asset["sample_set_complete"] = report["official_normalized_matrix"]["sample_set_complete"]
             asset["feature_row_count"] = report["official_normalized_matrix"]["feature_row_count"]
             asset["source_commit"] = OFFICIAL_CFRNA_COMMIT
         elif role == "official_sample_metadata":
