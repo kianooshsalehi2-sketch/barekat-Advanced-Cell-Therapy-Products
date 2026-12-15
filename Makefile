@@ -1,4 +1,4 @@
-.PHONY: validate-trl5 setup infra generate-data train train-real-response fetch-gse325315 fetch-gse200296 qc-gse200296 evaluate api worker test lint migrate
+.PHONY: validate-trl5 setup infra generate-data train train-real-response fetch-gse325315 fetch-gse200296 qc-gse200296 fetch-gse269379-metadata fetch-gse216005-metadata evaluate api worker test lint migrate
 
 setup:
 	pip install -e ".[dev]"
@@ -29,6 +29,14 @@ fetch-gse200296:
 # Descriptive NanoString raw-count and sample-level QC; no outcome modelling.
 qc-gse200296:
 	python scripts/qc_geo200296.py
+
+# Public ICANS sample metadata only; does not download the large single-cell archive.
+fetch-gse269379-metadata:
+	python scripts/download_toxicity_metadata.py --accession GSE269379
+
+# Public ICAHT GEO Series Matrix only; restricted/large supplementary data are not downloaded.
+fetch-gse216005-metadata:
+	python scripts/download_toxicity_metadata.py --accession GSE216005
 
 evaluate:
 	python scripts/evaluate_model.py
