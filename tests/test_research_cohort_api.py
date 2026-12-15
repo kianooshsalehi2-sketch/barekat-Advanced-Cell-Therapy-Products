@@ -60,3 +60,24 @@ def test_catalog_exposes_metadata_only_status_for_toxicity_cohorts() -> None:
             f"data/real/{accession}/metadata_intake_report.json"
         )
         assert cohort["permitted_use"].lower().find("mechanistic") >= 0
+
+
+
+def test_haematologica_plasma_mirna_candidate_is_discoverable_without_patient_data() -> None:
+    client = TestClient(create_app())
+
+    response = client.get("/api/v1/ml/research/cohorts/Haematologica-2026-miRNA-53")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["scope"] == "research_only"
+    assert payload["clinical_use"] is False
+    assert payload["patient_level_data_returned"] is False
+    cohort = payload["cohort"]
+    assert cohort["source_type"].startswith("Peer-reviewed prospective")
+    assert cohort["cohort_design"]["total_patients"] == 53
+    assert cohort["cohort_design"]["assay_feature_count"] == 573
+    assert cohort["timepoint"] == "Pre-lymphodepletion plasma; small-RNA sequencing"
+    assert len(cohort["supplement_urls"]) == 2
+    assert "not external validation" in cohort["permitted_use"].lower()
+    assert "downloaded_files" not in cohort
