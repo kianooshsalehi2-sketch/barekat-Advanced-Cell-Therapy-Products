@@ -436,7 +436,8 @@ def build_signature_model(
                     random_state=42,
                 ),
             ),
-        ]
+        ],
+        memory=memory,
     )
 
 
