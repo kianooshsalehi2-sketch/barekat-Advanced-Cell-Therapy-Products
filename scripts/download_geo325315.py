@@ -12,6 +12,7 @@ import csv
 import gzip
 import hashlib
 import json
+import math
 import os
 import urllib.request
 from datetime import datetime, timezone
@@ -117,18 +118,32 @@ def inspect_count_matrix(path: Path) -> dict[str, Any]:
 
         row_count = 0
         inconsistent_rows = 0
+        invalid_count_cells = 0
         for row in reader:
             if not row:
                 continue
             row_count += 1
             if len(row) != len(header):
                 inconsistent_rows += 1
+                continue
+            for value in row[1:]:
+                try:
+                    numeric_value = float(value)
+                except (TypeError, ValueError):
+                    invalid_count_cells += 1
+                    continue
+                if not math.isfinite(numeric_value) or numeric_value < 0:
+                    invalid_count_cells += 1
 
     if row_count == 0:
         raise ValueError("The GSE325315 matrix contains no feature rows.")
     if inconsistent_rows:
         raise ValueError(
             f"The count matrix has {inconsistent_rows} rows with inconsistent column counts."
+        )
+    if invalid_count_cells:
+        raise ValueError(
+            f"The count matrix contains {invalid_count_cells} missing, non-numeric or negative cells."
         )
 
     return {
