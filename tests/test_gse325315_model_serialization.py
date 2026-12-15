@@ -79,7 +79,7 @@ def test_fixed_feature_subset_preserves_order_and_rejects_invalid_contracts():
     with np.testing.assert_raises(ValueError):
         FixedFeatureSubset([5]).fit(values)
 
-def test_prespecified_signature_pipeline_normalizes_before_fixed_feature_selection():
+def test_prespecified_signature_pipeline_normalizes_before_fixed_feature_selection(tmp_path):
     rng = np.random.default_rng(2027)
     labels = np.repeat([0, 1], 20)
     counts = rng.poisson(lam=100, size=(40, 60)).astype(np.int64)
