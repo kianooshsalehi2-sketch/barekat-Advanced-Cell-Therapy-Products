@@ -118,8 +118,8 @@ def test_model_feature_selection_is_inside_pipeline() -> None:
     model = build_model(12)
     names = [name for name, _ in model.steps]
     assert names == [
-        "tmm_log_cpm",
         "expression_filter",
+        "tmm_log_cpm",
         "variance",
         "feature_selection",
         "scaler",
