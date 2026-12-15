@@ -138,14 +138,31 @@
         "no_CRS": 3
       },
       "data_in_repository": false,
-      "status": "public_data_candidate_severe_class_imbalance",
+      "status": "public_file_inventory_verified_intake_adapter_committed_not_run",
       "quality_gates": [
-        "Retrieve and hash all 43 RCC files and sample metadata.",
-        "Map each sample to patient identity and exact CRS grade.",
-        "The three no-CRS samples are insufficient for a reliable stand-alone predictive model; retain for descriptive or exploratory analysis only.",
-        "Do not use as an ICANS or ICAHT endpoint."
+        "Official GEO FTP filelist exposes 43 per-sample RCC gzip files in GSE200296_RAW.tar; the committed intake adapter must be executed to hash the files and reconcile all accessions against the Series Matrix.",
+        "Map each GEO sample to patient identity, treatment product and exact CRS grade using source metadata; do not infer a label from the filename.",
+        "The source publication reports 40 CRS and only 3 no-CRS samples; this imbalance is insufficient for a reliable stand-alone occurrence predictor. Keep for exploratory feature analysis only.",
+        "Do not use as an ICANS or ICAHT endpoint.",
+        "No cohort files are confirmed as staged in the repository until a successful intake report and SHA-256 manifest are committed."
       ],
-      "permitted_use": "Exploratory CRS feature analysis; no clinical prediction claim."
+      "permitted_use": "Exploratory CRS feature analysis; no clinical prediction claim.",
+      "intake_script": "scripts/download_geo200296.py",
+      "public_files_inventory": [
+        {
+          "role": "raw_NanoString_RCC_archive",
+          "filename": "GSE200296_RAW.tar",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE200nnn/GSE200296/suppl/GSE200296_RAW.tar",
+          "reported_bytes": 409600
+        },
+        {
+          "role": "GEO_series_matrix",
+          "filename": "GSE200296_series_matrix.txt.gz",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE200nnn/GSE200296/matrix/GSE200296_series_matrix.txt.gz",
+          "reported_size": "approximately 90 KB"
+        }
+      ],
+      "rcc_files_reported": 43
     },
     {
       "accession": "GSE269379",
@@ -155,29 +172,75 @@
       "assay": "CSF single-cell and related molecular profiling",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE269379",
       "data_in_repository": false,
-      "status": "mechanistic_only_no_car_t_non_icans_control_cohort",
+      "status": "public_metadata_and_sample_inventory_verified_case_enriched_mechanistic_only",
       "quality_gates": [
-        "Retrieve full GEO sample annotations and confirm case/control composition.",
-        "Comparator neurological samples are not a substitute for CAR-T-treated patients without ICANS.",
-        "Do not train an ICANS occurrence predictor from this case-enriched cohort."
+        "GEO FTP lists public sample metadata and sample-ID mapping files, plus H5 and TCR supplementary files. The inventory is verified, but none of these binary files is staged in the CellForge repository.",
+        "Confirm exact case/control and sample composition from the downloaded metadata and source supplement before creating any patient-level table.",
+        "The five CAR-T-associated ICANS cases and neurological comparator samples are not a suitable occurrence-prediction cohort because there is no adequate CAR-T-treated no-ICANS control group.",
+        "Keep this dataset for mechanistic and cell-state analysis only; do not train an ICANS event classifier or report external predictive performance."
       ],
-      "permitted_use": "Mechanistic analysis only."
+      "permitted_use": "Mechanistic analysis only.",
+      "public_files_inventory": [
+        {
+          "role": "sample_metadata",
+          "filename": "GSE269379_metadata.csv.gz",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_metadata.csv.gz",
+          "reported_size": "73 KB"
+        },
+        {
+          "role": "pool_1_sample_mapping",
+          "filename": "GSE269379_IIH_pool1_sample_ID.csv.gz",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_IIH_pool1_sample_ID.csv.gz",
+          "reported_size": "18 KB"
+        },
+        {
+          "role": "pool_2_sample_mapping",
+          "filename": "GSE269379_IIH_pool2_sample_ID.csv.gz",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_IIH_pool2_sample_ID.csv.gz",
+          "reported_size": "1.6 KB"
+        },
+        {
+          "role": "single_cell_and_TCR_supplements",
+          "filename": "GSE269379_RAW.tar",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_RAW.tar",
+          "reported_bytes": 210903040
+        }
+      ]
     },
     {
       "accession": "GSE216005",
       "role": "icaht_mechanistic_cohort",
-      "study_title": "Bone-marrow single-cell profiles related to prolonged cytopenia after CAR-T",
+      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells",
       "population": "22 bone-marrow sample records across CAR-T, chemotherapy, and healthy comparator groups",
       "assay": "Bone-marrow single-cell RNA sequencing",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE216005",
       "data_in_repository": false,
-      "status": "controlled_access_raw_data_not_staged",
+      "status": "GEO_metadata_and_22_sample_supplement_inventory_verified_patient_level_access_and_endpoint_review_pending",
       "quality_gates": [
-        "Verify current access terms and any controlled-access authorization.",
-        "Recover patient-level cytopenia timing, grade, and attribution before modeling.",
-        "Do not treat bone-marrow sample count as patient count without checking longitudinal repeats."
+        "GEO describes 22 bone-marrow sample records and reports that privacy-restricted raw data are available through EGA; the GEO FTP supplement lists 22 per-sample tarballs totalling approximately 807 MB.",
+        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFNγ-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
+        "Verify current access terms and whether sample-level supplementary files can legally and technically be staged before downloading the large archive.",
+        "Recover patient-level cytopenia timing, grade, treatment product and attribution; map longitudinal repeat samples to patients before any analysis.",
+        "Use for mechanistic research only until patient-level endpoint mapping and independent controls are verified."
       ],
-      "permitted_use": "Mechanistic research subject to access and endpoint validation."
+      "permitted_use": "Mechanistic research subject to access and endpoint validation.",
+      "publication_pmid": "37586321",
+      "publication_doi": "10.1016/j.xcrm.2023.101158",
+      "public_files_inventory": [
+        {
+          "role": "GEO_series_matrix",
+          "filename": "GSE216005_series_matrix.txt.gz",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE216nnn/GSE216005/matrix/GSE216005_series_matrix.txt.gz",
+          "reported_size": "2.6 KB"
+        },
+        {
+          "role": "sample_level_RAW_archive",
+          "filename": "GSE216005_RAW.tar",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE216nnn/GSE216005/suppl/GSE216005_RAW.tar",
+          "reported_bytes": 846530560,
+          "reported_size": "807.3 MB"
+        }
+      ]
     },
     {
       "accession": "GSE307356",
