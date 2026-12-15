@@ -1,7 +1,7 @@
 # GSE325315 cfRNA response baseline — CellForge research track
 
 **Scope:** research-only analysis of public, de-identified pre-infusion plasma cfRNA counts in LBCL treated with axi-cel.  
-**Primary source:** Loy et al., *Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma*, Cell Reports Medicine, published 2026-11-18, DOI: [10.1016/j.xcrm.2026.103176](https://doi.org/10.1016/j.xcrm.2026.103176).  
+**Primary source:** Loy et al., *Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma*, Cell Reports Medicine, published 2026-03-18, DOI: [10.1016/j.xcrm.2026.103176](https://doi.org/10.1016/j.xcrm.2026.103176).  
 **GEO accession:** [GSE325315](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315).
 
 This workflow is a separate, versioned modality path. It does not map cfRNA count features to the legacy synthetic CAR_Type/HLA/antigen contract and does not replace the GSE267097 PBMC baseline.
