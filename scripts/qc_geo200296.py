@@ -30,8 +30,10 @@ def sha256_file(path: Path) -> str:
 
 
 def read_attributes(path: Path | None) -> dict[str, dict[str, str]]:
-    if path is None or not path.is_file():
+    if path is None:
         return {}
+    if not path.is_file():
+        raise FileNotFoundError(f"RCC attributes file not found: {path}")
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames or "geo_accession" not in reader.fieldnames:
@@ -104,6 +106,12 @@ def summarize_counts_matrix(
         raise ValueError("Raw counts matrix has no feature rows.")
 
     attributes = read_attributes(attributes_path)
+    if attributes_path is not None and set(attributes) != set(sample_ids):
+        missing = sorted(set(sample_ids) - set(attributes))
+        extra = sorted(set(attributes) - set(sample_ids))
+        raise ValueError(
+            f"RCC attribute/sample IDs do not match; missing={missing}; extra={extra}"
+        )
     per_sample: list[dict[str, Any]] = []
     for sample_id in sample_ids:
         attr = attributes.get(sample_id, {})
