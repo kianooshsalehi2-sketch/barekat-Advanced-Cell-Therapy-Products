@@ -15,7 +15,6 @@ import json
 import math
 import re
 import urllib.request
-from collections import Counter
 from io import StringIO
 from pathlib import Path
 from typing import Any
@@ -95,7 +94,9 @@ def _geo_values(line: str) -> list[str]:
     return next(csv.reader([line.rstrip("\r\n")], delimiter="\t"))
 
 
-def parse_series_matrix_metadata(path: Path, accession: str) -> list[dict[str, str]]:
+def parse_series_matrix_metadata(
+    path: Path, accession: str, *, expected_count: int | None = None
+) -> list[dict[str, str]]:
     """Parse sample accession/title/description and repeated characteristics."""
     gsm_ids: list[str] = []
     titles: list[str] = []
@@ -132,7 +133,8 @@ def parse_series_matrix_metadata(path: Path, accession: str) -> list[dict[str, s
                     parsed.append(value_text.strip())
                 characteristics[normalized_key] = parsed
 
-    expected_count = 25 if accession == "GSE153437" else 36
+    if expected_count is None:
+        expected_count = 25 if accession == "GSE153437" else 36
     if len(gsm_ids) != expected_count or len(titles) != expected_count:
         raise ValueError(
             f"{accession}: expected {expected_count} GSMs and titles; "

@@ -25,7 +25,7 @@ def test_parse_series_matrix_metadata_keeps_insufficient_followup_distinct(tmp_p
         '!Sample_characteristics_ch1\t"severe_neurotoxicity_grade3_4: Low"\t"severe_neurotoxicity_grade3_4: High"\n'
     )
     _write_gzip(path, content)
-    records = parse_series_matrix_metadata(path, "GSE153437")
+    records = parse_series_matrix_metadata(path, "GSE153437", expected_count=2)
 
     assert records[0]["experiment_id"] == "EXP900RNA1"
     assert records[0]["response"] == "DR"
