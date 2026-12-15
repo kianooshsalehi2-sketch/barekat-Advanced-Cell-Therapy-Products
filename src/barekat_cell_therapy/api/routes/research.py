@@ -20,6 +20,16 @@ REPOSITORY_CATALOG_PATH = (
     / "candidate_studies.json"
 )
 CONTAINER_CATALOG_PATH = Path("/data/real/candidate_studies.json")
+REPOSITORY_VALIDATION_REPORT_PATH = (
+    Path(__file__).resolve().parents[4]
+    / "data"
+    / "real"
+    / "GSE325315"
+    / "GSE325315_cfRNA_baseline_report.json"
+)
+CONTAINER_VALIDATION_REPORT_PATH = Path(
+    "/data/real/GSE325315/GSE325315_cfRNA_baseline_report.json"
+)
 
 
 def _catalog_path() -> Path:
@@ -126,4 +136,71 @@ def get_research_cohort(
         "clinical_use": False,
         "patient_level_data_returned": False,
         "cohort": _safe_candidate(candidate),
+    }
+
+
+def _validation_report_path() -> Path:
+    """Resolve the aggregate GSE325315 validation report from the mounted data volume."""
+    configured = os.getenv("CELLFORGE_GSE325315_VALIDATION_REPORT")
+    if configured:
+        return Path(configured)
+    if CONTAINER_VALIDATION_REPORT_PATH.is_file():
+        return CONTAINER_VALIDATION_REPORT_PATH
+    return REPOSITORY_VALIDATION_REPORT_PATH
+
+
+@router.get("/ml/research/cohorts/{accession}/validation")
+def get_research_cohort_validation(
+    accession: str,
+    _: User | None = Depends(require_role("viewer")),
+) -> dict[str, Any]:
+    """Expose aggregate research validation metrics, never patient-level predictions."""
+    normalized = accession.strip().upper()
+    if normalized != "GSE325315":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No research validation report is registered for: {normalized}",
+        )
+    report_path = _validation_report_path()
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="GSE325315 research validation report is not available yet.",
+        ) from exc
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="GSE325315 research validation report is unavailable or invalid.",
+        ) from exc
+
+    if not isinstance(report, dict) or not isinstance(report.get("holdout_metrics"), dict):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="GSE325315 research validation report has an invalid structure.",
+        )
+    return {
+        "product": "CellForge",
+        "accession": "GSE325315",
+        "scope": "research_only",
+        "clinical_use": False,
+        "patient_level_data_returned": False,
+        "validation_status": report.get("status", "UNKNOWN"),
+        "endpoint": report.get("endpoint"),
+        "data_split": report.get("data_split"),
+        "model_selection": {
+            "best_C": report.get("model_selection", {}).get("best_C"),
+            "inner_cv_mean_roc_auc": report.get("model_selection", {}).get(
+                "inner_cv_mean_roc_auc"
+            ),
+            "selected_feature_count": report.get("model_selection", {}).get(
+                "selected_feature_count"
+            ),
+        },
+        "holdout_metrics": report["holdout_metrics"],
+        "follow_up_and_censoring": report.get("follow_up_and_censoring"),
+        "methodological_limits": report.get("methodological_limits", []),
+        "provenance": report.get("provenance", {}),
+        "production_promotion": "blocked",
     }
