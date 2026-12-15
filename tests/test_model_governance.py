@@ -136,3 +136,44 @@ def test_model_promotion_requires_existing_and_hash_bound_artifact(tmp_path: Pat
     assert registry["production_version"] == "v1"
     assert entry["status"] == "production"
     assert len(entry["model_file_sha256"]) == 64
+
+
+
+def test_production_predictor_rejects_artifact_hash_mismatch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    model_path = tmp_path / "response_predictor_v1.pkl"
+    model_path.write_bytes(b"tampered model artifact")
+    registry = {
+        "production_version": "v1",
+        "versions": [
+            {
+                "version": "v1",
+                "file": "response_predictor_v1.pkl",
+                "status": "production",
+                "independent_validation_passed": True,
+                "model_file_sha256": "0" * 64,
+                "metrics": {
+                    "independent_validation_report_sha256": "a" * 64,
+                },
+            }
+        ],
+    }
+    (tmp_path / "registry.json").write_text(
+        json.dumps(registry), encoding="utf-8"
+    )
+    monkeypatch.setattr(
+        predictor,
+        "get_settings",
+        lambda: SimpleNamespace(
+            model_path=str(tmp_path),
+            response_model="response_predictor_v1.pkl",
+            pipeline_mode="production",
+        ),
+    )
+    predictor.load_response_model.cache_clear()
+    try:
+        assert predictor.load_response_model() is None
+    finally:
+        predictor.load_response_model.cache_clear()
