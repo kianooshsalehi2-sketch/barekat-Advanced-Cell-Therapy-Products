@@ -174,7 +174,9 @@ def validate_cohort_metadata(records: list[dict[str, str]]) -> dict[str, Any]:
         for field in ("grade3_crs", "grade3_ne"):
             counts = dict(Counter(record[field] for record in subset))
             expected = EXPECTED_TOXICITY_COUNTS[arm][field]
-            if counts != expected:
+            normalized_counts = {label: counts.get(label, 0) for label in expected}
+            unexpected_labels = set(counts) - set(expected)
+            if normalized_counts != expected or unexpected_labels:
                 raise ValueError(
                     f"GSE248835 {field} counts for {arm} changed: {counts}; expected {expected}."
                 )
