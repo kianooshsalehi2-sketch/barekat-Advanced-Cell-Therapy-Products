@@ -1,6 +1,38 @@
 {
   "candidates": [
     {
+      "accession": "JCI207142-WRS",
+      "source_type": "Published multi-center clinical biomarker cohort with supplemental data; linked mechanistic GEO accession GSE307358",
+      "assay": "Serial post-infusion plasma tryptophanyl-tRNA synthetase (WRS) protein levels; ELISA/proteomics",
+      "data_in_repository": false,
+      "publication_url": "https://www.jci.org/articles/view/207142",
+      "supplement_url": "https://www.jci.org/articles/view/207142/sd/1",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
+      "population": "41 CAR-T-treated patients across three clinical centers; lymphoma and myeloma products include CD19/CD20 and BCMA",
+      "cohort_design": {
+        "total_patients": 41,
+        "centers": 3,
+        "crs_grade_0": 6,
+        "crs_grade_1_2": 26,
+        "crs_grade_3_4": 9,
+        "icans_any": 7,
+        "icans_none": 34
+      },
+      "endpoint": "Post-infusion high-grade CRS and ICANS severity; reported associations use peak plasma WRS levels",
+      "timepoint": "Serial post-infusion monitoring; not a pre-infusion risk marker",
+      "role": "early_post_infusion_toxicity_monitoring_candidate",
+      "status": "published_biomarker_cohort_supplement_patient_level_extraction_pending",
+      "permitted_use": "Candidate for a separate post-infusion toxicity-monitoring research module only after individual-level supplement extraction, assay/timepoint reconciliation and endpoint review. Not a pre-infusion risk predictor and not a clinical alert model.",
+      "quality_gates": [
+        "The paper reports a 41-patient plasma WRS cohort with CRS grades 0 (n=6), 1-2 (n=26), and 3-4 (n=9); ICANS occurred in 7 and was absent in 34. These are cohort-level counts, not a validated CellForge dataset.",
+        "WRS is measured serially after infusion and the reported signal uses peak levels. It is a dynamic early-monitoring candidate, not a pre-infusion risk predictor.",
+        "The cohort spans three centers and includes lymphoma CD19/CD20 and myeloma BCMA products. Reconcile product, indication, assay timing, CRS/ICANS grading, missingness and repeated measures at the patient level.",
+        "Extract and hash the official 56.88 MB supplemental data file and verify whether it contains individual-level WRS values, timepoints and clinical outcomes before training. No values may be digitized from figures or inferred from group-level plots.",
+        "The linked GSE307358 RNA-seq series contains four PBMC samples from two patients (pre/post infusion) and is mechanistic only; it is not the 41-patient biomarker cohort and cannot serve as a validation set.",
+        "Require a distinct independent patient cohort and prespecified validation plan before any predictive claim; keep clinical_use=false."
+      ]
+    },
+    {
       "accession": "GSE248835",
       "assay": "Pretreatment tumor NanoString PanCancer IO360 expression profiling; normalized linear counts",
       "cohort_design": {
@@ -1024,7 +1056,7 @@
       "publication_pmid": "37586321",
       "quality_gates": [
         "GEO describes 22 bone-marrow sample records and reports that privacy-restricted raw data are available through EGA; the GEO FTP supplement lists 22 per-sample tarballs totalling approximately 807 MB.",
-        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFN\u03b3-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
+        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFNγ-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
         "Verify current access terms and whether sample-level supplementary files can legally and technically be staged before downloading the large archive.",
         "Recover patient-level cytopenia timing, grade, treatment product and attribution; map longitudinal repeat samples to patients before any analysis.",
         "Use for mechanistic research only until patient-level endpoint mapping and independent controls are verified.",
@@ -1032,7 +1064,7 @@
       ],
       "role": "icaht_mechanistic_cohort",
       "status": "public_series_metadata_ingested_endpoint_mapping_pending_mechanistic_only",
-      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFN\u03b3-expressing CD8 T cells"
+      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells"
     },
     {
       "accession": "GSE307356",
