@@ -788,6 +788,9 @@ def update_candidate_registry(
             "Public pseudonymous subject aliases only; no direct-identifier crosswalk is available."
         ),
     }
+    candidate["official_normalized_matrix_audit"] = reconciliation.get(
+        "official_normalized_matrix_audit", {}
+    )
     candidate["endpoint_reconciliation"] = {
         "status": "author_supplement_pfs_fields_reconciled_time_to_event_model_not_run",
         "definition": reconciliation["endpoint_definition"],
@@ -847,8 +850,9 @@ def update_candidate_registry(
             "separate and does not overwrite the primary response field used by the authors' loader."
         ),
         (
-            "The authors' normalized counts_norm_cart_paper.tsv.gz matrix is used as the model "
-            "input; the raw GEO count matrix is retained separately for provenance and audit."
+            "The authors' normalized counts_norm_cart_paper.tsv.gz matrix is retained for audit "
+            "but is missing one author-metadata sample; CellForge uses all 91 raw GEO samples "
+            "with fold-local TMM/log2-CPM rather than silently dropping that patient."
         ),
         (
             "CellForge holds Cohort 3 outside discovery and model selection for its research "
@@ -886,6 +890,7 @@ def write_outputs(
     metadata_path: Path,
     official_metadata_path: Path | None,
     matrix_path: Path | None,
+    official_normalized_matrix_path: Path | None,
     model: Pipeline | None,
     save_model: bool,
 ) -> None:
@@ -917,7 +922,13 @@ def write_outputs(
         report["provenance"] = {
             "code_revision": os.getenv("GITHUB_SHA", "not_recorded_outside_github_actions"),
             "official_author_repository_commit": "d77d13bd58171b93383536d457bae50777a0755e",
-            "official_normalized_matrix_sha256": sha256_file(matrix_path),
+            "raw_geo_count_matrix_sha256": sha256_file(matrix_path),
+            "official_normalized_matrix_sha256": (
+                sha256_file(official_normalized_matrix_path)
+                if official_normalized_matrix_path is not None
+                and official_normalized_matrix_path.is_file()
+                else None
+            ),
             "sample_mapping_sha256": sha256_file(mapping_path),
             "sample_metadata_sha256": sha256_file(metadata_path),
             "official_author_metadata_sha256": (
@@ -982,6 +993,15 @@ def main() -> None:
     manifest, reconciliation = build_patient_manifest(
         mapping_path, metadata_path, official_metadata_path=official_metadata_path
     )
+    download_report_path = args.data_dir / "download_metadata.json"
+    if download_report_path.is_file():
+        download_report = json.loads(download_report_path.read_text(encoding="utf-8"))
+        reconciliation["official_normalized_matrix_audit"] = download_report.get(
+            "official_normalized_matrix", {}
+        )
+    official_normalized_matrix_path = (
+        args.data_dir / "GSE325315_official_normalized_counts.tsv.gz"
+    )
     report: dict[str, Any] | None = None
     model: Pipeline | None = None
     matrix_path: Path | None = None
@@ -990,9 +1010,6 @@ def main() -> None:
         matrix, sample_ids, features = load_count_matrix(
             matrix_path,
             {row["matrix_sample_id"] for row in manifest},
-        )
-        official_normalized_matrix_path = (
-            args.data_dir / "GSE325315_official_normalized_counts.tsv.gz"
         )
         report, model = evaluate_holdout(
             matrix,
@@ -1011,6 +1028,7 @@ def main() -> None:
         metadata_path,
         official_metadata_path,
         matrix_path,
+        official_normalized_matrix_path,
         model,
         args.save_model,
     )
