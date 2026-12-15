@@ -187,3 +187,40 @@ def test_metadata_validator_rejects_clinical_label_mapping_claim(tmp_path: Path)
 
     with pytest.raises(ValueError, match="patient mapping"):
         validate_all(data_root)
+
+
+def test_metadata_validator_rejects_series_matrix_declared_sample_count_mismatch(
+    tmp_path: Path,
+) -> None:
+    data_root = tmp_path / "data" / "real"
+    gse269 = data_root / "GSE269379"
+    gse216 = data_root / "GSE216005"
+
+    file269 = _write_source_and_extract(
+        gse269, "source.csv.gz", "source.csv", rows=2
+    )
+    file216 = _write_source_and_extract(
+        gse216, "series_matrix.txt.gz", "sample_metadata.csv", rows=21
+    )
+    # Simulate a stale/wrong Series Matrix report that claims 22 samples.
+    file216["metadata_extract"]["sample_count"] = 22
+
+    _write_report(gse269, "GSE269379", {"metadata": file269})
+    _write_report(gse216, "GSE216005", {"series_matrix": file216})
+    candidates = [
+        {
+            "accession": accession,
+            "metadata_in_repository": True,
+            "metadata_sample_mapping_review": "PENDING",
+            "metadata_intake_report_file": (
+                f"data/real/{accession}/metadata_intake_report.json"
+            ),
+        }
+        for accession in ("GSE269379", "GSE216005")
+    ]
+    (data_root / "candidate_studies.json").write_text(
+        json.dumps({"candidates": candidates}), encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="report declares 22 records.*contains 21"):
+        validate_all(data_root)
