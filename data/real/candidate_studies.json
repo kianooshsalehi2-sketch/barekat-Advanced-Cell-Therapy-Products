@@ -1180,7 +1180,7 @@
       "publication_pmid": "37586321",
       "quality_gates": [
         "GEO describes 22 bone-marrow sample records and reports that privacy-restricted raw data are available through EGA; the GEO FTP supplement lists 22 per-sample tarballs totalling approximately 807 MB.",
-        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFN\u03b3-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
+        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFNγ-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
         "Verify current access terms and whether sample-level supplementary files can legally and technically be staged before downloading the large archive.",
         "Recover patient-level cytopenia timing, grade, treatment product and attribution; map longitudinal repeat samples to patients before any analysis.",
         "Use for mechanistic research only until patient-level endpoint mapping and independent controls are verified.",
@@ -1188,7 +1188,7 @@
       ],
       "role": "icaht_mechanistic_cohort",
       "status": "public_series_metadata_ingested_endpoint_mapping_pending_mechanistic_only",
-      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFN\u03b3-expressing CD8 T cells"
+      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells"
     },
     {
       "accession": "GSE307356",
@@ -1222,16 +1222,15 @@
       "study_title": "Single-cell CAR-T infusion-product profiles associated with clinical response"
     },
     {
-      "accession": "HAEMATologica-2026-miRNA-53",
+      "accession": "Haematologica-2026-miRNA-53",
       "source_type": "Peer-reviewed prospective observational plasma biomarker study; supplementary tables hosted by Haematologica",
       "assay": "Pretreatment/pre-lymphodepletion plasma small-RNA sequencing; circulating miRNA profile",
       "data_in_repository": false,
       "publication_url": "https://haematologica.org/article/view/14143",
       "doi": "10.3324/haematol.2025.300294",
       "supplement_urls": [
-        "https://haematologica.org/article/view/14143/81018",
-        "https://haematologica.org/article/view/14143/81019",
-        "https://haematologica.org/article/view/14143/81020"
+        "https://haematologica.org/article/download/14143/81017",
+        "https://haematologica.org/article/view/14143/81018"
       ],
       "population": "53 patients with relapsed/refractory B-cell NHL treated with anti-CD19 CAR-T at one center; 46 LBCL and 7 PMBCL; 28 axi-cel and 25 tisa-cel",
       "cohort_design": {
