@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Download and integrity-check the public GSE200296 CD22 CAR-T CRS cohort.
+"""Download, parse and integrity-check the public GSE200296 NanoString CRS cohort.
 
-The intake preserves NanoString RCC files and GEO annotations verbatim. It
-does not infer labels, rebalance samples, train a model, or claim clinical
-predictive validity. The source cohort is severely imbalanced (40 CRS / 3
-no-CRS in the publication) and is suitable only for exploratory analysis.
+The intake preserves the original RCC files and GEO annotations, and also
+creates an unnormalized raw-count matrix. It does not infer clinical labels,
+rebalance samples, train a model, or claim predictive validity. The source
+cohort is severely imbalanced (40 CRS / 3 no-CRS) and is suitable only for
+exploratory research.
 """
 
 from __future__ import annotations
@@ -48,6 +49,18 @@ FILES = {
     },
 }
 RCC_NAME = re.compile(r"^(GSM[0-9]+).*\.RCC\.gz$", re.IGNORECASE)
+RCC_REQUIRED_COLUMNS = ("CodeClass", "Name", "Accession", "Count")
+RCC_ATTRIBUTE_KEYS = (
+    "ID",
+    "GeneRLF",
+    "Date",
+    "CartridgeID",
+    "Lane",
+    "LaneNumber",
+    "FovCount",
+    "FovCounted",
+    "BindingDensity",
+)
 
 
 def sha256_file(path: Path) -> str:
@@ -179,6 +192,179 @@ def validate_gzip_payload(path: Path) -> int:
     return total
 
 
+def _normalized_header(header: list[str]) -> dict[str, int]:
+    return {name.strip().lower(): index for index, name in enumerate(header)}
+
+
+def parse_rcc_counts(
+    path: Path,
+    geo_accession: str,
+) -> dict[str, Any]:
+    """Parse one NanoString RCC Code_Summary block without modifying raw counts.
+
+    NanoString RCC files expose a Code_Summary CSV with CodeClass, Name,
+    Accession and Count columns. Sample identity in the RCC ID attribute is
+    retained separately from the GEO GSM accession derived from the archive
+    filename. Counts are returned unnormalized as non-negative integers.
+    """
+    with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as handle:
+        lines = handle.read().splitlines()
+
+    sample_id = ""
+    attributes: dict[str, str] = {}
+    for line in lines:
+        if not line or "," not in line:
+            continue
+        row = next(csv.reader([line]))
+        if len(row) < 2:
+            continue
+        key = row[0].strip()
+        if key in RCC_ATTRIBUTE_KEYS:
+            attributes[key] = row[1].strip()
+        if key == "ID" and not sample_id:
+            candidate = row[1].strip()
+            if candidate and not candidate.isdigit():
+                sample_id = candidate
+
+    try:
+        start = lines.index("<Code_Summary>") + 1
+        end = lines.index("</Code_Summary>")
+    except ValueError as exc:
+        raise ValueError(f"RCC file is missing a Code_Summary block: {path.name}") from exc
+    if end <= start:
+        raise ValueError(f"RCC Code_Summary block is empty: {path.name}")
+
+    table = list(csv.reader(lines[start:end]))
+    if not table:
+        raise ValueError(f"RCC Code_Summary table is empty: {path.name}")
+    positions = _normalized_header(table[0])
+    missing = [key for key in RCC_REQUIRED_COLUMNS if key.lower() not in positions]
+    if missing:
+        raise ValueError(
+            f"RCC Code_Summary header missing {missing} in {path.name}: {table[0]}"
+        )
+
+    feature_rows: list[tuple[str, str, str, int]] = []
+    seen_features: set[tuple[str, str, str]] = set()
+    for row_number, row in enumerate(table[1:], start=start + 2):
+        if not row or all(not cell.strip() for cell in row):
+            continue
+        if len(row) != len(table[0]):
+            raise ValueError(
+                f"RCC row {row_number} has {len(row)} cells; expected {len(table[0])}: "
+                f"{path.name}"
+            )
+        code_class = row[positions["codeclass"]].strip()
+        name = row[positions["name"]].strip()
+        accession = row[positions["accession"]].strip()
+        raw_count = row[positions["count"]].strip()
+        if not code_class or not name or not accession:
+            raise ValueError(f"RCC row {row_number} has an empty feature key: {path.name}")
+        try:
+            count = int(raw_count)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"RCC row {row_number} has a non-integer count {raw_count!r}: {path.name}"
+            ) from exc
+        if count < 0:
+            raise ValueError(f"RCC row {row_number} has a negative count: {path.name}")
+        feature = (code_class, name, accession)
+        if feature in seen_features:
+            raise ValueError(f"RCC has a duplicate feature key {feature}: {path.name}")
+        seen_features.add(feature)
+        feature_rows.append((*feature, count))
+
+    if not feature_rows:
+        raise ValueError(f"RCC Code_Summary has no count rows: {path.name}")
+    return {
+        "geo_accession": geo_accession,
+        "sample_id": sample_id or geo_accession,
+        "attributes": attributes,
+        "features": feature_rows,
+    }
+
+
+def build_counts_matrix(
+    rcc_records: list[dict[str, Any]],
+    output_path: Path,
+) -> dict[str, Any]:
+    """Write a raw-count matrix and fail closed on inconsistent probe panels."""
+    if not rcc_records:
+        raise ValueError("No parsed RCC records were provided.")
+    sample_ids = [record["geo_accession"] for record in rcc_records]
+    if len(sample_ids) != len(set(sample_ids)):
+        raise ValueError("Duplicate GEO sample IDs in parsed RCC records.")
+
+    first_features = rcc_records[0]["features"]
+    feature_keys = [(row[0], row[1], row[2]) for row in first_features]
+    expected = set(feature_keys)
+    if len(expected) != len(feature_keys):
+        raise ValueError("First RCC contains duplicate feature keys.")
+
+    maps: list[dict[tuple[str, str, str], int]] = []
+    for record in rcc_records:
+        feature_map = {
+            (row[0], row[1], row[2]): row[3]
+            for row in record["features"]
+        }
+        observed = set(feature_map)
+        if observed != expected:
+            missing = sorted(expected - observed)[:5]
+            extra = sorted(observed - expected)[:5]
+            raise ValueError(
+                f"RCC probe panel mismatch for {record['geo_accession']}; "
+                f"missing={missing}; extra={extra}"
+            )
+        maps.append(feature_map)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(output_path, "wt", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["CodeClass", "Name", "Accession", *sample_ids])
+        for feature in feature_keys:
+            writer.writerow(
+                [*feature, *(feature_map[feature] for feature_map in maps)]
+            )
+
+    return {
+        "path": str(output_path),
+        "format": "gzip_csv_raw_counts",
+        "sample_count": len(sample_ids),
+        "feature_count": len(feature_keys),
+        "sample_geo_accessions": sample_ids,
+        "bytes": output_path.stat().st_size,
+        "sha256": sha256_file(output_path),
+        "normalization": "NOT_PERFORMED",
+        "probe_panel_consistency": "PASS",
+    }
+
+
+def write_rcc_attributes(
+    rcc_records: list[dict[str, Any]],
+    output_path: Path,
+) -> None:
+    """Export instrument/sample attributes while keeping GEO sample IDs explicit."""
+    keys = sorted(
+        {
+            key
+            for record in rcc_records
+            for key in record["attributes"]
+        }
+    )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8", newline="") as handle:
+        fieldnames = ["geo_accession", "rcc_sample_id", *keys]
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
+        writer.writeheader()
+        for record in rcc_records:
+            row = {
+                "geo_accession": record["geo_accession"],
+                "rcc_sample_id": record["sample_id"],
+                **record["attributes"],
+            }
+            writer.writerow(row)
+
+
 def extract_rcc_archive(archive_path: Path, output_dir: Path) -> list[dict[str, Any]]:
     """Extract only flat, allow-listed GSM*.RCC.gz members without tar.extractall."""
     rcc_dir = output_dir / "rcc"
@@ -253,6 +439,8 @@ def update_candidate_registry(
     report_path: Path,
     report: dict[str, Any],
     sample_metadata_path: Path,
+    attributes_path: Path,
+    counts_matrix_info: dict[str, Any],
 ) -> None:
     """Record the verified intake while retaining strict non-clinical restrictions."""
     root = ROOT.resolve()
@@ -294,18 +482,33 @@ def update_candidate_registry(
                 "sha256": sample["sha256"],
             }
         )
-    metadata_rel = (relative_output / sample_metadata_path.name).as_posix()
-    assets.append(
-        {
-            "role": "sample_metadata",
-            "file": metadata_rel,
-            "bytes": sample_metadata_path.stat().st_size,
-            "sha256": sha256_file(sample_metadata_path),
-        }
+    assets.extend(
+        [
+            {
+                "role": "sample_metadata",
+                "file": (relative_output / sample_metadata_path.name).as_posix(),
+                "bytes": sample_metadata_path.stat().st_size,
+                "sha256": sha256_file(sample_metadata_path),
+            },
+            {
+                "role": "rcc_attributes",
+                "file": (relative_output / attributes_path.name).as_posix(),
+                "bytes": attributes_path.stat().st_size,
+                "sha256": sha256_file(attributes_path),
+            },
+            {
+                "role": "raw_counts_matrix",
+                "file": (relative_output / Path(counts_matrix_info["path"]).name).as_posix(),
+                "bytes": counts_matrix_info["bytes"],
+                "sha256": counts_matrix_info["sha256"],
+                "sample_count": counts_matrix_info["sample_count"],
+                "feature_count": counts_matrix_info["feature_count"],
+            },
+        ]
     )
 
     candidate["data_in_repository"] = True
-    candidate["status"] = "downloaded_integrity_verified_endpoint_review_pending"
+    candidate["status"] = "downloaded_raw_counts_and_metadata_integrity_verified_endpoint_review_pending"
     candidate["downloaded_files"] = assets
     candidate["intake_report_file"] = (
         relative_output / report_path.name
@@ -315,6 +518,8 @@ def update_candidate_registry(
     candidate["rcc_series_sample_id_exact_set_match"] = report["integrity"][
         "rcc_series_sample_id_exact_set_match"
     ]
+    candidate["raw_counts_feature_count"] = counts_matrix_info["feature_count"]
+    candidate["raw_counts_normalization"] = "NOT_PERFORMED"
     candidate["crs_annotation_values_observed"] = report["crs_annotation_values_observed"]
     candidate["permitted_use"] = (
         "Exploratory NanoString product-expression analysis only. The published "
@@ -323,9 +528,10 @@ def update_candidate_registry(
     )
 
     gate_note = (
-        "Public RCC files and GEO annotations were downloaded and SHA-256 checked. "
-        "Preserve raw CRS annotation strings; patient-level label mapping, product "
-        "metadata reconciliation and independent validation remain required."
+        "Public RCC files, raw-count matrix and GEO annotations were downloaded "
+        "and SHA-256 checked. Counts are unnormalized. Preserve raw CRS annotation "
+        "strings; patient-level label mapping, product metadata reconciliation and "
+        "independent validation remain required."
     )
     if gate_note not in candidate["quality_gates"]:
         candidate["quality_gates"].append(gate_note)
@@ -374,6 +580,18 @@ def main() -> None:
             f"Missing RCC files={missing_rcc}; missing metadata={missing_metadata}"
         )
 
+    rcc_records = [
+        parse_rcc_counts(
+            args.output_dir / sample["path"],
+            geo_accession=sample["geo_accession"],
+        )
+        for sample in rcc_files
+    ]
+    matrix_path = args.output_dir / "GSE200296_counts_matrix.csv.gz"
+    counts_matrix_info = build_counts_matrix(rcc_records, matrix_path)
+    attributes_path = args.output_dir / "GSE200296_rcc_attributes.csv"
+    write_rcc_attributes(rcc_records, attributes_path)
+
     raw_annotations = extract_raw_crs_annotations(records)
     annotation_values = sorted(
         {
@@ -391,16 +609,25 @@ def main() -> None:
         "rcc_sample_count": len(rcc_files),
         "series_matrix_sample_count": len(sample_ids),
         "rcc_files": rcc_files,
+        "raw_counts_matrix": counts_matrix_info,
+        "rcc_attributes_file": {
+            "path": str(attributes_path),
+            "bytes": attributes_path.stat().st_size,
+            "sha256": sha256_file(attributes_path),
+        },
         "integrity": {
             "tar_readable": True,
             "rcc_gzip_crc_valid": True,
             "rcc_series_sample_id_exact_set_match": True,
             "rcc_sample_ids_unique": len(rcc_ids) == len(rcc_files),
+            "rcc_probe_panel_consistency": "PASS",
+            "raw_counts_nonnegative_integer": True,
         },
         "crs_annotation_sample_count": len(raw_annotations),
         "crs_annotation_values_observed": annotation_values,
         "published_class_balance": {"CRS": 40, "no_CRS": 3},
         "label_mapping": "NOT_PERFORMED",
+        "normalization": "NOT_PERFORMED",
         "model_training": "NOT_PERFORMED",
         "external_validation": "NOT_PERFORMED",
         "clinical_use": False,
@@ -427,6 +654,8 @@ def main() -> None:
             report_path,
             report,
             sample_metadata_path,
+            attributes_path,
+            counts_matrix_info,
         )
     print(json.dumps(report, indent=2, sort_keys=True))
 
