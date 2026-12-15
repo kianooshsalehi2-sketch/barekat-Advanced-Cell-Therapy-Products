@@ -1,4 +1,4 @@
-.PHONY: validate-trl5 setup infra generate-data train train-real-response train-gse325315-cfrna fetch-gse325315 fetch-gse200296 qc-gse200296 fetch-gse269379-metadata fetch-gse216005-metadata validate-toxicity-metadata evaluate api worker test lint migrate
+.PHONY: validate-trl5 setup infra generate-data train train-real-response train-gse325315-cfrna fetch-gse325315 fetch-gse200296 qc-gse200296 fetch-gse269379-metadata fetch-gse216005-metadata fetch-haematologica-2026-mirna-metadata validate-toxicity-metadata evaluate api worker test lint migrate
 
 setup:
 	pip install -e ".[dev]"
@@ -41,6 +41,11 @@ fetch-gse269379-metadata:
 # Public ICAHT GEO Series Matrix only; restricted/large supplementary data are not downloaded.
 fetch-gse216005-metadata:
 	python scripts/download_toxicity_metadata.py --accession GSE216005
+
+# Audit the public BioSample metadata for the Haematologica plasma-miRNA cohort.
+# The 61-to-53 patient discrepancy blocks expression-matrix construction and model training.
+fetch-haematologica-2026-mirna-metadata:
+	python scripts/download_haematologica_2026_mirna_metadata.py
 
 # Check source/extract hashes and prove toxicity metadata remains non-clinical.
 validate-toxicity-metadata:
