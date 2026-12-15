@@ -273,11 +273,16 @@ def inspect_official_normalized_matrix(
         "expected_author_sample_count": len(expected_samples),
         "missing_author_sample_ids": missing,
         "unexpected_sample_ids": unexpected,
-        "sample_set_complete": not missing,
+        "sample_set_complete": (
+            not missing and not unexpected and len(sample_ids) == len(set(sample_ids))
+        ),
         "feature_row_count": len(feature_ids),
         "unique_feature_ids": len(set(feature_ids)),
         "all_values_finite_numeric": all_finite,
-        "row_width_error_count": 0,
+        "row_width_error_count": None,
+        "row_width_audit": (
+            "not_separately_counted; pandas parser matches the authors' published loader"
+        ),
         "matrix_integrity_valid": valid,
         "status": "valid" if valid else "source_matrix_incomplete_or_malformed",
         "normalization_source": "author-provided counts_norm_cart_paper.tsv.gz",
