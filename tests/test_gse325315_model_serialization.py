@@ -85,7 +85,9 @@ def test_prespecified_signature_pipeline_normalizes_before_fixed_feature_selecti
     counts = rng.poisson(lam=100, size=(40, 60)).astype(np.int64)
     counts[labels == 1, :8] += 80
 
-    model = build_signature_model([2, 5, 9, 14])
+    model = build_signature_model(
+        [2, 5, 9, 14], memory=joblib.Memory(location=tmp_path / "cache", verbose=0)
+    )
     model.fit(counts, labels)
     transformed = model[:-1].transform(counts)
 
