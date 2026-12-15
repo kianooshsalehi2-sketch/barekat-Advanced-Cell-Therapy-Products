@@ -505,11 +505,13 @@ def reconcile_author_sample_ids(
 
     return {
         "method": "exact_terminal_assay_suffix_removal_then_exact_geo_library_join",
+        "mapping_method": "exact_terminal_assay_suffix_removal_then_exact_geo_library_join",
         "suffix": OFFICIAL_AUTHOR_SAMPLE_SUFFIX,
         "record_count": len(output_rows),
         "unique_author_sample_ids": len(set(author_ids)),
         "unique_matrix_sample_ids": len(set(matrix_ids)),
         "unique_geo_accessions": len(set(geo_by_library.values())),
+        "unique_geo_accession_count": len(set(geo_by_library.values())),
         "exact_matrix_library_set_match": True,
         "one_to_one_geo_accession_match": True,
         "mapping_csv": output_csv_path.name,
