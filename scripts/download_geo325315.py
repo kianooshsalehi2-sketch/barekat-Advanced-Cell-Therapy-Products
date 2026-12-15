@@ -362,7 +362,7 @@ def main() -> None:
         "sha256": sha256_file(sample_metadata_path),
     }
     report_path = args.output_dir / "download_metadata.json"
-    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
 
     if not args.no_update_manifest:
         update_candidate_registry(args.output_dir, report_path, report, sample_metadata_path)
