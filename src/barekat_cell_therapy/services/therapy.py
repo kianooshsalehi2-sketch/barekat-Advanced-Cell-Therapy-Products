@@ -225,6 +225,17 @@ def run_simulation(
                 **result["explanation"],
                 "clinical_narrative": result.get("clinical_narrative"),
                 "inference_source": result.get("inference_source"),
+                "response_evidence_status": result.get(
+                    "response_evidence_status", "not_independently_validated"
+                ),
+                "toxicity_evidence_status": result.get(
+                    "toxicity_evidence_status", "heuristic_simulation_only"
+                ),
+                "clinical_use": False,
+                "use_restriction": result.get(
+                    "use_restriction",
+                    "Research simulation only; not validated for patient-level clinical decisions.",
+                ),
             }
         ),
         result_object_key=object_key,
@@ -265,11 +276,28 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
     explanation = data.get("explanation")
     narrative = data.get("clinical_narrative")
     inference_source = data.get("inference_source")
+    response_evidence_status = data.get(
+        "response_evidence_status", "not_independently_validated"
+    )
+    toxicity_evidence_status = data.get(
+        "toxicity_evidence_status", "heuristic_simulation_only"
+    )
+    use_restriction = data.get(
+        "use_restriction",
+        "Research simulation only; not validated for patient-level clinical decisions.",
+    )
 
     if row.explanation_json and explanation is None:
         stored = json.loads(row.explanation_json)
         narrative = narrative or stored.get("clinical_narrative")
         inference_source = inference_source or stored.get("inference_source")
+        response_evidence_status = stored.get(
+            "response_evidence_status", response_evidence_status
+        )
+        toxicity_evidence_status = stored.get(
+            "toxicity_evidence_status", toxicity_evidence_status
+        )
+        use_restriction = stored.get("use_restriction", use_restriction)
         explanation = {
             k: stored[k]
             for k in ("model_version", "predicted_outcome", "confidence", "top_features", "method")
@@ -301,6 +329,10 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
         explanation=expl,
         clinical_narrative=narrative,
         inference_source=inference_source,
+        response_evidence_status=response_evidence_status,
+        toxicity_evidence_status=toxicity_evidence_status,
+        clinical_use=False,
+        use_restriction=use_restriction,
         created_at=row.created_at,
     )
 
@@ -354,6 +386,15 @@ def create_protocol(
         transduction_efficiency=row.transduction_efficiency,
         target_cell_dose=row.target_cell_dose,
         steps=protocol["steps"],
+        protocol_evidence_status=protocol.get(
+            "protocol_evidence_status", "illustrative_template_not_GMP_validated"
+        ),
+        manufacturing_release_authorized=False,
+        clinical_use=False,
+        use_restriction=protocol.get(
+            "use_restriction",
+            "Research planning only; not a controlled GMP manufacturing batch record or release protocol.",
+        ),
         created_at=row.created_at,
     )
 
