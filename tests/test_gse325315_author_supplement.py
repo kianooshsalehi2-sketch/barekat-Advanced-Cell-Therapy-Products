@@ -108,14 +108,14 @@ def test_official_metadata_validator_requires_91_unique_subjects(tmp_path):
                 "timepoint": "leuk" if cohort == "Cohort 1" else "PRE",
                 "response": response,
                 "pfs_days": "NA",
-                "pfs_event": "0",
-                "km_include": "TRUE",
+                "pfs_event": "1" if i >= 57 else "0",
+                "km_include": "FALSE" if i >= 85 else "TRUE",
                 "pfs_time_km_days": "500",
                 "last_fu_days": "500",
                 "pfs_time_fu_days": "500",
                 "days_to_death": "NA",
                 "response_pd_new": "UNK" if i >= 87 else response,
-                "in_12mo_cohort": "TRUE",
+                "in_12mo_cohort": "FALSE" if i >= 85 else "TRUE",
             }
         )
     _write_tsv(path, rows)
