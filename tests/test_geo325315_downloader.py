@@ -53,3 +53,35 @@ def test_series_matrix_annotations_are_exported_per_sample(tmp_path: Path) -> No
     assert rows[0]["geo_accession"] == "GSM1"
     assert rows[0]["!Sample_characteristics_ch1_2"] == "response: R"
     assert rows[1]["!Sample_characteristics_ch1"] == "cohort: Validation"
+
+
+
+def test_inspect_count_matrix_rejects_non_integer_counts(tmp_path: Path) -> None:
+    matrix = tmp_path / "non_integer.csv.gz"
+    with gzip.open(matrix, "wt", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["gene_id", "GSM1", "GSM2"])
+        writer.writerow(["CD19", 5.5, 7])
+
+    try:
+        inspect_count_matrix(matrix)
+    except ValueError as exc:
+        assert "non-integer" in str(exc)
+    else:
+        raise AssertionError("A non-integer raw count should fail validation.")
+
+
+def test_inspect_count_matrix_rejects_duplicate_feature_ids(tmp_path: Path) -> None:
+    matrix = tmp_path / "duplicate_features.csv.gz"
+    with gzip.open(matrix, "wt", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["gene_id", "GSM1", "GSM2"])
+        writer.writerow(["CD19", 5, 7])
+        writer.writerow(["CD19", 3, 4])
+
+    try:
+        inspect_count_matrix(matrix)
+    except ValueError as exc:
+        assert "duplicate feature IDs" in str(exc)
+    else:
+        raise AssertionError("Duplicate feature identifiers should fail validation.")
