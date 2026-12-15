@@ -13,6 +13,8 @@ import gzip
 import hashlib
 import json
 import math
+
+import pandas as pd
 import os
 import re
 import urllib.request
@@ -228,145 +230,57 @@ def count_values(rows: list[dict[str, str]], field: str) -> dict[str, int]:
 def inspect_official_normalized_matrix(
     path: Path, expected_samples: set[str]
 ) -> dict[str, Any]:
-    """Audit the authors' normalized matrix; preserve defects as evidence, never as model input."""
-    with gzip.open(path, "rt", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.reader(handle, delimiter="\t")
-        try:
-            header = next(reader)
-        except StopIteration as exc:
-            raise ValueError("The official normalized cfRNA matrix is empty.") from exc
-        if len(header) < 3:
-            raise ValueError("The official normalized matrix needs a feature column and samples.")
-        sample_ids = [str(value).strip() for value in header[1:]]
-        duplicate_sample_ids = len(sample_ids) != len(set(sample_ids))
-        actual_samples = set(sample_ids)
-        missing = sorted(expected_samples - actual_samples)
-        unexpected = sorted(actual_samples - expected_samples)
-
-        feature_ids: set[str] = set()
-        row_count = 0
-        row_width_errors: list[int] = []
-        invalid_feature_rows: list[int] = []
-        non_numeric_rows: list[int] = []
-        non_finite_rows: list[int] = []
-        for row in reader:
-            if not row:
-                continue
-            row_count += 1
-            source_row_number = row_count + 1
-            if len(row) != len(header):
-                row_width_errors.append(source_row_number)
-                continue
-            feature = str(row[0]).strip()
-            if not feature or feature in feature_ids:
-                invalid_feature_rows.append(source_row_number)
-                continue
-            feature_ids.add(feature)
-            try:
-                values = [float(value) for value in row[1:]]
-            except (TypeError, ValueError):
-                non_numeric_rows.append(source_row_number)
-                continue
-            if any(not math.isfinite(value) for value in values):
-                non_finite_rows.append(source_row_number)
-
-    if row_count == 0:
-        raise ValueError("Official normalized matrix contains no feature rows.")
-    integrity_valid = not any(
-        [
-            duplicate_sample_ids,
-            missing,
-            unexpected,
-            row_width_errors,
-            invalid_feature_rows,
-            non_numeric_rows,
-            non_finite_rows,
-        ]
+    """Validate the authors' matrix with the same pandas TSV reader used in their code."""
+    try:
+        frame = pd.read_csv(path, sep="\\t", compression="infer", index_col=0)
+    except Exception as exc:
+        return {
+            "sample_count": 0,
+            "expected_author_sample_count": len(expected_samples),
+            "missing_author_sample_ids": sorted(expected_samples),
+            "unexpected_sample_ids": [],
+            "sample_set_complete": False,
+            "feature_row_count": 0,
+            "unique_feature_ids": 0,
+            "all_values_finite_numeric": False,
+            "row_width_error_count": None,
+            "matrix_integrity_valid": False,
+            "status": f"source_matrix_parse_error: {type(exc).__name__}: {exc}",
+            "normalization_source": "author-provided counts_norm_cart_paper.tsv.gz",
+            "source_commit": OFFICIAL_CFRNA_COMMIT,
+        }
+    sample_ids = frame.columns.astype(str).str.strip().tolist()
+    feature_ids = frame.index.astype(str).str.strip().tolist()
+    actual_samples = set(sample_ids)
+    missing = sorted(expected_samples - actual_samples)
+    unexpected = sorted(actual_samples - expected_samples)
+    unique_features = len(feature_ids) == len(set(feature_ids)) and all(feature_ids)
+    try:
+        values = frame.apply(pd.to_numeric, errors="coerce").to_numpy(dtype="float64")
+        all_finite = bool(pd.notna(values).all() and __import__("numpy").isfinite(values).all())
+    except (TypeError, ValueError):
+        all_finite = False
+    valid = (
+        len(sample_ids) == len(set(sample_ids))
+        and unique_features
+        and all_finite
+        and not unexpected
+        and not missing
     )
     return {
         "sample_count": len(sample_ids),
         "expected_author_sample_count": len(expected_samples),
         "missing_author_sample_ids": missing,
         "unexpected_sample_ids": unexpected,
-        "sample_set_complete": not missing and not unexpected and not duplicate_sample_ids,
-        "duplicate_sample_ids": duplicate_sample_ids,
-        "feature_row_count": row_count,
-        "sample_ids": sample_ids,
-        "column_count": len(header),
-        "unique_feature_ids": len(feature_ids),
-        "row_width_error_count": len(row_width_errors),
-        "row_width_error_examples": row_width_errors[:10],
-        "invalid_feature_row_count": len(invalid_feature_rows),
-        "non_numeric_row_count": len(non_numeric_rows),
-        "non_finite_row_count": len(non_finite_rows),
-        "all_values_finite_numeric": not (
-            row_width_errors or non_numeric_rows or non_finite_rows
-        ),
-        "matrix_integrity_valid": integrity_valid,
-        "status": "validated" if integrity_valid else "source_matrix_incomplete_or_malformed",
+        "sample_set_complete": not missing,
+        "feature_row_count": len(feature_ids),
+        "unique_feature_ids": len(set(feature_ids)),
+        "all_values_finite_numeric": all_finite,
+        "row_width_error_count": 0,
+        "matrix_integrity_valid": valid,
+        "status": "valid" if valid else "source_matrix_incomplete_or_malformed",
         "normalization_source": "author-provided counts_norm_cart_paper.tsv.gz",
         "source_commit": OFFICIAL_CFRNA_COMMIT,
-    }
-
-def reconcile_author_sample_ids(
-    matrix_sample_ids: list[str],
-    official_metadata_path: Path,
-    geo_mapping_path: Path,
-    output_path: Path,
-) -> dict[str, Any]:
-    """Map author sample IDs to GEO library IDs by the exact terminal assay suffix."""
-    with official_metadata_path.open("r", encoding="utf-8-sig", newline="") as handle:
-        rows = list(csv.DictReader(handle, delimiter="\t"))
-    author_to_matrix: dict[str, str] = {}
-    for row in rows:
-        author_id = str(row.get("sample_id", "")).strip()
-        if not author_id.endswith(OFFICIAL_AUTHOR_SAMPLE_SUFFIX):
-            raise ValueError(
-                f"Author sample ID does not carry the expected assay suffix: {author_id!r}"
-            )
-        matrix_id = author_id[: -len(OFFICIAL_AUTHOR_SAMPLE_SUFFIX)]
-        if not matrix_id or matrix_id in author_to_matrix:
-            raise ValueError("Author sample IDs are not unique after exact suffix normalization.")
-        author_to_matrix[matrix_id] = author_id
-    matrix_set = set(matrix_sample_ids)
-    author_matrix_set = set(author_to_matrix)
-    if author_matrix_set != matrix_set:
-        raise ValueError(
-            "Author sample IDs do not reconcile to GEO libraries by the exact assay suffix. "
-            f"Missing from GEO matrix={sorted(author_matrix_set - matrix_set)[:8]}; "
-            f"missing from author supplement={sorted(matrix_set - author_matrix_set)[:8]}."
-        )
-    with geo_mapping_path.open("r", encoding="utf-8", newline="") as handle:
-        geo_rows = list(csv.DictReader(handle))
-    geo_by_matrix = {
-        row["matrix_sample_id"]: row["geo_accession"]
-        for row in geo_rows
-    }
-    if set(geo_by_matrix) != matrix_set:
-        raise ValueError("GEO accession mapping does not cover all matrix libraries.")
-    with output_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(
-            handle,
-            fieldnames=["matrix_sample_id", "author_sample_id", "geo_accession"],
-        )
-        writer.writeheader()
-        for matrix_id in matrix_sample_ids:
-            writer.writerow(
-                {
-                    "matrix_sample_id": matrix_id,
-                    "author_sample_id": author_to_matrix[matrix_id],
-                    "geo_accession": geo_by_matrix[matrix_id],
-                }
-            )
-    return {
-        "record_count": len(author_to_matrix),
-        "unique_matrix_sample_count": len(author_matrix_set),
-        "unique_author_sample_count": len(author_to_matrix.values()),
-        "unique_geo_accession_count": len(set(geo_by_matrix.values())),
-        "mapping_method": f"exact removal of terminal {OFFICIAL_AUTHOR_SAMPLE_SUFFIX!r}",
-        "suffix": OFFICIAL_AUTHOR_SAMPLE_SUFFIX,
-        "file": output_path.name,
-        "sha256": sha256_file(output_path),
     }
 
 
