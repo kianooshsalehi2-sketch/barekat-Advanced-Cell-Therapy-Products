@@ -24,6 +24,16 @@ def test_gse325315_validation_endpoint_returns_aggregate_metrics_only(
                     "patient_overlap": 0,
                     "multi_site_external_validation": False,
                 },
+                "prespecified_signature_analysis": {
+                    "scope": "research_only",
+                    "clinical_use": False,
+                    "signatures": {
+                        "LN": {
+                            "feature_count": 21,
+                            "holdout_metrics": {"roc_auc": 0.8},
+                        }
+                    },
+                },
                 "model_selection": {
                     "best_C": 0.1,
                     "inner_cv_mean_roc_auc": 0.66,
@@ -53,6 +63,7 @@ def test_gse325315_validation_endpoint_returns_aggregate_metrics_only(
     assert payload["clinical_use"] is False
     assert payload["patient_level_data_returned"] is False
     assert payload["holdout_metrics"]["roc_auc"] == 0.71
+    assert payload["prespecified_signature_analysis"]["signatures"]["LN"]["holdout_metrics"]["roc_auc"] == 0.8
     assert payload["data_split"]["patient_overlap"] == 0
     assert "patient_predictions" not in payload
     assert "must_not_be_returned" not in response.text
