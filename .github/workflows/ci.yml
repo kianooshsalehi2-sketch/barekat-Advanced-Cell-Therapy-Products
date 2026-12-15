@@ -7,6 +7,12 @@ on:
     branches: [main, master, develop]
   workflow_dispatch:
 
+# Keep one authoritative validation run per branch/PR head; repeated pushes
+# otherwise create competing downloads and redundant CI writers.
+concurrency:
+  group: cellforge-ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 env:
   PYTHON_VERSION: "3.12"
 
