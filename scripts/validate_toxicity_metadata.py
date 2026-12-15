@@ -74,7 +74,7 @@ def validate_one(accession: str, data_root: Path, candidates: dict[str, dict]) -
                 header = next(reader)
             except StopIteration as exc:
                 raise ValueError(f"{accession}/{role}: extracted CSV is empty.") from exc
-            if not header or any(not item.strip() for item in header):
+            if not header or any(not item.strip() for item in header[1:]):
                 raise ValueError(f"{accession}/{role}: extracted CSV has invalid headers.")
             actual_row_count = sum(1 for row in reader if row)
 

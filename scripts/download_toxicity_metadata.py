@@ -186,8 +186,18 @@ def decompress_csv_gzip(source: Path, destination: Path) -> dict[str, Any]:
             header = next(reader)
         except StopIteration as exc:
             raise ValueError(f"CSV metadata is empty: {source.name}") from exc
-        if not header or any(not item.strip() for item in header):
-            raise ValueError(f"CSV metadata has an empty column name: {source.name}")
+        if not header:
+            raise ValueError(f"CSV metadata is empty: {source.name}")
+        source_header = list(header)
+        normalized_header = list(header)
+        normalizations: list[dict[str, Any]] = []
+        if not normalized_header[0].strip():
+            normalized_header[0] = "source_row_id"
+            normalizations.append(
+                {"index": 0, "source": source_header[0], "normalized": "source_row_id"}
+            )
+        if any(not item.strip() for item in normalized_header):
+            raise ValueError(f"CSV metadata has an empty non-index column name: {source.name}")
         for line_num, row in enumerate(reader, start=2):
             if not row:
                 continue
@@ -206,7 +216,9 @@ def decompress_csv_gzip(source: Path, destination: Path) -> dict[str, Any]:
         "sha256": sha256_file(destination),
         "row_count": row_count,
         "column_count": len(header),
-        "columns": header,
+        "columns": normalized_header,
+        "source_columns": source_header,
+        "column_name_normalizations": normalizations,
     }
 
 

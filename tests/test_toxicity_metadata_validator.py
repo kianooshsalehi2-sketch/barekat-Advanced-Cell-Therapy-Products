@@ -20,12 +20,14 @@ def _write_source_and_extract(
     source_name: str,
     extract_name: str,
     rows: int = 2,
+    header: list[str] | None = None,
 ) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     source = folder / source_name
     with gzip.open(source, "wt", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["sample_id", "group"])
+        source_header = header or ["sample_id", "group"]
+        writer.writerow(source_header)
         for index in range(rows):
             writer.writerow([f"S{index + 1}", "metadata-only"])
     extract = folder / extract_name
@@ -44,7 +46,10 @@ def _write_source_and_extract(
             "bytes": extract.stat().st_size,
             "sha256": hashlib.sha256(extract.read_bytes()).hexdigest(),
             "row_count": len(parsed),
-            "columns": ["sample_id", "group"],
+            "columns": [
+                column if column.strip() else ("source_row_id" if index == 0 else column)
+                for index, column in enumerate(source_header)
+            ],
         },
     }
 
@@ -77,6 +82,7 @@ def test_metadata_validator_accepts_complete_metadata_only_cohorts(tmp_path: Pat
             "GSE269379_metadata.csv.gz",
             "GSE269379_metadata.csv",
             rows=5,
+            header=["", "sample_id", "group"],
         ),
         "pool_1": _write_source_and_extract(
             gse269,

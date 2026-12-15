@@ -156,3 +156,31 @@ def test_registry_update_keeps_toxicity_cohorts_mechanistic_only(
             "Patient-to-sample reconciliation" in gate
             for gate in by_accession[accession]["quality_gates"]
         )
+
+
+def test_csv_gzip_metadata_preserves_unnamed_leading_index_column(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "source_with_index.csv.gz"
+    destination = tmp_path / "source_with_index.csv"
+    with gzip.open(source, "wt", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["", "sample_id", "pool"])
+        writer.writerow(["row-001", "S1", "pool1"])
+        writer.writerow(["row-002", "S2", "pool2"])
+
+    result = intake.decompress_csv_gzip(source, destination)
+
+    assert result["row_count"] == 2
+    assert result["columns"] == ["source_row_id", "sample_id", "pool"]
+    assert result["source_columns"] == ["", "sample_id", "pool"]
+    assert result["column_name_normalizations"] == [
+        {"index": 0, "source": "", "normalized": "source_row_id"}
+    ]
+    with destination.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle))
+    assert rows == [
+        ["", "sample_id", "pool"],
+        ["row-001", "S1", "pool1"],
+        ["row-002", "S2", "pool2"],
+    ]
