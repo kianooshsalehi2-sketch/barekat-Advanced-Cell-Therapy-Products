@@ -511,6 +511,9 @@ def update_candidate_registry(
         elif role == "sample_metadata":
             asset["records_in_file"] = report["series_metadata"]["sample_count"]
             asset["columns"] = len(report["series_metadata"]["metadata_fields"]) + 1
+        elif role == "official_sample_metadata":
+            asset["records_in_file"] = report["official_author_metadata"]["record_count"]
+            asset["source_commit"] = OFFICIAL_CFRNA_COMMIT
         elif role == "sample_mapping":
             asset["records_in_file"] = report["sample_mapping"]["matched_count"]
             asset["mapping_method"] = report["sample_mapping"]["method"]
@@ -521,7 +524,7 @@ def update_candidate_registry(
         item for item in registry["candidates"] if item.get("accession") == "GSE325315"
     )
     candidate["data_in_repository"] = True
-    candidate["status"] = "downloaded_library_mapping_verified_endpoint_mapping_pending"
+    candidate["status"] = "author_supplement_follow_up_metadata_acquired_and_reconciled"
     candidate["downloaded_files"] = assets
     candidate["matrix_sample_count"] = report["matrix"]["sample_count"]
     candidate["series_matrix_sample_count"] = report["series_metadata"]["sample_count"]
@@ -533,6 +536,7 @@ def update_candidate_registry(
         "integrity"
     ]["direct_matrix_id_to_geo_accession_overlap_count"]
     candidate["sample_mapping"] = report["sample_mapping"]
+    candidate["author_supplement_metadata"] = report["official_author_metadata"]
     candidate["intake_report_file"] = (relative_output / report_path.name).as_posix()
     candidate["quality_gates"] = [
         item
@@ -545,8 +549,8 @@ def update_candidate_registry(
     gate_note = (
         "GEO count-matrix library IDs have been matched one-to-one to GEO GSM "
         "accessions using exact sample-title and sample-description aliases; "
-        "patient-level identity, one-year endpoint/censoring and Cohort 3 lock "
-        "still require independent review."
+        "public subject alias reconciliation is complete; author-supplement follow-up/PFS "
+        "fields are staged separately and require endpoint-specific review."
     )
     if gate_note not in candidate["quality_gates"]:
         candidate["quality_gates"].append(gate_note)
