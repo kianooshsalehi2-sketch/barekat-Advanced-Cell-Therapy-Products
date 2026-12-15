@@ -1,4 +1,4 @@
-.PHONY: validate-trl5 setup infra generate-data train train-real-response fetch-gse325315 fetch-gse200296 qc-gse200296 fetch-gse269379-metadata fetch-gse216005-metadata evaluate api worker test lint migrate
+.PHONY: validate-trl5 setup infra generate-data train train-real-response fetch-gse325315 fetch-gse200296 qc-gse200296 fetch-gse269379-metadata fetch-gse216005-metadata validate-toxicity-metadata evaluate api worker test lint migrate
 
 setup:
 	pip install -e ".[dev]"
@@ -37,6 +37,10 @@ fetch-gse269379-metadata:
 # Public ICAHT GEO Series Matrix only; restricted/large supplementary data are not downloaded.
 fetch-gse216005-metadata:
 	python scripts/download_toxicity_metadata.py --accession GSE216005
+
+# Check source/extract hashes and prove toxicity metadata remains non-clinical.
+validate-toxicity-metadata:
+	python scripts/validate_toxicity_metadata.py
 
 evaluate:
 	python scripts/evaluate_model.py
