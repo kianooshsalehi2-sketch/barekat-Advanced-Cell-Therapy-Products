@@ -650,7 +650,7 @@ def main() -> None:
     official_metadata_info = inspect_official_sample_metadata(official_metadata_path)
     official_normalized_path = args.output_dir / OFFICIAL_CFRNA_NORMALIZED_FILE
     official_normalized_info = inspect_official_normalized_matrix(
-        official_normalized_path, set(count_info["sample_ids"])
+        official_normalized_path, set(official_metadata_info["sample_ids"])
     )
 
     count_info = inspect_count_matrix(
