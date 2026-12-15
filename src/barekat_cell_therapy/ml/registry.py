@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -52,10 +53,29 @@ def register_model(
     """
     independent_passed = metrics.get("independent_validation_passed") is True
     validation_hash = metrics.get("independent_validation_report_sha256")
-    if promote and (not independent_passed or not validation_hash):
+    if promote and (
+        not independent_passed
+        or not isinstance(validation_hash, str)
+        or len(validation_hash) != 64
+        or any(char not in "0123456789abcdef" for char in validation_hash.lower())
+    ):
         raise ValueError(
             "Model promotion is blocked: an independently validated report with "
-            "a SHA-256 hash is required."
+            "a valid SHA-256 hash is required."
+        )
+
+    base = Path(model_dir) if model_dir is not None else Path(get_settings().model_path)
+    model_path = base / file
+    model_file_sha256 = None
+    if model_path.is_file():
+        digest = hashlib.sha256()
+        with model_path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        model_file_sha256 = digest.hexdigest()
+    elif promote:
+        raise ValueError(
+            "Model promotion is blocked: the model artifact is missing from the registry directory."
         )
 
     registry = load_registry(model_dir)
@@ -67,6 +87,7 @@ def register_model(
     entry = {
         "version": version,
         "file": file,
+        "model_file_sha256": model_file_sha256,
         "algorithm": algorithm,
         "status": "production" if promote else "candidate",
         "metrics": metrics,
