@@ -15,6 +15,7 @@ As of this assessment:
 - the legacy predictor still expects the synthetic CAR_Type/HLA/antigen schema;
 - real cohorts have been staged and a separate GSE267097 research baseline has been added, but no current CI run or external-validation result is evidenced;
 - a GSE200296 intake adapter and unit tests have been added for the 43 public NanoString RCC files and GEO Series Matrix; this adapter has not yet been executed in CI or committed source files;
+- a descriptive GSE200296 raw-count QC utility and a read-only research cohort catalog API have been added; the API exposes only public cohort metadata and readiness gates, not patient-level data or clinical predictions;
 - the published GSE200296 cohort has a 40:3 CRS/no-CRS class balance, so it is limited to exploratory product-expression and label-audit work, not a stand-alone occurrence predictor;
 - CRS and neurotoxicity outputs remain heuristic probabilities, not independently trained and validated patient-outcome models.
 
@@ -80,7 +81,7 @@ Performance thresholds must be specified before evaluating the held-out cohort a
 
 ## Next implementation order
 
-1. Finish reproducible CI execution of the GSE267097 baseline.
+1. Enable/trigger CI and complete reproducible execution of the GSE267097 baseline and new data intake/QC paths.
 2. Retrieve and stage the GSE325315 processed count matrix and cohort metadata.
 3. Build a cfRNA-specific preprocessing and validation path using the publication's cohort split.
 4. Resolve Haradhvala patient-level labels and product mapping before any external score is published.
