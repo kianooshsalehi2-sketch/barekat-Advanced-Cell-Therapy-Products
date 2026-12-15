@@ -196,6 +196,21 @@ def write_outputs(
         "bytes": csv_path.stat().st_size if csv_path.is_file() else 0,
         "sha256": sha256_file(csv_path) if csv_path.is_file() else None,
     }
+    if report_path.is_file():
+        try:
+            previous = json.loads(report_path.read_text(encoding="utf-8"))
+            same_matrix = (
+                previous.get("source_matrix", {}).get("sha256")
+                == report.get("source_matrix", {}).get("sha256")
+            )
+            previous_attrs = previous.get("source_rcc_attributes") or {}
+            current_attrs = report.get("source_rcc_attributes") or {}
+            same_attributes = previous_attrs.get("sha256") == current_attrs.get("sha256")
+            previous_timestamp = previous.get("generated_at_utc")
+            if same_matrix and same_attributes and isinstance(previous_timestamp, str):
+                report["generated_at_utc"] = previous_timestamp
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
     report_path.write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
