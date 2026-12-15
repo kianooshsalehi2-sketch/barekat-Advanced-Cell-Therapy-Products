@@ -195,7 +195,8 @@ def test_official_normalized_matrix_validator_checks_samples_and_numeric_values(
     assert result["feature_row_count"] == 2
     assert result["all_values_finite_numeric"] is True
     assert result["matrix_integrity_valid"] is True
-    assert result["row_width_error_count"] == 0
+    assert result["row_width_error_count"] is None
+    assert "not_separately_counted" in result["row_width_audit"]
 
 
 def test_official_normalized_matrix_validator_fails_closed_on_unparseable_matrix(tmp_path):
