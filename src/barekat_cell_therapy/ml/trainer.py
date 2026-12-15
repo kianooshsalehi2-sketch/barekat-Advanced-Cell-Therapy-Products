@@ -50,7 +50,11 @@ def prepare_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     return X, y
 
 
-def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dict:
+def train_response_model(
+    df: pd.DataFrame,
+    output_dir: str | None = None,
+    training_data_provenance: dict | None = None,
+) -> dict:
     settings = get_settings()
     out = Path(output_dir or settings.model_path)
     out.mkdir(parents=True, exist_ok=True)
@@ -70,6 +74,11 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
     preds = model.predict(X_test)
     proba = model.predict_proba(X_test)[:, 1]
 
+    provenance = training_data_provenance or {
+        "source_classification": "unverified_dataframe",
+        "source_file_sha256": None,
+        "clinical_use": False,
+    }
     metrics = {
         "accuracy": round(float(accuracy_score(y_test, preds)), 4),
         "f1_score": round(float(f1_score(y_test, preds)), 4),
@@ -77,11 +86,26 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
         "n_train": int(len(X_train)),
         "n_test": int(len(X_test)),
         "feature_columns": FEATURE_COLUMNS,
+        "training_data_provenance": provenance,
+        "evidence_status": "internal_holdout_only",
+        "independent_validation_passed": False,
+        "independent_validation_report_sha256": None,
+        "clinical_use_authorized": False,
     }
 
     metrics["model_version"] = "v1"
     model_path = out / settings.response_model
-    joblib.dump({"model": model, "features": FEATURE_COLUMNS, "metrics": metrics}, model_path)
+    joblib.dump(
+        {
+            "model": model,
+            "features": FEATURE_COLUMNS,
+            "metrics": metrics,
+            "training_data_provenance": provenance,
+            "independent_validation_passed": False,
+            "clinical_use_authorized": False,
+        },
+        model_path,
+    )
 
     from barekat_cell_therapy.ml.registry import register_model
 
@@ -91,7 +115,7 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
         version="v1",
         file=settings.response_model,
         metrics={k: v for k, v in metrics.items() if k != "feature_columns"},
-        promote=True,
+        promote=False,
         model_dir=out,
     )
     # Invalidate cached predictor after retrain
