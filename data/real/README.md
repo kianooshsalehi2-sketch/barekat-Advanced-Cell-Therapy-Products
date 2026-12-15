@@ -31,6 +31,8 @@ Do not train on this file or report an external AUC until those gates are passed
 
 See candidate_studies.json for the reviewed candidate list, including GSE325315 (91-patient plasma cfRNA response study), GSE200296 (CRS-associated CD22 CAR-T product expression), GSE269379 (ICANS mechanism), GSE216005 (ICAHT/bone-marrow mechanism), GSE307356 (in-vitro monocyte perturbation) and GSE283351 (small exploratory product cohort).
 
+GSE325315 has two public GEO files identified: a 2.7 MB compressed count matrix and a 6.6 KB Series Matrix. They are not yet staged. Run `python scripts/download_geo325315.py` to download, validate and hash them; the script also exports sample annotations and checks the matrix/metadata sample counts.
+
 Inclusion in the registry is not the same as approval for training. Each cohort needs its own file inventory, hashes, sample-to-patient mapping, endpoint definitions and access review.
 
 ## Scientific safeguards
