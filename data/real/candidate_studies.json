@@ -643,7 +643,7 @@
         "model_scope": "research_only",
         "production_promotion": "blocked",
         "report_file": "data/real/GSE325315/GSE325315_cfRNA_baseline_report.json",
-        "report_sha256": "f2dde59f99b1881cbc2c711b3a0effe6734072861b353807afb4e8987aed0cc5",
+        "report_sha256": "126ef030fac9f0326a18f08bec8af6ed9e6f069ed5cd09685127f1c66e7baa9c",
         "status": "cohort_held_out_evaluation_completed"
       },
       "role": "priority_response_cohort",
@@ -1077,7 +1077,7 @@
           "file": "data/real/GSE200296/GSE200296_counts_matrix.csv.gz",
           "role": "raw_counts_matrix",
           "sample_count": 43,
-          "sha256": "43ed4f9b49532740515ea97555ced0ca225cf59a64479946bb27783cd9383270"
+          "sha256": "ca732e91284af625f861790fec6e89d7b885cf145044e5f375209a7606b10893"
         }
       ],
       "endpoint": "CRS grade recorded in the sample metadata",
@@ -1338,7 +1338,7 @@
       "publication_pmid": "37586321",
       "quality_gates": [
         "GEO describes 22 bone-marrow sample records and reports that privacy-restricted raw data are available through EGA; the GEO FTP supplement lists 22 per-sample tarballs totalling approximately 807 MB.",
-        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFNγ-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
+        "The paper defines prolonged cytopenia as grade 3 or higher lasting beyond 30 days after CAR-T infusion and reports CX3CR1-high, IFN\u03b3-expressing cytotoxic CD8 T-cell enrichment in affected patients.",
         "Verify current access terms and whether sample-level supplementary files can legally and technically be staged before downloading the large archive.",
         "Recover patient-level cytopenia timing, grade, treatment product and attribution; map longitudinal repeat samples to patients before any analysis.",
         "Use for mechanistic research only until patient-level endpoint mapping and independent controls are verified.",
@@ -1346,7 +1346,7 @@
       ],
       "role": "icaht_mechanistic_cohort",
       "status": "public_series_metadata_ingested_endpoint_mapping_pending_mechanistic_only",
-      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells"
+      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFN\u03b3-expressing CD8 T cells"
     },
     {
       "accession": "GSE307356",
@@ -1409,7 +1409,7 @@
         "The CRS, ICANS and response endpoints must remain separate. The reported 12-month response cohort has 49 evaluable patients; preserve all missing and insufficient-follow-up labels.",
         "Extract Supplementary Table 1 and Table 2, verify patient IDs, expression values, endpoint labels and product covariates, and compute SHA-256 before any model training.",
         "Small cohort size and class imbalance preclude claiming a qualified clinical predictor; keep clinical_use=false.",
-        "The NCBI BioSample XML audit confirms 61 unique BioSample accessions, 61 unique LNHC sample names, 61 unique SRA sample accessions and 61 unique pseudonymous patient codes (002–062), all with plasma specimen metadata. This is not a duplicate-library issue.",
+        "The NCBI BioSample XML audit confirms 61 unique BioSample accessions, 61 unique LNHC sample names, 61 unique SRA sample accessions and 61 unique pseudonymous patient codes (002\u2013062), all with plasma specimen metadata. This is not a duplicate-library issue.",
         "The published clinical analysis contains 53 patients, leaving eight SRA patient codes unreconciled to the reported analysis cohort. The exact eight are not identifiable from the public paper/supplement metadata inspected so far; do not guess which patients were excluded.",
         "The repository stores only a privacy-minimized BioSample manifest (pseudonymous identifiers, specimen and disease); age, sex, exact collection dates, contact names and addresses are deliberately excluded.",
         "Supplementary tables provide patient characteristics and differential-miRNA summaries, not a patient-level 573-miRNA expression matrix. Raw SRA reads have not yet been downloaded or processed.",
