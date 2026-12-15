@@ -41,5 +41,5 @@ def test_moffitt_tumor_cohorts_are_orthogonal_candidates_not_direct_cfrna_valida
         item = candidates[accession]
         assert item["data_in_repository"] is False
         assert item["role"] == "independent_external_tumor_signature_validation_candidate"
-        assert "not plasma cfRNA" in item["permitted_use"]
+        assert "not plasma cfRNA" in item["permitted_use"].lower()
         assert any("patient overlap" in gate.lower() for gate in item["quality_gates"])
