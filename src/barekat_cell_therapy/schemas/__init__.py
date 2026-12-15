@@ -100,6 +100,7 @@ class SimulationResponse(BaseModel):
     clinical_narrative: str | None = None
     inference_source: str | None = None
     response_evidence_status: str = "not_independently_validated"
+    response_training_data_provenance: dict = Field(default_factory=dict)
     toxicity_evidence_status: str = "heuristic_simulation_only"
     clinical_use: bool = False
     use_restriction: str = (
@@ -212,5 +213,5 @@ class EvaluationResponse(BaseModel):
 
 
 class ModelRegistryResponse(BaseModel):
-    production_version: str
+    production_version: str | None = None
     versions: list[dict] = Field(default_factory=list)
