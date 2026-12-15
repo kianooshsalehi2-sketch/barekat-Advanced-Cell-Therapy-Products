@@ -106,7 +106,11 @@ def batch_simulate(
     if not queued:
         from barekat_cell_therapy.tasks import batch_simulate_task
 
-        batch_simulate_task(job_id, payload.patient_ids)
+        try:
+            batch_simulate_task(job_id, payload.patient_ids)
+        except ModelNotApprovedError:
+            # The task persists a failed job with the explicit missing-model reason.
+            pass
         db.refresh(job)
 
     return BatchJobResponse(
