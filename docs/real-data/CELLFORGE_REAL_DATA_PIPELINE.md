@@ -79,6 +79,15 @@ The preserved GEO annotations show Cohort 1/2/3 counts of 28/28/35 and response 
 
 The public pseudonymous subject aliases, GEO accessions and author-supplement sample IDs now reconcile one-to-one across all 91 records. The supplement provides `pfs_event`, `pfs_time_fu_days`, `last_fu_days`, `days_to_death` and `in_12mo_cohort`; the capped `pfs_time_km_days` field is retained only as a source field. The response baseline uses the authors' normalized matrix and L1 logistic model with fold-contained expression filtering and 5×5 repeated stratified CV. The binary cfRNA baseline remains research-only, and no time-to-event model is fitted. Intake does not establish multi-site external predictive validity or connect the cohort to production inference.
 
+### GSE153437 / GSE153438 — independent-center tumor-expression cohorts
+
+Two related Moffitt Cancer Center GEO subseries are now registered as orthogonal external-validation candidates from the GSE153439 super-series:
+
+- **GSE153437:** 25 pretreatment LBCL tumor-biopsy RNA-seq samples. The published study distinguishes severe neurotoxicity grade 3–4 from low grade and durable response (DR) from non-durable response (NDR), with some samples marked insufficient follow-up. The available submitter matrix is DESeq2-normalized expression, not raw counts.
+- **GSE153438:** 36 pretreatment LBCL tumor-biopsy NanoString IO360 samples (770 genes), with severe-neurotoxicity and durable-response annotations.
+
+These Moffitt cohorts are independent-center relative to Dana-Farber GSE325315 and may support pre-specified orthogonal tumor-microenvironment signature checks. They are not plasma cfRNA and cannot directly validate the GSE325315 classifier. They are two assay subseries of one super-series; patient overlap is not established, so they must not be pooled or counted as two independent cohorts until a patient-level crosswalk proves independence. Preserve insufficient-follow-up labels, do not infer missing outcomes from sample titles, and do not automatically relabel the source neurotoxicity grade as ASTCT ICANS. Their small sample sizes do not support stand-alone toxicity prediction.
+
 ### GSE200296 — CRS exploratory cohort
 
 The GEO series contains 43 CD22 CAR-T product NanoString samples. The source publication describes 40 CRS cases and only 3 samples without CRS. The GEO FTP inventory exposes a 409,600-byte `GSE200296_RAW.tar` containing the 43 per-sample RCC gzip files and a 90 KB Series Matrix file. Both reviewed public source assets are now staged in `data/real/GSE200296/`.
