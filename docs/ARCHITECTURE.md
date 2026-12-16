@@ -24,14 +24,15 @@ Research analysis / candidate evaluation
 Aggregate research API and dashboard
 
 Application workflow:
-User -> Static dashboard -> FastAPI -> domain services
-                              |          |
-                              v          v
-                         PostgreSQL   Celery worker
-                                          |
-                                      Redis broker
-                                          |
-                                      MinIO storage
+User -> Static dashboard -> FastAPI -> project access guard -> domain services
+                              |                    |                 |
+                              v                    v                 v
+                         PostgreSQL         Project/Workspace   Celery worker
+                              |               authorization          |
+                              |                                     Redis
+                              |                                       |
+                              +-------------------------------> MinIO storage
+                                                   project-prefixed object keys
 ```
 
 The public-cohort research pipeline is separate from the legacy synthetic demonstration path. Downloaded cohorts are not automatically pooled: cfRNA, tumor-tissue expression, PBMC metadata, plasma miRNA and NanoString toxicity data have different biological modalities and endpoint semantics.
@@ -72,7 +73,19 @@ A dataset is considered research-only until its sample identity, endpoint, timep
 
 No model is currently approved for production or clinical use.
 
-## 5. Security and operational boundaries
+## 5. Workspace, project and resource boundaries
+
+Workspaces are owner-scoped containers. Projects belong to one workspace and inherit its owner; platform administrators have cross-workspace administrative access. A workspace/project is not a PHI-compliance boundary and does not replace encryption at rest or infrastructure isolation.
+
+Authenticated patient, CAR design, simulation, protocol, therapy-plan and batch operations are project-scoped. Create requests carry `project_id` in the JSON body; resource reads require it as a query parameter. The service layer checks patient/design/project consistency, and batch workers receive and verify the project identifier before processing. Archived workspaces and projects are read-only.
+
+The `patients`, `car_designs`, `simulations`, `production_protocols` and `batch_jobs` tables carry a project foreign key. Project-related object keys are stored under `projects/{project_id}/`; subject identifiers are hashed in profile/protocol object-key components. Project-scoped audit events are visible only to a scientist who owns the project or to a platform administrator; only administrators can request the global audit view.
+
+Migrations 004–006 add the Project entity, project references and scoped audit metadata. Existing pre-Stage-5 records are preserved with `project_id=NULL`; they are not auto-assigned and cannot be read or modified through authenticated project-scoped API routes until they are explicitly reviewed and migrated. There is no silent tenant assignment.
+
+The dashboard lets a signed-in user create and select an active project. Patient creation, design, simulation and batch actions remain disabled until a project is selected. The selection and bearer token exist only in page memory and are cleared when the session ends or the page reloads.
+
+## 6. Security and operational boundaries
 
 The application includes JWT authentication, role-based access control and audit-related components. Production readiness still requires a deployment-specific security review, secure secrets and encryption configuration, access-control verification, data-retention policy, operational monitoring and a documented threat model.
 
@@ -80,7 +93,7 @@ The Docker Compose and CI integration checks demonstrate an automated test envir
 
 The manufacturing workflow is illustrative and non-GMP. It is not a validated manufacturing protocol, controlled batch record or release authorization.
 
-## 6. Current capability assessment
+## 7. Current capability assessment
 
 | Capability | Evidence-based status |
 |---|---|
@@ -93,7 +106,7 @@ The manufacturing workflow is illustrative and non-GMP. It is not a validated ma
 | Model release governance | Candidate-only controls implemented; no qualifying production model |
 | Clinical and GMP qualification | Not established |
 
-## 7. Development roadmap
+## 8. Development roadmap
 
 | Workstream | Current status | Exit evidence |
 |---|---|---|
@@ -104,11 +117,11 @@ The manufacturing workflow is illustrative and non-GMP. It is not a validated ma
 | Security and operations | Partial | Production configuration review, threat model, retention/deletion controls and operational evidence |
 | Product-level TRL 5 | Not met | All critical acceptance gates in `docs/trl/TRL5_ACCEPTANCE_MATRIX.md` satisfied with dated, reproducible evidence |
 
-## 7.1 Current gated maturity milestone
+## 8.1 Current gated maturity milestone
 
-The active milestone is **TRL 4**, not TRL 5. The project must first complete controlled-environment integration evidence for the research-stage software prototype: API/database migrations, Redis-backed Celery task execution, MinIO object round-trips, aggregate research API privacy checks, production-configuration guard tests, and a green CI run on one exact commit. The [TRL 4 acceptance matrix](trl/TRL4_ACCEPTANCE_MATRIX.md) is the controlling gate. TRL 5 work must not be treated as started until that gate is accepted.
+The immediate engineering milestone tracked in this conversation is completion of Stage 5: dashboard, account lifecycle, Workspace/Project lifecycle, project-scoped resource authorization, audit visibility, migration safety and browser/API verification. Stage 5 is not accepted until all tests and CI jobs pass on the exact feature-branch head. The product-level TRL assessment remains **TRL 3** pending exact-head evidence and scientific/security gates. The [TRL 4 acceptance matrix](trl/TRL4_ACCEPTANCE_MATRIX.md) remains the controlling TRL gate; completing Stage 5 does not itself qualify CellForge as TRL 4 or TRL 5.
 
-## 8. Source-of-truth documents
+## 9. Source-of-truth documents
 
 - [Product overview and setup](../README.md)
 - [Current TRL assessment](TRL.md)
