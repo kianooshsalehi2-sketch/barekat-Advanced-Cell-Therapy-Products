@@ -2,10 +2,12 @@
 
 **Assessment date:** 2026-12-16  
 **Target:** TRL 4 — integrated research-stage software prototype validated in a controlled laboratory-like environment  
-**Historical subsystem decision:** bounded TRL 4 was accepted on commit `0d9d9b46673784ded53780a75d0c80c3da30ff6f`; this is not a current-head acceptance and does not imply clinical, biological or GMP validation  
+**Current bounded-product decision:** TRL 4 accepted on exact implementation commit `4f1d142b6d0e06bb63bbcb9d2aca4ed483b079ee`; this does not imply clinical, biological or GMP validation  
 **Explicit exclusions:** clinical prediction, patient-care decisions, GMP manufacturing, live PHI processing and production deployment
 
-**Current gate: PASSED for the bounded research-software prototype** on implementation commit `269b3b75398aea6d18f3beb13cbab7d73bc7b677`. GitHub Actions Pull Request workflow [#673](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49853919690) completed successfully with all seven jobs green. This is a current-head revalidation of the declared research-software scope, not a clinical or biological validation claim. Application-layer PHI encryption and key management remain unimplemented; staging and production startup are intentionally blocked.\n\nTRL 4 is assessed only for the declared research software workflow: public/de-identified cohort intake, provenance and QC, aggregate research reporting, CAR-T workflow simulation, and the integrated API/database/worker/object-storage prototype. This scope does not claim that any biological model is clinically valid.
+**Current gate: PASSED for the bounded research-software product** on exact implementation commit `4f1d142b6d0e06bb63bbcb9d2aca4ed483b079ee`. GitHub Actions Pull Request workflow [#49863287460](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49863287460) completed successfully with all seven jobs green. Evidence includes 141 passing unit tests (1 skipped because browser tests run in a separate job), Ruff lint, passing dashboard browser E2E/WCAG, synthetic simulation/system/RBAC acceptance, real-data cohort audits and research baselines, Docker image build, and full Compose integration. The Compose run verified PostgreSQL migrations, Redis/MinIO readiness, API readiness, aggregate-only GSE325315 output without patient-level rows, Celery task execution/result retrieval, and byte-for-byte MinIO/S3 object round trips. Application-layer PHI encryption and key management remain unimplemented; staging and production startup are intentionally blocked.
+
+TRL 4 is assessed only for the declared research-software workflow: public/de-identified cohort intake, provenance and QC, aggregate research reporting, synthetic CAR-T workflow simulation, and the integrated API/database/worker/object-storage/dashboard prototype. This scope does not claim that any biological model is clinically valid.
 
 ## Acceptance criteria
 
@@ -49,20 +51,20 @@ The six-job PR workflow #49727378565 on commit d116d49 completed successfully:
 
 This is meaningful TRL 4 engineering evidence, but it is not the final acceptance run for the current branch because subsequent commits added stricter production configuration checks, a Celery worker round-trip task, and a MinIO upload/download round-trip check.
 
-## Mandatory remaining work before declaring TRL 4
+## Final current-head acceptance
 
-1. Obtain a full green CI run on one exact current branch commit, including all six jobs.
-2. Confirm the Compose verifier successfully executes a Celery task through Redis and reads its result from the configured result backend.
-3. Confirm the Compose verifier writes and reads an object through MinIO/S3 and fails if local fallback is used.
-4. Confirm production configuration tests reject insecure defaults while the development Compose environment remains functional.
-5. Update this matrix and the top-level TRL assessment with the exact passing commit and run URL.
-6. Perform a final review that no patient-level records are exposed by aggregate research endpoints and that all model outputs remain research-only.
+All mandatory TRL 4 gates passed on implementation commit `4f1d142b6d0e06bb63bbcb9d2aca4ed483b079ee` in PR CI run [#49863287460](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49863287460):
+
+1. Exact source revision and full seven-job PR workflow: **passed**.
+2. Celery task submitted through Redis and result retrieved from the configured result backend: **passed**.
+3. MinIO/S3 object upload/download with byte-for-byte equality and no local fallback: **passed**.
+4. Production configuration guards and fail-closed storage behavior, with development Compose remaining operational: **passed**.
+5. README, TRL assessment and this matrix aligned to the validated source revision and evidence run: **updated**.
+6. Aggregate research endpoints verified not to expose patient-level prediction rows; model outputs remain research-only: **passed**.
 
 ## Decision rule
 
-Do not change the whole-product TRL to 4 until every mandatory item above has passed on the same source-code revision and the evidence package has been reviewed. A green simulation-only test, a green unit suite on SQLite, a successful Docker build, or a running worker process alone is not sufficient.
-
-Even after TRL 4 is accepted, TRL 5 remains a separate gate requiring validation in a relevant target environment and additional product-specific evidence. No clinical or GMP claim follows from either software maturity level.
+TRL 4 is accepted for the bounded research-software product workflow on the exact implementation revision above. This does not qualify the biological models, establish independent multi-site predictive performance, authorize PHI processing, or imply clinical/GMP readiness. TRL 5 remains a separate gate requiring validation in a relevant target environment and additional product-specific evidence.
 
 
 ## Historical TRL 4 acceptance — 2026-12-16
