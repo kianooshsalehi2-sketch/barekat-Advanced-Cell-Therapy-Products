@@ -6,6 +6,10 @@ from typing import Literal
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Deliberately false until field-level encryption, key management and migration tests exist.
+# This is a code capability gate, not an environment variable that an operator can toggle.
+PHI_ENCRYPTION_IMPLEMENTED = False
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -74,6 +78,12 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _production_guards(self) -> "Settings":
         """Refuse to boot a production deployment with development security defaults."""
+        if self.app_env in {"staging", "production"}:
+            if not PHI_ENCRYPTION_IMPLEMENTED or not self.phi_encryption_enabled:
+                raise ValueError(
+                    "Non-development deployment is blocked: application-layer PHI "
+                    "encryption and key management are not implemented and verified"
+                )
         if self.app_env == "production":
             if "change-me" in self.secret_key or len(self.secret_key) < 32:
                 raise ValueError("SECRET_KEY must be a strong non-default value in production")
