@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -10,6 +12,7 @@ from train_real_response_baseline import (  # noqa: E402
     DEFAULT_DATA,
     evaluate_leave_one_patient_out,
     load_gse267097,
+    run_research_baseline,
 )
 
 
@@ -41,3 +44,41 @@ def test_research_baseline_is_patient_level_and_never_claims_external_validation
     assert report["clinical_use"] is False
     assert len(probabilities) == 52
     assert all(0.0 <= value <= 1.0 for value in probabilities)
+
+
+def test_research_baseline_persists_hash_linked_oof_predictions_and_candidate(
+    tmp_path: Path,
+) -> None:
+    result = run_research_baseline(
+        data_path=DEFAULT_DATA,
+        output_dir=tmp_path,
+        bootstrap_iterations=100,
+        save_model=True,
+    )
+
+    prediction_path = tmp_path / "gse267097_lopo_predictions.csv"
+    report_path = tmp_path / "gse267097_research_baseline_report.json"
+    model_path = tmp_path / "gse267097_response_baseline.joblib"
+    assert prediction_path.is_file()
+    assert report_path.is_file()
+    assert model_path.is_file()
+
+    predictions = pd.read_csv(prediction_path)
+    assert len(predictions) == 52
+    assert predictions["Patient_ID"].nunique() == 52
+    assert set(predictions["observed_response"]) == {"R", "NR"}
+    assert predictions["probability_R"].between(0.0, 1.0).all()
+
+    saved_report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert saved_report["cohort"]["source_file_sha256"]
+    assert saved_report["cohort"]["script_sha256"]
+    assert saved_report["prediction_artifact"]["sha256"] == hashlib.sha256(
+        prediction_path.read_bytes()
+    ).hexdigest()
+    assert saved_report["metrics"]["external_validation"] == "not_performed"
+    assert saved_report["clinical_use"] is False
+    assert saved_report["model_scope"] == "research_only"
+
+    assert result["model_artifact"]["sha256"] == hashlib.sha256(
+        model_path.read_bytes()
+    ).hexdigest()
