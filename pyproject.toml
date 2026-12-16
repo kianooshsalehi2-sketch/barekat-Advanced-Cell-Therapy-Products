@@ -35,6 +35,9 @@ dev = [
     "httpx>=0.28.0; python_version < '3.11'",
     "ruff>=0.8.0",
 ]
+e2e = [
+    "playwright>=1.50.0,<2.0.0",
+]
 
 [build-system]
 requires = ["setuptools>=75.0"]
@@ -46,6 +49,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+markers = ["e2e: real-browser dashboard end-to-end and accessibility tests"]
 
 [tool.ruff]
 line-length = 100
