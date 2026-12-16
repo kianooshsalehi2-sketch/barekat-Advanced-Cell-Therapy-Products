@@ -169,6 +169,41 @@ class UserRegister(BaseModel):
     role: Literal["viewer", "clinician", "scientist", "admin"] = "clinician"
 
 
+class AdminUserCreate(BaseModel):
+    email: str
+    password: str = Field(..., min_length=12)
+    full_name: str = Field(default="", max_length=255)
+    role: Literal["viewer", "clinician", "scientist", "admin"] = "viewer"
+
+
+class UserStatusUpdate(BaseModel):
+    is_active: bool
+
+
+class UserRoleUpdate(BaseModel):
+    role: Literal["viewer", "clinician", "scientist", "admin"]
+
+
+class WorkspaceCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    description: str = Field(default="", max_length=2000)
+
+
+class WorkspaceUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    description: str | None = Field(default=None, max_length=2000)
+
+
+class WorkspaceResponse(BaseModel):
+    workspace_id: str
+    owner_user_id: str
+    name: str
+    description: str
+    status: Literal["active", "archived"]
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
 class UserLogin(BaseModel):
     email: str
     password: str
