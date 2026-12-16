@@ -37,7 +37,9 @@ This gate prevents the current application from being represented as ready for a
 - JWT authentication and PBKDF2-HMAC-SHA256 password hashing.
 - Role hierarchy: viewer, clinician, scientist, administrator.
 - Server-side role dependencies on write and research routes.
-- Administrator user-directory endpoint requires an authenticated administrator even when development mode allows optional authentication elsewhere.
+- Administrator user-directory and user lifecycle endpoints require an authenticated administrator even when development mode allows optional authentication elsewhere. Admin-created accounts have explicit roles; self-registration cannot grant privileged roles.
+- Inactive accounts are rejected during login and every authenticated API request re-checks the active account record, invalidating previously issued bearer tokens after deactivation. Self-deactivation and removal/demotion of the last active administrator are blocked; account creation and role/status changes are audited.
+- Research workspaces are owner-scoped metadata records; they do not isolate existing patient, design, simulation, or object-storage data and must not be treated as a multi-tenant PHI boundary.
 - User-directory responses exclude password hashes.
 - Audit events are recorded for user and patient/design/simulation workflows.
 - Research cohort endpoints expose allow-listed metadata and aggregate validation results only.
