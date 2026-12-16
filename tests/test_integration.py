@@ -91,10 +91,10 @@ def test_rbac_and_audit(client, monkeypatch):
         )
         client.post(
             f"{P}/auth/register",
-            json={"email": email, "password": "pw-123456", "role": role},
+            json={"email": email, "password": "pw-1234567890", "role": role},
             headers=h,
         )
-        return client.post(f"{P}/auth/login", json={"email": email, "password": "pw-123456"}).json()
+        return client.post(f"{P}/auth/login", json={"email": email, "password": "pw-1234567890"}).json()
 
     first = login("first@t.test", "admin")  # bootstrap; may already exist from earlier runs
     admin_tok = first["access_token"]

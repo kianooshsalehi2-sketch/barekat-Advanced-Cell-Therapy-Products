@@ -174,7 +174,7 @@ class BatchJobResponse(BaseModel):
 
 class UserRegister(BaseModel):
     email: str
-    password: str = Field(..., min_length=6, max_length=128)
+    password: str = Field(..., min_length=12, max_length=128)
     full_name: str = ""
     role: Literal["viewer", "clinician", "scientist", "admin"] = "clinician"
 
