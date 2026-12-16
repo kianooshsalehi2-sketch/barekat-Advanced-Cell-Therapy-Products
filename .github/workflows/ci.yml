@@ -244,14 +244,14 @@ jobs:
         with:
           name: jci207142-wrs-real-cohort
           path: data/real/JCI207142_WRS/
-          retention-days: 14
+          retention-days: 90
 
       - name: Upload separate synthetic CAR-T engineering cohort
         uses: actions/upload-artifact@v6
         with:
           name: cellforge-synthetic-car-t-300
           path: data/synthetic/
-          retention-days: 14
+          retention-days: 90
 
       - name: Download and validate GSE248835 ZUMA-7 tumor-expression cohort
         run: python scripts/download_geo248835.py --output-dir data/real/GSE248835
