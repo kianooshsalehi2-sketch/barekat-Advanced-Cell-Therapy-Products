@@ -179,12 +179,11 @@ def register_model(
     model_dir: str | Path | None = None,
     independent_validation_report_file: str | None = None,
 ) -> dict[str, Any]:
-    """Register a model; promotion requires verifiable independent evidence.
+    """Register a model candidate.
 
-    A promotion requires the report file to live inside the model registry
-    directory, its actual SHA-256 to match the supplied attestation, and the
-    exact model artifact to exist. Training paths should omit the report and
-    always create a candidate.
+    Production promotion is intentionally disabled until a controlled pipeline
+    can recompute validation evidence from source cohort data and locked
+    patient-level predictions. Normal training calls always create candidates.
     """
     if promote and not PRODUCTION_MODEL_RELEASE_ENABLED:
         raise ValueError(
