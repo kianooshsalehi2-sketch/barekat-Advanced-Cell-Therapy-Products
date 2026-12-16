@@ -9,7 +9,10 @@ from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
 from barekat_cell_therapy.core.security import create_access_token, hash_password, verify_password
 from barekat_cell_therapy.models.user import User
-from barekat_cell_therapy.schemas import (\n    AdminUserCreate, TokenResponse, UserLogin, UserRegister, UserResponse,\n    UserRoleUpdate, UserStatusUpdate,\n)
+from barekat_cell_therapy.schemas import (
+    AdminUserCreate, TokenResponse, UserLogin, UserRegister, UserResponse,
+    UserRoleUpdate, UserStatusUpdate,
+)
 from barekat_cell_therapy.services.audit import write_audit
 
 router = APIRouter()
@@ -51,7 +54,11 @@ def register(
 @router.post("/auth/login", response_model=TokenResponse)
 def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
     user = db.query(User).filter(User.email == payload.email).first()
-    if (\n        user is None\n        or not user.is_active\n        or not verify_password(payload.password, user.hashed_password)\n    ):
+    if (
+        user is None
+        or not user.is_active
+        or not verify_password(payload.password, user.hashed_password)
+    ):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
     token = create_access_token(user.user_id, user.role, user.email)
     write_audit(db, "user.login", "user", user.user_id, actor_id=user.user_id)
