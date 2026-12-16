@@ -422,6 +422,11 @@ jobs:
           mkdir -p security-reports
           bandit -r src scripts -ll -ii -f json -o security-reports/bandit.json
 
+      - name: Run complete Bandit inventory for low-severity visibility
+        run: |
+          bandit -r src scripts -f json -o security-reports/bandit-all-findings.json --exit-zero
+
+
       - name: Audit Python dependencies for known vulnerabilities
         id: pip_audit
         continue-on-error: true
