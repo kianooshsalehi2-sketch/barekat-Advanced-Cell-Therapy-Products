@@ -135,3 +135,13 @@ These safeguards are additive output metadata. They do not constitute model vali
 The independent-validation JSON report currently contains self-attested cohort identifiers, overlap declarations and metrics. SHA-256 verifies report identity, not the truth of those declarations. Until CellForge can recompute validation metrics from immutable source cohort files and locked patient-level predictions, production model promotion remains disabled. The application also refuses to load a manually registered production model while this release gate is closed.
 
 See [MODEL_RELEASE_GOVERNANCE.md](MODEL_RELEASE_GOVERNANCE.md) for the release conditions and required automated controls. This safeguard does not qualify any model or increase the whole-product TRL. The current whole-product assessment remains **TRL 3**.
+
+## Stage 4 — TRL 4 controlled-environment validation (2026-12-16)
+
+The development sequence is explicitly gated: complete TRL 4 before beginning TRL 5. The dedicated [TRL 4 acceptance matrix](trl/TRL4_ACCEPTANCE_MATRIX.md) defines the research-software scope and evidence required.
+
+A six-job PR workflow, run [#49727378565](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49727378565), passed on source commit `d116d49bf89dcb101b8b053e910acfb537997681`. It completed 112 unit tests, Ruff lint, Docker build, real-data research audit, synthetic simulation checks and a full Compose smoke test. The Compose run started PostgreSQL, Redis and MinIO, applied database migrations, initialized the object-storage bucket, started the API and worker, checked readiness, and verified the aggregate GSE325315 validation endpoint did not return patient-level rows.
+
+The next hardening increment adds a real Celery broker/result-backend task round-trip, MinIO upload/download byte verification (and explicit rejection of local fallback), stricter production configuration validation, and unit tests for these controls. These changes are being validated on a newer branch head; the earlier green run is not being reused as proof for code added afterward.
+
+**Current TRL decision remains 3.** The product will move to TRL 4 only after all mandatory rows in the TRL 4 matrix pass on one exact commit and the evidence package is reviewed. The current branch is not a production deployment; the Compose environment is a controlled engineering test environment. No live PHI, clinical decision-making, or GMP manufacturing use is authorized.
