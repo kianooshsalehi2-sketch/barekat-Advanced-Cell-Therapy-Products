@@ -5,7 +5,7 @@
 **Historical subsystem decision:** bounded TRL 4 was accepted on commit `0d9d9b46673784ded53780a75d0c80c3da30ff6f`; this is not a current-head acceptance and does not imply clinical, biological or GMP validation  
 **Explicit exclusions:** clinical prediction, patient-care decisions, GMP manufacturing, live PHI processing and production deployment
 
-**Current gate:** Revalidate all applicable criteria on the exact current branch head. Since the historical acceptance commit, the branch has changed CAR target-selection behavior, CAR evidence metadata, dashboard authentication and tests. Until a full green exact-head CI run and evidence review are complete, the current whole-product assessment remains TRL 3. Application-layer PHI encryption and key management are not implemented; a code-level gate blocks staging and production startup, and the security acceptance criteria remain open. The historical matrix below records what passed on its stated revision only.\n\nTRL 4 is assessed only for the declared research software workflow: public/de-identified cohort intake, provenance and QC, aggregate research reporting, CAR-T workflow simulation, and the integrated API/database/worker/object-storage prototype. This scope does not claim that any biological model is clinically valid.
+**Current gate: PASSED for the bounded research-software prototype** on implementation commit `269b3b75398aea6d18f3beb13cbab7d73bc7b677`. GitHub Actions Pull Request workflow [#673](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49853919690) completed successfully with all seven jobs green. This is a current-head revalidation of the declared research-software scope, not a clinical or biological validation claim. Application-layer PHI encryption and key management remain unimplemented; staging and production startup are intentionally blocked.\n\nTRL 4 is assessed only for the declared research software workflow: public/de-identified cohort intake, provenance and QC, aggregate research reporting, CAR-T workflow simulation, and the integrated API/database/worker/object-storage prototype. This scope does not claim that any biological model is clinically valid.
 
 ## Acceptance criteria
 
@@ -89,3 +89,22 @@ The previous real-data job wrote generated cohort/report files back to its own s
 This acceptance is for an integrated research-stage software prototype validated in a controlled Compose environment. It does **not** establish clinical predictive validity, multi-site external model validation, patient-care suitability, GMP manufacturing readiness, live-PHI handling, production deployment or regulatory clearance. The exploratory GSE325315 holdout remains weak/non-promotable and all model promotion remains blocked. These scientific/product limitations do not negate the bounded software-integration TRL 4 result, but they prevent any broader clinical or biological maturity claim.
 
 The PR remains Draft and unmerged; `main` was not changed.
+
+
+## Current-head TRL 4 acceptance — 2026-12-16
+
+**Decision: TRL 4 accepted for the bounded CellForge research-software prototype** on implementation commit `269b3b75398aea6d18f3beb13cbab7d73bc7b677`. The seven-job Pull Request CI run [#673](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49853919690) completed successfully on that exact commit. All jobs passed: Unit Tests; Ruff Lint; TRL-5 simulation-validation (software simulation only); Dashboard browser E2E and WCAG accessibility; real-data cohort audit and research baseline; Docker build; and Full Compose integration.
+
+### Current-head evidence
+
+- **Unit and security tests:** 141 passed, 1 skipped. The suite covers authentication, RBAC, audit events, administrator user lifecycle, account deactivation and token rejection, owner-scoped Workspace/Project controls, cross-project access denial, production configuration guards, model-release fail-closed behavior, and storage fail-closed behavior.
+- **Code quality and browser workflow:** Ruff reported “All checks passed”; dashboard inline JavaScript syntax passed; the real-browser admin/workspace/project lifecycle and axe-core WCAG 2.1 A/AA audit passed (1 E2E test passed).
+- **Real-data evidence:** immutable data checks, GSE267097 patient-level research baseline and GSE325315 subject reconciliation/Cohort-3 locked evaluation passed. Cohort metadata and reports for the configured orthogonal and toxicity-candidate datasets were audited and uploaded as workflow artifacts. These artifacts remain research-only; metadata-only or unsuitable cohorts were not promoted into predictive training.
+- **Containerized integration:** PostgreSQL, Redis and MinIO started; readiness checks, Alembic migrations, bucket initialization, API and worker startup all passed. The GSE325315 aggregate endpoint returned the expected research report without patient-level prediction rows. The Celery task completed a Redis broker/result-backend round trip. MinIO/S3 upload and download matched byte-for-byte and returned an `s3://` location; local fallback was not used.
+- **Build and simulation:** Docker image build passed. The simulation acceptance run passed its software-level end-to-end plan, RBAC matrix and concurrent-request checks; this is not clinical-model validation.
+
+### TRL 4 scope and exclusions
+
+This acceptance covers an integrated, controlled-environment research-software prototype for public/de-identified cohort intake, provenance/QC, aggregate research reporting, CAR-T workflow simulation, authenticated dashboard, API/database, asynchronous worker and object storage. It does **not** establish clinical predictive validity, independent multi-site model validation, patient-care suitability, GMP manufacturing readiness, live-PHI handling, production deployment or regulatory clearance. The GSE325315 Cohort-3 cfRNA result remains exploratory and non-promotable; CRS, ICANS and ICAHT predictors are not validated, and no production-approved clinical model exists. The PHI encryption/key-management gate continues to block staging and production.
+
+The branch remains `data/real-cohort-ingestion`; PR #1 is open and Draft. The `main` branch has not been modified or merged.
