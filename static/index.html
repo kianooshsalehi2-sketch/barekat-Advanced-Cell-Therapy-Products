@@ -198,9 +198,10 @@
 
       <section class="wide">
         <h2>Research workspaces</h2>
-        <p class="sub">Owner-scoped metadata containers for organizing research projects. They do not isolate existing patient or simulation records.</p>
+        <p class="sub">Each workspace contains separately permissioned research projects. Patient, CAR design, simulation, protocol and batch records are bound to the active project.
         <button id="loadWorkspaces" class="secondary" disabled>Refresh workspaces</button>
         <p id="workspaceStatus" class="status" aria-live="polite">Sign in to view your workspaces.</p>
+        <p id="activeProjectStatus" class="status" aria-live="polite">No active project selected. Select or create a project before creating research records.</p>
         <form id="createWorkspaceForm">
           <label for="workspaceName">Workspace name</label>
           <input id="workspaceName" name="workspaceName" minlength="2" maxlength="120" required />
@@ -267,6 +268,8 @@
     const byId = (id) => document.getElementById(id);
     let accessToken = "";
     let currentUser = null;
+    let currentProjectId = "";
+    let currentProjectWorkspaceId = "";
     const apiBase = () => "/api/v1";
     function headers() {
       const result = { "Content-Type": "application/json" };
@@ -285,6 +288,9 @@
       byId("metrics").replaceChildren();
       byId("userList").replaceChildren();
       byId("workspaceList").replaceChildren();
+      currentProjectId = "";
+      currentProjectWorkspaceId = "";
+      setStatus("activeProjectStatus", "No active project selected. Select or create a project before creating research records.");
     }
     function updateRoleGates() {
       const roleRank = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };
@@ -292,6 +298,7 @@
       const canWrite = currentUser ? (roleRank[currentUser.role] || 0) >= 2 : false;
       const canAudit = currentUser ? (roleRank[currentUser.role] || 0) >= 3 : false;
       const canAdmin = currentUser?.role === "admin";
+      const hasProject = Boolean(currentProjectId);
       byId("loadCohorts").disabled = !canRead;
       byId("loadValidation").disabled = !canRead;
       byId("loadRegistry").disabled = !canRead;
@@ -300,14 +307,32 @@
       byId("createUser").disabled = !canAdmin;
       byId("loadWorkspaces").disabled = !canRead;
       byId("createWorkspace").disabled = !canWrite;
-      byId("registerDemo").disabled = !canWrite;
-      byId("runSimulation").disabled = !canWrite;
-      byId("createDesign").disabled = !canWrite;
-      byId("submitBatch").disabled = !canWrite;
+      byId("registerDemo").disabled = !canWrite || !hasProject;
+      byId("runSimulation").disabled = !canWrite || !hasProject;
+      byId("createDesign").disabled = !canWrite || !hasProject;
+      byId("submitBatch").disabled = !canWrite || !hasProject;
       if (!canWrite) {
         setStatus("demoStatus", "Sign in with a clinician-level account to use write/simulation actions.");
         setStatus("simulationStatus", "Write access is required for simulation actions.");
       }
+    }
+    function requiredProjectId() {
+      if (currentUser && !currentProjectId) {
+        throw new Error("Create or select an active project in Research workspaces first.");
+      }
+      return currentProjectId || null;
+    }
+    function setActiveProject(project) {
+      currentProjectId = project?.project_id || "";
+      currentProjectWorkspaceId = project?.workspace_id || "";
+      setStatus(
+        "activeProjectStatus",
+        project
+          ? "Active project: " + project.name + " · " + project.project_id
+          : "No active project selected. Select or create a project before creating research records.",
+        project ? "success" : ""
+      );
+      updateRoleGates();
     }
     function setStatus(id, message, kind = "") {
       const node = byId(id);
@@ -562,6 +587,55 @@
         button.disabled = currentUser?.role !== "admin";
       }
     });
+    function renderProjects(container, workspace, projects) {
+      container.replaceChildren();
+      for (const project of projects) {
+        const projectCard = document.createElement("article");
+        projectCard.className = "metric";
+        const title = document.createElement("strong");
+        title.textContent = project.name + " · " + project.status;
+        const id = document.createElement("p");
+        id.textContent = project.project_id;
+        const actions = document.createElement("div");
+        actions.className = "row";
+        const use = document.createElement("button");
+        use.type = "button";
+        use.textContent = currentProjectId === project.project_id ? "Active project" : "Use project";
+        use.disabled = project.status !== "active" || currentProjectId === project.project_id;
+        use.addEventListener("click", () => setActiveProject(project));
+        const archive = document.createElement("button");
+        archive.type = "button";
+        archive.className = "secondary";
+        archive.textContent = "Archive project";
+        archive.disabled = project.status !== "active" || !currentUser || currentUser.role === "viewer";
+        archive.addEventListener("click", async () => {
+          archive.disabled = true;
+          try {
+            await request("/projects/" + encodeURIComponent(project.project_id), { method: "DELETE" });
+            if (currentProjectId === project.project_id) setActiveProject(null);
+            setStatus("workspaceStatus", "Project archived.", "success");
+            await refreshProjects(workspace, container);
+          } catch (error) {
+            setStatus("workspaceStatus", error.message, "error");
+          } finally {
+            archive.disabled = project.status !== "active" || !currentUser || currentUser.role === "viewer";
+          }
+        });
+        actions.append(use, archive);
+        projectCard.append(title, id, actions);
+        container.append(projectCard);
+      }
+    }
+    async function refreshProjects(workspace, container) {
+      const path = "/projects?workspace_id=" + encodeURIComponent(workspace.workspace_id) + "&include_archived=true";
+      const projects = await request(path);
+      renderProjects(container, workspace, projects);
+      if (currentProjectWorkspaceId === workspace.workspace_id &&
+          !projects.some(item => item.project_id === currentProjectId && item.status === "active")) {
+        setActiveProject(null);
+      }
+      return projects;
+    }
     function renderWorkspaces(items) {
       const list = byId("workspaceList");
       list.replaceChildren();
@@ -592,7 +666,7 @@
         const save = document.createElement("button");
         save.type = "button";
         save.textContent = "Save changes";
-        save.disabled = !currentUser || (currentUser.role === "viewer");
+        save.disabled = !currentUser || currentUser.role === "viewer" || workspace.status !== "active";
         save.addEventListener("click", async () => {
           save.disabled = true;
           try {
@@ -604,7 +678,7 @@
             await refreshWorkspaces();
           } catch (error) {
             setStatus("workspaceStatus", error.message, "error");
-          } finally { save.disabled = !currentUser || currentUser.role === "viewer"; }
+          } finally { save.disabled = !currentUser || currentUser.role === "viewer" || workspace.status !== "active"; }
         });
         const archive = document.createElement("button");
         archive.type = "button";
@@ -615,6 +689,7 @@
           archive.disabled = true;
           try {
             await request("/workspaces/" + encodeURIComponent(workspace.workspace_id), { method: "DELETE" });
+            if (currentProjectWorkspaceId === workspace.workspace_id) setActiveProject(null);
             setStatus("workspaceStatus", "Workspace archived.", "success");
             await refreshWorkspaces();
           } catch (error) {
@@ -622,8 +697,56 @@
           } finally { archive.disabled = false; }
         });
         actions.append(save, archive);
-        card.append(title, id, nameLabel, name, descriptionLabel, description, actions);
+        const projectTitle = document.createElement("h4");
+        projectTitle.textContent = "Projects";
+        const projectNameLabel = document.createElement("label");
+        const projectName = document.createElement("input");
+        projectName.id = "project-name-" + workspace.workspace_id;
+        projectNameLabel.htmlFor = projectName.id;
+        projectNameLabel.textContent = "Project name";
+        projectName.maxLength = 120;
+        projectName.minLength = 2;
+        const projectDescriptionLabel = document.createElement("label");
+        const projectDescription = document.createElement("textarea");
+        projectDescription.id = "project-description-" + workspace.workspace_id;
+        projectDescriptionLabel.htmlFor = projectDescription.id;
+        projectDescriptionLabel.textContent = "Project description";
+        projectDescription.rows = 2;
+        projectDescription.maxLength = 2000;
+        const createProject = document.createElement("button");
+        createProject.type = "button";
+        createProject.textContent = "Create project";
+        createProject.disabled = !currentUser || currentUser.role === "viewer" || workspace.status !== "active";
+        const projectList = document.createElement("div");
+        projectList.className = "cohorts";
+        createProject.addEventListener("click", async () => {
+          createProject.disabled = true;
+          try {
+            await request("/projects", {
+              method: "POST",
+              body: JSON.stringify({
+                workspace_id: workspace.workspace_id,
+                name: projectName.value.trim(),
+                description: projectDescription.value.trim()
+              })
+            });
+            projectName.value = "";
+            projectDescription.value = "";
+            await refreshProjects(workspace, projectList);
+            setStatus("workspaceStatus", "Project created. Select it to activate project-scoped research actions.", "success");
+          } catch (error) {
+            setStatus("workspaceStatus", error.message, "error");
+          } finally {
+            createProject.disabled = !currentUser || currentUser.role === "viewer" || workspace.status !== "active";
+          }
+        });
+        card.append(title, id, nameLabel, name, descriptionLabel, description, actions,
+          projectTitle, projectNameLabel, projectName, projectDescriptionLabel,
+          projectDescription, createProject, projectList);
         list.append(card);
+        refreshProjects(workspace, projectList).catch(error => {
+          setStatus("workspaceStatus", error.message, "error");
+        });
       }
     }
     async function refreshWorkspaces(includeArchived = false) {
@@ -687,6 +810,7 @@
         const result = await request("/designs/", {
           method: "POST",
           body: JSON.stringify({
+            project_id: requiredProjectId(),
             patient_id: byId("designPatient").value.trim(),
             target_antigen: byId("designTarget").value.trim(),
             car_version: byId("designVersion").value,
@@ -709,7 +833,7 @@
         if (!patientIds.length || patientIds.length > 200) throw new Error("Enter between 1 and 200 demo identifiers.");
         const result = await request("/simulations/batch", {
           method: "POST",
-          body: JSON.stringify({ patient_ids: patientIds })
+          body: JSON.stringify({ project_id: requiredProjectId(), patient_ids: patientIds })
         });
         activeJobId = result.job_id;
         byId("refreshJob").disabled = !activeJobId;
@@ -724,7 +848,7 @@
       if (!activeJobId) return;
       setStatus("jobStatus", "Refreshing task status…");
       try {
-        const result = await request("/jobs/" + encodeURIComponent(activeJobId));
+        const result = await request("/jobs/" + encodeURIComponent(activeJobId) + "?project_id=" + encodeURIComponent(requiredProjectId() || ""));
         byId("jobOutput").textContent = JSON.stringify(result, null, 2);
         byId("jobOutput").hidden = false;
         setStatus("jobStatus", "Job " + result.status + " · " + result.completed_items + "/" + result.total_items + " completed.", "success");
@@ -742,6 +866,7 @@
         const result = await request("/patients/", {
           method: "POST",
           body: JSON.stringify({
+            project_id: requiredProjectId(),
             patient_id: byId("demoPatient").value.trim(),
             hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
             antigen_expression: [{ antigen: byId("antigen").value.trim(), expression_pct: expression }]
@@ -758,7 +883,7 @@
       try {
         const result = await request("/therapy/plan", {
           method: "POST",
-          body: JSON.stringify({ patient_id: byId("planPatient").value.trim(), dose_cells: 1e8 })
+          body: JSON.stringify({ project_id: requiredProjectId(), patient_id: byId("planPatient").value.trim(), dose_cells: 1e8 })
         });
         byId("simulationOutput").textContent = JSON.stringify(result, null, 2);
         setStatus("simulationStatus", "Simulation completed. Output is illustrative and not a treatment recommendation.", "success");
