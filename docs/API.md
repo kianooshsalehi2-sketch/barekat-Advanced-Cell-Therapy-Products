@@ -17,12 +17,12 @@ Base: `/api/v1` — Docs: `/docs` — Dashboard: `/dashboard/` — Metrics: `/me
 | POST | `/auth/register` | Register user |
 | POST | `/auth/login` | Obtain JWT |
 | GET | `/auth/me` | Current profile |
-| GET | `/auth/users` | Minimal user directory (authenticated admin only; password hashes excluded) |
+| GET | `/auth/users` | Minimal user directory (authenticated admin only; password hashes excluded) |\n| POST | `/auth/users` | Administrator creates an account and assigns its initial role (12+ character password) |\n| PATCH | `/auth/users/{user_id}/role` | Administrator changes a role; the last active admin cannot be demoted |\n| PATCH | `/auth/users/{user_id}/status` | Administrator deactivates/reactivates an account; self-deactivation and removal of the last active admin are blocked |
 
 Roles: `viewer` < `clinician` < `scientist` < `admin`  
-`AUTH_REQUIRED=false` allows access without a token during development for ordinary application routes. The administrator user-directory endpoint always requires an authenticated admin.
+`AUTH_REQUIRED=false` allows access without a token during development for ordinary application routes. The administrator user-directory and account-management endpoints always require an authenticated admin. Inactive users cannot log in; API requests using their previously issued tokens are rejected after deactivation.
 
-## Patients / Designs / Therapy
+## Research workspaces\n\n| Method | Path | Description |\n|--------|------|-------------|\n| POST | `/workspaces` | Create an owner-scoped research metadata workspace (clinician+) |\n| GET | `/workspaces` | List workspaces visible to the signed-in user; admins can list all |\n| GET | `/workspaces/{workspace_id}` | Read an owned workspace or any workspace as admin |\n| PATCH | `/workspaces/{workspace_id}` | Update name/description (owner or admin, clinician+) |\n| DELETE | `/workspaces/{workspace_id}` | Soft-archive a workspace (owner or admin, clinician+) |\n\nWorkspaces contain project metadata only. They do not provide tenant isolation for existing patient, design, simulation, or object-storage records.\n\n## Patients / Designs / Therapy
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -60,6 +60,6 @@ The static dashboard is served from the same origin as the API. It fixes API req
 | Cohort registry, aggregate validation, model registry | Authenticated viewer |
 | Synthetic profile creation, CAR design, simulation, batch jobs | Clinician |
 | Audit event viewer | Scientist |
-| User directory | Administrator |
+| User directory, account creation, role changes, account activation/deactivation | Administrator |\n| Workspace list/detail | Authenticated viewer (own workspaces; admin sees all) |\n| Workspace create/update/archive | Clinician |
 
 JWTs are held only in page memory and cleared on sign-out or reload. The dashboard does not persist credentials in local or session storage. This interface is research-only and must not be used with live PHI.
