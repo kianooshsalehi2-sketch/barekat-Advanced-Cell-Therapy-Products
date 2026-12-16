@@ -81,6 +81,7 @@
       background: #09141a; border: 1px solid #203943; border-radius: 9px; padding: .8rem;
       color: #c8dce4; font-size: .78rem; margin: .8rem 0 0;
     }
+    pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     footer { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; padding: 0 0 2rem; color: var(--muted); font-size: .75rem; }
     @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } section.wide { grid-column: auto; } .row { grid-template-columns: 1fr; } }
   </style>
@@ -131,7 +132,7 @@
         <button id="loadValidation">Load aggregate validation</button>
         <p id="validationStatus" class="status" aria-live="polite">No validation report loaded.</p>
         <div id="metrics" class="metrics"></div>
-        <pre id="validationDetails" hidden></pre>
+        <pre id="validationDetails" tabindex="0" aria-label="Aggregate validation details" hidden></pre>
       </section>
 
       <section>
@@ -158,7 +159,7 @@
         <p class="sub">Inspect registered candidate versions and production-release status. No model is promoted by this view.</p>
         <button id="loadRegistry" class="secondary">Refresh model registry</button>
         <p id="registryStatus" class="status" aria-live="polite">Registry not loaded.</p>
-        <pre id="registryOutput" hidden></pre>
+        <pre id="registryOutput" tabindex="0" aria-label="Model registry details" hidden></pre>
       </section>
 
       <section>
@@ -184,7 +185,7 @@
         <input id="costimDomains" value="CD28,4-1BB" />
         <button id="createDesign">Create research design</button>
         <p id="designStatus" class="status" aria-live="polite">No design created.</p>
-        <pre id="designOutput" hidden></pre>
+        <pre id="designOutput" tabindex="0" aria-label="CAR design output" hidden></pre>
       </section>
 
       <section>
@@ -192,7 +193,7 @@
         <p class="sub">Recent access and workflow events. Available to scientist and administrator roles.</p>
         <button id="loadAudit" class="secondary" disabled>Load recent audit events</button>
         <p id="auditStatus" class="status" aria-live="polite">Requires scientist-level access.</p>
-        <pre id="auditOutput" hidden></pre>
+        <pre id="auditOutput" tabindex="0" aria-label="Audit event output" hidden></pre>
       </section>
 
       <section class="wide">
@@ -208,7 +209,7 @@
           <button id="createWorkspace" type="submit" disabled>Create workspace</button>
         </form>
         <div id="workspaceList" aria-live="polite"></div>
-        <pre id="workspaceOutput" hidden></pre>
+        <pre id="workspaceOutput" tabindex="0" aria-label="Workspace data output" hidden></pre>
       </section>
 
       <section class="wide">
@@ -233,7 +234,7 @@
           <button id="createUser" type="submit" disabled>Create account</button>
         </form>
         <div id="userList" aria-live="polite"></div>
-        <pre id="usersOutput" hidden></pre>
+        <pre id="usersOutput" tabindex="0" aria-label="User directory response" hidden></pre>
       </section>
 
       <section class="wide">
@@ -246,7 +247,7 @@
           <button id="refreshJob" class="secondary" disabled>Refresh job status</button>
         </div>
         <p id="jobStatus" class="status" aria-live="polite">No task submitted.</p>
-        <pre id="jobOutput" hidden></pre>
+        <pre id="jobOutput" tabindex="0" aria-label="Asynchronous job output" hidden></pre>
       </section>
 
       <section class="wide">
@@ -256,7 +257,7 @@
         <input id="planPatient" value="CT_DEMO_001" />
         <button id="runSimulation">Run research simulation</button>
         <p id="simulationStatus" class="status" aria-live="polite">No simulation run.</p>
-        <pre id="simulationOutput">Simulation output will appear here.</pre>
+        <pre id="simulationOutput" tabindex="0" aria-label="Simulation output">Simulation output will appear here.</pre>
       </section>
     </div>
   </main>
