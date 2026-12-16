@@ -1,4 +1,4 @@
-"""FastAPI application — maturity phase 2."""
+"""CellForge FastAPI application."""
 
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -28,8 +28,8 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     app = FastAPI(
-        title="barekat-Advanced-Cell-Therapy-Products",
-        description="Platform for designing and simulating personalized cell therapies (CAR-T)",
+        title=settings.app_name,
+        description="Research-stage CAR-T design, response-analysis and simulation platform. Not for clinical decision-making.",
         version=__version__,
         lifespan=lifespan,
         docs_url="/docs" if settings.debug else None,
