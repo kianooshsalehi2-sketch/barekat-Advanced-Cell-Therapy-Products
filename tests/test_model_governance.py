@@ -66,7 +66,7 @@ def test_model_training_registers_candidate_not_production(tmp_path: Path) -> No
 def test_registry_refuses_promotion_without_hashed_independent_validation(
     tmp_path: Path,
 ) -> None:
-    with pytest.raises(ValueError, match="independent validation report"):
+    with pytest.raises(ValueError, match="Production model promotion is disabled"):
         register_model(
             version="v1",
             file="response_predictor_v1.pkl",
