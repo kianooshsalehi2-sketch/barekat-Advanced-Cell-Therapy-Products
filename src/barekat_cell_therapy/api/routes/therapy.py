@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import require_role
-from barekat_cell_therapy.models.patient import BatchJob, Simulation
+from barekat_cell_therapy.models.patient import BatchJob, Patient, Simulation
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.pipeline.simulation import ModelNotApprovedError
 from barekat_cell_therapy.schemas import (
@@ -99,13 +99,22 @@ def create_therapy_plan(
 def batch_simulate(
     payload: BatchSimulateRequest,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("clinician")),
+    user: User | None = Depends(require_role("clinician")),
 ) -> BatchJobResponse:
-    project = require_project_access(db, None, _)
+    project = require_project_access(db, payload.project_id, user, write=True)
+    project_id = project.project_id if project else None
+    if project_id is not None:
+        scoped_ids = {
+            row[0] for row in db.query(Patient.patient_id)
+            .filter(Patient.project_id == project_id, Patient.patient_id.in_(payload.patient_ids))
+            .all()
+        }
+        if scoped_ids != set(payload.patient_ids):
+            raise HTTPException(status_code=404, detail="One or more patients were not found in this project")
     job_id = str(uuid.uuid4())
     job = BatchJob(
         job_id=job_id,
-        project_id=project.project_id if project else None,
+        project_id=project_id,
         job_type="simulate",
         status="pending",
         total_items=len(payload.patient_ids),
@@ -118,7 +127,7 @@ def batch_simulate(
     try:
         from barekat_cell_therapy.tasks import batch_simulate_task
 
-        async_result = batch_simulate_task.delay(job_id, payload.patient_ids)
+        async_result = batch_simulate_task.delay(job_id, payload.patient_ids, project_id)
         queued = async_result is not None
     except Exception:
         queued = False
@@ -127,7 +136,7 @@ def batch_simulate(
         from barekat_cell_therapy.tasks import batch_simulate_task
 
         try:
-            batch_simulate_task(job_id, payload.patient_ids)
+            batch_simulate_task(job_id, payload.patient_ids, project_id)
         except ModelNotApprovedError:
             # The task persists a failed job with the explicit missing-model reason.
             pass
