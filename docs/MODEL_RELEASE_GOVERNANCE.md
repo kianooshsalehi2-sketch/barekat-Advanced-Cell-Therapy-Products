@@ -33,6 +33,18 @@ The current report format contains useful declarations and schema checks, but it
 - CRS, ICANS, and ICAHT are distinct endpoints and must have separate cohort maps, labels, evaluation plans, and model registries.
 - The legacy `response_predictor_v1.pkl` workflow trains on synthetic data. Its passing synthetic checks support software-behavior testing only, not biological or clinical performance.
 
+## Input-contract separation
+
+The current model paths are not interchangeable:
+
+| Model/data path | Input contract | Available evidence | Permitted status |
+|---|---|---|---|
+| Legacy `response_predictor_v1.pkl` | Antigen-expression features, CAR efficacy/type, and HLA indicators | Synthetic training and synthetic acceptance tests | Development candidate only |
+| GSE267097 research baseline | 25 numeric cell-state / immune-composition features; 52 derived patient records after the six source-notebook exclusions (38 R / 14 NR) | Leave-one-patient-out internal evaluation only | Separate research artifact |
+| GSE325315 cfRNA baseline | Raw non-negative integer mRNA cfRNA counts with a fixed gene-feature order | 56-patient discovery set and 35-patient same-institution Cohort-3 holdout; all-transcript ROC-AUC 0.616 | Research candidate only |
+
+Do not copy, rename, or coerce the GSE267097 or GSE325315 features into the legacy antigen/HLA columns. They measure different biological inputs and require their own preprocessing, serialized artifacts, endpoint definitions, validation designs, and runtime APIs. The GSE325315 Cohort-3 holdout is not a multi-site external validation cohort. The GSE267097 leave-one-patient-out results are internal to that dataset. Neither result qualifies the legacy synthetic model.
+
 ## Conditions to reopen production promotion
 
 The release gate may be changed only after all of the following are implemented and reviewed:
