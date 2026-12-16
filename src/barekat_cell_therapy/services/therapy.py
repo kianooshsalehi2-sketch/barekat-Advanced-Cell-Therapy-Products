@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
@@ -31,6 +32,9 @@ from barekat_cell_therapy.schemas import (
     TherapyPlanRequest,
     TherapyPlanResponse,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 def _parse_hla(raw: str | None) -> list[HlaAllele]:
@@ -89,7 +93,7 @@ def create_patient(
 
         PATIENT_COUNTER.inc()
     except Exception:
-        pass
+        logger.warning("patient_metric_increment_failed", exc_info=True)
     from barekat_cell_therapy.services.audit import write_audit
 
     write_audit(
@@ -274,7 +278,7 @@ def run_simulation(
         outcome = "responder" if result.get("predicted_response") else "non_responder"
         SIMULATION_COUNTER.labels(outcome=outcome).inc()
     except Exception:
-        pass
+        logger.warning("simulation_metric_increment_failed", exc_info=True)
     write_audit(
         db,
         "simulation.run",

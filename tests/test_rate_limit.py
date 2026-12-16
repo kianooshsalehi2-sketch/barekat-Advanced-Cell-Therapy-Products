@@ -119,6 +119,25 @@ def test_non_development_fails_closed_when_redis_is_unavailable(monkeypatch):
     assert exc.value.status_code == 503
 
 
+def test_development_redis_failure_uses_short_backoff(monkeypatch):
+    monkeypatch.setattr(rate_limit, "get_settings", lambda: _settings("development"))
+    calls = []
+
+    def unavailable():
+        calls.append(True)
+        raise RedisConnectionError("redis is down")
+
+    monkeypatch.setattr(rate_limit, "_redis_client", unavailable)
+    rate_limit.reset_local_rate_limit_state()
+    try:
+        rate_limit.enforce_login_rate_limit(_request(), "first@example.test")
+        rate_limit.enforce_login_rate_limit(_request(), "second@example.test")
+        assert len(calls) == 1
+        assert rate_limit._LOCAL_BUCKETS
+    finally:
+        rate_limit.reset_local_rate_limit_state()
+
+
 def test_login_route_calls_rate_limit_before_password_verification(monkeypatch):
     from barekat_cell_therapy.api.routes import auth
 

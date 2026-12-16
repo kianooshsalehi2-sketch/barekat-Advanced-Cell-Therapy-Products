@@ -11,7 +11,7 @@ import jwt
 from barekat_cell_therapy.core.config import get_settings
 
 ALGORITHM = "HS256"
-PASSWORD_HASH_SCHEME = "pbkdf2_sha256"
+HASH_FORMAT_TAG = "pbkdf2_sha256"
 PASSWORD_HASH_ITERATIONS = 600_000
 LEGACY_PASSWORD_HASH_ITERATIONS = 120_000
 MIN_ACCEPTED_PASSWORD_HASH_ITERATIONS = 120_000
@@ -32,7 +32,7 @@ def hash_password(password: str, salt: str | None = None) -> str:
         "sha256", encoded, salt.encode("utf-8"), PASSWORD_HASH_ITERATIONS
     )
     return "$".join(
-        (PASSWORD_HASH_SCHEME, str(PASSWORD_HASH_ITERATIONS), salt, digest.hex())
+        (HASH_FORMAT_TAG, str(PASSWORD_HASH_ITERATIONS), salt, digest.hex())
     )
 
 
@@ -43,7 +43,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         if len(encoded) > MAX_PASSWORD_BYTES:
             return False
         parts = hashed_password.split("$")
-        if len(parts) == 4 and parts[0] == PASSWORD_HASH_SCHEME:
+        if len(parts) == 4 and parts[0] == HASH_FORMAT_TAG:
             iterations = int(parts[1])
             salt, expected_hex = parts[2], parts[3]
             if not (
@@ -78,7 +78,7 @@ def needs_rehash(hashed_password: str) -> bool:
         parts = hashed_password.split("$")
         return not (
             len(parts) == 4
-            and parts[0] == PASSWORD_HASH_SCHEME
+            and parts[0] == HASH_FORMAT_TAG
             and int(parts[1]) == PASSWORD_HASH_ITERATIONS
         )
     except (TypeError, ValueError):

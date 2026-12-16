@@ -5,7 +5,7 @@ import hashlib
 from barekat_cell_therapy.core.security import (
     LEGACY_PASSWORD_HASH_ITERATIONS,
     PASSWORD_HASH_ITERATIONS,
-    PASSWORD_HASH_SCHEME,
+    HASH_FORMAT_TAG,
     create_access_token,
     hash_password,
     needs_rehash,
@@ -17,7 +17,7 @@ from barekat_cell_therapy.core.security import (
 def test_password_roundtrip_uses_versioned_hash():
     hashed = hash_password("secret123")
     scheme, iterations, salt, digest = hashed.split("$")
-    assert scheme == PASSWORD_HASH_SCHEME
+    assert scheme == HASH_FORMAT_TAG
     assert int(iterations) == PASSWORD_HASH_ITERATIONS
     assert salt
     assert len(digest) == 64
@@ -40,7 +40,7 @@ def test_legacy_password_hash_remains_verifiable_and_needs_upgrade():
 def test_old_versioned_hash_is_verified_then_marked_for_upgrade():
     salt = "a" * 32
     digest = hashlib.pbkdf2_hmac("sha256", b"secret123", salt.encode(), 120_000).hex()
-    old_versioned_hash = PASSWORD_HASH_SCHEME + "$120000$" + salt + "$" + digest
+    old_versioned_hash = HASH_FORMAT_TAG + "$120000$" + salt + "$" + digest
     assert verify_password("secret123", old_versioned_hash)
     assert needs_rehash(old_versioned_hash)
 

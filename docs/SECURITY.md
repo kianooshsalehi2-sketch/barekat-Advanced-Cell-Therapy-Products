@@ -52,6 +52,7 @@ This gate prevents the current application from being represented as ready for a
 - Dashboard bearer tokens are held in page memory, cleared on sign-out/reload, and sent only to the same-origin `/api/v1` path. Dashboard controls are role-gated; server-side authorization remains authoritative.
 - API responses now carry defensive browser headers and sensitive API/metrics responses are marked `Cache-Control: no-store`. The Prometheus endpoint requires an administrator token whenever authentication is required (staging/production).
 - CI security controls include Bandit static analysis (a blocking medium/high severity and medium/high confidence gate plus a complete non-blocking findings inventory), pip-audit dependency vulnerability checks, and an OWASP ZAP OpenAPI-driven active API scan against an isolated ephemeral development stack. The full Bandit JSON report is retained as a CI artifact so low-severity findings remain visible. Public cohort downloads enforce HTTPS plus an explicit NCBI/GitHub-host allow-list, including redirect targets, and BioSample XML is parsed with `defusedxml`. These automated checks do not replace an independent, authenticated penetration test.
+- Bandit full-inventory findings are retained as a CI artifact. The two remaining low-severity findings are B404/B603 in `validation/runner.py`: a fixed internal validation module is launched with `sys.executable`, a literal argument vector, `shell=False`, a repository-root working directory and a 600-second timeout. No request-derived or user-controlled values enter the command. These are documented residual static-analysis warnings, not suppressed findings.
 
 ## 4. Known security gaps — deployment blockers
 
@@ -67,7 +68,7 @@ This gate prevents the current application from being represented as ready for a
 | Secrets management | Environment-based configuration | Use a managed secrets service; remove development defaults from deployed environments |
 | Login abuse protection | Redis-backed shared ceiling of 60 attempts/IP/minute and 10 attempts per account/IP/15 minutes; keys are HMAC pseudonyms and non-development environments fail closed if Redis is unavailable | Add adaptive multi-source password-spray detection, alerting and operational review; per-account global lockout is deliberately not used to avoid trivial account-denial attacks |
 | Staging configuration | Earlier guards applied only to production, not staging | Staging and production now share strong-secret, mandatory-auth, debug-off, audit-on, HTTPS S3 and non-default credential checks |
-| Operational security | No production threat model, penetration test or incident-response exercise is recorded | Complete threat model, vulnerability scanning, penetration test and incident runbook |
+| Operational security | Automated SAST, dependency audit and unauthenticated API DAST are in CI; independent authenticated penetration test, threat model and incident-response exercise are not recorded | Complete independent authenticated penetration test, threat model and incident runbook |
 
 ## 5. Security acceptance criteria
 

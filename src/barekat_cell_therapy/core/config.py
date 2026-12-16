@@ -96,7 +96,9 @@ class Settings(BaseSettings):
                 raise ValueError("STORAGE_BACKEND must be s3 outside development")
             if not self.s3_endpoint.startswith("https://"):
                 raise ValueError("S3_ENDPOINT must use HTTPS outside development")
-            if self.s3_access_key == "barekat" or self.s3_secret_key == "barekatsecret":
+            default_access_key = type(self).model_fields["s3_access_key"].default
+            default_secret_key = type(self).model_fields["s3_secret_key"].default
+            if self.s3_access_key == default_access_key or self.s3_secret_key == default_secret_key:
                 raise ValueError("S3 credentials must be changed from development defaults")
         if self.app_env in {"staging", "production"}:
             if not PHI_ENCRYPTION_IMPLEMENTED or not self.phi_encryption_enabled:

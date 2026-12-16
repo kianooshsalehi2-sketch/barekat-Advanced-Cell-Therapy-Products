@@ -35,6 +35,8 @@ return {count, ttl}
 
 _LOCAL_LOCK = threading.Lock()
 _LOCAL_BUCKETS: dict[str, tuple[int, float]] = {}
+_DEV_REDIS_BACKOFF_SECONDS = 5
+_DEV_REDIS_RETRY_AT = 0.0
 
 
 @lru_cache(maxsize=1)
@@ -74,17 +76,26 @@ def _increment_local_bucket(key: str, window_seconds: int, now: float | None = N
 
 
 def _increment_bucket(key: str, window_seconds: int) -> tuple[int, int]:
+    global _DEV_REDIS_RETRY_AT
+    settings = get_settings()
+    if settings.app_env == "development":
+        with _LOCAL_LOCK:
+            in_backoff = time.monotonic() < _DEV_REDIS_RETRY_AT
+        if in_backoff:
+            return _increment_local_bucket(key, window_seconds)
+
     try:
         count, ttl = _redis_client().eval(_INCREMENT_SCRIPT, 1, key, window_seconds)
         return int(count), max(1, int(ttl))
     except (RedisError, OSError, TimeoutError) as exc:
-        settings = get_settings()
         if settings.app_env != "development":
             logger.error("auth_rate_limit_backend_unavailable", exc_info=True)
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Authentication is temporarily unavailable",
             ) from exc
+        with _LOCAL_LOCK:
+            _DEV_REDIS_RETRY_AT = time.monotonic() + _DEV_REDIS_BACKOFF_SECONDS
         logger.warning("auth_rate_limit_redis_unavailable_using_development_fallback")
         return _increment_local_bucket(key, window_seconds)
 
@@ -122,5 +133,7 @@ def enforce_login_rate_limit(request: Request, email: str) -> None:
 
 def reset_local_rate_limit_state() -> None:
     """Clear only the process-local development fallback (used by isolated tests)."""
+    global _DEV_REDIS_RETRY_AT
     with _LOCAL_LOCK:
         _LOCAL_BUCKETS.clear()
+        _DEV_REDIS_RETRY_AT = 0.0
