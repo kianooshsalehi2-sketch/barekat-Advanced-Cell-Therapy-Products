@@ -15,7 +15,7 @@ This software is not a medical device and is not approved to guide treatment dec
 - Explainability and research narrative generation with explicit evidence-status metadata
 - JWT authentication, RBAC and audit trail
 - Administrator-managed account creation, role changes and account deactivation/reactivation
-- Owner-scoped research workspace metadata with update and soft-archive lifecycle
+- Owner-scoped workspace and project lifecycle, with project-level isolation for patient, CAR design, simulation, protocol, batch-job and audit records
 - Prometheus metrics and operator dashboard
 - Docker-based development stack
 
@@ -75,7 +75,8 @@ See:
 3. The access token is held only in page memory and cleared when you sign out or reload.
 4. Read-only cohort and validation views require the viewer role; profile creation and simulation actions require clinician-level permission or higher.
 5. Administrators can create accounts, assign roles and deactivate/reactivate accounts from the User administration panel. Deactivated accounts cannot log in or continue using an earlier bearer token.
-6. Clinician-level users can create and manage their own research workspace metadata; administrators can inspect all workspaces. Workspace metadata does not isolate existing patient/design/simulation records.
+6. Clinician-level users can create and manage owner-scoped workspaces and projects; administrators can inspect all workspaces and projects.
+7. Select an active project before creating synthetic patient profiles, CAR designs, simulations, protocols or batch tasks. Authenticated APIs enforce project ownership; object keys are namespaced by project.
 7. Use synthetic demo identifiers only. Do not enter real patient identifiers or PHI; application-layer PHI encryption and a production PHI workflow have not been established.
 
 The dashboard intentionally fixes its API base to the same-origin `/api/v1` path; it does not allow a user-entered API origin to receive bearer credentials.
