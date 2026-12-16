@@ -32,6 +32,6 @@ def require_project_access(
         workspace.owner_user_id != user.user_id and user.role != "admin"
     ):
         raise HTTPException(status_code=404, detail="Project not found")
-    if project.status != "active" or workspace.status != "active":
+    if write and (project.status != "active" or workspace.status != "active"):
         raise HTTPException(status_code=409, detail="Archived projects are read-only")
     return project
