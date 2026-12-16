@@ -36,12 +36,18 @@ def _settings(tmp_path, app_env):
                 "s3_endpoint": "https://objects.example.invalid",
                 "s3_access_key": "cellforge-prod",
                 "s3_secret_key": "p" * 48,
+                "phi_encryption_enabled": True,
             }
         )
     return Settings(**values)
 
 
 def _service(monkeypatch, tmp_path, app_env):
+    if app_env in {"staging", "production"}:
+        # These tests isolate storage fallback semantics, not the PHI deployment gate.
+        monkeypatch.setattr(
+            "barekat_cell_therapy.core.config.PHI_ENCRYPTION_IMPLEMENTED", True
+        )
     settings = _settings(tmp_path, app_env)
     monkeypatch.setattr(
         "barekat_cell_therapy.core.storage.get_settings", lambda: settings
