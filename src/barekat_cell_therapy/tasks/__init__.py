@@ -11,6 +11,8 @@ from barekat_cell_therapy.core.database import SessionLocal
 from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
 from barekat_cell_therapy.ml.trainer import train_response_model
 from barekat_cell_therapy.models.patient import BatchJob
+from barekat_cell_therapy.models.project import Project
+from barekat_cell_therapy.models.workspace import Workspace
 from barekat_cell_therapy.schemas import CarDesignRequest, SimulationRequest
 from barekat_cell_therapy.services.therapy import create_car_design, run_simulation
 from barekat_cell_therapy.tasks.celery_app import celery_app
@@ -49,14 +51,34 @@ def batch_simulate_task(
     job_id: str, patient_ids: list[str], project_id: str | None = None
 ) -> dict:
     db = SessionLocal()
+    job = None
     try:
         job_query = db.query(BatchJob).filter(BatchJob.job_id == job_id)
         if project_id is not None:
             job_query = job_query.filter(BatchJob.project_id == project_id)
         job = job_query.first()
-        if job:
-            job.status = "running"
-            db.commit()
+        if job is None or job.project_id != project_id:
+            raise ValueError("Batch job does not belong to the requested project.")
+
+        if project_id is not None:
+            project = db.query(Project).filter(Project.project_id == project_id).first()
+            workspace = (
+                db.query(Workspace)
+                .filter(Workspace.workspace_id == project.workspace_id)
+                .first()
+                if project is not None
+                else None
+            )
+            if (
+                project is None
+                or workspace is None
+                or project.status != "active"
+                or workspace.status != "active"
+            ):
+                raise ValueError("Batch project or workspace is unavailable or archived.")
+
+        job.status = "running"
+        db.commit()
 
         results = []
         for pid in patient_ids:
