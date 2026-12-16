@@ -341,7 +341,7 @@ jobs:
           docker compose logs --tail=60 worker
 
       - name: Verify Celery task and MinIO object-storage round trips
-        run: docker compose exec -T api python scripts/smoke_compose_integration.py
+        run: docker compose exec -T api python -m barekat_cell_therapy.integration_smoke
 
       - name: Shutdown stack
         if: always()
