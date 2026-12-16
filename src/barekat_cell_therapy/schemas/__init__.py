@@ -204,6 +204,27 @@ class WorkspaceResponse(BaseModel):
     updated_at: datetime | None = None
 
 
+class ProjectCreate(BaseModel):
+    workspace_id: str = Field(..., min_length=1, max_length=64)
+    name: str = Field(..., min_length=2, max_length=120)
+    description: str = Field(default="", max_length=2000)
+
+
+class ProjectUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    description: str | None = Field(default=None, max_length=2000)
+
+
+class ProjectResponse(BaseModel):
+    project_id: str
+    workspace_id: str
+    name: str
+    description: str
+    status: Literal["active", "archived"]
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
 class UserLogin(BaseModel):
     email: str
     password: str
