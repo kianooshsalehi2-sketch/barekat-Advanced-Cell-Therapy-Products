@@ -1,7 +1,5 @@
 """Storage failure behavior must be explicit across environments."""
 
-import io
-
 import pytest
 
 from barekat_cell_therapy.core.config import Settings
