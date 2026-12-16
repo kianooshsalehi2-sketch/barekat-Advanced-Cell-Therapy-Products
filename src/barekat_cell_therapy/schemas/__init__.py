@@ -23,12 +23,14 @@ class HlaAllele(BaseModel):
 
 
 class PatientCreate(BaseModel):
+    project_id: str | None = Field(default=None, min_length=1, max_length=64)
     patient_id: str
     hla_profile: list[HlaAllele] = Field(default_factory=list)
     antigen_expression: list[AntigenExpression] = Field(default_factory=list)
 
 
 class PatientResponse(BaseModel):
+    project_id: str | None = None
     patient_id: str
     status: str
     best_target_antigen: str | None = None
@@ -39,6 +41,7 @@ class PatientResponse(BaseModel):
 
 
 class CarDesignRequest(BaseModel):
+    project_id: str | None = Field(default=None, min_length=1, max_length=64)
     patient_id: str
     target_antigen: str | None = None
     car_version: str | None = None
@@ -46,6 +49,7 @@ class CarDesignRequest(BaseModel):
 
 
 class CarDesignResponse(BaseModel):
+    project_id: str | None = None
     design_id: str
     patient_id: str
     target_antigen: str
@@ -72,6 +76,7 @@ class ModelExplanation(BaseModel):
 
 
 class SimulationRequest(BaseModel):
+    project_id: str | None = Field(default=None, min_length=1, max_length=64)
     patient_id: str
     design_id: str
     dose_cells: float = Field(default=1e8, gt=0)
@@ -85,6 +90,7 @@ class LongitudinalPoint(BaseModel):
 
 
 class SimulationResponse(BaseModel):
+    project_id: str | None = None
     simulation_id: str
     patient_id: str
     design_id: str
@@ -110,6 +116,7 @@ class SimulationResponse(BaseModel):
 
 
 class ProtocolRequest(BaseModel):
+    project_id: str | None = Field(default=None, min_length=1, max_length=64)
     patient_id: str
     design_id: str
     vector_type: Literal["lentiviral", "retroviral", "transposon"] = "lentiviral"
@@ -117,6 +124,7 @@ class ProtocolRequest(BaseModel):
 
 
 class ProtocolResponse(BaseModel):
+    project_id: str | None = None
     protocol_id: str
     patient_id: str
     design_id: str
@@ -136,6 +144,7 @@ class ProtocolResponse(BaseModel):
 class TherapyPlanRequest(BaseModel):
     """End-to-end: design CAR + simulate + produce protocol."""
 
+    project_id: str | None = Field(default=None, min_length=1, max_length=64)
     patient_id: str
     target_antigen: str | None = None
     car_version: str | None = None
