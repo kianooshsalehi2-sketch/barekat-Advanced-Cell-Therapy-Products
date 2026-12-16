@@ -10,6 +10,11 @@ from typing import Any
 
 from barekat_cell_therapy.core.config import get_settings
 
+# Production releases remain disabled until evidence can be independently recomputed
+# from source cohort files and locked patient-level predictions by a controlled pipeline.
+# A hash-bound JSON assertion is an integrity check, not proof that the asserted study occurred.
+PRODUCTION_MODEL_RELEASE_ENABLED = False
+
 
 def _registry_path(model_dir: str | Path | None = None) -> Path:
     base = Path(model_dir) if model_dir is not None else Path(get_settings().model_path)
@@ -181,6 +186,13 @@ def register_model(
     exact model artifact to exist. Training paths should omit the report and
     always create a candidate.
     """
+    if promote and not PRODUCTION_MODEL_RELEASE_ENABLED:
+        raise ValueError(
+            "Production model promotion is disabled: the current validation report is "
+            "self-attested and is not independently recomputed from source cohort data "
+            "and locked patient-level predictions. Keep this model in candidate state."
+        )
+
     base = Path(model_dir) if model_dir is not None else Path(get_settings().model_path)
     base.mkdir(parents=True, exist_ok=True)
     model_path = base / file
