@@ -97,7 +97,7 @@ jobs:
           --save-model
 
       - name: Upload GSE267097 research-only model and patient-level OOF evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: gse267097-lopo-research-baseline
           path: data/real/GSE267097/derived/
@@ -186,7 +186,7 @@ jobs:
         run: python scripts/validate_toxicity_metadata.py
 
       - name: Upload ICANS and ICAHT metadata-only artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: car-t-toxicity-cohort-metadata-only
           path: |
@@ -195,21 +195,21 @@ jobs:
           retention-days: 7
 
       - name: Upload GSE325315 intake artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: gse325315-public-count-matrix-and-metadata
           path: data/real/GSE325315/
           retention-days: 7
 
       - name: Upload GSE248835 ZUMA-7 tumor-expression artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: gse248835-zuma7-tumor-expression
           path: data/real/GSE248835/
           retention-days: 7
 
       - name: Upload Moffitt paired-assay research cohort artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: moffitt-paired-assay-cohorts
           path: |
@@ -219,14 +219,14 @@ jobs:
           retention-days: 7
 
       - name: Upload Haematologica 2026 plasma-miRNA metadata audit artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: haematologica-2026-mirna-metadata
           path: data/real/Haematologica2026_miRNA/
           retention-days: 7
 
       - name: Upload GSE200296 CRS intake and QC artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: gse200296-nanostring-crs-cohort
           path: data/real/GSE200296/
@@ -244,7 +244,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Download GSE325315 research validation artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: gse325315-public-count-matrix-and-metadata
           path: data/real/GSE325315
@@ -355,7 +355,7 @@ jobs:
 
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: trl5-simulation-evidence
           path: trl5-evidence/

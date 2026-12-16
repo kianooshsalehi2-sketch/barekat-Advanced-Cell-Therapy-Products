@@ -233,7 +233,7 @@ def inspect_official_normalized_matrix(
 ) -> dict[str, Any]:
     """Validate the authors' matrix with the same pandas TSV reader used in their code."""
     try:
-        frame = pd.read_csv(path, sep="\\t", compression="infer", index_col=0)
+        frame = pd.read_csv(path, sep="\t", compression="infer", index_col=0)
     except Exception as exc:
         return {
             "sample_count": 0,
