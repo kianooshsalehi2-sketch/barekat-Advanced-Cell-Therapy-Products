@@ -241,9 +241,13 @@
     }
     function updateRoleGates() {
       const roleRank = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };
+      const canRead = Boolean(currentUser);
       const canWrite = currentUser ? (roleRank[currentUser.role] || 0) >= 2 : false;
       const canAudit = currentUser ? (roleRank[currentUser.role] || 0) >= 3 : false;
       const canAdmin = currentUser?.role === "admin";
+      byId("loadCohorts").disabled = !canRead;
+      byId("loadValidation").disabled = !canRead;
+      byId("loadRegistry").disabled = !canRead;
       byId("loadAudit").disabled = !canAudit;
       byId("loadUsers").disabled = !canAdmin;
       byId("registerDemo").disabled = !canWrite;
