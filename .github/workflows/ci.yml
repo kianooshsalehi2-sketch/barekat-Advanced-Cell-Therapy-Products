@@ -138,7 +138,7 @@ jobs:
       - name: Download and validate GSE325315 public files
         run: python scripts/download_geo325315.py --output-dir data/real/GSE325315
 
-      - name: Acquire independent PBMC research cohort GSE273170
+      - name: Audit public GSE273170 PBMC sample metadata (no bulk archive)
         run: python scripts/download_geo273170.py --output-dir data/real/GSE273170
 
       - name: Upload GSE273170 public metadata and archive provenance
