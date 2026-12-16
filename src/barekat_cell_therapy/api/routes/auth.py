@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
@@ -71,10 +71,27 @@ def me(user: User | None = Depends(get_current_user)) -> UserResponse:
     )
 
 
+def require_admin_directory_access(
+    user: User | None = Depends(get_current_user),
+) -> User:
+    """Require an authenticated administrator even when development auth is optional."""
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Administrator authentication required",
+        )
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator role required",
+        )
+    return user
+
+
 @router.get("/auth/users", response_model=list[UserResponse])
 def list_users(
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("admin")),
+    _: User = Depends(require_admin_directory_access),
 ) -> list[UserResponse]:
     """Return a minimal user directory to administrators; never expose password hashes."""
     rows = db.query(User).order_by(User.email.asc()).all()
