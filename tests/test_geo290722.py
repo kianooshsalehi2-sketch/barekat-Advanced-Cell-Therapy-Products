@@ -8,6 +8,7 @@ import pytest
 from scripts.download_geo290722 import (
     download_baseline_cell_crosswalk,
     parse_author_metadata,
+    sample_supplement_url,
 )
 
 
@@ -177,3 +178,29 @@ def test_unmapped_baseline_cells_are_not_assigned_a_patient(tmp_path):
     assert report["unmatched_baseline_metadata_rows"] == 1
     assert report["unique_baseline_participants_mapped"] == 0
     assert report["patient_response_counts"] == {}
+
+
+
+def test_sample_supplement_url_uses_gsm_level_directory():
+    assert sample_supplement_url(
+        "GSM8820162",
+        "GSM8820162_P13_Leukapheresis_rna.csv.gz",
+    ) == (
+        "https://ftp.ncbi.nlm.nih.gov/geo/samples/GSM8820nnn/"
+        "GSM8820162/suppl/GSM8820162_P13_Leukapheresis_rna.csv.gz"
+    )
+
+
+@pytest.mark.parametrize(
+    ("accession", "filename"),
+    [
+        ("GSE290722", "GSE290722_metadata.csv.gz"),
+        ("GSM8820162", "../GSM8820162_other.csv.gz"),
+        ("GSM8820162", "GSM8820174_P16_Leukapheresis_rna.csv.gz"),
+    ],
+)
+def test_sample_supplement_url_rejects_mismatched_accession_or_filename(
+    accession, filename
+):
+    with pytest.raises(ValueError):
+        sample_supplement_url(accession, filename)

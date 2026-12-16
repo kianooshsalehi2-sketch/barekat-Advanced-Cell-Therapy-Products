@@ -189,6 +189,19 @@ def parse_series_matrix(source: Path, output_csv: Path) -> dict[str, Any]:
     }
 
 
+def sample_supplement_url(accession: str, filename: str) -> str:
+    """Build the official GSM-level GEO supplementary-file URL."""
+    if not GSM_PATTERN.fullmatch(accession):
+        raise ValueError(f"Invalid GEO sample accession: {accession}")
+    if Path(filename).name != filename or not filename.startswith(f"{accession}_"):
+        raise ValueError("GEO sample supplementary filename must belong to its GSM accession")
+    sample_group = f"{accession[:-3]}nnn"
+    return (
+        "https://ftp.ncbi.nlm.nih.gov/geo/samples/"
+        f"{sample_group}/{accession}/suppl/{filename}"
+    )
+
+
 def download_baseline_cell_crosswalk(
     sample_manifest_path: Path, temporary_dir: Path
 ) -> dict[str, Any]:
@@ -219,10 +232,7 @@ def download_baseline_cell_crosswalk(
         accession = sample["geo_accession"]
         participant = sample["participant_alias"]
         filename = f"{accession}_{participant}_Leukapheresis_rna.csv.gz"
-        url = (
-            "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE290nnn/"
-            f"GSE290722/suppl/{filename}"
-        )
+        url = sample_supplement_url(accession, filename)
         path = temporary_dir / filename
         source = acquire_public_file(url, path, MAX_BASELINE_FILE_BYTES, force=True)
         total_bytes += source["bytes"]
