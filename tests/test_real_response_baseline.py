@@ -3,9 +3,9 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from pathlib import Path
 
 import pandas as pd
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -61,9 +61,11 @@ def test_research_baseline_persists_hash_linked_oof_predictions_and_candidate(
     prediction_path = tmp_path / "gse267097_lopo_predictions.csv"
     report_path = tmp_path / "gse267097_research_baseline_report.json"
     model_path = tmp_path / "gse267097_response_baseline.joblib"
+    manifest_path = tmp_path / "gse267097_artifact_manifest.json"
     assert prediction_path.is_file()
     assert report_path.is_file()
     assert model_path.is_file()
+    assert manifest_path.is_file()
 
     predictions = pd.read_csv(prediction_path)
     assert len(predictions) == 52
@@ -80,6 +82,24 @@ def test_research_baseline_persists_hash_linked_oof_predictions_and_candidate(
     assert saved_report["metrics"]["external_validation"] == "not_performed"
     assert saved_report["clinical_use"] is False
     assert saved_report["model_scope"] == "research_only"
+    assert saved_report["runtime"]["scikit_learn_version"]
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["clinical_use"] is False
+    assert manifest["artifacts"]["source_data"]["sha256"] == (
+        saved_report["cohort"]["source_file_sha256"]
+    )
+    assert manifest["artifacts"]["analysis_script"]["sha256"] == (
+        saved_report["cohort"]["script_sha256"]
+    )
+    assert manifest["artifacts"]["patient_level_oof_predictions"]["sha256"] == (
+        saved_report["prediction_artifact"]["sha256"]
+    )
+    assert manifest["artifacts"]["research_baseline_report"]["sha256"] == (
+        hashlib.sha256(report_path.read_bytes()).hexdigest()
+    )
+    assert result["artifact_manifest"]["sha256"] == hashlib.sha256(
+        manifest_path.read_bytes()
+    ).hexdigest()
 
     assert result["model_artifact"]["sha256"] == hashlib.sha256(
         model_path.read_bytes()
