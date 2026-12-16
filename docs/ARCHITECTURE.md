@@ -104,6 +104,10 @@ The manufacturing workflow is illustrative and non-GMP. It is not a validated ma
 | Security and operations | Partial | Production configuration review, threat model, retention/deletion controls and operational evidence |
 | Product-level TRL 5 | Not met | All critical acceptance gates in `docs/trl/TRL5_ACCEPTANCE_MATRIX.md` satisfied with dated, reproducible evidence |
 
+## 7.1 Current gated maturity milestone
+
+The active milestone is **TRL 4**, not TRL 5. The project must first complete controlled-environment integration evidence for the research-stage software prototype: API/database migrations, Redis-backed Celery task execution, MinIO object round-trips, aggregate research API privacy checks, production-configuration guard tests, and a green CI run on one exact commit. The [TRL 4 acceptance matrix](trl/TRL4_ACCEPTANCE_MATRIX.md) is the controlling gate. TRL 5 work must not be treated as started until that gate is accepted.
+
 ## 8. Source-of-truth documents
 
 - [Product overview and setup](../README.md)
