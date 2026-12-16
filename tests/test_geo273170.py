@@ -35,6 +35,11 @@ def test_series_matrix_parser_creates_minimized_modality_manifest(tmp_path):
     assert report["specimen_counts"] == {"PBMC": 1, "infusion_product": 1}
     assert report["timepoint_counts"] == {"UNRESOLVED": 1, "baseline": 1}
     assert report["clinical_outcome_label_mapping"] == "NOT_PERFORMED"
+    # The current public Series Matrix has 10 aliases, not the 50 reported patients.
+    # This discrepancy must block model readiness rather than be hidden by sample count.
+    assert report["published_patient_count"] == 50
+    assert report["unique_subject_alias_count"] == 10
+    assert report["subject_alias_count_matches_publication"] is False
     with output.open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
     assert rows[0]["subject_alias"] == "CAR116"
