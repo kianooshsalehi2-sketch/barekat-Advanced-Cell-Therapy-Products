@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Validate real and synthetic cohort files without pooling rows or identities."""
 from __future__ import annotations
-import csv, hashlib, json
+import csv
+import hashlib
+import json
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]

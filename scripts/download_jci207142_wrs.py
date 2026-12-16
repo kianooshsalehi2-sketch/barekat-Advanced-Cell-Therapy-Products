@@ -1,7 +1,17 @@
 #!/usr/bin/env python3
 """Download and curate the JCI207142 supporting values workbook with pinned provenance."""
 from __future__ import annotations
-import argparse, csv, hashlib, json, math, re, statistics, urllib.request, zipfile
+import argparse
+import csv
+import hashlib
+import json
+import math
+import re
+import statistics
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,6 +24,14 @@ SOURCE_SHA256 = "e4e3890fd885dce8f1a5480018f13027b6844f3605ee735a45966f1a01e5cd5
 SOURCE_BYTES = 1_194_594
 HOST = "dm5migu4zj3pb.cloudfront.net"
 NS = {"m":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","r":"http://schemas.openxmlformats.org/officeDocument/2006/relationships","p":"http://schemas.openxmlformats.org/package/2006/relationships"}
+
+class AllowlistedRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urllib.parse.urlsplit(newurl)
+        if parsed.scheme != "https" or parsed.hostname != HOST:
+            raise urllib.error.HTTPError(newurl, code, "Redirect host is not allowlisted", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
 
 
 def sha256(data: bytes) -> str:
@@ -179,11 +197,12 @@ def main() -> int:
     output.mkdir(parents=True,exist_ok=True)
     source=output/"JCI207142.sdval.xlsx"
     request=urllib.request.Request(SOURCE_URL,headers={"User-Agent":"CellForge-Research-Data-Ingestion/1.0"})
-    with urllib.request.urlopen(request,timeout=90) as response:
-        host=response.geturl().split("://",1)[-1].split("/",1)[0]
-        if response.status!=200 or host!=HOST:
+    opener = urllib.request.build_opener(AllowlistedRedirect())
+    with opener.open(request, timeout=90) as response:
+        final = urllib.parse.urlsplit(response.geturl())
+        if response.status != 200 or final.scheme != "https" or final.hostname != HOST:
             raise ValueError("JCI source download failed the pinned HTTPS host check")
-        payload=response.read(SOURCE_BYTES+1)
+        payload = response.read(SOURCE_BYTES + 1)
     if len(payload)!=SOURCE_BYTES or sha256(payload)!=SOURCE_SHA256:
         raise ValueError("JCI source failed pinned byte-size/SHA-256 verification")
     source.write_bytes(payload)
