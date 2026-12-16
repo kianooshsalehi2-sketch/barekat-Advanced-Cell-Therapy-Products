@@ -32,8 +32,14 @@ def client():
         yield test_client
     db = SessionLocal()
     try:
-        db.query(Workspace).delete()
+        db.query(BatchJob).delete()
+        db.query(ProductionProtocol).delete()
+        db.query(Simulation).delete()
+        db.query(CarDesign).delete()
+        db.query(Patient).delete()
         db.query(AuditLog).delete()
+        db.query(Project).delete()
+        db.query(Workspace).delete()
         db.query(User).delete()
         db.commit()
     finally:
@@ -315,8 +321,8 @@ def test_dashboard_includes_user_and_workspace_management_controls():
 
 def test_projects_bind_therapy_records_and_reject_cross_project_access(client):
     admin = _register_admin(client)
-    owner = _create_user(client, admin["access_token"], "project-owner@cellforge.test", "clinician")
-    outsider = _create_user(client, admin["access_token"], "project-outsider@cellforge.test", "clinician")
+    owner = _create_user(client, admin["access_token"], "project-owner@cellforge.test", "scientist")
+    outsider = _create_user(client, admin["access_token"], "project-outsider@cellforge.test", "scientist")
     owner_token = _login(client, owner["email"])["access_token"]
     outsider_token = _login(client, outsider["email"])["access_token"]
 
@@ -412,8 +418,62 @@ def test_projects_bind_therapy_records_and_reject_cross_project_access(client):
         assert design.patient_id == patient.patient_id
         assert patient.profile_object_key.startswith(f"projects/{project_id}/")
         assert design.design_object_key.startswith(f"projects/{project_id}/")
+        db.add(Simulation(
+            simulation_id="SIM_PROJECT_ALPHA_001",
+            project_id=project_id,
+            patient_id=patient.patient_id,
+            design_id=design.design_id,
+            status="pending",
+        ))
+        db.add(BatchJob(
+            job_id="JOB_PROJECT_ALPHA_001",
+            project_id=project_id,
+            job_type="simulate",
+            status="pending",
+            total_items=1,
+            completed_items=0,
+        ))
+        db.commit()
     finally:
         db.close()
+
+    simulation_wrong_project = client.get(
+        "/api/v1/simulations/SIM_PROJECT_ALPHA_001",
+        params={"project_id": second_project_id},
+        headers=_headers(owner_token),
+    )
+    assert simulation_wrong_project.status_code == 404
+    simulation_owner = client.get(
+        f"/api/v1/simulations/SIM_PROJECT_ALPHA_001?project_id={project_id}",
+        headers=_headers(owner_token),
+    )
+    assert simulation_owner.status_code == 200
+
+    job_wrong_project = client.get(
+        "/api/v1/jobs/JOB_PROJECT_ALPHA_001",
+        params={"project_id": second_project_id},
+        headers=_headers(owner_token),
+    )
+    assert job_wrong_project.status_code == 404
+    job_owner = client.get(
+        f"/api/v1/jobs/JOB_PROJECT_ALPHA_001?project_id={project_id}",
+        headers=_headers(owner_token),
+    )
+    assert job_owner.status_code == 200
+
+    own_audit = client.get(
+        "/api/v1/audit/",
+        params={"project_id": project_id},
+        headers=_headers(owner_token),
+    )
+    assert own_audit.status_code == 200, own_audit.text
+    assert any(item["action"] == "patient.create" for item in own_audit.json())
+    foreign_audit = client.get(
+        "/api/v1/audit/",
+        params={"project_id": project_id},
+        headers=_headers(outsider_token),
+    )
+    assert foreign_audit.status_code == 404
 
     # Archived projects are readable for record review but cannot accept new writes.
     archived = client.delete(
