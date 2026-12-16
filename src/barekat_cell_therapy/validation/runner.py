@@ -28,6 +28,8 @@ def run_system_check(model_dir: str, workdir: str) -> dict:
         "LOCAL_STORAGE_DIR": f"{Path(workdir).as_posix()}/uploads",
         "MODEL_PATH": model_dir,
         "AUTH_REQUIRED": "true",
+        # Ephemeral credential used only to create the first admin in this isolated SQLite test DB.
+        "BOOTSTRAP_ADMIN_TOKEN": "cellforge-trl-validation-bootstrap-only",
         "AUDIT_LOG_ENABLED": "true",
         "METRICS_ENABLED": "true",
         "LOG_LEVEL": "WARNING",
