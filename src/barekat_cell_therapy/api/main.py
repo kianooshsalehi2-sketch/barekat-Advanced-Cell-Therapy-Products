@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from barekat_cell_therapy import __version__
-from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, research, therapy
+from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, research, therapy, workspaces
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.metrics import metrics_payload
 
@@ -46,6 +46,7 @@ def create_app() -> FastAPI:
     prefix = settings.api_prefix
     app.include_router(health.router, prefix=prefix, tags=["Health"])
     app.include_router(auth.router, prefix=prefix, tags=["Auth"])
+    app.include_router(workspaces.router, prefix=prefix, tags=["Workspaces"])
     app.include_router(patients.router, prefix=prefix, tags=["Patients"])
     app.include_router(designs.router, prefix=prefix, tags=["CAR Designs"])
     app.include_router(therapy.router, prefix=prefix, tags=["Therapy"])
