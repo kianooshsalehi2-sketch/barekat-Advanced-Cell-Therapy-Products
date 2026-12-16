@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [lint, test]
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v5
         with:
@@ -218,36 +218,9 @@ jobs:
           path: data/real/GSE200296/
           retention-days: 7
 
-      - name: Commit verified public cohort files to the feature branch
-        # Only push/dispatch runs may write downloaded files back. Pull-request
-        # validation runs read-only to avoid concurrent writers racing on this branch.
-        if: >-
-          github.repository == github.event.repository.full_name &&
-          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-          github.ref == 'refs/heads/data/real-cohort-ingestion'
-        run: |
-          git add data/real/GSE267097/ data/real/GSE325315/ data/real/GSE248835/ data/real/GSE153437/ data/real/GSE153438/ data/real/GSE153439/ data/real/Haematologica2026_miRNA/ data/real/GSE200296/ data/real/GSE269379/ data/real/GSE216005/ data/real/candidate_studies.json
-          if git diff --cached --quiet; then
-            echo "Verified GEO snapshots and manifests are already current; no commit is needed."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Ingest verified GSE325315 and GSE200296 GEO cohorts"
-            TARGET_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
-            # Other authorized branch updates can land while this data audit runs.
-            # Rebase the verified-data commit onto the latest branch before pushing.
-            for attempt in 1 2 3; do
-              git fetch origin "${TARGET_BRANCH}"
-              git rebase "origin/${TARGET_BRANCH}"
-              if git push origin "HEAD:${TARGET_BRANCH}"; then
-                exit 0
-              fi
-              echo "Push raced with another branch update; retrying rebase (attempt ${attempt}/3)."
-              sleep 2
-            done
-            echo "Could not persist verified cohort files after three push attempts."
-            exit 1
-          fi
+      # Research outputs are uploaded as immutable workflow artifacts above.
+      # CI must not commit generated data back to its own source branch: doing so
+      # changes the validated head and creates bot-authored PR runs requiring approval.
 
   compose-integration:
     name: Full Compose integration smoke test
