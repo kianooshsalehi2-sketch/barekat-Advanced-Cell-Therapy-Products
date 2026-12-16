@@ -13,5 +13,6 @@ os.environ.update(
         "MODEL_PATH": f"{Path(_TMP).as_posix()}/models",
         "AUTH_REQUIRED": "false",
         "DEBUG": "false",
+        "BOOTSTRAP_ADMIN_TOKEN": "test-only-bootstrap-token",
     }
 )
