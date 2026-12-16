@@ -187,6 +187,22 @@
         <pre id="designOutput" hidden></pre>
       </section>
 
+      <section>
+        <h2>Audit activity</h2>
+        <p class="sub">Recent access and workflow events. Available to scientist and administrator roles.</p>
+        <button id="loadAudit" class="secondary" disabled>Load recent audit events</button>
+        <p id="auditStatus" class="status" aria-live="polite">Requires scientist-level access.</p>
+        <pre id="auditOutput" hidden></pre>
+      </section>
+
+      <section>
+        <h2>User administration</h2>
+        <p class="sub">Read-only user directory. Strictly restricted to authenticated administrators.</p>
+        <button id="loadUsers" class="secondary" disabled>Load user directory</button>
+        <p id="usersStatus" class="status" aria-live="polite">Requires administrator access.</p>
+        <pre id="usersOutput" hidden></pre>
+      </section>
+
       <section class="wide">
         <h2>Asynchronous task processing</h2>
         <p class="sub">Submits a bounded batch simulation task for synthetic demo identifiers. Refresh status manually; no background polling is performed.</p>
@@ -226,6 +242,10 @@
     function updateRoleGates() {
       const roleRank = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };
       const canWrite = currentUser ? (roleRank[currentUser.role] || 0) >= 2 : false;
+      const canAudit = currentUser ? (roleRank[currentUser.role] || 0) >= 3 : false;
+      const canAdmin = currentUser?.role === "admin";
+      byId("loadAudit").disabled = !canAudit;
+      byId("loadUsers").disabled = !canAdmin;
       byId("registerDemo").disabled = !canWrite;
       byId("runSimulation").disabled = !canWrite;
       byId("createDesign").disabled = !canWrite;
@@ -366,6 +386,30 @@
         setStatus("validationStatus", "Research-only evidence loaded · production promotion remains blocked.", "success");
       } catch (error) {
         setStatus("validationStatus", error.message, "error");
+      }
+    });
+    byId("loadAudit").addEventListener("click", async () => {
+      setStatus("auditStatus", "Loading audit events…");
+      byId("auditOutput").hidden = true;
+      try {
+        const result = await request("/audit/?limit=50");
+        byId("auditOutput").textContent = JSON.stringify(result, null, 2);
+        byId("auditOutput").hidden = false;
+        setStatus("auditStatus", result.length + " recent audit event(s) loaded.", "success");
+      } catch (error) {
+        setStatus("auditStatus", error.message, "error");
+      }
+    });
+    byId("loadUsers").addEventListener("click", async () => {
+      setStatus("usersStatus", "Loading administrator-only user directory…");
+      byId("usersOutput").hidden = true;
+      try {
+        const result = await request("/auth/users");
+        byId("usersOutput").textContent = JSON.stringify(result, null, 2);
+        byId("usersOutput").hidden = false;
+        setStatus("usersStatus", result.length + " account(s) loaded. Password hashes are never exposed.", "success");
+      } catch (error) {
+        setStatus("usersStatus", error.message, "error");
       }
     });
     byId("loadRegistry").addEventListener("click", async () => {
