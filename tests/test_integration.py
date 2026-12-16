@@ -102,8 +102,28 @@ def test_rbac_and_audit(client, monkeypatch):
 
     clin = login("c@t.test", "clinician", admin_tok)
     hc = {"Authorization": f"Bearer {clin['access_token']}"}
-    assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=hc).status_code == 201
-    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 200
+    workspace = client.post(
+        f"{P}/workspaces", json={"name": "RBAC workspace"}, headers=hc
+    )
+    assert workspace.status_code == 201, workspace.text
+    project = client.post(
+        f"{P}/projects",
+        json={"workspace_id": workspace.json()["workspace_id"], "name": "RBAC project"},
+        headers=hc,
+    )
+    assert project.status_code == 201, project.text
+    project_id = project.json()["project_id"]
+
+    patient_payload = _patient("RB_2") | {"project_id": project_id}
+    created_patient = client.post(f"{P}/patients/", json=patient_payload, headers=hc)
+    assert created_patient.status_code == 201, created_patient.text
+    assert client.get(
+        f"{P}/patients/RB_2", params={"project_id": project_id}, headers=hc
+    ).status_code == 200
+    # Role permission alone does not bypass project ownership.
+    assert client.get(
+        f"{P}/patients/RB_2", params={"project_id": project_id}, headers=viewer
+    ).status_code == 404
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     assert client.get(f"{P}/auth/users", headers=viewer).status_code == 403
     user_directory = client.get(
