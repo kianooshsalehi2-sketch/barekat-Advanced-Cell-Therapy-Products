@@ -129,3 +129,9 @@ The existing response endpoint may use a development model bundle or a rule-base
 The CAR-T process plan is an illustrative research workflow template. Its transduction-efficiency values, durations and QC sequence are not validated manufacturing specifications, a controlled batch record, GMP instructions or a release authorization. API responses explicitly set `manufacturing_release_authorized=false` and `clinical_use=false`.
 
 These safeguards are additive output metadata. They do not constitute model validation or a TRL upgrade.
+
+## Model release governance update (2026-12-16)
+
+The independent-validation JSON report currently contains self-attested cohort identifiers, overlap declarations and metrics. SHA-256 verifies report identity, not the truth of those declarations. Until CellForge can recompute validation metrics from immutable source cohort files and locked patient-level predictions, production model promotion remains disabled. The application also refuses to load a manually registered production model while this release gate is closed.
+
+See [MODEL_RELEASE_GOVERNANCE.md](MODEL_RELEASE_GOVERNANCE.md) for the release conditions and required automated controls. This safeguard does not qualify any model or increase the whole-product TRL. The current whole-product assessment remains **TRL 3**.
