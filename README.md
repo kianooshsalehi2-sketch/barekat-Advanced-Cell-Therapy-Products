@@ -77,7 +77,7 @@ See:
 5. Administrators can create accounts, assign roles and deactivate/reactivate accounts from the User administration panel. Deactivated accounts cannot log in or continue using an earlier bearer token.
 6. Clinician-level users can create and manage owner-scoped workspaces and projects; administrators can inspect all workspaces and projects.
 7. Select an active project before creating synthetic patient profiles, CAR designs, simulations, protocols or batch tasks. Authenticated APIs enforce project ownership; object keys are namespaced by project.
-7. Use synthetic demo identifiers only. Do not enter real patient identifiers or PHI; application-layer PHI encryption and a production PHI workflow have not been established.
+8. Use synthetic demo identifiers only. Do not enter real patient identifiers or PHI; application-layer PHI encryption and a production PHI workflow have not been established.
 
 The dashboard intentionally fixes its API base to the same-origin `/api/v1` path; it does not allow a user-entered API origin to receive bearer credentials.
 - Metrics: http://localhost:8000/metrics
