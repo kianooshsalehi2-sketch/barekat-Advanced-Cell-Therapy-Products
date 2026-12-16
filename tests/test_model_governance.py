@@ -142,71 +142,41 @@ def test_production_simulation_fails_without_approved_response_model(
 
 
 
-def test_model_promotion_requires_existing_report_and_hash_bound_artifact(
+def test_model_promotion_is_blocked_even_with_hash_bound_report(
     tmp_path: Path,
 ) -> None:
-    import hashlib
+    report = tmp_path / "independent-validation.json"
+    report.write_text(json.dumps(_valid_external_report()), encoding="utf-8")
+    report_hash = hashlib.sha256(report.read_bytes()).hexdigest()
+    artifact = tmp_path / "model.pkl"
+    artifact.write_bytes(b"model bytes")
+
+    with pytest.raises(ValueError, match="Production model promotion is disabled"):
+        register_model(
+            version="v1",
+            file=artifact.name,
+            metrics={
+                "independent_validation_passed": True,
+                "independent_validation_report_sha256": report_hash,
+            },
+            promote=True,
+            model_dir=tmp_path,
+            independent_validation_report_file=report.name,
+        )
+
+    assert load_registry(tmp_path)["production_version"] is None
+
+
+def test_validation_report_hash_mismatch_is_rejected(tmp_path: Path) -> None:
+    from barekat_cell_therapy.ml.registry import _validate_external_report
 
     report = tmp_path / "independent-validation.json"
     report.write_text(
         json.dumps(_valid_external_report()), encoding="utf-8"
     )
-    report_hash = hashlib.sha256(report.read_bytes()).hexdigest()
-    metrics = {
-        "independent_validation_passed": True,
-        "independent_validation_report_sha256": report_hash,
-    }
-
-    with pytest.raises(ValueError, match="model artifact is missing"):
-        register_model(
-            version="v1",
-            file="missing.pkl",
-            metrics=metrics,
-            promote=True,
-            model_dir=tmp_path,
-            independent_validation_report_file=report.name,
-        )
-
-    artifact = tmp_path / "model.pkl"
-    artifact.write_bytes(b"approved model test bytes")
-    registry = register_model(
-        version="v1",
-        file="model.pkl",
-        metrics=metrics,
-        promote=True,
-        model_dir=tmp_path,
-        independent_validation_report_file=report.name,
-    )
-    entry = registry["versions"][0]
-    assert registry["production_version"] == "v1"
-    assert entry["status"] == "production"
-    assert len(entry["model_file_sha256"]) == 64
-    assert entry["independent_validation_report_sha256"] == report_hash
-    assert entry["independent_validation_report_file"] == report.name
-
-
-def test_model_promotion_rejects_a_forged_validation_hash(tmp_path: Path) -> None:
-    report = tmp_path / "independent-validation.json"
-    failed_report = _valid_external_report()
-    failed_report["validation_status"] = "FAIL"
-    report.write_text(json.dumps(failed_report), encoding="utf-8")
-    metrics = {
-        "independent_validation_passed": True,
-        "independent_validation_report_sha256": "a" * 64,
-    }
-    model = tmp_path / "model.pkl"
-    model.write_bytes(b"model bytes")
 
     with pytest.raises(ValueError, match="actual SHA-256"):
-        register_model(
-            version="v1",
-            file=model.name,
-            metrics=metrics,
-            promote=True,
-            model_dir=tmp_path,
-            independent_validation_report_file=report.name,
-        )
-
+        _validate_external_report(report, "a" * 64)
 
 
 def test_production_predictor_rejects_artifact_hash_mismatch(
@@ -232,6 +202,51 @@ def test_production_predictor_rejects_artifact_hash_mismatch(
                 "metrics": {
                     "independent_validation_report_sha256": report_hash,
                 },
+            }
+        ],
+    }
+    (tmp_path / "registry.json").write_text(
+        json.dumps(registry), encoding="utf-8"
+    )
+    monkeypatch.setattr(
+        predictor,
+        "get_settings",
+        lambda: SimpleNamespace(
+            model_path=str(tmp_path),
+            response_model="response_predictor_v1.pkl",
+            pipeline_mode="production",
+        ),
+    )
+    predictor.load_response_model.cache_clear()
+    try:
+        assert predictor.load_response_model() is None
+    finally:
+        predictor.load_response_model.cache_clear()
+
+
+def test_production_predictor_rejects_self_attested_release_even_with_matching_hashes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    model_path = tmp_path / "response_predictor_v1.pkl"
+    model_path.write_bytes(b"model bytes")
+    report_path = tmp_path / "independent-validation.json"
+    report_path.write_text(
+        json.dumps(_valid_external_report()), encoding="utf-8"
+    )
+    model_hash = hashlib.sha256(model_path.read_bytes()).hexdigest()
+    report_hash = hashlib.sha256(report_path.read_bytes()).hexdigest()
+    registry = {
+        "production_version": "v1",
+        "versions": [
+            {
+                "version": "v1",
+                "file": model_path.name,
+                "status": "production",
+                "independent_validation_passed": True,
+                "model_file_sha256": model_hash,
+                "independent_validation_report_file": report_path.name,
+                "independent_validation_report_sha256": report_hash,
             }
         ],
     }
