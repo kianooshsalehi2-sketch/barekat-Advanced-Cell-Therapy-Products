@@ -228,6 +228,8 @@
       const canWrite = currentUser ? (roleRank[currentUser.role] || 0) >= 2 : false;
       byId("registerDemo").disabled = !canWrite;
       byId("runSimulation").disabled = !canWrite;
+      byId("createDesign").disabled = !canWrite;
+      byId("submitBatch").disabled = !canWrite;
       if (!canWrite) {
         setStatus("demoStatus", "Sign in with a clinician-level account to use write/simulation actions.");
         setStatus("simulationStatus", "Write access is required for simulation actions.");
@@ -294,6 +296,8 @@
     byId("logoutButton").addEventListener("click", () => {
       accessToken = "";
       currentUser = null;
+      activeJobId = "";
+      byId("refreshJob").disabled = true;
       byId("loginPassword").value = "";
       setStatus("authStatus", "Signed out. Token cleared from page memory.");
       updateRoleGates();
