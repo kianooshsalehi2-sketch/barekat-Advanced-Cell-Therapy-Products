@@ -140,7 +140,7 @@ These safeguards are additive output metadata. They do not constitute model vali
 
 The independent-validation JSON report currently contains self-attested cohort identifiers, overlap declarations and metrics. SHA-256 verifies report identity, not the truth of those declarations. Until CellForge can recompute validation metrics from immutable source cohort files and locked patient-level predictions, production model promotion remains disabled. The application also refuses to load a manually registered production model while this release gate is closed.
 
-See [MODEL_RELEASE_GOVERNANCE.md](MODEL_RELEASE_GOVERNANCE.md) for the release conditions and required automated controls. This safeguard does not qualify any model or increase the whole-product TRL. The current whole-product assessment remains **TRL 3**.
+See [MODEL_RELEASE_GOVERNANCE.md](MODEL_RELEASE_GOVERNANCE.md) for the release conditions and required automated controls. This safeguard does not qualify any biological model; it is a separate scientific release gate and does not reverse the bounded software-workflow TRL 4 acceptance recorded below.
 
 ## Stage 4 — TRL 4 controlled-environment validation (2026-12-16)
 
@@ -150,7 +150,7 @@ A six-job PR workflow, run [#49727378565](https://github.com/kianooshsalehi2-ske
 
 The next hardening increment adds a real Celery broker/result-backend task round-trip, MinIO upload/download byte verification (and explicit rejection of local fallback), stricter production configuration validation, and unit tests for these controls. These changes are being validated on a newer branch head; the earlier green run is not being reused as proof for code added afterward.
 
-**Current TRL decision remains 3.** The product will move to TRL 4 only after all mandatory rows in the TRL 4 matrix pass on one exact commit and the evidence package is reviewed. The current branch is not a production deployment; the Compose environment is a controlled engineering test environment. No live PHI, clinical decision-making, or GMP manufacturing use is authorized.
+**Historical gate status at the time of this entry: TRL 3; superseded by the final current-head acceptance below.** The Compose environment is a controlled engineering test environment. No live PHI, clinical decision-making, or GMP manufacturing use is authorized.
 
 
 ## Final Stage 4 acceptance — 2026-12-16
@@ -162,3 +162,18 @@ The acceptance commit is `0d9d9b46673784ded53780a75d0c80c3da30ff6f`; the exact-h
 The CI self-mutation defect was corrected in the acceptance commit: CI no longer has contents-write permission or commits generated cohort files to the source branch. Generated research outputs are retained as workflow artifacts, so the tested branch head remains stable.
 
 **Scope restriction:** TRL 4 applies to integration and controlled-environment validation of the research-stage software workflow. It does not imply clinical validity, independent multi-site validation, patient-care readiness, GMP readiness, live-PHI processing, production deployment or regulatory clearance. The GSE325315 classifier remains exploratory and non-promotable; model release remains fail-closed. TRL 5 work has not been started.
+
+
+## Current final assessment — 2026-12-16 (supersedes earlier pending/TRL 3 entries)
+
+**Decision: TRL 4 is accepted for the bounded CellForge research-software product workflow.**
+
+- Implementation/source revision: `4f1d142b6d0e06bb63bbcb9d2aca4ed483b079ee`.
+- Documentation synchronization revision: `d73c0ce4312eb623eceedc24ce1c5fe5f0369d05` (documentation-only; no application or test code changed).
+- Exact documentation-head PR CI: [#49865037191](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49865037191), completed successfully with all seven jobs green.
+- Full controlled Compose path passed: PostgreSQL/Redis/MinIO readiness, Alembic migrations, bucket initialization, API and worker startup/readiness, aggregate-only GSE325315 response without patient-level rows, Celery broker/result-backend round trip, and MinIO/S3 byte-for-byte object round trip.
+- Unit tests, Ruff, Docker build, simulation software validation, real-data audit/research baseline and dashboard browser E2E/accessibility also passed on the exact documentation-head run.
+
+This TRL 4 decision applies to public/de-identified research cohort intake, provenance/QC, aggregate research reporting, synthetic in-silico workflow simulation, and the integrated API/database/worker/object-storage/dashboard prototype in a controlled environment.
+
+**Explicit exclusions:** no validated clinical prediction, diagnosis or treatment selection; no independent multi-site biological validation; no GMP manufacturing; no live PHI processing; and no production deployment. Application-layer PHI encryption and key management remain a staging/production blocker. Biological predictors remain exploratory and non-promotable. TRL 5 is not accepted and has not been started.

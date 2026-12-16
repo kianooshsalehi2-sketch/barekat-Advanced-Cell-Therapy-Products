@@ -36,7 +36,7 @@ The push-triggered six-job CI run [#49733637845](https://github.com/kianooshsale
 - The dedicated integration verifier reported `{'celery': 'passed', 'object_storage': 'passed', ...}`; the Celery task was submitted through Redis and its result read from the configured result backend. MinIO/S3 upload/download passed byte-for-byte verification and returned an `s3://` object location.
 - Production configuration and fail-closed storage tests are included in the 117-test green suite. Development Compose remained operational.
 
-During the successful real-data job, the workflow generated and pushed a follow-on data-only commit `fb40cb9af1435071d75607afb718d30bd826c7c1` (six generated cohort/data snapshot files; no application source, tests, CI workflow, or documentation changes). GitHub created a PR check for that bot-authored commit, but it ended `action_required` without starting jobs; the push-triggered green run above is on `14cedc5`, not on the newer branch HEAD. Therefore this is a complete green validation of the hardened source revision, but the exact current branch head still requires one final CI run before TRL 4 can be accepted. The whole-product decision remains TRL 3 until that run and the final review are complete.
+Historical note: at the time of this earlier execution, the exact branch head still required revalidation and the whole-product decision was TRL 3. This pending status is superseded by the final current-head acceptance below.
 
 ## Current engineering evidence
 
@@ -110,3 +110,14 @@ The PR remains Draft and unmerged; `main` was not changed.
 This acceptance covers an integrated, controlled-environment research-software prototype for public/de-identified cohort intake, provenance/QC, aggregate research reporting, CAR-T workflow simulation, authenticated dashboard, API/database, asynchronous worker and object storage. It does **not** establish clinical predictive validity, independent multi-site model validation, patient-care suitability, GMP manufacturing readiness, live-PHI handling, production deployment or regulatory clearance. The GSE325315 Cohort-3 cfRNA result remains exploratory and non-promotable; CRS, ICANS and ICAHT predictors are not validated, and no production-approved clinical model exists. The PHI encryption/key-management gate continues to block staging and production.
 
 The branch remains `data/real-cohort-ingestion`; PR #1 is open and Draft. The `main` branch has not been modified or merged.
+
+
+## Final exact-head revalidation — 2026-12-16
+
+The documentation synchronization commit `d73c0ce4312eb623eceedc24ce1c5fe5f0369d05` was validated by the complete seven-job PR workflow [#49865037191](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49865037191), which completed successfully on that exact SHA. It includes all application/test code from implementation revision `4f1d142b6d0e06bb63bbcb9d2aca4ed483b079ee`; only README/TR L acceptance documentation was synchronized in `d73c0ce`.
+
+All seven jobs passed: Unit tests; Lint; Real-data cohort audit and research baseline; TRL-5 simulation validation (software validation only); Docker build; Dashboard browser E2E and accessibility; Full Compose integration smoke test.
+
+The Compose run verified infrastructure readiness, migrations, bucket initialization, API/worker startup, API readiness, aggregate-only cohort output without patient-level prediction rows, Celery task/result-backend execution, and MinIO/S3 byte-for-byte upload/download. The exact-head run is the current controlling engineering evidence.
+
+**Final decision:** TRL 4 accepted for the bounded research-software workflow described above. PHI encryption/key management and independent biological validation remain explicit restrictions; they do not authorize staging/production, clinical, or GMP use.
