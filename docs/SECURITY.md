@@ -50,6 +50,7 @@ This gate prevents the current application from being represented as ready for a
 - Model release remains fail-closed without an independently validated, hash-bound report and matching model artifact.
 - Production configuration rejects weak secrets, optional authentication, debug mode, disabled audit, local storage, non-HTTPS S3 endpoints and default S3 credentials.
 - Dashboard bearer tokens are held in page memory, cleared on sign-out/reload, and sent only to the same-origin `/api/v1` path. Dashboard controls are role-gated; server-side authorization remains authoritative.
+- API responses now carry defensive browser headers and sensitive API/metrics responses are marked `Cache-Control: no-store`. The Prometheus endpoint requires an administrator token whenever authentication is required (staging/production).
 - CI security controls now include Bandit static analysis, pip-audit dependency vulnerability checks, and an OWASP ZAP OpenAPI-driven active API scan against an isolated ephemeral development stack. These automated checks do not replace an independent, authenticated penetration test.
 
 ## 4. Known security gaps — deployment blockers
@@ -65,6 +66,7 @@ This gate prevents the current application from being represented as ready for a
 | Project tenant isolation | Authenticated patient, design, simulation, protocol and batch routes require owner/admin project access; object keys use project prefixes; cross-project negative tests are added | Independent authorization review and operational access-control validation; this does not replace PHI encryption |
 | Secrets management | Environment-based configuration | Use a managed secrets service; remove development defaults from deployed environments |
 | Login abuse protection | No distributed per-IP/per-account throttling or password-spray detection is implemented | Add shared rate limiting, abuse telemetry and alerting; verify behavior across multiple API workers |
+| Staging configuration | Earlier guards applied only to production, not staging | Staging and production now share strong-secret, mandatory-auth, debug-off, audit-on, HTTPS S3 and non-default credential checks |
 | Operational security | No production threat model, penetration test or incident-response exercise is recorded | Complete threat model, vulnerability scanning, penetration test and incident runbook |
 
 ## 5. Security acceptance criteria

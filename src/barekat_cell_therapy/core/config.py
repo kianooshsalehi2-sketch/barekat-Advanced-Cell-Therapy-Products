@@ -83,19 +83,19 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _production_guards(self) -> "Settings":
         """Refuse to boot a production deployment with development security defaults."""
-        if self.app_env == "production":
+        if self.app_env in {"staging", "production"}:
             if "change-me" in self.secret_key or len(self.secret_key) < 32:
-                raise ValueError("SECRET_KEY must be a strong non-default value in production")
+                raise ValueError("SECRET_KEY must be a strong non-default value outside development")
             if not self.auth_required:
-                raise ValueError("AUTH_REQUIRED must be true in production")
+                raise ValueError("AUTH_REQUIRED must be true outside development")
             if self.debug:
-                raise ValueError("DEBUG must be false in production")
+                raise ValueError("DEBUG must be false outside development")
             if not self.audit_log_enabled:
-                raise ValueError("AUDIT_LOG_ENABLED must be true in production")
+                raise ValueError("AUDIT_LOG_ENABLED must be true outside development")
             if self.storage_backend != "s3":
-                raise ValueError("STORAGE_BACKEND must be s3 in production")
+                raise ValueError("STORAGE_BACKEND must be s3 outside development")
             if not self.s3_endpoint.startswith("https://"):
-                raise ValueError("S3_ENDPOINT must use HTTPS in production")
+                raise ValueError("S3_ENDPOINT must use HTTPS outside development")
             if self.s3_access_key == "barekat" or self.s3_secret_key == "barekatsecret":
                 raise ValueError("S3 credentials must be changed from development defaults")
         if self.app_env in {"staging", "production"}:

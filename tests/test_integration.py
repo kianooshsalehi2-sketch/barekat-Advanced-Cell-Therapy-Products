@@ -171,17 +171,23 @@ def test_production_refuses_development_security_defaults(monkeypatch):
     }
     with pytest.raises(ValueError, match="PHI encryption"):
         Settings(**secure)
-    with pytest.raises(ValueError, match="PHI encryption"):
+    with pytest.raises(ValueError, match="SECRET_KEY"):
         Settings(app_env="staging")
+    with pytest.raises(ValueError, match="PHI encryption"):
+        Settings(**(secure | {"app_env": "staging"}))
     monkeypatch.setattr(config_module, "PHI_ENCRYPTION_IMPLEMENTED", True)
     assert Settings(**secure)
-    for override, expected_error in (
-        ({"debug": True}, "DEBUG"),
-        ({"audit_log_enabled": False}, "AUDIT_LOG_ENABLED"),
-        ({"storage_backend": "local"}, "STORAGE_BACKEND"),
-        ({"s3_endpoint": "http://objects.example.invalid"}, "HTTPS"),
-        ({"s3_access_key": "barekat"}, "S3 credentials"),
-        ({"s3_secret_key": "barekatsecret"}, "S3 credentials"),
-    ):
-        with pytest.raises(ValueError, match=expected_error):
-            Settings(**(secure | override))
+    secure_staging = secure | {"app_env": "staging"}
+    assert Settings(**secure_staging)
+    for secure_environment in (secure, secure_staging):
+        for override, expected_error in (
+            ({"debug": True}, "DEBUG"),
+            ({"auth_required": False}, "AUTH_REQUIRED"),
+            ({"audit_log_enabled": False}, "AUDIT_LOG_ENABLED"),
+            ({"storage_backend": "local"}, "STORAGE_BACKEND"),
+            ({"s3_endpoint": "http://objects.example.invalid"}, "HTTPS"),
+            ({"s3_access_key": "barekat"}, "S3 credentials"),
+            ({"s3_secret_key": "barekatsecret"}, "S3 credentials"),
+        ):
+            with pytest.raises(ValueError, match=expected_error):
+                Settings(**(secure_environment | override))

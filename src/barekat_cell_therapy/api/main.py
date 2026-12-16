@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import structlog
-from fastapi import FastAPI, Response
+from fastapi import Depends, FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -12,6 +12,8 @@ from barekat_cell_therapy import __version__
 from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, projects, research, therapy, workspaces
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.metrics import metrics_payload
+from barekat_cell_therapy.core.rbac import require_role
+from barekat_cell_therapy.models.user import User
 
 logger = structlog.get_logger(__name__)
 
@@ -34,6 +36,21 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
         docs_url="/docs" if settings.debug else None,
     )
+
+    @app.middleware("http")
+    async def add_security_headers(request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+        if request.url.path.startswith(settings.api_prefix) or request.url.path == "/metrics":
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     app.add_middleware(
         CORSMiddleware,
@@ -58,7 +75,9 @@ def create_app() -> FastAPI:
     if settings.metrics_enabled:
 
         @app.get("/metrics", include_in_schema=False)
-        def prometheus_metrics() -> Response:
+        def prometheus_metrics(
+            _: User | None = Depends(require_role("admin")),
+        ) -> Response:
             payload, content_type = metrics_payload()
             return Response(content=payload, media_type=content_type)
 

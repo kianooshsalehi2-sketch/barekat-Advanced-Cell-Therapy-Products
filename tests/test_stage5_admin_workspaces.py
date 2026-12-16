@@ -578,3 +578,26 @@ def test_legacy_password_hash_is_upgraded_after_successful_login(client):
         assert not needs_rehash(upgraded.hashed_password)
     finally:
         db.close()
+
+
+
+def test_security_headers_and_metrics_require_admin_when_auth_is_required(client, monkeypatch):
+    from barekat_cell_therapy.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "auth_required", True)
+
+    health = client.get("/api/v1/health/live")
+    assert health.status_code == 200
+    assert health.headers["X-Content-Type-Options"] == "nosniff"
+    assert health.headers["X-Frame-Options"] == "DENY"
+    assert health.headers["Referrer-Policy"] == "no-referrer"
+    assert health.headers["Cache-Control"] == "no-store"
+
+    denied = client.get("/metrics")
+    assert denied.status_code == 401
+
+    admin = _register_admin(client)
+    metrics = client.get("/metrics", headers=_headers(admin["access_token"]))
+    assert metrics.status_code == 200
+    assert metrics.headers["Cache-Control"] == "no-store"
