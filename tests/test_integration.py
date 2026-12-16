@@ -84,7 +84,11 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.post(f"{P}/patients/", json=_patient("RB_0")).status_code == 401
 
     def login(email, role, admin_tok=None):
-        h = {"Authorization": f"Bearer {admin_tok}"} if admin_tok else None
+        h = (
+            {"Authorization": f"Bearer {admin_tok}"}
+            if admin_tok
+            else {"X-Bootstrap-Token": "test-only-bootstrap-token"}
+        )
         client.post(
             f"{P}/auth/register",
             json={"email": email, "password": "pw-123456", "role": role},
