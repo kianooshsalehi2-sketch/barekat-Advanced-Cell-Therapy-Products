@@ -43,6 +43,7 @@ This gate prevents the current application from being represented as ready for a
 - Subject identifiers are not embedded in object-key path components; profile and protocol keys use deterministic SHA-256 components. Local-storage paths therefore do not interpret user-supplied identifiers as directory paths. Storage keys are independently checked for traversal and symlink escapes before local or S3 access.
 - Audit events for patient/design/simulation/protocol/batch and project operations, including sensitive record reads, carry project scope. Non-admin scientists can read only audit events for projects they own; global audit review is administrator-only.
 - The asynchronous batch worker verifies the job/project association and refuses work for archived or missing projects before creating research artifacts.
+- API and Celery worker containers run with fixed non-root UID/GID `10001`, `no-new-privileges`, and all Linux capabilities dropped. Research cohort inputs are mounted read-only; uploads, model artifacts and processed work are separated into dedicated persistent Docker volumes.
 - These logical application-level authorization controls are not a substitute for field/object encryption, infrastructure isolation, or a PHI compliance review.
 - User-directory responses exclude password hashes.
 - Audit events are recorded for user lifecycle actions and project-scoped record creates/reads.

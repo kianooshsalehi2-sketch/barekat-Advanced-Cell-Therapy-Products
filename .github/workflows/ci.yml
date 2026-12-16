@@ -354,6 +354,13 @@ jobs:
           assert "patient_predictions" not in payload
           PY
 
+      - name: Verify API and worker run as non-root
+        run: |
+          test "$(docker compose exec -T api id -u | tr -d '\r')" = "10001"
+          test "$(docker compose exec -T api id -g | tr -d '\r')" = "10001"
+          test "$(docker compose exec -T worker id -u | tr -d '\r')" = "10001"
+          test "$(docker compose exec -T worker id -g | tr -d '\r')" = "10001"
+
       - name: Verify worker process is running
         run: |
           docker compose ps worker
