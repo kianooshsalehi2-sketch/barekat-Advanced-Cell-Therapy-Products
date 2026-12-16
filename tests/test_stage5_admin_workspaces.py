@@ -49,6 +49,7 @@ def client():
 def _register_admin(client: TestClient) -> dict:
     response = client.post(
         "/api/v1/auth/register",
+        headers={"X-Bootstrap-Token": "test-only-bootstrap-token"},
         json={
             "email": "root@cellforge.test",
             "password": "initial-root-password",
