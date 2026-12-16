@@ -29,6 +29,31 @@ class StorageService:
             config=Config(signature_version="s3v4"),
         )
 
+    @staticmethod
+    def _validate_object_key(object_key: str) -> str:
+        """Reject absolute, traversal, empty, and platform-specific path components."""
+        if (
+            not isinstance(object_key, str)
+            or not object_key
+            or "\\\" in object_key
+            or "\x00" in object_key
+            or object_key.startswith("/")
+        ):
+            raise ValueError("Invalid object key")
+        parts = object_key.split("/")
+        if any(part in {"", ".", ".."} for part in parts):
+            raise ValueError("Invalid object key")
+        return object_key
+
+    def _local_path(self, object_key: str) -> Path:
+        """Resolve a local key and reject symlink escapes from the storage root."""
+        safe_key = self._validate_object_key(object_key)
+        root = self.local_dir.resolve()
+        target = (root / safe_key).resolve()
+        if not target.is_relative_to(root):
+            raise ValueError("Object key resolves outside the local storage directory")
+        return target
+
     def ensure_bucket(self) -> None:
         if self.client is None:
             return
@@ -47,6 +72,7 @@ class StorageService:
         object_key: str,
         content_type: str = "application/octet-stream",
     ) -> str:
+        object_key = self._validate_object_key(object_key)
         if self.local_only:
             return self._write_local(data, object_key)
         try:
@@ -64,10 +90,10 @@ class StorageService:
             return self._write_local(data, object_key)
 
     def _write_local(self, data: bytes, object_key: str) -> str:
-        local_path = self.local_dir / object_key
+        local_path = self._local_path(object_key)
         local_path.parent.mkdir(parents=True, exist_ok=True)
         local_path.write_bytes(data)
-        return str(local_path.resolve())
+        return str(local_path)
 
     def upload_json(self, payload: dict | list, object_key: str) -> str:
         return self.upload_bytes(
@@ -77,8 +103,9 @@ class StorageService:
         )
 
     def download_bytes(self, object_key: str) -> bytes:
+        object_key = self._validate_object_key(object_key)
         if self.local_only:
-            return (self.local_dir / object_key).read_bytes()
+            return self._local_path(object_key).read_bytes()
         try:
             buffer = io.BytesIO()
             self.client.download_fileobj(self.bucket, object_key, buffer)
@@ -86,7 +113,7 @@ class StorageService:
         except Exception:
             if self.production:
                 raise
-            return (self.local_dir / object_key).read_bytes()
+            return self._local_path(object_key).read_bytes()
 
     def download_json(self, object_key: str) -> dict | list:
         return json.loads(self.download_bytes(object_key).decode("utf-8"))

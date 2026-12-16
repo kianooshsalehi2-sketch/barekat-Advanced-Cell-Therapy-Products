@@ -98,3 +98,29 @@ def test_project_object_keys_hide_subject_identifiers_and_are_namespaced():
     assert subject_id not in protocol_key
     assert ".." not in profile_key.split("/")[-1]
     assert ".." not in protocol_key.split("/")[-2]
+
+
+def test_storage_rejects_traversal_and_absolute_object_keys(monkeypatch, tmp_path):
+    service = _service(monkeypatch, tmp_path, "development")
+    outside = tmp_path.parent / "escape.bin"
+
+    for key in ("../escape.bin", "nested/../../escape.bin", "/absolute.bin", r"..\\escape.bin", "nested//file.bin"):
+        with pytest.raises(ValueError, match="Invalid object key"):
+            service.upload_bytes(b"blocked", key)
+        with pytest.raises(ValueError, match="Invalid object key"):
+            service.download_bytes(key)
+
+    assert not outside.exists()
+
+
+def test_storage_rejects_symlink_escape_from_local_root(monkeypatch, tmp_path):
+    service = _service(monkeypatch, tmp_path, "development")
+    outside = tmp_path.parent / "outside-storage"
+    outside.mkdir()
+    (tmp_path / "linked").symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(ValueError, match="outside the local storage directory"):
+        service.upload_bytes(b"blocked", "linked/escape.bin")
+    with pytest.raises(ValueError, match="outside the local storage directory"):
+        service.download_bytes("linked/escape.bin")
+    assert not (outside / "escape.bin").exists()
