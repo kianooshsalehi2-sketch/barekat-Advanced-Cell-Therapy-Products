@@ -1114,7 +1114,7 @@
       "source_type": "Peer-reviewed longitudinal single-cell PBMC/TCR cohort with author-provided per-cell clinical labels; raw FASTQ availability is restricted by a Kite Pharma data-use agreement",
       "status": "candidate_pending_author_metadata_intake_and_patient_reconciliation",
       "metadata_sample_mapping_review": "NOT_STARTED",
-      "permitted_use": "Baseline/leukapheresis PBMC patient-level signature transfer research only after exact patient/sample/outcome reconciliation, cross-study overlap review and feature harmonisation. R means Relapsed, not Responder. Not plasma cfRNA and not approved for clinical prediction.",
+      "permitted_use": "Baseline/leukapheresis PBMC response-signature research only after exact cell-ID-to-GSM-to-patient crosswalk, cross-study overlap review and feature harmonisation. The author metadata is per-cell and has no patient identifier. R means Relapsed, not Responder. Not plasma cfRNA; no clinical prediction.",
       "timepoint": "Leukapheresis/baseline and post-infusion weeks 4, months 6 and 12",
       "supplement_urls": [
         "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE290nnn/GSE290722/suppl/GSE290722_metadata.csv.gz",
@@ -1125,7 +1125,7 @@
         "The publication reports 32 enrolled patients and 29 with consent for clinical outcome analysis, with groups LtR=13, R=8 and NR=8.",
         "Response semantics: LtR=long-term responder, R=relapsed, NR=non-responder, Unknown=unknown. R must not be interpreted as responder.",
         "The authors report P13 as insufficient single-cell yield and remove 10,677 doublet-enriched cells from downstream analyses.",
-        "The author metadata is per-cell. CellForge aggregates by participant_id; only baseline/leukapheresis samples may be used for pre-infusion signature transfer.",
+        "The author metadata is per-cell and has no participant_id column. CellForge joins exact Cell.id values to baseline Leukapheresis RNA sample headers and maps the GSM filename's P# alias; unmapped or ambiguous cells are excluded. Post-infusion cells must not enter pre-infusion signature transfer.",
         "Cross-study patient overlap with GSE267097 remains unassessed. Feature and cell-type harmonisation must be frozen before any external score.",
         "This is PBMC single-cell RNA/TCR data, not plasma cfRNA; it cannot directly validate GSE325315.",
         "Raw FASTQ data are available only under a Kite Pharma Data Use Agreement; this intake downloads public processed metadata only.",

@@ -106,7 +106,7 @@ Sources: [peer-reviewed article](https://haematologica.org/article/view/14143), 
 
 ### GSE290722 — independent PBMC response-research candidate
 
-GSE290722 is a 2025 longitudinal PBMC single-cell RNA/TCR study of 32 enrolled axi-cel LBCL patients; 29 consented to outcome analysis. The primary paper reports LtR=13, R=8 (relapsed), NR=8. GEO lists 184 sample records across leukapheresis/baseline and post-infusion weeks 4, months 6 and 12. The author-supplied `GSE290722_metadata.csv.gz` contains per-cell response and timepoint labels; CellForge aggregates these by `participant_id` so cells are not treated as independent patients. The source paper identifies P13 as insufficient single-cell yield and reports removal of 10,677 doublet-enriched cells.
+GSE290722 is a 2025 longitudinal PBMC single-cell RNA/TCR study of 32 enrolled axi-cel LBCL patients; 29 consented to outcome analysis. The primary paper reports LtR=13, R=8 (relapsed), NR=8. GEO lists 184 sample records across leukapheresis/baseline and post-infusion weeks 4, months 6 and 12. The author-supplied `GSE290722_metadata.csv.gz` contains per-cell response and timepoint labels but no patient identifier. CellForge obtains the patient alias from the GSM sample filename and joins it to the author metadata only through exact cell-ID matches between `Cell.id` and the baseline Leukapheresis RNA sample header. It downloads only baseline RNA sample headers for this crosswalk, not post-infusion expression files. Cells without an unambiguous exact match, and all post-infusion cells, are excluded from the baseline patient manifest. The source paper identifies P13 as insufficient single-cell yield and reports removal of 10,677 doublet-enriched cells.
 
 Run:
 
@@ -114,7 +114,7 @@ Run:
 python scripts/download_geo290722.py --output-dir data/real/GSE290722
 ```
 
-The intake downloads only the public GEO Series Matrix and per-cell author metadata. It builds a patient-level pseudonymous manifest, reports exact participant/label/timepoint coverage, and stores SHA-256 provenance. It does not retrieve raw FASTQ files, which the paper makes available only under a Kite Pharma Data Use Agreement.
+The intake downloads the public GEO Series Matrix and per-cell author metadata, then downloads baseline Leukapheresis RNA files solely to read the cell-column headers. It joins those exact cell IDs to the author `Cell.id` records and maps patients from the GEO filename's P# alias. Expression values are not read or retained; raw baseline files are held only in a temporary directory, and only source hashes, sample IDs, cell counts and the resulting pseudonymous patient manifest are retained. It does not retrieve raw FASTQ files, which the paper makes available only under a Kite Pharma Data Use Agreement.
 
 **Critical label semantics:** `LtR` means long-term responder; `R` means relapsed; `NR` means non-responder. `R` is not responder. The 29 outcome-consenting patients are the clinical units of analysis; cells and 184 sample records are not additional independent patients. Only baseline/leukapheresis data may be considered for a pre-infusion feature-transfer analysis. Post-infusion measurements must not leak into baseline prediction.
 
