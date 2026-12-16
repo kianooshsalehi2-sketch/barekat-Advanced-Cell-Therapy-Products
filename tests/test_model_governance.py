@@ -108,6 +108,7 @@ def test_production_predictor_never_loads_candidate_model(
             pipeline_mode="production",
         ),
     )
+    monkeypatch.setattr(predictor, "PRODUCTION_MODEL_RELEASE_ENABLED", True)
     predictor.load_response_model.cache_clear()
     try:
         assert predictor.load_response_model() is None
@@ -217,6 +218,7 @@ def test_production_predictor_rejects_artifact_hash_mismatch(
             pipeline_mode="production",
         ),
     )
+    monkeypatch.setattr(predictor, "PRODUCTION_MODEL_RELEASE_ENABLED", True)
     predictor.load_response_model.cache_clear()
     try:
         assert predictor.load_response_model() is None
