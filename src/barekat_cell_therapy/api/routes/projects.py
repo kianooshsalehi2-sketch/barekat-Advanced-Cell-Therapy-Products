@@ -83,6 +83,7 @@ def create_project(
     write_audit(
         db, "project.create", "project", row.project_id,
         actor_id=actor.user_id, detail={"workspace_id": row.workspace_id, "name": row.name},
+        project_id=row.project_id,
     )
     return _response(row)
 
@@ -138,7 +139,10 @@ def update_project(
         db.rollback()
         raise HTTPException(status_code=409, detail="Project name already exists in this workspace") from exc
     db.refresh(row)
-    write_audit(db, "project.update", "project", row.project_id, actor_id=actor.user_id)
+    write_audit(
+        db, "project.update", "project", row.project_id,
+        actor_id=actor.user_id, project_id=row.project_id,
+    )
     return _response(row)
 
 
@@ -155,5 +159,8 @@ def archive_project(
     row.status = "archived"
     db.commit()
     db.refresh(row)
-    write_audit(db, "project.archive", "project", row.project_id, actor_id=actor.user_id)
+    write_audit(
+        db, "project.archive", "project", row.project_id,
+        actor_id=actor.user_id, project_id=row.project_id,
+    )
     return _response(row)
