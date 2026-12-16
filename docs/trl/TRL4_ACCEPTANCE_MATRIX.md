@@ -2,7 +2,7 @@
 
 **Assessment date:** 2026-12-16  
 **Target:** TRL 4 — integrated research-stage software prototype validated in a controlled laboratory-like environment  
-**Current whole-product decision:** TRL 3; TRL 4 gate is not yet accepted  
+**Current whole-product decision:** TRL 4 accepted for the explicitly bounded research-software scope; no clinical, biological or GMP validation is implied  
 **Explicit exclusions:** clinical prediction, patient-care decisions, GMP manufacturing, live PHI processing and production deployment
 
 TRL 4 is assessed only for the declared research software workflow: public/de-identified cohort intake, provenance and QC, aggregate research reporting, CAR-T workflow simulation, and the integrated API/database/worker/object-storage prototype. This scope does not claim that any biological model is clinically valid.
@@ -16,12 +16,12 @@ TRL 4 is assessed only for the declared research software workflow: public/de-id
 | 3. Research analysis reproducibility | Reproducible scripts, saved patient-level OOF predictions, metric reports, source/script/model hashes and explicit internal/external validation boundary | GSE267097 OOF evidence and artifact manifest; GSE325315 locked Cohort-3 holdout pipeline and hash-verified research candidate; CI run #49727378565 passed the real-data job | **Passed for research evidence** |
 | 4. Core application integration | API, relational persistence, migrations, background worker and object storage start together in controlled environment | Full Compose run #49727378565 passed PostgreSQL/Redis/MinIO startup, migrations, bucket initialization, API readiness, aggregate validation endpoint and worker process check | **Passed at smoke-test level** |
 | 5. Aggregate research API | Cohort validation endpoint serves aggregate metrics and provenance without patient-level prediction rows | Compose test verified GSE325315 aggregate endpoint and absence of patient-level rows | **Passed** |
-| 6. Asynchronous worker execution | A real task is submitted through the broker, executed by the worker and returned through the result backend | A bounded Celery integration smoke task and broker round-trip verifier have been added; latest CI has not yet completed this test | **Pending** |
-| 7. Object-storage read/write | Upload and download a test object through MinIO/S3; verify bytes and reject local fallback | Compose verifier now performs upload/download and fails if the storage service silently falls back to local disk; latest CI pending | **Pending** |
-| 8. Integrated storage/worker workflow | API, database, worker and MinIO operate together with explicit test evidence | Prior Compose run proves startup and API availability; new worker and object-storage round-trip checks are queued in the latest run | **Pending** |
-| 9. Security baseline | RBAC and audit tests, rejection of weak production settings, fail-closed model release | RBAC/audit and model-governance tests passed in prior run; production configuration guards now also reject debug mode, disabled audit, local storage, HTTP S3 endpoints and default object-store credentials | **Pending latest CI** |
-| 10. Build and code quality | Docker image builds; lint and full unit suite pass on the same source revision | Docker build, Ruff and 112 unit tests passed on the prior validated source snapshot; new tests and integration verifier require a green run on current HEAD | **Pending latest CI** |
-| 11. Controlled-environment evidence package | One identified commit, complete CI job results, Compose logs/artifacts, test-data classification and reproducible setup instructions | Run #49727378565 passed all six jobs on commit d116d49; it predates the additional Celery/MinIO round-trip and production-config hardening changes | **Partial** |
+| 6. Asynchronous worker execution | A real task is submitted through the broker, executed by the worker and returned through the result backend | Exact-head Compose run #49736809051 submitted the Celery task through Redis and received its result from the configured result backend | **Passed** |
+| 7. Object-storage read/write | Upload and download a test object through MinIO/S3; verify bytes and reject local fallback | Exact-head Compose run #49736809051 verified byte-for-byte MinIO/S3 upload/download and an `s3://` location; production storage errors fail closed | **Passed** |
+| 8. Integrated storage/worker workflow | API, database, worker and MinIO operate together with explicit test evidence | Exact-head Compose run #49736809051 started PostgreSQL, Redis, MinIO, API and worker; migrations, API readiness, aggregate endpoint, Celery and S3 round trips all passed | **Passed** |
+| 9. Security baseline | RBAC and audit tests, rejection of weak production settings, fail-closed model release | Exact-head 117-test suite passed, including production configuration guards, model-release fail-closed behavior and production storage fail-closed tests | **Passed** |
+| 10. Build and code quality | Docker image builds; lint and full unit suite pass on the same source revision | Exact-head run #49736809051 passed Ruff, 117 unit tests and Docker image build | **Passed** |
+| 11. Controlled-environment evidence package | One identified commit, complete CI job results, Compose logs/artifacts, test-data classification and reproducible setup instructions | Exact-head PR run #49736809051 completed all six jobs successfully on `0d9d9b46673784ded53780a75d0c80c3da30ff6f`; real-data artifacts, Compose evidence and this matrix are retained | **Passed** |
 
 ## Latest controlled-environment execution (2026-12-16)
 
@@ -63,3 +63,29 @@ This is meaningful TRL 4 engineering evidence, but it is not the final acceptanc
 Do not change the whole-product TRL to 4 until every mandatory item above has passed on the same source-code revision and the evidence package has been reviewed. A green simulation-only test, a green unit suite on SQLite, a successful Docker build, or a running worker process alone is not sufficient.
 
 Even after TRL 4 is accepted, TRL 5 remains a separate gate requiring validation in a relevant target environment and additional product-specific evidence. No clinical or GMP claim follows from either software maturity level.
+
+
+## Final TRL 4 acceptance — 2026-12-16
+
+**Decision: TRL 4 accepted for the bounded CellForge research-software prototype.**
+
+The exact current branch head at acceptance was `0d9d9b46673784ded53780a75d0c80c3da30ff6f`. GitHub Actions PR run [#49736809051](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49736809051) completed successfully on that exact SHA with all six jobs green:
+
+1. Ruff lint — passed.
+2. Unit tests — **117 passed, 4 warnings**.
+3. Real-data cohort audit and research baseline — passed; all configured cohort intake, manifest/QC, locked GSE325315 Cohort-3 evaluation, research-only artifact checks and artifact uploads completed.
+4. Docker build — passed.
+5. Synthetic simulation validation — passed as a software test only.
+6. Full Compose integration — passed; PostgreSQL/Redis/MinIO readiness, migrations, bucket initialization, API readiness, aggregate-only research endpoint, worker startup, Celery broker/result-backend round trip and MinIO/S3 byte-for-byte upload/download all passed.
+
+The Compose verifier returned `celery: passed`, `object_storage: passed`, and an `s3://` object location. The aggregate endpoint test confirmed patient-level prediction rows are not returned. Production configuration and storage fail-closed guards are covered by the passing unit suite.
+
+### CI workflow defect corrected
+
+The previous real-data job wrote generated cohort/report files back to its own source branch. That mutated the validated branch head and caused follow-on bot-authored PR checks to end in `action_required` without jobs. Commit `0d9d9b4` removed the branch-write permission and automatic commit step. Research outputs remain available as workflow artifacts (eight artifact upload steps); CI now validates the source branch without mutating it. The branch head remained the exact tested SHA during acceptance.
+
+### Scope and limitations
+
+This acceptance is for an integrated research-stage software prototype validated in a controlled Compose environment. It does **not** establish clinical predictive validity, multi-site external model validation, patient-care suitability, GMP manufacturing readiness, live-PHI handling, production deployment or regulatory clearance. The exploratory GSE325315 holdout remains weak/non-promotable and all model promotion remains blocked. These scientific/product limitations do not negate the bounded software-integration TRL 4 result, but they prevent any broader clinical or biological maturity claim.
+
+The PR remains Draft and unmerged; `main` was not changed.
