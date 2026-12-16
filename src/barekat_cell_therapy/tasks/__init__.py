@@ -45,20 +45,28 @@ def train_model_task(csv_path: str = "data/raw/synthetic_patients.csv") -> dict:
 
 
 @celery_app.task(name="barekat_cell_therapy.batch_simulate")
-def batch_simulate_task(job_id: str, patient_ids: list[str]) -> dict:
+def batch_simulate_task(
+    job_id: str, patient_ids: list[str], project_id: str | None = None
+) -> dict:
     db = SessionLocal()
     try:
-        job = db.query(BatchJob).filter(BatchJob.job_id == job_id).first()
+        job_query = db.query(BatchJob).filter(BatchJob.job_id == job_id)
+        if project_id is not None:
+            job_query = job_query.filter(BatchJob.project_id == project_id)
+        job = job_query.first()
         if job:
             job.status = "running"
             db.commit()
 
         results = []
         for pid in patient_ids:
-            design = create_car_design(db, CarDesignRequest(patient_id=pid))
+            design = create_car_design(
+                db, CarDesignRequest(project_id=project_id, patient_id=pid), project_id=project_id
+            )
             sim = run_simulation(
                 db,
-                SimulationRequest(patient_id=pid, design_id=design.design_id),
+                SimulationRequest(project_id=project_id, patient_id=pid, design_id=design.design_id),
+                project_id=project_id,
             )
             results.append(sim.model_dump(mode="json"))
             if job:
