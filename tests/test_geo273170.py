@@ -7,7 +7,7 @@ import tarfile
 
 import pytest
 
-from scripts.download_geo273170 import audit_tar_archive, parse_series_matrix
+from scripts.download_geo273170 import FILES, audit_tar_archive, parse_series_matrix
 
 
 def _write_matrix(path):
@@ -90,3 +90,7 @@ def test_archive_audit_rejects_symlink_members(tmp_path):
 
     with pytest.raises(ValueError, match="Non-regular"):
         audit_tar_archive(archive_path)
+
+
+def test_ci_intake_does_not_download_large_supplementary_archive():
+    assert set(FILES) == {"series_matrix"}
