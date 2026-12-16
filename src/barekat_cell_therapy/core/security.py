@@ -1,4 +1,4 @@
-"""Security: lightweight JWT with PyJWT and PBKDF2."""
+"""Security: JWT and versioned PBKDF2 password hashing."""
 
 from __future__ import annotations
 
@@ -11,21 +11,45 @@ import jwt
 from barekat_cell_therapy.core.config import get_settings
 
 ALGORITHM = "HS256"
+PASSWORD_HASH_SCHEME = "pbkdf2_sha256"
+PASSWORD_HASH_ITERATIONS = 600_000
+LEGACY_PASSWORD_HASH_ITERATIONS = 120_000
+PASSWORD_SALT_BYTES = 16
 
 
 def hash_password(password: str, salt: str | None = None) -> str:
-    salt = salt or secrets.token_hex(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 120_000)
-    return f"{salt}${digest.hex()}"
+    """Create a versioned PBKDF2-SHA256 hash for new passwords."""
+    salt = salt or secrets.token_hex(PASSWORD_SALT_BYTES)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt.encode("utf-8"), PASSWORD_HASH_ITERATIONS
+    )
+    return "pbkdf2_sha256$600000$" + salt + "$" + digest.hex()
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify current versioned hashes and legacy 120k-iteration hashes."""
     try:
-        salt, digest = hashed_password.split("$", 1)
-    except ValueError:
+        parts = hashed_password.split("$")
+        if len(parts) == 4 and parts[0] == PASSWORD_HASH_SCHEME:
+            iterations = int(parts[1])
+            salt, expected_hex = parts[2], parts[3]
+            if iterations < PASSWORD_HASH_ITERATIONS or iterations > 2_000_000:
+                return False
+        elif len(parts) == 2:
+            salt, expected_hex = parts
+            iterations = LEGACY_PASSWORD_HASH_ITERATIONS
+        else:
+            return False
+
+        expected = bytes.fromhex(expected_hex)
+        if len(expected) != hashlib.sha256().digest_size or not salt:
+            return False
+        actual = hashlib.pbkdf2_hmac(
+            "sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), iterations
+        )
+        return secrets.compare_digest(actual, expected)
+    except (TypeError, ValueError, UnicodeError):
         return False
-    check = hashlib.pbkdf2_hmac("sha256", plain_password.encode(), salt.encode(), 120_000).hex()
-    return secrets.compare_digest(check, digest)
 
 
 def create_access_token(user_id: str, role: str, email: str) -> str:
