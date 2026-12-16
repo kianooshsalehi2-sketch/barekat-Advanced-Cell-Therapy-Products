@@ -392,6 +392,138 @@ jobs:
           name: trl5-simulation-evidence
           path: trl5-evidence/
 
+
+  security-analysis:
+    name: Static security and dependency audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: \${{ env.PYTHON_VERSION }}
+
+      - name: Install application dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Freeze application dependency set
+        run: pip freeze --exclude-editable > /tmp/cellforge-requirements.txt
+
+      - name: Install security analysis tools
+        run: pip install bandit==1.9.4 pip-audit==2.10.1
+
+      - name: Run Bandit Python SAST
+        run: |
+          mkdir -p security-reports
+          bandit -r src scripts -ll -ii -f json -o security-reports/bandit.json
+
+      - name: Audit Python dependencies for known vulnerabilities
+        run: |
+          pip-audit \\
+            --requirement /tmp/cellforge-requirements.txt \\
+            --progress-spinner off \\
+            --format json \\
+            --output security-reports/pip-audit.json
+
+      - name: Upload static and dependency scan reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cellforge-static-and-dependency-security-reports
+          path: security-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  security-dast:
+    name: OWASP ZAP API active scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Prepare isolated development environment
+        run: |
+          cp .env.example .env
+          mkdir -p security-reports
+          chmod 777 security-reports
+
+      - name: Start isolated database, cache and object storage
+        run: docker compose up -d --build postgres redis minio
+
+      - name: Wait for infrastructure readiness
+        shell: bash
+        run: |
+          set -e
+          for attempt in $(seq 1 40); do
+            pg_ok=false
+            redis_ok=false
+            minio_ok=false
+            docker compose exec -T postgres pg_isready -U barekat -d barekat_cell_therapy >/dev/null 2>&1 && pg_ok=true
+            docker compose exec -T redis redis-cli ping 2>/dev/null | grep -q PONG && redis_ok=true
+            curl -fsS http://localhost:9000/minio/health/ready >/dev/null 2>&1 && minio_ok=true
+            if [ "$pg_ok" = true ] && [ "$redis_ok" = true ] && [ "$minio_ok" = true ]; then
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose ps
+          docker compose logs --tail=100 postgres redis minio
+          exit 1
+
+      - name: Apply migrations and initialize object storage
+        run: |
+          docker compose run --rm api alembic upgrade head
+          docker compose run --rm minio-init
+
+      - name: Start isolated API
+        run: docker compose up -d api
+
+      - name: Verify API readiness and OpenAPI contract
+        shell: bash
+        run: |
+          set -e
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://localhost:8000/api/v1/health/ready >/tmp/cellforge-ready.json; then
+              grep -q '"status":"healthy"' /tmp/cellforge-ready.json
+              curl -fsS http://localhost:8000/openapi.json >/tmp/cellforge-openapi.json
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose ps
+          docker compose logs --tail=100 api
+          exit 1
+
+      - name: Run OWASP ZAP API active scan against ephemeral test stack
+        run: |
+          docker run --rm --network host \\
+            -v "$PWD/security-reports:/zap/wrk/:rw" \\
+            ghcr.io/zaproxy/zaproxy:stable \\
+            zap-api-scan.py \\
+              -t http://127.0.0.1:8000/openapi.json \\
+              -f openapi \\
+              -r /zap/wrk/zap-api-report.html \\
+              -J /zap/wrk/zap-api-report.json \\
+              -I
+
+      - name: Upload OWASP ZAP report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cellforge-owasp-zap-api-report
+          path: security-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Shutdown isolated test stack
+        if: always()
+        run: docker compose down -v || true
+
   docker-build:
     name: Docker build
     runs-on: ubuntu-latest

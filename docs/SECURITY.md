@@ -50,6 +50,7 @@ This gate prevents the current application from being represented as ready for a
 - Model release remains fail-closed without an independently validated, hash-bound report and matching model artifact.
 - Production configuration rejects weak secrets, optional authentication, debug mode, disabled audit, local storage, non-HTTPS S3 endpoints and default S3 credentials.
 - Dashboard bearer tokens are held in page memory, cleared on sign-out/reload, and sent only to the same-origin `/api/v1` path. Dashboard controls are role-gated; server-side authorization remains authoritative.
+- CI security controls now include Bandit static analysis, pip-audit dependency vulnerability checks, and an OWASP ZAP OpenAPI-driven active API scan against an isolated ephemeral development stack. These automated checks do not replace an independent, authenticated penetration test.
 
 ## 4. Known security gaps — deployment blockers
 
