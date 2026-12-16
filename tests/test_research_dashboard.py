@@ -94,3 +94,12 @@ def test_dashboard_exposes_role_restricted_audit_and_user_directory():
     assert 'byId("loadAudit").disabled = !canAudit;' in html
     assert 'byId("loadUsers").disabled = !canAdmin;' in html
     assert 'currentUser?.role === "admin"' in html
+
+
+def test_dashboard_requires_a_signed_in_session_for_research_reads():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'byId("loadCohorts").disabled = !canRead;' in html
+    assert 'byId("loadValidation").disabled = !canRead;' in html
+    assert 'byId("loadRegistry").disabled = !canRead;' in html
