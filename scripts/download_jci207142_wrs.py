@@ -15,7 +15,7 @@ import zipfile
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from xml.etree import ElementTree as ET
+from defusedxml import ElementTree as ET
 
 SOURCE_URL = "https://dm5migu4zj3pb.cloudfront.net/manuscripts/207000/207142/JCI207142.sdval.xlsx"
 ARTICLE_URL = "https://www.jci.org/articles/view/207142"
