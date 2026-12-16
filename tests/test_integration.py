@@ -105,6 +105,12 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=hc).status_code == 201
     assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 200
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
+    assert client.get(f"{P}/auth/users", headers=viewer).status_code == 403
+    user_directory = client.get(
+        f"{P}/auth/users", headers={"Authorization": f"Bearer {admin_tok}"}
+    )
+    assert user_directory.status_code == 200
+    assert all("hashed_password" not in row for row in user_directory.json())
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
     actions = {r["action"] for r in rows}
     assert {"patient.create", "patient.read", "user.login"} <= actions
