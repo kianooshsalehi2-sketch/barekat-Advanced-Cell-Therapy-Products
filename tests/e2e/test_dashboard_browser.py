@@ -157,7 +157,9 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
             project_card = workspace_card.locator("article").filter(has_text="E2E CAR-T Project")
             project_card.wait_for()
             project_card.get_by_role("button", name="Use project").click()
-            page.locator("#activeProjectStatus").get_by_text("Active project").wait_for()
+            page.wait_for_function(
+                "document.querySelector('#activeProjectStatus').textContent.includes('Active project:')"
+            )
 
             # Data-entry and CAR design controls must send the selected project ID.
             page.locator("#demoPatient").fill("CT_DEMO_E2E_PROJECT_001")
