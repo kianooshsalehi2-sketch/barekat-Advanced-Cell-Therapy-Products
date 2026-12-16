@@ -114,7 +114,7 @@ The branch remains `data/real-cohort-ingestion`; PR #1 is open and Draft. The `m
 
 ## Final exact-head revalidation — 2026-12-16
 
-The documentation synchronization commit `d73c0ce4312eb623eceedc24ce1c5fe5f0369d05` was validated by the complete seven-job PR workflow [#49865037191](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49865037191), which completed successfully on that exact SHA. It includes all application/test code from implementation revision `4f1d142b6d0e06bb63bbcb9d2aca4ed483b079ee`; only README/TR L acceptance documentation was synchronized in `d73c0ce`.
+The documentation synchronization commit `d73c0ce4312eb623eceedc24ce1c5fe5f0369d05` was validated by the complete seven-job PR workflow [#49865037191](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49865037191), which completed successfully on that exact SHA. It includes all application/test code from implementation revision `4f1d142b6d0e06bb63bbcb9d2aca4ed483b079ee`; only README and TRL acceptance documentation was synchronized in `d73c0ce`.
 
 All seven jobs passed: Unit tests; Lint; Real-data cohort audit and research baseline; TRL-5 simulation validation (software validation only); Docker build; Dashboard browser E2E and accessibility; Full Compose integration smoke test.
 
