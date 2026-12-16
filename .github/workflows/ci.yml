@@ -365,6 +365,12 @@ jobs:
           name: gse325315-public-count-matrix-and-metadata
           path: data/real/GSE325315
 
+      - name: Download GSE290722 baseline PBMC response cohort
+        uses: actions/download-artifact@v7
+        with:
+          name: gse290722-independent-pbmc-response-audit
+          path: data/real/
+
       - name: Download JCI207142 real toxicity cohort
         uses: actions/download-artifact@v7
         with:

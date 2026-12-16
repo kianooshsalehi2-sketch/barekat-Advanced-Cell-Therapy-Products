@@ -91,6 +91,17 @@ def test_baseline_crosswalk_maps_exact_cells_through_sample_file_names(tmp_path,
     assert report["cell_to_sample"]["CELL_A"]["participant_alias"] == "P1"
     assert report["cell_to_sample"]["CELL_C"]["participant_alias"] == "P2"
     assert "CELL_B" in report["baseline_cell_ids"]
+    assert report["retained_file_count"] == 2
+    assert report["retained_bytes"] > 0
+    assert report["retained_directory"] == "raw"
+    assert all(
+        (tmp_path / "raw" / item["filename"]).is_file()
+        for item in report["source_files"]
+    )
+    assert all(
+        item["artifact_path"].startswith("raw/")
+        for item in report["source_files"]
+    )
 
 
 def test_author_metadata_joins_baseline_cells_only_and_preserves_relapsed(tmp_path):
@@ -204,3 +215,33 @@ def test_sample_supplement_url_rejects_mismatched_accession_or_filename(
 ):
     with pytest.raises(ValueError):
         sample_supplement_url(accession, filename)
+
+
+def test_retained_baseline_rna_files_are_hash_pinned(tmp_path, monkeypatch):
+    manifest = tmp_path / "GSE290722_sample_manifest.csv"
+    _write_sample_manifest(manifest)
+
+    def fake_acquire(url, destination, max_bytes, force):
+        cells = (
+            ["CELL_A", "CELL_B"]
+            if "GSM8820104_P1_Leukapheresis" in destination.name
+            else ["CELL_C", "CELL_D"]
+        )
+        _write_rna_header(destination, cells)
+        from scripts.download_geo290722 import sha256_file
+
+        return {
+            "bytes": destination.stat().st_size,
+            "sha256": sha256_file(destination),
+            "downloaded": True,
+        }
+
+    monkeypatch.setattr("scripts.download_geo290722.acquire_public_file", fake_acquire)
+    report = download_baseline_cell_crosswalk(manifest, tmp_path / "baseline_rna")
+    for item in report["source_files"]:
+        path = tmp_path / item["artifact_path"]
+        assert path.is_file()
+        from scripts.download_geo290722 import sha256_file
+
+        assert sha256_file(path) == item["sha256"]
+        assert path.stat().st_size == item["bytes"]

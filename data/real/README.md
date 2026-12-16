@@ -8,6 +8,7 @@ This directory stores public research snapshots, source metadata, cohort-specifi
 |---|---|---:|---|---|
 | GSE267097 | Derived patient-level feature export and reproducible OOF artifacts | 58 source rows; 52 after six source-notebook exclusions; 25 model features | Internal response baseline | Research-only LOPO evaluation |
 | GSE325315 | Raw GEO cfRNA counts, author-normalized matrix, GEO and author metadata, reconciled sample manifests, research-only model/report | 91 participants; Cohorts 1/2/3 = 28/28/35 | Primary plasma-cfRNA response research cohort | Locked same-institution Cohort-3 holdout only |
+| GSE290722 | 32 processed baseline PBMC single-cell RNA matrices, author per-cell metadata, patient manifest and checksummed sample crosswalk in CI artifact | 32 enrolled; 29 consented outcomes; 184 GEO sample records; 156,548 baseline cell IDs | Independent baseline PBMC response-signature research candidate | Baseline only; cross-study harmonisation pending; raw FASTQ controlled-access |
 | GSE248835 | Normalized tumor NanoString matrix and sample metadata/QC | 256 biospecimen records; 817 expression features | Orthogonal tumor-tissue reference | Separate exploratory analyses; not direct cfRNA validation |
 | GSE153437 | Tumor RNA-seq normalized expression and sample metadata | 25 samples | Moffitt orthogonal signature candidate | Pre-specified exploratory signature checks |
 | GSE153438 | Tumor NanoString normalized expression and sample metadata | 36 samples | Paired Moffitt assay subseries | Pre-specified exploratory signature checks |
@@ -39,6 +40,20 @@ The staged cohort contains 91 participants, with one-to-one reconciliation among
 The CellForge raw-count baseline uses fold-local TMM/log2-CPM normalization, expression filtering, feature selection and L1 logistic regression. On the locked Cohort-3 holdout, ROC-AUC is 0.616 (patient-bootstrap 95% CI 0.404–0.808), balanced accuracy 0.52, sensitivity 0.84 and specificity 0.20. The result is weak and non-promotable. Cohort 3 is a same-institution holdout, not multi-site external validation. The CellForge analysis is a research adaptation, not an exact reproduction of the authors' normalized-matrix model.
 
 PFS event/time fields are retained as source metadata but no survival model is fitted. The separate `response_pd_new` field is not substituted for the primary response label.
+
+## GSE290722 — baseline PBMC single-cell response cohort
+
+The completed public GEO intake retains all 32 processed baseline Leukapheresis RNA matrices under `data/real/GSE290722/baseline_rna/` in the 90-day CI artifact (342,594,688 bytes total; each source file has its own byte count and SHA-256). The Series Matrix contains 184 GSM records across RNA/TCR and baseline/post-infusion timepoints; this intake retains the 32 baseline RNA matrices, not TCR expression matrices.
+
+The exact baseline cell crosswalk maps 32/32 GSM patient aliases and 156,548 baseline Cell.id values. The author per-cell metadata contains 405,775 rows; 156,548 baseline rows map with 100% coverage, with zero unmatched baseline rows, zero ambiguous Cell.id mappings and zero conflicting response labels. The patient manifest records 13 long-term responders (LtR), 8 relapsed (R), 8 non-responders (NR) and 3 Unknown. The 29 published outcome counts (13/8/8) match. **R means Relapsed, not Responder.**
+
+The crosswalk reads only the first CSV header row from each retained baseline matrix to match cell barcodes; expression values are preserved in the original compressed source files but are not used in this intake to fit or validate a model. Raw FASTQ remains controlled-access under the study's data-use agreement and is not downloaded. This is a PBMC single-cell research track, not plasma cfRNA and not direct validation of GSE325315. Cross-study patient overlap and feature/cell-type harmonisation are still pending; clinical_use=false.
+
+Re-run the intake with:
+
+```bash
+python scripts/download_geo290722.py --output-dir data/real/GSE290722
+```
 
 ## Blocked and orthogonal cohorts
 

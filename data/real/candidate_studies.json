@@ -1069,7 +1069,7 @@
     },
     {
       "accession": "GSE290722",
-      "assay": "Longitudinal PBMC single-cell RNA-seq and TCR-seq; author-supplied per-cell cell-type and clinical response metadata",
+      "assay": "32 retained baseline processed PBMC single-cell RNA expression matrices plus 184 GEO RNA/TCR sample records and author-supplied per-cell cell-type/response metadata",
       "cohort_design": {
         "enrolled_patients": 32,
         "outcome_consent_patients": 29,
@@ -1100,21 +1100,33 @@
         "source_excluded_patients": {
           "P13": "insufficient single-cell yield"
         },
-        "published_doublet_cells_removed": 10677
+        "published_doublet_cells_removed": 10677,
+        "observed_baseline_rna_sample_files": 32,
+        "observed_baseline_rna_bytes": 342594688,
+        "observed_baseline_cell_ids": 156548,
+        "observed_per_cell_metadata_rows": 405775,
+        "observed_unique_baseline_participants_mapped": 32,
+        "observed_baseline_mapping_coverage": 1,
+        "observed_outcome_label_counts": {
+          "LtR": 13,
+          "R": 8,
+          "NR": 8,
+          "Unknown": 3
+        }
       },
       "data_in_repository": false,
       "metadata_in_repository": false,
-      "endpoint": "Durable response groups (long-term responder, relapsed, non-responder) as represented in author-supplied per-cell metadata; clinical endpoint/source reconciliation pending",
+      "endpoint": "Author-provided durable response labels (LtR, R=relapsed, NR) mapped to baseline GSM/patient aliases; 3 additional aliases are Unknown. Clinical endpoint validation and cross-study external validation remain pending.",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290722",
       "publication_doi": "10.1038/s41467-025-59904-x",
       "publication_url": "https://www.nature.com/articles/s41467-025-59904-x",
       "publication_pmid": "40373638",
       "population": "32 enrolled axi-cel LBCL patients; 29 patients consented to clinical outcome analysis, with published outcome groups LtR=13, R=8 (relapsed), NR=8",
       "role": "independent_PBMC_response_signature_transfer_candidate",
-      "source_type": "Peer-reviewed longitudinal single-cell PBMC/TCR cohort with author-provided per-cell clinical labels; raw FASTQ availability is restricted by a Kite Pharma data-use agreement",
-      "status": "candidate_pending_author_metadata_intake_and_patient_reconciliation",
-      "metadata_sample_mapping_review": "NOT_STARTED",
-      "permitted_use": "Baseline/leukapheresis PBMC response-signature research only after exact cell-ID-to-GSM-to-patient crosswalk, cross-study overlap review and feature harmonisation. The author metadata is per-cell and has no patient identifier. R means Relapsed, not Responder. Not plasma cfRNA; no clinical prediction.",
+      "source_type": "Public processed baseline single-cell RNA expression and author per-cell annotations; raw FASTQ remains controlled-access under a Kite Pharma data-use agreement.",
+      "status": "baseline_crosswalk_passed_processed_expression_retained_cross_study_harmonisation_pending",
+      "metadata_sample_mapping_review": "PASS: 32/32 baseline RNA GSM aliases; 156,548 baseline Cell.id values; 100% baseline metadata mapping; zero ambiguous IDs or conflicting response labels.",
+      "permitted_use": "Baseline/leukapheresis PBMC response-signature research only after cross-study patient-overlap review and feature/cell-type harmonisation. The CI artifact retains the 32 processed baseline single-cell RNA CSV.gz matrices and the author per-cell metadata. R means Relapsed, not Responder. This is not plasma cfRNA; no model training, external validation or clinical prediction is authorised by this intake.",
       "timepoint": "Leukapheresis/baseline and post-infusion weeks 4, months 6 and 12",
       "supplement_urls": [
         "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE290nnn/GSE290722/suppl/GSE290722_metadata.csv.gz",
@@ -1128,9 +1140,15 @@
         "The author metadata is per-cell and has no participant_id column. CellForge joins exact Cell.id values to baseline Leukapheresis RNA sample headers and maps the GSM filename's P# alias; unmapped or ambiguous cells are excluded. Post-infusion cells must not enter pre-infusion signature transfer.",
         "Cross-study patient overlap with GSE267097 remains unassessed. Feature and cell-type harmonisation must be frozen before any external score.",
         "This is PBMC single-cell RNA/TCR data, not plasma cfRNA; it cannot directly validate GSE325315.",
-        "Raw FASTQ data are available only under a Kite Pharma Data Use Agreement; this intake downloads public processed metadata only.",
-        "No model training, external validation or clinical prediction is performed by the metadata-intake workflow."
-      ]
+        "No model training, external validation or clinical prediction is performed by the metadata-intake workflow.",
+        "CI mapped 32/32 baseline RNA GSM aliases to 156,548 unique baseline Cell.id values, with 100% metadata mapping coverage, zero ambiguous cell IDs, zero unmatched baseline rows and zero conflicting response labels.",
+        "The 405,775 per-cell author metadata rows produce 13 LtR, 8 relapsed (R), 8 NR and 3 Unknown participant aliases; the 29 published outcome counts match the published 13/8/8 groups. R means Relapsed, not Responder.",
+        "The complete 32 publisher-provided processed baseline Leukapheresis RNA CSV.gz matrices (342,594,688 bytes) are retained unchanged in the 90-day GitHub Actions artifact, with per-file byte counts and SHA-256. Crosswalk construction reads only cell-barcode headers and does not fit a model.",
+        "Only processed baseline RNA matrices and author metadata are retained in this intake; TCR sample records are described in the GEO manifest but TCR matrices and controlled raw FASTQ are not downloaded. Clinical use remains false."
+      ],
+      "data_in_ci_artifact": true,
+      "processed_baseline_expression_in_ci_artifact": true,
+      "ci_artifact_retention_days": 90
     },
     {
       "accession": "GSE307356",

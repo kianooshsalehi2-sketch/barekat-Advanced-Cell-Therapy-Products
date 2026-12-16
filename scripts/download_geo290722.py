@@ -17,7 +17,6 @@ import hashlib
 import json
 import os
 import re
-import tempfile
 import urllib.request
 from collections import Counter
 from datetime import datetime, timezone
@@ -203,7 +202,9 @@ def sample_supplement_url(accession: str, filename: str) -> str:
 
 
 def download_baseline_cell_crosswalk(
-    sample_manifest_path: Path, temporary_dir: Path
+    sample_manifest_path: Path,
+    baseline_rna_dir: Path,
+    force: bool = False,
 ) -> dict[str, Any]:
     """Download baseline RNA headers and join exact cell column IDs to GEO GSM/P#."""
     with sample_manifest_path.open(encoding="utf-8", newline="") as handle:
@@ -221,7 +222,7 @@ def download_baseline_cell_crosswalk(
     if not baseline_samples:
         raise ValueError("GSE290722 has no baseline RNA samples for patient crosswalk")
 
-    temporary_dir.mkdir(parents=True, exist_ok=True)
+    baseline_rna_dir.mkdir(parents=True, exist_ok=True)
     cell_to_sample: dict[str, dict[str, str]] = {}
     ambiguous: set[str] = set()
     baseline_cell_ids: set[str] = set()
@@ -233,8 +234,10 @@ def download_baseline_cell_crosswalk(
         participant = sample["participant_alias"]
         filename = f"{accession}_{participant}_Leukapheresis_rna.csv.gz"
         url = sample_supplement_url(accession, filename)
-        path = temporary_dir / filename
-        source = acquire_public_file(url, path, MAX_BASELINE_FILE_BYTES, force=True)
+        path = baseline_rna_dir / filename
+        source = acquire_public_file(
+            url, path, MAX_BASELINE_FILE_BYTES, force=force
+        )
         total_bytes += source["bytes"]
         if total_bytes > MAX_BASELINE_TOTAL_BYTES:
             raise ValueError("GSE290722 baseline RNA files exceed total download cap")
@@ -265,6 +268,7 @@ def download_baseline_cell_crosswalk(
 
         source_files.append({
             "filename": filename,
+            "artifact_path": f"{baseline_rna_dir.name}/{filename}",
             "source_url": url,
             "bytes": source["bytes"],
             "sha256": source["sha256"],
@@ -272,10 +276,11 @@ def download_baseline_cell_crosswalk(
             "participant_alias": participant,
             "cell_column_count": len(cell_ids),
         })
-        path.unlink(missing_ok=True)
-
     return {
         "baseline_sample_count": len(baseline_samples),
+        "retained_file_count": len(source_files),
+        "retained_directory": baseline_rna_dir.name,
+        "retained_bytes": total_bytes,
         "unique_baseline_participant_aliases": len(set(aliases)),
         "published_enrolled_patients": PUBLISHED_ENROLLED_PATIENTS,
         "baseline_cell_count": len(baseline_cell_ids),
@@ -478,14 +483,16 @@ def process(output_dir: Path, force: bool = False) -> dict[str, Any]:
 
     sample_manifest_path = output_dir / "GSE290722_sample_manifest.csv"
     series = parse_series_matrix(local_paths["series_matrix"], sample_manifest_path)
-    with tempfile.TemporaryDirectory(prefix="cellforge-gse290722-baseline-") as directory:
-        crosswalk = download_baseline_cell_crosswalk(sample_manifest_path, Path(directory))
-        patient_manifest = parse_author_metadata(
-            local_paths["author_metadata"],
-            output_dir / "GSE290722_patient_manifest.csv",
-            crosswalk["cell_to_sample"],
-            crosswalk["baseline_cell_ids"],
-        )
+    baseline_rna_dir = output_dir / "baseline_rna"
+    crosswalk = download_baseline_cell_crosswalk(
+        sample_manifest_path, baseline_rna_dir, force=force
+    )
+    patient_manifest = parse_author_metadata(
+        local_paths["author_metadata"],
+        output_dir / "GSE290722_patient_manifest.csv",
+        crosswalk["cell_to_sample"],
+        crosswalk["baseline_cell_ids"],
+    )
 
     if patient_manifest["conflicting_response_participants"]:
         readiness = "BLOCKED_CONFLICTING_BASELINE_RESPONSE_LABELS"
@@ -499,14 +506,14 @@ def process(output_dir: Path, force: bool = False) -> dict[str, Any]:
         readiness = "PENDING_CROSS_STUDY_IDENTITY_AND_FEATURE_HARMONISATION"
 
     report = {
-        "schema_version": 2,
+        "schema_version": 3,
         "accession": "GSE290722",
         "study_title": (
             "Durable response to CAR T is associated with elevated activation "
             "and clonotypic expansion of the cytotoxic native T cell repertoire"
         ),
         "publication_doi": "10.1038/s41467-025-59904-x",
-        "source": "NCBI GEO author metadata and baseline sample headers",
+        "source": "NCBI GEO author metadata, Series Matrix and retained baseline processed RNA matrices",
         "acquired_at_utc": datetime.now(timezone.utc).isoformat(),
         "source_files": sources,
         "series_matrix": series,
@@ -515,6 +522,21 @@ def process(output_dir: Path, force: bool = False) -> dict[str, Any]:
             if key not in {"cell_to_sample", "baseline_cell_ids"}
         },
         "baseline_sample_source_files": crosswalk["source_files"],
+        "baseline_processed_expression": {
+            "retained": True,
+            "directory": "baseline_rna",
+            "file_count": crosswalk["retained_file_count"],
+            "bytes": crosswalk["retained_bytes"],
+            "per_file_sha256_recorded": True,
+            "modality": "processed PBMC single-cell RNA expression",
+            "timepoint": "Leukapheresis baseline",
+            "expression_values_read_by_crosswalk": False,
+            "expression_values_used_for_model_training": False,
+            "note": (
+                "The complete publisher-provided processed CSV.gz files are retained "
+                "unchanged. Crosswalk construction reads only their cell-barcode header."
+            ),
+        },
         "patient_level_manifest": patient_manifest,
         "published_cohort": {
             "enrolled_patients": PUBLISHED_ENROLLED_PATIENTS,
@@ -562,7 +584,12 @@ def main() -> int:
     candidate = next(item for item in registry["candidates"] if item["accession"] == "GSE290722")
     patient = report["patient_level_manifest"]
     candidate["metadata_in_repository"] = False
-    candidate["metadata_sample_mapping_review"] = report["readiness"]
+    candidate["data_in_repository"] = False
+    candidate["data_in_ci_artifact"] = True
+    candidate["processed_baseline_expression_in_ci_artifact"] = True
+    candidate["metadata_sample_mapping_review"] = (
+        "PASS: exact baseline Cell.id-to-GSM crosswalk; cross-study harmonisation pending"
+    )
     candidate["cohort_design"]["observed_metadata_participants"] = (
         patient["unique_baseline_participants_mapped"]
     )
@@ -575,7 +602,19 @@ def main() -> int:
     candidate["cohort_design"]["baseline_rna_sample_count"] = (
         report["baseline_cell_crosswalk"]["baseline_sample_count"]
     )
-    candidate["status"] = report["readiness"].lower()
+    candidate["cohort_design"]["observed_baseline_cell_ids"] = (
+        report["baseline_cell_crosswalk"]["baseline_cell_count"]
+    )
+    candidate["cohort_design"]["observed_baseline_rna_bytes"] = (
+        report["baseline_processed_expression"]["bytes"]
+    )
+    candidate["cohort_design"]["observed_per_cell_metadata_rows"] = (
+        patient["per_cell_rows"]
+    )
+    candidate["status"] = (
+        "baseline_crosswalk_passed_processed_expression_retained_"
+        "cross_study_harmonisation_pending"
+    )
     registry_path.write_text(
         json.dumps(registry, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )

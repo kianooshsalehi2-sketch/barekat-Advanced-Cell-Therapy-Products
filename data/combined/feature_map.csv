@@ -1,11 +1,14 @@
-feature,source_JCI207142_WRS,source_GSE325315,source_synthetic,compatibility,rule
-Plasma WRS,measured post-infusion,no,no,exact-within-toxicity-module,Retain source values and unknown units; do not impute into pretreatment cohort
-Plasma IL-6,measured pre/post infusion,no,no,exact-within-toxicity-module,Retain timing and unknown units; no unit conversion
-CRS grade,source clinical grade,no,heuristic synthetic grade,partial,Keep source clinical grade and synthetic heuristic in separate fields
-ICANS grade,source grade 0/3/4,no,no,exact-within-toxicity-module,Do not infer missing grades; keep original source coding
-Neurological toxicity,no,no,binary synthetic flag,incompatible,Do not map binary synthetic flag to ICANS grade
-Treatment response,no,response R/NR,synthetic heuristic response,partial,Do not pool real and synthetic labels for model evaluation
-HLA genotype,no,no,synthetic alleles only,synthetic-only,No real HLA values available in selected cohorts
-Tumor antigen expression,no,no,synthetic expression only,synthetic-only,No real tumor-antigen expression values available in selected cohorts
-CAR product/target,not available per JCI row,study metadata,synthetic CAR type,partial,Do not assign a product to anonymous JCI rows
-Patient identity,anonymous ordered records,independent study pseudonyms,synthetic IDs,incompatible,No cross-cohort join by row order or generated keys
+feature,source_GSE290722,source_GSE325315,source_JCI207142_WRS,source_synthetic,compatibility,rule
+Baseline PBMC single-cell RNA expression,measured baseline; 32 processed matrices,no,no,no,modality-specific,Retain the processed scRNA matrices as their own assay track; do not concatenate with plasma cfRNA or ELISA measurements
+PBMC cell type and compartment annotations,per-cell author metadata,no,no,no,modality-specific,Aggregate only from the verified baseline Cell.id-to-GSM-to-patient crosswalk; cells are not independent patients
+PBMC durable-response labels,LtR; R=relapsed; NR; Unknown,no,no,endpoint-specific,Preserve source semantics and patient grouping; R means Relapsed not Responder
+Plasma cfRNA gene expression,no,measured pretreatment,no,no,assay-specific,Use only within the plasma-cfRNA response research track
+Plasma WRS,no,no,measured pre/post infusion,no,exact-within-toxicity-module,Retain source values and unknown units; do not impute into pretreatment cohorts
+Plasma IL-6,no,no,measured pre/post infusion,no,exact-within-toxicity-module,Retain collection timing and unknown units; no unit conversion
+CRS grade,no,no,source clinical grade 0-4,heuristic synthetic grade,partial,Keep each cohort source definition and synthetic heuristic separate
+ICANS grade,no,no,source grade 0/3/4,no,exact-within-toxicity-module,Do not infer missing grades or synthesize ICANS from binary toxicity fields
+Neurological toxicity,no,no,no,binary synthetic flag,incompatible,Do not map the binary synthetic flag to clinical ICANS grade
+HLA genotype,no,no,no,synthetic alleles only,synthetic-only,Real HLA genotype is not available in the selected staged cohorts
+Tumor antigen expression,no,no,no,synthetic expression only,synthetic-only,Real tumor-antigen expression is not available in the selected staged cohorts
+CAR product/target,cohort-level axi-cel; not row-linked,cohort metadata only,mixed products; not row-linked,synthetic CAR type,partial,Do not assign a per-patient CAR product or target where no source crosswalk exists
+Patient identity,study-specific P# aliases; no cross-study map,study-specific pseudonymous subjects; separate from GSE290722,anonymous ordered rows; no publisher ID crosswalk,generated synthetic IDs,incompatible,Never join real cohorts or synthetic records by row order or generated identifiers
