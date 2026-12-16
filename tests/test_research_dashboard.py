@@ -53,7 +53,8 @@ def test_dashboard_gates_write_actions_by_authenticated_role():
     assert "function updateRoleGates()" in html
     assert 'byId("registerDemo").disabled = !canWrite;' in html
     assert 'byId("runSimulation").disabled = !canWrite;' in html
-    assert 'role: profile.role' in html
+    assert 'profile.role' in html
+    assert 'profile.email' in html
 
 
 def test_dashboard_exposes_research_model_registry_and_car_design_workflows():
