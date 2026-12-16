@@ -92,7 +92,7 @@ def test_dashboard_exposes_role_restricted_audit_and_user_directory():
     assert '"/audit/?limit=50"' in html
     assert 'byId("loadAudit").disabled = !canAudit || (!canAdmin && !hasProject);' in html
     assert 'request("/auth/users")' in html
-    assert 'byId("loadAudit").disabled = !canAudit;' in html
+    assert 'byId("loadAudit").disabled = !canAudit || (!canAdmin && !hasProject);' in html
     assert 'byId("loadUsers").disabled = !canAdmin;' in html
     assert 'currentUser?.role === "admin"' in html
 
