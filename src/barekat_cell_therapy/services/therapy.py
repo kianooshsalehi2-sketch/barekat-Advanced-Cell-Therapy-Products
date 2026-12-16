@@ -69,7 +69,7 @@ def create_patient(
         "best_target": best,
     }
     storage = get_storage()
-    object_key = storage.profile_key(payload.patient_id)
+    object_key = storage.profile_key(payload.patient_id, project_id)
     storage.upload_json(profile, object_key)
 
     patient = Patient(
@@ -146,7 +146,7 @@ def create_car_design(
     )
 
     storage = get_storage()
-    object_key = storage.car_design_key(design["design_id"])
+    object_key = storage.car_design_key(design["design_id"], project_id)
     storage.upload_json(design, object_key)
 
     row = CarDesign(
@@ -222,7 +222,7 @@ def run_simulation(
     )
 
     storage = get_storage()
-    object_key = storage.simulation_key(result["simulation_id"])
+    object_key = storage.simulation_key(result["simulation_id"], project_id)
     storage.upload_json(result, object_key)
 
     row = Simulation(
@@ -390,7 +390,7 @@ def create_protocol(
     )
 
     storage = get_storage()
-    object_key = storage.protocol_key(payload.patient_id, payload.design_id)
+    object_key = storage.protocol_key(payload.patient_id, payload.design_id, project_id)
     storage.upload_json(protocol, object_key)
 
     row = ProductionProtocol(
