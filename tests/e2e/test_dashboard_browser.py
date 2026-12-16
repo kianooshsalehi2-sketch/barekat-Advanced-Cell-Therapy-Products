@@ -33,6 +33,7 @@ def dashboard_server(tmp_path_factory):
             "APP_ENV": "development",
             "DEBUG": "false",
             "AUTH_REQUIRED": "true",
+            "BOOTSTRAP_ADMIN_TOKEN": "e2e-only-secret",
             "AUDIT_LOG_ENABLED": "true",
             "SECRET_KEY": "cellforge-e2e-only-secret-key-32-bytes-minimum",
             "DATABASE_URL": f"sqlite:///{(work / 'e2e.sqlite3').as_posix()}",
@@ -113,8 +114,10 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
                     "full_name": "E2E Administrator",
                     "role": "admin",
                 },
+                headers={"X-Bootstrap-Token": "e2e-only-secret"},
             )
             assert bootstrap.status == 201, bootstrap.text()
+            assert bootstrap.json()["role"] == "admin", bootstrap.text()
 
             page.locator("#loginEmail").fill("admin@cellforge-e2e.test")
             page.locator("#loginPassword").fill("bootstrap-admin-password")
