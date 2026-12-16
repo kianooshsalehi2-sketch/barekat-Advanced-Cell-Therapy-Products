@@ -258,6 +258,7 @@ class UserResponse(BaseModel):
 class AuditLogResponse(BaseModel):
     id: int
     actor_id: str | None = None
+    project_id: str | None = None
     action: str
     resource_type: str
     resource_id: str | None = None
