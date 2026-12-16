@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     secret_key: str = "barekat-cell-therapy-dev-secret-change-me"
     access_token_expire_minutes: int = 480
     auth_required: bool = False
+    # One-time first-admin bootstrap secret; never use a public/default value.
+    bootstrap_admin_token: str | None = None
+
+    # Browser origins allowed only in development mode.
+    cors_allowed_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
 
     # ML Models
     model_path: str = "data/models"
@@ -100,6 +105,10 @@ class Settings(BaseSettings):
                     "encryption and key management are not implemented and verified"
                 )
         return self
+
+    @property
+    def allowed_cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_allowed_origins.split(",") if origin.strip()]
 
     @property
     def target_antigens(self) -> list[str]:
