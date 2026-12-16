@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 
 from barekat_cell_therapy.api.main import create_app
 from barekat_cell_therapy.core.database import Base, SessionLocal, engine
+from barekat_cell_therapy.models.patient import CarDesign, Patient, Simulation, ProductionProtocol, BatchJob
+from barekat_cell_therapy.models.project import Project
 from barekat_cell_therapy.models.user import AuditLog, User
 from barekat_cell_therapy.models.workspace import Workspace
 
@@ -14,6 +16,12 @@ def client():
     Base.metadata.create_all(engine)
     db = SessionLocal()
     try:
+        db.query(BatchJob).delete()
+        db.query(ProductionProtocol).delete()
+        db.query(Simulation).delete()
+        db.query(CarDesign).delete()
+        db.query(Patient).delete()
+        db.query(Project).delete()
         db.query(Workspace).delete()
         db.query(AuditLog).delete()
         db.query(User).delete()
@@ -302,3 +310,172 @@ def test_dashboard_includes_user_and_workspace_management_controls():
         '"/workspaces"',
     ):
         assert marker in html
+
+
+
+def test_projects_bind_therapy_records_and_reject_cross_project_access(client):
+    admin = _register_admin(client)
+    owner = _create_user(client, admin["access_token"], "project-owner@cellforge.test", "clinician")
+    outsider = _create_user(client, admin["access_token"], "project-outsider@cellforge.test", "clinician")
+    owner_token = _login(client, owner["email"])["access_token"]
+    outsider_token = _login(client, outsider["email"])["access_token"]
+
+    workspace_response = client.post(
+        "/api/v1/workspaces",
+        headers=_headers(owner_token),
+        json={"name": "Project isolation workspace", "description": "test"},
+    )
+    assert workspace_response.status_code == 201, workspace_response.text
+    workspace_id = workspace_response.json()["workspace_id"]
+
+    project_response = client.post(
+        "/api/v1/projects",
+        headers=_headers(owner_token),
+        json={"workspace_id": workspace_id, "name": "Project Alpha"},
+    )
+    assert project_response.status_code == 201, project_response.text
+    project_id = project_response.json()["project_id"]
+
+    second_project = client.post(
+        "/api/v1/projects",
+        headers=_headers(owner_token),
+        json={"workspace_id": workspace_id, "name": "Project Beta"},
+    )
+    assert second_project.status_code == 201, second_project.text
+    second_project_id = second_project.json()["project_id"]
+
+    created_patient = client.post(
+        "/api/v1/patients/",
+        headers=_headers(owner_token),
+        json={
+            "project_id": project_id,
+            "patient_id": "SYNTH_PROJECT_ALPHA_001",
+            "hla_profile": [{"allele": "HLA-A*02:01", "copies": 1}],
+            "antigen_expression": [{"antigen": "CD19", "expression_pct": 80}],
+        },
+    )
+    assert created_patient.status_code == 201, created_patient.text
+    assert created_patient.json()["project_id"] == project_id
+
+    same_owner_wrong_project = client.get(
+        "/api/v1/patients/SYNTH_PROJECT_ALPHA_001",
+        params={"project_id": second_project_id},
+        headers=_headers(owner_token),
+    )
+    assert same_owner_wrong_project.status_code == 404
+
+    foreign_owner = client.get(
+        f"/api/v1/patients/SYNTH_PROJECT_ALPHA_001?project_id={project_id}",
+        headers=_headers(outsider_token),
+    )
+    assert foreign_owner.status_code == 404
+
+    foreign_project_write = client.post(
+        "/api/v1/patients/",
+        headers=_headers(outsider_token),
+        json={"project_id": project_id, "patient_id": "CROSS_TENANT_001"},
+    )
+    assert foreign_project_write.status_code == 404
+
+    created_design = client.post(
+        "/api/v1/designs/",
+        headers=_headers(owner_token),
+        json={
+            "project_id": project_id,
+            "patient_id": "SYNTH_PROJECT_ALPHA_001",
+            "target_antigen": "CD19",
+            "car_version": "CARv3",
+        },
+    )
+    assert created_design.status_code == 201, created_design.text
+    design_id = created_design.json()["design_id"]
+
+    design_wrong_project = client.get(
+        f"/api/v1/designs/{design_id}?project_id={second_project_id}",
+        headers=_headers(owner_token),
+    )
+    assert design_wrong_project.status_code == 404
+
+    design_foreign_owner = client.get(
+        f"/api/v1/designs/{design_id}?project_id={project_id}",
+        headers=_headers(outsider_token),
+    )
+    assert design_foreign_owner.status_code == 404
+
+    # Every scoped artifact row records the same project as its parent patient/design.
+    db = SessionLocal()
+    try:
+        patient = db.query(Patient).filter(Patient.patient_id == "SYNTH_PROJECT_ALPHA_001").one()
+        design = db.query(CarDesign).filter(CarDesign.design_id == design_id).one()
+        assert patient.project_id == project_id
+        assert design.project_id == project_id
+        assert design.patient_id == patient.patient_id
+        assert patient.profile_object_key.startswith(f"projects/{project_id}/")
+        assert design.design_object_key.startswith(f"projects/{project_id}/")
+    finally:
+        db.close()
+
+    # Archived projects are readable for record review but cannot accept new writes.
+    archived = client.delete(
+        f"/api/v1/projects/{project_id}",
+        headers=_headers(owner_token),
+    )
+    assert archived.status_code == 200
+    assert archived.json()["status"] == "archived"
+    read_archived = client.get(
+        f"/api/v1/patients/SYNTH_PROJECT_ALPHA_001?project_id={project_id}",
+        headers=_headers(owner_token),
+    )
+    assert read_archived.status_code == 200
+    denied_archived_write = client.post(
+        "/api/v1/patients/",
+        headers=_headers(owner_token),
+        json={"project_id": project_id, "patient_id": "ARCHIVED_PROJECT_001"},
+    )
+    assert denied_archived_write.status_code == 409
+
+
+def test_project_lifecycle_requires_workspace_owner_and_clinician_role(client):
+    admin = _register_admin(client)
+    owner = _create_user(client, admin["access_token"], "project-lifecycle@cellforge.test", "clinician")
+    viewer = _create_user(client, admin["access_token"], "project-viewer@cellforge.test", "viewer")
+    outsider = _create_user(client, admin["access_token"], "project-other@cellforge.test", "clinician")
+    owner_token = _login(client, owner["email"])["access_token"]
+    viewer_token = _login(client, viewer["email"])["access_token"]
+    outsider_token = _login(client, outsider["email"])["access_token"]
+
+    workspace = client.post(
+        "/api/v1/workspaces",
+        headers=_headers(owner_token),
+        json={"name": "Project lifecycle workspace"},
+    ).json()
+    payload = {"workspace_id": workspace["workspace_id"], "name": "Lifecycle project"}
+
+    no_permission = client.post("/api/v1/projects", headers=_headers(viewer_token), json=payload)
+    assert no_permission.status_code == 403
+
+    created = client.post("/api/v1/projects", headers=_headers(owner_token), json=payload)
+    assert created.status_code == 201, created.text
+    project_id = created.json()["project_id"]
+
+    hidden = client.get(
+        f"/api/v1/projects/{project_id}",
+        headers=_headers(outsider_token),
+    )
+    assert hidden.status_code == 404
+
+    changed = client.patch(
+        f"/api/v1/projects/{project_id}",
+        headers=_headers(owner_token),
+        json={"description": "Updated lifecycle metadata"},
+    )
+    assert changed.status_code == 200
+    assert changed.json()["description"] == "Updated lifecycle metadata"
+
+    listed = client.get(
+        "/api/v1/projects",
+        params={"workspace_id": workspace["workspace_id"]},
+        headers=_headers(owner_token),
+    )
+    assert listed.status_code == 200
+    assert [item["project_id"] for item in listed.json()] == [project_id]
