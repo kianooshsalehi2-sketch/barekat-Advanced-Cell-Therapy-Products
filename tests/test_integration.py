@@ -126,7 +126,9 @@ def test_missing_antigens_do_not_crash(client):
     assert json.dumps(r.json())  # serialisable, finite
 
 
-def test_production_refuses_development_security_defaults():
+def test_production_refuses_development_security_defaults(monkeypatch):
+    import barekat_cell_therapy.core.config as config_module
+
     with pytest.raises(ValueError, match="SECRET_KEY"):
         Settings(app_env="production")
     with pytest.raises(ValueError, match="AUTH_REQUIRED"):
@@ -141,7 +143,13 @@ def test_production_refuses_development_security_defaults():
         "s3_endpoint": "https://objects.example.invalid",
         "s3_access_key": "cellforge-production",
         "s3_secret_key": "y" * 40,
+        "phi_encryption_enabled": True,
     }
+    with pytest.raises(ValueError, match="PHI encryption"):
+        Settings(**secure)
+    with pytest.raises(ValueError, match="PHI encryption"):
+        Settings(app_env="staging")
+    monkeypatch.setattr(config_module, "PHI_ENCRYPTION_IMPLEMENTED", True)
     assert Settings(**secure)
     for override, expected_error in (
         ({"debug": True}, "DEBUG"),
