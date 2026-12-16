@@ -4,7 +4,7 @@ Version **0.3.0**. CellForge is a research-stage software platform for CAR-T des
 
 **Current whole-product maturity assessment: TRL 3.** The integrated research-software subsystem has demonstrated bounded TRL 4 evidence on a prior controlled-environment revision; the current branch requires exact-head revalidation before that subsystem milestone is re-accepted. Neither assessment implies clinical or biological validation. A previous repository report describes TRL 5 for a narrow software-only simulation scope using synthetic cohorts. That report does not establish biological or clinical validity, real-cohort validation, or TRL 5 for the complete product. See the [current TRL assessment](docs/TRL.md) and [TRL 5 acceptance matrix](docs/trl/TRL5_ACCEPTANCE_MATRIX.md).
 
-This software is not a medical device and is not approved to guide treatment decisions.
+This software is not a medical device and is not approved to guide treatment decisions. Staging and production startup are currently blocked because application-layer PHI encryption and key management are not implemented and verified. Use synthetic/demo identifiers only; do not submit real patient information. See [Security](docs/SECURITY.md).
 
 ## Features
 
@@ -83,6 +83,7 @@ The dashboard intentionally fixes its API base to the same-origin `/api/v1` path
 - [Architecture](docs/ARCHITECTURE.md)
 - [API](docs/API.md)
 - [Infrastructure](docs/INFRASTRUCTURE.md)
+- [Security and PHI deployment boundary](docs/SECURITY.md)
 - [TRL assessment](docs/TRL.md)
 - [TRL 4 acceptance matrix — current milestone](docs/trl/TRL4_ACCEPTANCE_MATRIX.md)
 - [TRL 5 acceptance matrix — subsequent milestone](docs/trl/TRL5_ACCEPTANCE_MATRIX.md)
