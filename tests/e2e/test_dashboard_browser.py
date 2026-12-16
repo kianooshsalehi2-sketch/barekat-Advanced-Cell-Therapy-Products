@@ -169,13 +169,13 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
             page.locator("#createDesign").click()
             page.get_by_text("Research design created", exact=False).wait_for()
 
-            workspace_card.get_by_label("Description").fill("Updated from browser E2E")
+            workspace_card.get_by_label("Description", exact=True).fill("Updated from browser E2E")
             workspace_card.get_by_role("button", name="Save changes").click()
             workspace_card = page.locator("#workspaceList article").filter(
                 has_text="E2E CAR-T Research"
             )
             workspace_card.wait_for()
-            assert workspace_card.get_by_label("Description").input_value() == "Updated from browser E2E"
+            assert workspace_card.get_by_label("Description", exact=True).input_value() == "Updated from browser E2E"
             # Archiving the selected project clears the dashboard selection.
             project_card = page.locator("#workspaceList article").filter(has_text="E2E CAR-T Project")
             project_card.get_by_role("button", name="Archive project").click()
