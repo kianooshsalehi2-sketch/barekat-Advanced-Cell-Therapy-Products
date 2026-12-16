@@ -83,3 +83,14 @@ def test_dashboard_role_gates_all_write_actions():
     )
     assert 'byId("createDesign").disabled = !canWrite;' in html
     assert 'byId("submitBatch").disabled = !canWrite;' in html
+
+
+def test_dashboard_exposes_role_restricted_audit_and_user_directory():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'request("/audit/?limit=50")' in html
+    assert 'request("/auth/users")' in html
+    assert 'byId("loadAudit").disabled = !canAudit;' in html
+    assert 'byId("loadUsers").disabled = !canAdmin;' in html
+    assert 'currentUser?.role === "admin"' in html
