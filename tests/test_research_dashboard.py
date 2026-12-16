@@ -22,3 +22,35 @@ def test_dashboard_exposes_aggregate_research_cohort_workflow():
     assert "patient_level" not in html
     assert "prespecified_signature_analysis" in html
     assert "production promotion remains blocked" in html
+
+
+def test_dashboard_authenticates_and_keeps_bearer_token_in_memory():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'id="loginEmail"' in html
+    assert 'id="loginPassword"' in html
+    assert 'request("/auth/login"' in html
+    assert 'request("/auth/me"' in html
+    assert "let accessToken = \"\"" in html
+    assert "localStorage" not in html
+    assert "sessionStorage" not in html
+
+
+def test_dashboard_does_not_allow_user_controlled_api_origin():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'const apiBase = () => "/api/v1";' in html
+    assert 'id="apiBase"' not in html
+    assert 'id="apiToken"' not in html
+
+
+def test_dashboard_gates_write_actions_by_authenticated_role():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "function updateRoleGates()" in html
+    assert 'byId("registerDemo").disabled = !canWrite;' in html
+    assert 'byId("runSimulation").disabled = !canWrite;' in html
+    assert 'role: profile.role' in html
