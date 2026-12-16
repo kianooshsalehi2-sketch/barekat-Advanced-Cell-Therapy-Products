@@ -128,7 +128,9 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
             page.locator("#newUserPassword").fill("initial-scientist-password")
             page.locator("#newUserRole").select_option("clinician")
             page.locator("#createUser").click()
-            page.get_by_text("scientist@cellforge-e2e.test").wait_for()
+            page.locator("#userList article").filter(
+                has_text="scientist@cellforge-e2e.test"
+            ).wait_for()
             card = page.locator("#userList article").filter(
                 has_text="scientist@cellforge-e2e.test"
             )
