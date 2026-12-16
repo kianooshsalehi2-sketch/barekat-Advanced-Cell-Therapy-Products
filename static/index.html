@@ -195,11 +195,44 @@
         <pre id="auditOutput" hidden></pre>
       </section>
 
-      <section>
+      <section class="wide">
+        <h2>Research workspaces</h2>
+        <p class="sub">Owner-scoped metadata containers for organizing research projects. They do not isolate existing patient or simulation records.</p>
+        <button id="loadWorkspaces" class="secondary" disabled>Refresh workspaces</button>
+        <p id="workspaceStatus" class="status" aria-live="polite">Sign in to view your workspaces.</p>
+        <form id="createWorkspaceForm">
+          <label for="workspaceName">Workspace name</label>
+          <input id="workspaceName" name="workspaceName" minlength="2" maxlength="120" required />
+          <label for="workspaceDescription">Description</label>
+          <textarea id="workspaceDescription" name="workspaceDescription" rows="2" maxlength="2000"></textarea>
+          <button id="createWorkspace" type="submit" disabled>Create workspace</button>
+        </form>
+        <div id="workspaceList" aria-live="polite"></div>
+        <pre id="workspaceOutput" hidden></pre>
+      </section>
+
+      <section class="wide">
         <h2>User administration</h2>
-        <p class="sub">Read-only user directory. Strictly restricted to authenticated administrators.</p>
-        <button id="loadUsers" class="secondary" disabled>Load user directory</button>
+        <p class="sub">Create accounts, change roles and deactivate or reactivate accounts. Administrator-only actions are enforced by the API.</p>
+        <button id="loadUsers" class="secondary" disabled>Refresh user directory</button>
         <p id="usersStatus" class="status" aria-live="polite">Requires administrator access.</p>
+        <form id="createUserForm">
+          <label for="newUserEmail">Email</label>
+          <input id="newUserEmail" name="newUserEmail" type="email" autocomplete="email" required />
+          <label for="newUserName">Full name</label>
+          <input id="newUserName" name="newUserName" maxlength="255" />
+          <label for="newUserPassword">Initial password (minimum 12 characters)</label>
+          <input id="newUserPassword" name="newUserPassword" type="password" minlength="12" autocomplete="new-password" required />
+          <label for="newUserRole">Role</label>
+          <select id="newUserRole" name="newUserRole">
+            <option value="viewer">Viewer</option>
+            <option value="clinician">Clinician</option>
+            <option value="scientist">Scientist</option>
+            <option value="admin">Administrator</option>
+          </select>
+          <button id="createUser" type="submit" disabled>Create account</button>
+        </form>
+        <div id="userList" aria-live="polite"></div>
         <pre id="usersOutput" hidden></pre>
       </section>
 
@@ -240,7 +273,7 @@
       return result;
     }
     function clearPrivateViews() {
-      for (const id of ["auditOutput", "usersOutput", "registryOutput", "designOutput", "jobOutput", "simulationOutput", "validationDetails"]) {
+      for (const id of ["auditOutput", "usersOutput", "workspaceOutput", "registryOutput", "designOutput", "jobOutput", "simulationOutput", "validationDetails"]) {
         const node = byId(id);
         if (node) {
           node.textContent = "";
@@ -249,6 +282,8 @@
       }
       byId("cohorts").replaceChildren();
       byId("metrics").replaceChildren();
+      byId("userList").replaceChildren();
+      byId("workspaceList").replaceChildren();
     }
     function updateRoleGates() {
       const roleRank = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };
@@ -261,6 +296,9 @@
       byId("loadRegistry").disabled = !canRead;
       byId("loadAudit").disabled = !canAudit;
       byId("loadUsers").disabled = !canAdmin;
+      byId("createUser").disabled = !canAdmin;
+      byId("loadWorkspaces").disabled = !canRead;
+      byId("createWorkspace").disabled = !canWrite;
       byId("registerDemo").disabled = !canWrite;
       byId("runSimulation").disabled = !canWrite;
       byId("createDesign").disabled = !canWrite;
@@ -417,16 +455,208 @@
         setStatus("auditStatus", error.message, "error");
       }
     });
+    const roleOptions = ["viewer", "clinician", "scientist", "admin"];
+    function renderUsers(users) {
+      const list = byId("userList");
+      list.replaceChildren();
+      for (const user of users) {
+        const card = document.createElement("article");
+        card.className = "cohort";
+        const title = document.createElement("h3");
+        title.textContent = user.full_name ? user.full_name + " · " + user.email : user.email;
+        const metadata = document.createElement("p");
+        metadata.textContent = user.user_id + " · " + (user.is_active ? "Active" : "Inactive");
+        const label = document.createElement("label");
+        const selectId = "role-" + user.user_id;
+        label.htmlFor = selectId;
+        label.textContent = "Account role";
+        const select = document.createElement("select");
+        select.id = selectId;
+        select.setAttribute("aria-label", "Role for " + user.email);
+        for (const role of roleOptions) {
+          const option = document.createElement("option");
+          option.value = role;
+          option.textContent = role;
+          option.selected = role === user.role;
+          select.append(option);
+        }
+        const actions = document.createElement("div");
+        actions.className = "row";
+        const saveRole = document.createElement("button");
+        saveRole.type = "button";
+        saveRole.textContent = "Save role";
+        saveRole.disabled = user.user_id === currentUser?.user_id;
+        saveRole.addEventListener("click", async () => {
+          saveRole.disabled = true;
+          try {
+            await request("/auth/users/" + encodeURIComponent(user.user_id) + "/role", {
+              method: "PATCH", body: JSON.stringify({ role: select.value })
+            });
+            setStatus("usersStatus", "Role updated for " + user.email + ".", "success");
+            await refreshUsers();
+          } catch (error) {
+            setStatus("usersStatus", error.message, "error");
+          } finally {
+            saveRole.disabled = false;
+          }
+        });
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "secondary";
+        toggle.textContent = user.is_active ? "Deactivate account" : "Reactivate account";
+        toggle.disabled = user.user_id === currentUser?.user_id;
+        toggle.addEventListener("click", async () => {
+          toggle.disabled = true;
+          try {
+            await request("/auth/users/" + encodeURIComponent(user.user_id) + "/status", {
+              method: "PATCH", body: JSON.stringify({ is_active: !user.is_active })
+            });
+            setStatus("usersStatus", (user.is_active ? "Account deactivated: " : "Account reactivated: ") + user.email, "success");
+            await refreshUsers();
+          } catch (error) {
+            setStatus("usersStatus", error.message, "error");
+          } finally {
+            toggle.disabled = false;
+          }
+        });
+        actions.append(saveRole, toggle);
+        card.append(title, metadata, label, select, actions);
+        list.append(card);
+      }
+    }
+    async function refreshUsers() {
+      const result = await request("/auth/users");
+      byId("usersOutput").textContent = JSON.stringify(result, null, 2);
+      byId("usersOutput").hidden = false;
+      renderUsers(result);
+      setStatus("usersStatus", result.length + " account(s) loaded. Password hashes are never exposed.", "success");
+      return result;
+    }
     byId("loadUsers").addEventListener("click", async () => {
       setStatus("usersStatus", "Loading administrator-only user directory…");
-      byId("usersOutput").hidden = true;
+      try { await refreshUsers(); }
+      catch (error) { setStatus("usersStatus", error.message, "error"); }
+    });
+    byId("createUserForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = byId("createUser");
+      button.disabled = true;
+      setStatus("usersStatus", "Creating account…");
       try {
-        const result = await request("/auth/users");
-        byId("usersOutput").textContent = JSON.stringify(result, null, 2);
-        byId("usersOutput").hidden = false;
-        setStatus("usersStatus", result.length + " account(s) loaded. Password hashes are never exposed.", "success");
+        await request("/auth/users", {
+          method: "POST",
+          body: JSON.stringify({
+            email: byId("newUserEmail").value.trim(),
+            full_name: byId("newUserName").value.trim(),
+            password: byId("newUserPassword").value,
+            role: byId("newUserRole").value
+          })
+        });
+        byId("createUserForm").reset();
+        await refreshUsers();
+        setStatus("usersStatus", "Account created successfully.", "success");
       } catch (error) {
         setStatus("usersStatus", error.message, "error");
+      } finally {
+        button.disabled = currentUser?.role !== "admin";
+      }
+    });
+    function renderWorkspaces(items) {
+      const list = byId("workspaceList");
+      list.replaceChildren();
+      for (const workspace of items) {
+        const card = document.createElement("article");
+        card.className = "cohort";
+        const title = document.createElement("h3");
+        title.textContent = workspace.name + " · " + workspace.status;
+        const id = document.createElement("p");
+        id.textContent = workspace.workspace_id;
+        const nameLabel = document.createElement("label");
+        const name = document.createElement("input");
+        name.value = workspace.name;
+        name.maxLength = 120;
+        nameLabel.htmlFor = "workspace-name-" + workspace.workspace_id;
+        name.id = nameLabel.htmlFor;
+        nameLabel.textContent = "Workspace name";
+        const descriptionLabel = document.createElement("label");
+        const description = document.createElement("textarea");
+        description.rows = 2;
+        description.maxLength = 2000;
+        description.value = workspace.description || "";
+        descriptionLabel.htmlFor = "workspace-description-" + workspace.workspace_id;
+        description.id = descriptionLabel.htmlFor;
+        descriptionLabel.textContent = "Description";
+        const actions = document.createElement("div");
+        actions.className = "row";
+        const save = document.createElement("button");
+        save.type = "button";
+        save.textContent = "Save changes";
+        save.disabled = !currentUser || (currentUser.role === "viewer");
+        save.addEventListener("click", async () => {
+          save.disabled = true;
+          try {
+            await request("/workspaces/" + encodeURIComponent(workspace.workspace_id), {
+              method: "PATCH",
+              body: JSON.stringify({ name: name.value, description: description.value })
+            });
+            setStatus("workspaceStatus", "Workspace updated.", "success");
+            await refreshWorkspaces();
+          } catch (error) {
+            setStatus("workspaceStatus", error.message, "error");
+          } finally { save.disabled = !currentUser || currentUser.role === "viewer"; }
+        });
+        const archive = document.createElement("button");
+        archive.type = "button";
+        archive.className = "secondary";
+        archive.textContent = "Archive";
+        archive.disabled = workspace.status !== "active" || !currentUser || currentUser.role === "viewer";
+        archive.addEventListener("click", async () => {
+          archive.disabled = true;
+          try {
+            await request("/workspaces/" + encodeURIComponent(workspace.workspace_id), { method: "DELETE" });
+            setStatus("workspaceStatus", "Workspace archived.", "success");
+            await refreshWorkspaces();
+          } catch (error) {
+            setStatus("workspaceStatus", error.message, "error");
+          } finally { archive.disabled = false; }
+        });
+        actions.append(save, archive);
+        card.append(title, id, nameLabel, name, descriptionLabel, description, actions);
+        list.append(card);
+      }
+    }
+    async function refreshWorkspaces(includeArchived = false) {
+      const result = await request("/workspaces" + (includeArchived ? "?include_archived=true" : ""));
+      renderWorkspaces(result);
+      byId("workspaceOutput").textContent = JSON.stringify(result, null, 2);
+      byId("workspaceOutput").hidden = false;
+      setStatus("workspaceStatus", result.length + " workspace(s) loaded.", "success");
+      return result;
+    }
+    byId("loadWorkspaces").addEventListener("click", async () => {
+      setStatus("workspaceStatus", "Loading workspaces…");
+      try { await refreshWorkspaces(); }
+      catch (error) { setStatus("workspaceStatus", error.message, "error"); }
+    });
+    byId("createWorkspaceForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = byId("createWorkspace");
+      button.disabled = true;
+      setStatus("workspaceStatus", "Creating workspace…");
+      try {
+        await request("/workspaces", {
+          method: "POST",
+          body: JSON.stringify({
+            name: byId("workspaceName").value.trim(),
+            description: byId("workspaceDescription").value.trim()
+          })
+        });
+        byId("createWorkspaceForm").reset();
+        await refreshWorkspaces();
+      } catch (error) {
+        setStatus("workspaceStatus", error.message, "error");
+      } finally {
+        button.disabled = !currentUser || ["viewer"].includes(currentUser.role);
       }
     });
     byId("loadRegistry").addEventListener("click", async () => {
