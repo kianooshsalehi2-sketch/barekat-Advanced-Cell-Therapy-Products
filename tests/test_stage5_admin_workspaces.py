@@ -1,5 +1,7 @@
 """Stage 5 administrator lifecycle and workspace access-control tests."""
 
+import hashlib
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,6 +10,7 @@ from barekat_cell_therapy.core.database import Base, SessionLocal, engine
 from barekat_cell_therapy.models.patient import CarDesign, Patient, Simulation, ProductionProtocol, BatchJob
 from barekat_cell_therapy.models.project import Project
 from barekat_cell_therapy.models.user import AuditLog, User
+from barekat_cell_therapy.core.security import needs_rehash, verify_password
 from barekat_cell_therapy.models.workspace import Workspace
 
 
@@ -546,3 +549,32 @@ def test_project_lifecycle_requires_workspace_owner_and_clinician_role(client):
     )
     assert listed.status_code == 200
     assert [item["project_id"] for item in listed.json()] == [project_id]
+
+
+def test_legacy_password_hash_is_upgraded_after_successful_login(client):
+    admin = _register_admin(client)
+    created = _create_user(client, admin["access_token"], "legacy@cellforge.test", "clinician")
+    salt = "legacy-login-test-salt"
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", b"strong-initial-password", salt.encode(), 120_000
+    ).hex()
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.user_id == created["user_id"]).one()
+        user.hashed_password = salt + "$" + digest
+        db.commit()
+    finally:
+        db.close()
+
+    logged_in = _login(client, created["email"])
+    assert logged_in["access_token"]
+
+    db = SessionLocal()
+    try:
+        upgraded = db.query(User).filter(User.user_id == created["user_id"]).one()
+        assert upgraded.hashed_password.startswith("pbkdf2_sha256$600000$")
+        assert verify_password("strong-initial-password", upgraded.hashed_password)
+        assert not needs_rehash(upgraded.hashed_password)
+    finally:
+        db.close()

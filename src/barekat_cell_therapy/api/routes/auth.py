@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
-from barekat_cell_therapy.core.security import create_access_token, hash_password, verify_password
+from barekat_cell_therapy.core.security import (
+    create_access_token, hash_password, needs_rehash, verify_password,
+)
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import (
     AdminUserCreate, TokenResponse, UserLogin, UserRegister, UserResponse,
@@ -70,6 +72,14 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
         or not verify_password(payload.password, user.hashed_password)
     ):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
+
+    # Upgrade a legacy hash after successful verification, without interrupting login.
+    if needs_rehash(user.hashed_password):
+        user.hashed_password = hash_password(payload.password)
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
     token = create_access_token(user.user_id, user.role, user.email)
     write_audit(db, "user.login", "user", user.user_id, actor_id=user.user_id)
     return TokenResponse(access_token=token, role=user.role, user_id=user.user_id)

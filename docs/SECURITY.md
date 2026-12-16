@@ -34,7 +34,7 @@ This gate prevents the current application from being represented as ready for a
 
 ## 3. Implemented controls
 
-- JWT authentication and versioned PBKDF2-HMAC-SHA256 password hashing (600,000 iterations for newly created hashes). Legacy 120,000-iteration hashes remain verifiable for compatibility and should be upgraded when users next change their passwords.
+- JWT authentication and versioned PBKDF2-HMAC-SHA256 password hashing (600,000 iterations for new hashes). Legacy 120,000-iteration hashes remain verifiable and are automatically upgraded after a successful login. Password inputs are capped at 128 characters.
 - Role hierarchy: viewer, clinician, scientist, administrator.
 - Server-side role dependencies on write and research routes.
 - Administrator user-directory and user lifecycle endpoints require an authenticated administrator even when development mode allows optional authentication elsewhere. Admin-created accounts have explicit roles; self-registration cannot grant privileged roles.
@@ -63,6 +63,7 @@ This gate prevents the current application from being represented as ready for a
 | Audit integrity/retention | Audit events include project scope and are filtered by project owner; tamper resistance and retention policy are not established | Append-only/immutable audit sink, retention schedule and access review |
 | Project tenant isolation | Authenticated patient, design, simulation, protocol and batch routes require owner/admin project access; object keys use project prefixes; cross-project negative tests are added | Independent authorization review and operational access-control validation; this does not replace PHI encryption |
 | Secrets management | Environment-based configuration | Use a managed secrets service; remove development defaults from deployed environments |
+| Login abuse protection | No distributed per-IP/per-account throttling or password-spray detection is implemented | Add shared rate limiting, abuse telemetry and alerting; verify behavior across multiple API workers |
 | Operational security | No production threat model, penetration test or incident-response exercise is recorded | Complete threat model, vulnerability scanning, penetration test and incident runbook |
 
 ## 5. Security acceptance criteria

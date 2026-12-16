@@ -174,14 +174,14 @@ class BatchJobResponse(BaseModel):
 
 class UserRegister(BaseModel):
     email: str
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=6, max_length=128)
     full_name: str = ""
     role: Literal["viewer", "clinician", "scientist", "admin"] = "clinician"
 
 
 class AdminUserCreate(BaseModel):
     email: str
-    password: str = Field(..., min_length=12)
+    password: str = Field(..., min_length=12, max_length=128)
     full_name: str = Field(default="", max_length=255)
     role: Literal["viewer", "clinician", "scientist", "admin"] = "viewer"
 
@@ -237,7 +237,7 @@ class ProjectResponse(BaseModel):
 
 class UserLogin(BaseModel):
     email: str
-    password: str
+    password: str = Field(..., min_length=1, max_length=128)
 
 
 class TokenResponse(BaseModel):
