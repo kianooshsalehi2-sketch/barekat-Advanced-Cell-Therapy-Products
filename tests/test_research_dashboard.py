@@ -63,7 +63,6 @@ def test_dashboard_exposes_research_model_registry_and_car_design_workflows():
     )
     assert 'request("/ml/registry")' in html
     assert 'request("/designs/"' in html
-    assert "scFv affinity is not measured" not in html
     assert "scFv affinity is not measured/computed" in html
 
 
