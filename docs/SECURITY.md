@@ -1,0 +1,74 @@
+# CellForge Security and Data-Protection Boundary
+
+**Assessment date:** 2026-12-16  
+**Current disposition:** research/development use only; staging and production startup are intentionally blocked until application-layer PHI encryption and key management are implemented and verified.
+
+## 1. Data classification and permitted use
+
+CellForge currently stores patient-like records containing an identifier, HLA profile and antigen-expression values. These fields may constitute protected or sensitive health information depending on their source and context.
+
+- Use synthetic demo identifiers and public/de-identified research data only.
+- Do not submit real patient identifiers, medical-record numbers, direct identifiers, or confidential patient data.
+- Public research cohort endpoints return aggregate metadata and validation evidence; they do not return patient-level prediction rows.
+- Model outputs remain research-only. The system is not approved for diagnosis, treatment selection, patient care, or GMP manufacturing.
+
+## 2. Deployment fail-closed control
+
+The configuration contains a code-level capability flag, `PHI_ENCRYPTION_IMPLEMENTED = False`. It is deliberately not an environment-variable toggle.
+
+For both `staging` and `production`, startup is rejected unless:
+1. The code-level implementation capability is enabled after the encryption work is complete and reviewed; and
+2. `PHI_ENCRYPTION_ENABLED=true` is explicitly configured.
+
+The gate currently rejects both environments because application-layer encryption, key management and migration tests are not implemented and verified. Changing only the environment variable cannot bypass the code-level gate.
+
+Production additionally requires:
+- A non-default secret key of at least 32 characters;
+- `AUTH_REQUIRED=true`;
+- `DEBUG=false`;
+- Audit logging enabled;
+- S3-compatible object storage over HTTPS;
+- Non-default object-storage credentials.
+
+This gate prevents the current application from being represented as ready for a PHI-bearing deployment. Development mode remains available for synthetic and research software testing and does not make plaintext patient-like storage safe for real data.
+
+## 3. Implemented controls
+
+- JWT authentication and PBKDF2-HMAC-SHA256 password hashing.
+- Role hierarchy: viewer, clinician, scientist, administrator.
+- Server-side role dependencies on write and research routes.
+- Administrator user-directory endpoint requires an authenticated administrator even when development mode allows optional authentication elsewhere.
+- User-directory responses exclude password hashes.
+- Audit events are recorded for user and patient/design/simulation workflows.
+- Research cohort endpoints expose allow-listed metadata and aggregate validation results only.
+- Model release remains fail-closed without an independently validated, hash-bound report and matching model artifact.
+- Production configuration rejects weak secrets, optional authentication, debug mode, disabled audit, local storage, non-HTTPS S3 endpoints and default S3 credentials.
+- Dashboard bearer tokens are held in page memory, cleared on sign-out/reload, and sent only to the same-origin `/api/v1` path. Dashboard controls are role-gated; server-side authorization remains authoritative.
+
+## 4. Known security gaps — deployment blockers
+
+| Area | Current state | Required work |
+|---|---|---|
+| PHI encryption at rest | Not implemented for database fields or object payloads | Field-level encryption, key versioning/rotation, migration and recovery tests |
+| Key management | No KMS/HSM-backed key lifecycle verified | Managed secret/key service, rotation, access policy and recovery procedure |
+| Database volume encryption | Not verified by this application | Verify managed-database encryption and backup encryption in the target environment |
+| Object-storage encryption | HTTPS endpoint is required in production; server-side encryption/key policy not verified | Configure and verify encryption at rest, bucket policy and access logging |
+| API transport TLS | External TLS termination not provisioned by this repository | Configure HTTPS ingress, secure headers and certificate lifecycle |
+| Audit integrity/retention | Application audit records exist; tamper resistance and retention policy are not established | Append-only/immutable audit sink, retention schedule and access review |
+| Secrets management | Environment-based configuration | Use a managed secrets service; remove development defaults from deployed environments |
+| Operational security | No production threat model, penetration test or incident-response exercise is recorded | Complete threat model, vulnerability scanning, penetration test and incident runbook |
+
+## 5. Security acceptance criteria
+
+Do not enable PHI-bearing staging or production until all of the following are evidenced:
+
+1. Encryption is applied to all sensitive database fields and object payloads, including identifiers and related records.
+2. Key management supports separation of duties, versioning, rotation, backup and recovery.
+3. Existing plaintext data can be migrated safely, with integrity verification and rollback.
+4. Database backups and object storage are encrypted at rest; transport encryption is verified end-to-end.
+5. RBAC is tested for every sensitive route and the audit trail is protected against unauthorized modification.
+6. Secrets are sourced from an approved secret manager and are not committed or logged.
+7. Retention, deletion, access review and incident-response procedures are documented and tested.
+8. Independent security review confirms the controls in the target deployment environment.
+
+A successful CI run or a configuration flag alone does not satisfy these criteria.
