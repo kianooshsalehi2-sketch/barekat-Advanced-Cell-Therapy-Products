@@ -1,10 +1,12 @@
 """Auth endpoints."""
 
 import uuid
+from hmac import compare_digest
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
+from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
 from barekat_cell_therapy.core.security import create_access_token, hash_password, verify_password
@@ -23,14 +25,22 @@ def register(
     payload: UserRegister,
     db: Session = Depends(get_db),
     caller: User | None = Depends(get_optional_user),
+    bootstrap_token: str | None = Header(default=None, alias="X-Bootstrap-Token"),
 ) -> UserResponse:
     if db.query(User).filter(User.email == payload.email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
-    # Privilege-escalation guard: only the bootstrap user or an admin may choose a role;
-    # everyone else self-registers as read-only.
+    # A first anonymous registration must never be able to self-assign admin.
+    # The first administrator requires an operator-provisioned bootstrap secret.
     bootstrap = db.query(User).count() == 0
     caller_is_admin = caller is not None and caller.role == "admin"
-    role = payload.role if (bootstrap or caller_is_admin) else "viewer"
+    configured_bootstrap_token = get_settings().bootstrap_admin_token
+    valid_bootstrap = bool(
+        bootstrap
+        and configured_bootstrap_token
+        and bootstrap_token
+        and compare_digest(bootstrap_token, configured_bootstrap_token)
+    )
+    role = payload.role if (caller_is_admin or valid_bootstrap) else "viewer"
     user = User(
         user_id=f"USR_{uuid.uuid4().hex[:10].upper()}",
         email=payload.email,
