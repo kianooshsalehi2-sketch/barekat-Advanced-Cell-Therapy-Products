@@ -7,6 +7,7 @@ simulations and audit reads are scoped to a workspace-owned project.
 from __future__ import annotations
 
 import json
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -30,11 +31,14 @@ def _hdr(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _user(client, admin_token, email, role):
+def _user(client, admin_token, email, role, *, bootstrap_token: str | None = None):
+    headers = _hdr(admin_token) if admin_token else {}
+    if bootstrap_token:
+        headers["X-Bootstrap-Token"] = bootstrap_token
     response = client.post(
         f"{P}/auth/register",
         json={"email": email, "password": PW, "role": role},
-        headers=_hdr(admin_token) if admin_token else None,
+        headers=headers or None,
     )
     if response.status_code != 201:
         raise RuntimeError(f"Could not create validation user {email}: {response.status_code} {response.text}")
@@ -80,7 +84,12 @@ def main() -> None:
     client = TestClient(create_app())
     rng = np.random.default_rng(1)
 
-    admin = _user(client, None, "admin@trl5.test", "admin")  # bootstrap user
+    bootstrap_token = os.environ.get("BOOTSTRAP_ADMIN_TOKEN")
+    if not bootstrap_token:
+        raise RuntimeError("BOOTSTRAP_ADMIN_TOKEN must be set for isolated validation")
+    admin = _user(
+        client, None, "admin@trl5.test", "admin", bootstrap_token=bootstrap_token
+    )  # isolated bootstrap user
     clin = _user(client, admin["access_token"], "clin@trl5.test", "clinician")
     sci = _user(client, admin["access_token"], "sci@trl5.test", "scientist")
     reader = _user(client, admin["access_token"], "reader@trl5.test", "clinician")
