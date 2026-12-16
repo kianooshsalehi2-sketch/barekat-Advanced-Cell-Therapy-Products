@@ -522,8 +522,8 @@
   "provenance": {
     "candidate_model_artifact_file": "GSE325315_cfRNA_research_candidate.joblib",
     "candidate_model_artifact_schema_version": 1,
-    "candidate_model_artifact_sha256": "04c23fe552d82f458e75196ec3ba74083d61035a008ca347c8190b8bb4b90f03",
-    "code_revision": "49deef23c38927701118aeefafebbbf8454e7509",
+    "candidate_model_artifact_sha256": "352db7553f70d9ea4759ed2172559faed0f5cda72e5c340399c1ae347463817d",
+    "code_revision": "c329f12924b6ea1e688f54377f4fcdd0f4475ebf",
     "official_author_metadata_sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
     "official_author_repository_commit": "d77d13bd58171b93383536d457bae50777a0755e",
     "official_normalized_matrix_sha256": "d432f659587f96bb595dc2c111f5c6ac3437896fb7fc6982d8836d2b2188d6f7",

@@ -1,0 +1,108 @@
+{
+  "clinical_use": false,
+  "cohort": {
+    "analysis_outcome_counts": {
+      "NR": 14,
+      "R": 38
+    },
+    "analysis_records": 52,
+    "dataset": "GSE267097",
+    "endpoint": "response_1m_or_3m",
+    "excluded_patient_ids_present": [
+      "Poc-10",
+      "Poc-11",
+      "Poc-6",
+      "Poc-7",
+      "Poc-8",
+      "Poc-9"
+    ],
+    "excluded_records": 6,
+    "exclusion_source": "AmitLab/CAR_T fig4/prediction_notebooks/CAR_T_experiment_rev.ipynb",
+    "feature_count": 25,
+    "features": [
+      "TNF_via_NFKB_CD16_Mono",
+      "Bcategory",
+      "CD16_to_CD14_ratio",
+      "CD16_to_int_ratio",
+      "CD4_CM",
+      "CD4_EM",
+      "CD4_naive",
+      "Tregs",
+      "CD8_CM",
+      "CD8_EM",
+      "CD8_naive",
+      "Cycling_Tcells",
+      "MAIT",
+      "NK_dim",
+      "NK_bright",
+      "CD14_Mono",
+      "Inter_Mono",
+      "CD16_Mono",
+      "DCs",
+      "pDCs",
+      "B_lymphocytes",
+      "CD4_Tcells",
+      "CD8_Tcells",
+      "Myeloid",
+      "Nkcells"
+    ],
+    "label_map": {
+      "NR": 0,
+      "R": 1
+    },
+    "raw_records": 58,
+    "raw_unique_patients": 58,
+    "scope": "research_only_internal_validation",
+    "script_sha256": "cbf8a2eae8684c9a66b41a4cf8bc0d79e69397183223e68716a1053e55e340c0",
+    "source_file": "/home/runner/work/barekat-Advanced-Cell-Therapy-Products/barekat-Advanced-Cell-Therapy-Products/data/real/GSE267097/250126_Features_for_model.csv",
+    "source_file_bytes": 26607,
+    "source_file_sha256": "0b2bb43a5b1435850b3453b0751622bad922e5b9ef9a987f32ff60f9a2e5efcd"
+  },
+  "metrics": {
+    "accuracy": 0.75,
+    "average_precision": 0.9158,
+    "balanced_accuracy": 0.7387,
+    "brier_score": 0.179,
+    "clinical_use": false,
+    "confusion_matrix": {
+      "fn": 9,
+      "fp": 4,
+      "tn": 10,
+      "tp": 29
+    },
+    "evaluation": "leave_one_patient_out_internal_only",
+    "external_validation": "not_performed",
+    "interpretation": "Exploratory internal baseline only. These estimates do not establish clinical validity or TRL 5; an independently harmonized cohort is required.",
+    "negative_class": "NR",
+    "patient_count": 52,
+    "positive_class": "R",
+    "roc_auc": 0.8083,
+    "roc_auc_bootstrap_95_ci": [
+      0.6635,
+      0.9334
+    ],
+    "sensitivity": 0.7632,
+    "specificity": 0.7143,
+    "threshold": 0.5
+  },
+  "model_artifact": {
+    "file": "gse267097_response_baseline.joblib",
+    "scope": "research_only",
+    "sha256": "373292e2aeaf649fb472a081ffe7af6c14e9d88229081a7a0b23719f1a5f87d1"
+  },
+  "model_scope": "research_only",
+  "prediction_artifact": {
+    "file": "gse267097_lopo_predictions.csv",
+    "patient_level": true,
+    "row_count": 52,
+    "sha256": "7a6fc8d153cb6a63e0766348310c13a08d64b423768ec4b4b755a0fbf9cab4ca"
+  },
+  "runtime": {
+    "joblib_version": "1.6.0",
+    "numpy_version": "2.5.5",
+    "pandas_version": "3.1.2",
+    "python_version": "3.12.16",
+    "scikit_learn_version": "1.7.2"
+  },
+  "schema_version": 1
+}

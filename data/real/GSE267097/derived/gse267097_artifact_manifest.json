@@ -1,0 +1,33 @@
+{
+  "artifacts": {
+    "analysis_script": {
+      "bytes": 13904,
+      "file": "train_real_response_baseline.py",
+      "sha256": "cbf8a2eae8684c9a66b41a4cf8bc0d79e69397183223e68716a1053e55e340c0"
+    },
+    "patient_level_oof_predictions": {
+      "bytes": 1572,
+      "file": "gse267097_lopo_predictions.csv",
+      "sha256": "7a6fc8d153cb6a63e0766348310c13a08d64b423768ec4b4b755a0fbf9cab4ca"
+    },
+    "research_baseline_report": {
+      "bytes": 2938,
+      "file": "gse267097_research_baseline_report.json",
+      "sha256": "95ca5c2a1b4a8b3218ae7ec779ccf72d2d14ae811c50d463da87f773653a5d8e"
+    },
+    "research_only_model": {
+      "bytes": 5117,
+      "file": "gse267097_response_baseline.joblib",
+      "sha256": "373292e2aeaf649fb472a081ffe7af6c14e9d88229081a7a0b23719f1a5f87d1"
+    },
+    "source_data": {
+      "bytes": 26607,
+      "file": "250126_Features_for_model.csv",
+      "sha256": "0b2bb43a5b1435850b3453b0751622bad922e5b9ef9a987f32ff60f9a2e5efcd"
+    }
+  },
+  "clinical_use": false,
+  "dataset": "GSE267097",
+  "schema_version": 1,
+  "scope": "research_only_internal_validation"
+}
