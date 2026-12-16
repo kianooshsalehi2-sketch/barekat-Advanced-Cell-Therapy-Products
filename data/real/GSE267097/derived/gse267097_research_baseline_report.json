@@ -88,7 +88,7 @@
   "model_artifact": {
     "file": "gse267097_response_baseline.joblib",
     "scope": "research_only",
-    "sha256": "b0ce8454fcaefcb09d4e0d588964435513ab87dea88e87f00ca590b70a887fce"
+    "sha256": "373292e2aeaf649fb472a081ffe7af6c14e9d88229081a7a0b23719f1a5f87d1"
   },
   "model_scope": "research_only",
   "prediction_artifact": {
