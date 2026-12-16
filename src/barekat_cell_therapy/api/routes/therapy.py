@@ -21,6 +21,7 @@ from barekat_cell_therapy.schemas import (
     TherapyPlanResponse,
 )
 from barekat_cell_therapy.services import therapy
+from barekat_cell_therapy.services.project_access import require_project_access
 
 router = APIRouter()
 
@@ -31,8 +32,12 @@ def create_simulation(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("clinician")),
 ) -> SimulationResponse:
+    project = require_project_access(db, payload.project_id, user, write=True)
+    project_id = project.project_id if project else None
     try:
-        return therapy.run_simulation(db, payload, actor_id=user.user_id if user else None)
+        return therapy.run_simulation(
+            db, payload, actor_id=user.user_id if user else None, project_id=project_id
+        )
     except ModelNotApprovedError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
@@ -42,10 +47,15 @@ def create_simulation(
 @router.get("/simulations/{simulation_id}", response_model=SimulationResponse)
 def get_simulation(
     simulation_id: str,
+    project_id: str | None = None,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("viewer")),
+    user: User | None = Depends(require_role("viewer")),
 ) -> SimulationResponse:
-    row = db.query(Simulation).filter(Simulation.simulation_id == simulation_id).first()
+    project = require_project_access(db, project_id, user)
+    query = db.query(Simulation).filter(Simulation.simulation_id == simulation_id)
+    if project is not None:
+        query = query.filter(Simulation.project_id == project.project_id)
+    row = query.first()
     if row is None:
         raise HTTPException(status_code=404, detail="Simulation not found")
     return therapy.simulation_to_response(row)
@@ -57,8 +67,12 @@ def create_protocol(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("clinician")),
 ) -> ProtocolResponse:
+    project = require_project_access(db, payload.project_id, user, write=True)
+    project_id = project.project_id if project else None
     try:
-        return therapy.create_protocol(db, payload, actor_id=user.user_id if user else None)
+        return therapy.create_protocol(
+            db, payload, actor_id=user.user_id if user else None, project_id=project_id
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -69,8 +83,12 @@ def create_therapy_plan(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("clinician")),
 ) -> TherapyPlanResponse:
+    project = require_project_access(db, payload.project_id, user, write=True)
+    project_id = project.project_id if project else None
     try:
-        return therapy.create_therapy_plan(db, payload, actor_id=user.user_id if user else None)
+        return therapy.create_therapy_plan(
+            db, payload, actor_id=user.user_id if user else None, project_id=project_id
+        )
     except ModelNotApprovedError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
@@ -83,9 +101,11 @@ def batch_simulate(
     db: Session = Depends(get_db),
     _: User | None = Depends(require_role("clinician")),
 ) -> BatchJobResponse:
+    project = require_project_access(db, None, _)
     job_id = str(uuid.uuid4())
     job = BatchJob(
         job_id=job_id,
+        project_id=project.project_id if project else None,
         job_type="simulate",
         status="pending",
         total_items=len(payload.patient_ids),
@@ -125,12 +145,17 @@ def batch_simulate(
 @router.get("/jobs/{job_id}", response_model=BatchJobResponse)
 def get_job(
     job_id: str,
+    project_id: str | None = None,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("viewer")),
+    user: User | None = Depends(require_role("viewer")),
 ) -> BatchJobResponse:
     import json
 
-    job = db.query(BatchJob).filter(BatchJob.job_id == job_id).first()
+    project = require_project_access(db, project_id, user)
+    query = db.query(BatchJob).filter(BatchJob.job_id == job_id)
+    if project is not None:
+        query = query.filter(BatchJob.project_id == project.project_id)
+    job = query.first()
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
     results = []
