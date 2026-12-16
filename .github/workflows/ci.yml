@@ -416,11 +416,15 @@ jobs:
         run: pip install bandit==1.9.4 pip-audit==2.10.1
 
       - name: Run Bandit Python SAST
+        id: bandit
+        continue-on-error: true
         run: |
           mkdir -p security-reports
           bandit -r src scripts -ll -ii -f json -o security-reports/bandit.json
 
       - name: Audit Python dependencies for known vulnerabilities
+        id: pip_audit
+        continue-on-error: true
         run: |
           pip-audit --requirement /tmp/cellforge-requirements.txt --progress-spinner off --format json --output security-reports/pip-audit.json
 
@@ -507,6 +511,12 @@ jobs:
           path: security-reports/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Fail the job when either security analysis reports an issue
+        if: always()
+        run: |
+          test "${{ steps.bandit.outcome }}" = "success"
+          test "${{ steps.pip_audit.outcome }}" = "success"
 
       - name: Shutdown isolated test stack
         if: always()
