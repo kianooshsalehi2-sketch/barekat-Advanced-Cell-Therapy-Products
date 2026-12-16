@@ -22,6 +22,7 @@ from barekat_cell_therapy.schemas import (
 )
 from barekat_cell_therapy.services import therapy
 from barekat_cell_therapy.services.project_access import require_project_access
+from barekat_cell_therapy.services.audit import write_audit
 
 router = APIRouter()
 
@@ -58,6 +59,10 @@ def get_simulation(
     row = query.first()
     if row is None:
         raise HTTPException(status_code=404, detail="Simulation not found")
+    write_audit(
+        db, "simulation.read", "simulation", simulation_id,
+        actor_id=user.user_id if user else None, project_id=row.project_id,
+    )
     return therapy.simulation_to_response(row)
 
 
@@ -167,6 +172,10 @@ def get_job(
     job = query.first()
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
+    write_audit(
+        db, "batch_job.read", "batch_job", job_id,
+        actor_id=user.user_id if user else None, project_id=job.project_id,
+    )
     results = []
     if job.results_json:
         try:
