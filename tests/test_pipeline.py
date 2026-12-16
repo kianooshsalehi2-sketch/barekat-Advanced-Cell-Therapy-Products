@@ -11,12 +11,24 @@ def test_select_best_target():
     assert select_best_target(antigens) == "CD19"
 
 
+def test_select_best_target_does_not_fall_back_below_expression_floor():
+    assert select_best_target({"CD19": 9.9, "BCMA": 8.0}) is None
+    assert select_best_target({"UNSUPPORTED_TARGET": 99.0}) is None
+
+
 def test_design_car():
     design = design_car("CT_0001", "CD19", car_version="CARv3")
     assert design["target_antigen"] == "CD19"
     assert design["car_version"] == "CARv3"
     assert "design_id" in design
     assert "structure" in design
+    assert design["scfv_affinity"] is None
+    assert design["scfv_affinity_evidence_status"] == "not_measured_or_computed"
+    assert design["structure"]["sequence_level_analysis"] is False
+    assert design["structure"]["binding_affinity_measured"] is False
+    assert design["structure"]["design_evidence_status"] == (
+        "parameter_template_not_molecularly_validated"
+    )
 
 
 def test_simulate_therapy():
