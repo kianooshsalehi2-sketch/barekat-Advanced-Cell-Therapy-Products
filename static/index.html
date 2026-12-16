@@ -239,6 +239,17 @@
       if (accessToken) result.Authorization = "Bearer " + accessToken;
       return result;
     }
+    function clearPrivateViews() {
+      for (const id of ["auditOutput", "usersOutput", "registryOutput", "designOutput", "jobOutput", "simulationOutput", "validationDetails"]) {
+        const node = byId(id);
+        if (node) {
+          node.textContent = "";
+          node.hidden = true;
+        }
+      }
+      byId("cohorts").replaceChildren();
+      byId("metrics").replaceChildren();
+    }
     function updateRoleGates() {
       const roleRank = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };
       const canRead = Boolean(currentUser);
@@ -311,6 +322,7 @@
       } catch (error) {
         accessToken = "";
         currentUser = null;
+        clearPrivateViews();
         updateRoleGates();
         setStatus("authStatus", error.message, "error");
       } finally {
@@ -323,7 +335,8 @@
       activeJobId = "";
       byId("refreshJob").disabled = true;
       byId("loginPassword").value = "";
-      setStatus("authStatus", "Signed out. Token cleared from page memory.");
+      clearPrivateViews();
+      setStatus("authStatus", "Signed out. Token and displayed private views cleared.");
       updateRoleGates();
     });
     updateRoleGates();
