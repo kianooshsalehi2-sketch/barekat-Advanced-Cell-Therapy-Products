@@ -1,6 +1,7 @@
 """Unit tests for Redis-backed login rate limiting."""
 
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from fastapi import HTTPException, Request
@@ -118,7 +119,7 @@ def test_non_development_fails_closed_when_redis_is_unavailable(monkeypatch):
     assert exc.value.status_code == 503
 
 
-def test_login_route_calls_rate_limit_before_password_verification(client, monkeypatch):
+def test_login_route_calls_rate_limit_before_password_verification(monkeypatch):
     from barekat_cell_therapy.api.routes import auth
 
     seen = []
@@ -127,9 +128,12 @@ def test_login_route_calls_rate_limit_before_password_verification(client, monke
         "enforce_login_rate_limit",
         lambda request, email: seen.append((request.client.host, email)),
     )
-    response = client.post(
-        "/api/v1/auth/login",
-        json={"email": "not-found@example.test", "password": "irrelevant"},
-    )
-    assert response.status_code == 401
-    assert seen == [("testclient", "not-found@example.test")]
+    db = Mock()
+    db.query.return_value.filter.return_value.first.return_value = None
+    payload = SimpleNamespace(email="not-found@example.test", password="irrelevant")
+
+    with pytest.raises(HTTPException) as exc:
+        auth.login(payload, _request("203.0.113.7"), db)
+
+    assert exc.value.status_code == 401
+    assert seen == [("203.0.113.7", "not-found@example.test")]
