@@ -17,7 +17,7 @@ def test_research_cohort_catalog_exposes_only_research_metadata() -> None:
     assert payload["clinical_use"] is False
     assert payload["patient_level_data_returned"] is False
     accessions = {cohort["accession"] for cohort in payload["cohorts"]}
-    assert {"GSE267097", "GSE197268", "GSE200296", "GSE269379", "GSE216005"} <= accessions
+    assert {"GSE267097", "GSE197268", "GSE200296", "GSE269379", "GSE216005", "GSE273170"} <= accessions
     assert all("downloaded_files" not in cohort for cohort in payload["cohorts"])
 
 
@@ -83,4 +83,17 @@ def test_haematologica_plasma_mirna_candidate_is_discoverable_without_patient_da
     assert cohort["sra_biosample_accession_count"] == 61
     assert "clinical cohort contains 53 patients" in cohort["sra_reconciliation_note"]
     assert "not direct validation" in cohort["permitted_use"].lower()
+    assert "downloaded_files" not in cohort
+
+
+def test_gse273170_candidate_keeps_modality_and_access_restrictions_explicit() -> None:
+    client = TestClient(create_app())
+    response = client.get("/api/v1/ml/research/cohorts/GSE273170")
+    assert response.status_code == 200
+    cohort = response.json()["cohort"]
+    assert cohort["cohort_design"]["published_patient_count"] == 50
+    assert cohort["cohort_design"]["geo_sample_records"] == 81
+    assert cohort["dbgap_accession"] == "phs002922.v2"
+    assert "not plasma cfRNA" in cohort["permitted_use"].lower()
+    assert any("patient-level cross-study overlap" in gate for gate in cohort["quality_gates"])
     assert "downloaded_files" not in cohort

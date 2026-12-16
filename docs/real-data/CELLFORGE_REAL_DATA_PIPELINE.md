@@ -104,6 +104,20 @@ The script downloads the public NCBI BioSample XML for BioProject `PRJNA1062594`
 
 Sources: [peer-reviewed article](https://haematologica.org/article/view/14143), [NCBI BioProject PRJNA1062594](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1062594).
 
+### GSE273170 — independent PBMC response-research candidate
+
+GSE273170 is registered as a separate 50-patient axi-cel LBCL study with 81 GEO sample records spanning PBMC/infusion-product RNA, TCR and ADT modalities at baseline/apheresis and post-infusion day 7/day 14. The paper also reports a separate 99-patient ZUMA-1 validation analysis; those published summaries are not CellForge patient-level evaluation data.
+
+Run the public metadata and archive audit:
+
+```bash
+python scripts/download_geo273170.py --output-dir data/real/GSE273170
+```
+
+The intake checks the GEO Series Matrix accessions/titles, exports a minimized manifest containing public pseudonymous CAR aliases and sample modality/timepoint, audits the supplementary tar for path traversal/member/size constraints without extracting it, and records byte sizes and SHA-256 hashes. Raw scRNA/scTCR data associated with dbGaP `phs002922.v2` are controlled-access and are not retrieved.
+
+This is a candidate for an independently reviewed PBMC feature/signature transfer assessment relative to GSE267097. It is **not** plasma cfRNA, cannot validate the GSE325315 cfRNA classifier, and must not be pooled with cfRNA, tumor-tissue or toxicity cohorts. Clinical response endpoint mapping and patient-level cross-study overlap remain pending; model training and external scoring are disabled until those gates pass.
+
 ### GSE200296 — CRS exploratory cohort
 
 The GEO series contains 43 CD22 CAR-T product NanoString samples. The source publication describes 40 CRS cases and only 3 samples without CRS. The GEO FTP inventory exposes a 409,600-byte `GSE200296_RAW.tar` containing the 43 per-sample RCC gzip files and a 90 KB Series Matrix file. Both reviewed public source assets are now staged in `data/real/GSE200296/`.

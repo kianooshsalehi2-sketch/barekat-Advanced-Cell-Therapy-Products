@@ -138,6 +138,18 @@ jobs:
       - name: Download and validate GSE325315 public files
         run: python scripts/download_geo325315.py --output-dir data/real/GSE325315
 
+      - name: Acquire independent PBMC research cohort GSE273170
+        run: python scripts/download_geo273170.py --output-dir data/real/GSE273170
+
+      - name: Upload GSE273170 public metadata and archive provenance
+        uses: actions/upload-artifact@v6
+        with:
+          name: gse273170-independent-pbmc-research-candidate
+          path: |
+            data/real/GSE273170/
+            data/real/candidate_studies.json
+          retention-days: 90
+
       - name: Reconcile GSE325315 subjects and evaluate locked Cohort 3 holdout
         run: python scripts/train_gse325315_cfrna_baseline.py --data-dir data/real/GSE325315 --output-dir data/real/GSE325315 --bootstrap-iterations 2000 --save-model
 
@@ -443,6 +455,18 @@ jobs:
 
       - name: Verify Celery task and MinIO object-storage round trips
         run: docker compose exec -T api python -m barekat_cell_therapy.integration_smoke
+
+      - name: Run aggregate API reliability and latency smoke test
+        run: python scripts/performance_smoke.py --requests 80 --concurrency 8 --max-p95-ms 2500 --output artifacts/performance_smoke.json
+
+      - name: Upload performance smoke report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cellforge-aggregate-api-performance-smoke
+          path: artifacts/performance_smoke.json
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Shutdown stack
         if: always()

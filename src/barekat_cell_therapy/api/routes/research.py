@@ -52,6 +52,7 @@ PUBLIC_FIELDS = (
     "doi",
     "sra_biosample_accession_range",
     "sra_biosample_accession_count",
+    "dbgap_accession",
     "sra_reconciliation_note",
     "sra_metadata_audit",
     "expression_data_in_repository",
