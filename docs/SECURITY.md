@@ -34,7 +34,7 @@ This gate prevents the current application from being represented as ready for a
 
 ## 3. Implemented controls
 
-- JWT authentication and PBKDF2-HMAC-SHA256 password hashing.
+- JWT authentication and versioned PBKDF2-HMAC-SHA256 password hashing (600,000 iterations for newly created hashes). Legacy 120,000-iteration hashes remain verifiable for compatibility and should be upgraded when users next change their passwords.
 - Role hierarchy: viewer, clinician, scientist, administrator.
 - Server-side role dependencies on write and research routes.
 - Administrator user-directory and user lifecycle endpoints require an authenticated administrator even when development mode allows optional authentication elsewhere. Admin-created accounts have explicit roles; self-registration cannot grant privileged roles.
