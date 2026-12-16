@@ -284,6 +284,25 @@ def process(output_dir: Path, force: bool = False) -> dict[str, Any]:
         "source_files": source_summaries,
         "sample_manifest": matrix,
         "supplementary_archive_audit": archive,
+        "reconciliation_findings": {
+            "status": (
+                "BLOCKED_ALIAS_COUNT_MISMATCH"
+                if matrix["unique_subject_alias_count"] != PUBLISHED_PATIENTS
+                else "ALIAS_COUNT_MATCHES_PUBLICATION"
+            ),
+            "published_patient_count": PUBLISHED_PATIENTS,
+            "unique_public_subject_alias_count": matrix["unique_subject_alias_count"],
+            "unrepresented_patients_minimum": max(
+                0, PUBLISHED_PATIENTS - matrix["unique_subject_alias_count"]
+            ),
+            "note": (
+                "GEO title aliases are sample-level pseudonyms, not direct patient identifiers. "
+                "The observed alias count does not match the published cohort size; patient-level "
+                "mapping and inclusion crosswalk remain blocked."
+                if matrix["unique_subject_alias_count"] != PUBLISHED_PATIENTS
+                else "An alias-count match does not establish identity reconciliation or endpoint validity."
+            ),
+        },
         "population": {
             "published_patient_count": PUBLISHED_PATIENTS,
             "treatment": "axi-cel",
@@ -323,13 +342,35 @@ def main() -> int:
     registry_path = ROOT / "data" / "real" / "candidate_studies.json"
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
     candidate = next(item for item in registry["candidates"] if item["accession"] == "GSE273170")
-    candidate["metadata_in_repository"] = True
-    candidate["metadata_intake_report_file"] = (
-        args.output_dir.resolve().relative_to(ROOT.resolve()).as_posix()
-        + "/GSE273170_intake_report.json"
+    candidate["metadata_in_repository"] = False
+    candidate.pop("metadata_intake_report_file", None)
+    candidate["metadata_sample_mapping_review"] = (
+        "BLOCKED_ALIAS_COUNT_MISMATCH"
+        if report["reconciliation_findings"]["status"] == "BLOCKED_ALIAS_COUNT_MISMATCH"
+        else "PENDING_ENDPOINT_AND_PATIENT_IDENTITY_REVIEW"
     )
-    candidate["metadata_sample_mapping_review"] = "PENDING"
-    candidate["status"] = "public_GEO_sample_manifest_and_archive_audited_endpoint_mapping_pending"
+    candidate["cohort_design"]["observed_unique_geo_subject_aliases"] = (
+        report["sample_manifest"]["unique_subject_alias_count"]
+    )
+    candidate["status"] = (
+        "blocked_geo_alias_count_mismatch_10_observed_vs_50_published"
+        if report["reconciliation_findings"]["status"] == "BLOCKED_ALIAS_COUNT_MISMATCH"
+        else "public_geo_intake_complete_endpoint_and_patient_identity_review_pending"
+    )
+    candidate["permitted_use"] = (
+        "Public GEO metadata/archive audit only. Current GEO sample titles expose "
+        f"{report['sample_manifest']['unique_subject_alias_count']} unique aliases versus "
+        f"{PUBLISHED_PATIENTS} published patients; this unresolved discrepancy blocks "
+        "patient-level external validation, model fitting and clinical use."
+    )
+    mismatch_gate = (
+        "Current Series Matrix contains 81 GSM records but only "
+        f"{report['sample_manifest']['unique_subject_alias_count']} unique public CAR aliases, "
+        f"versus {PUBLISHED_PATIENTS} patients in the publication. The 40-patient discrepancy "
+        "is unresolved; sample records and aliases are not interchangeable with patient counts."
+    )
+    if mismatch_gate not in candidate["quality_gates"]:
+        candidate["quality_gates"].append(mismatch_gate)
     registry_path.write_text(json.dumps(registry, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2, sort_keys=True))
     print("GSE273170 provenance and archive audit completed; no outcome mapping or model training performed.")
