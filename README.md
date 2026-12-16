@@ -14,6 +14,8 @@ This software is not a medical device and is not approved to guide treatment dec
 - CRS and neurotoxicity simulation outputs (currently heuristic, not validated clinical models)
 - Explainability and research narrative generation with explicit evidence-status metadata
 - JWT authentication, RBAC and audit trail
+- Administrator-managed account creation, role changes and account deactivation/reactivation
+- Owner-scoped research workspace metadata with update and soft-archive lifecycle
 - Prometheus metrics and operator dashboard
 - Docker-based development stack
 
@@ -72,7 +74,9 @@ See:
 2. Sign in with an account created through `POST /api/v1/auth/register` or the bootstrap account configured by the operator.
 3. The access token is held only in page memory and cleared when you sign out or reload.
 4. Read-only cohort and validation views require the viewer role; profile creation and simulation actions require clinician-level permission or higher.
-5. Use synthetic demo identifiers only. Do not enter real patient identifiers or PHI; application-layer PHI encryption and a production PHI workflow have not been established.
+5. Administrators can create accounts, assign roles and deactivate/reactivate accounts from the User administration panel. Deactivated accounts cannot log in or continue using an earlier bearer token.
+6. Clinician-level users can create and manage their own research workspace metadata; administrators can inspect all workspaces. Workspace metadata does not isolate existing patient/design/simulation records.
+7. Use synthetic demo identifiers only. Do not enter real patient identifiers or PHI; application-layer PHI encryption and a production PHI workflow have not been established.
 
 The dashboard intentionally fixes its API base to the same-origin `/api/v1` path; it does not allow a user-entered API origin to receive bearer credentials.
 - Metrics: http://localhost:8000/metrics
