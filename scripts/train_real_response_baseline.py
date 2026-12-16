@@ -9,6 +9,7 @@ silently mapped to CAR_Type/HLA/antigen-expression inputs.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -108,6 +109,10 @@ def load_gse267097(path: Path = DEFAULT_DATA) -> tuple[pd.DataFrame, pd.Series, 
     metadata = {
         "dataset": "GSE267097",
         "source_file": str(path),
+        "source_file_bytes": int(path.stat().st_size),
+        "source_file_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "patient_ids": analysis["Patient_ID"].astype(str).tolist(),
         "raw_records": int(len(frame)),
         "raw_unique_patients": int(frame["Patient_ID"].nunique()),
         "excluded_patient_ids_present": excluded_present,
@@ -216,10 +221,90 @@ def evaluate_leave_one_patient_out(
     return report, probabilities
 
 
+def run_research_baseline(
+    data_path: Path,
+    output_dir: Path,
+    bootstrap_iterations: int = 1000,
+    save_model: bool = False,
+) -> dict[str, Any]:
+    """Evaluate the research cohort and persist hash-linked audit artifacts."""
+    features, labels, metadata = load_gse267097(data_path)
+    report, probabilities = evaluate_leave_one_patient_out(
+        features, labels, bootstrap_iterations=bootstrap_iterations
+    )
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    patient_ids = metadata["patient_ids"]
+    cohort_metadata = {key: value for key, value in metadata.items() if key != "patient_ids"}
+
+    prediction_frame = pd.DataFrame(
+        {
+            "Patient_ID": patient_ids,
+            "observed_response": labels.map({1: "R", 0: "NR"}).to_numpy(),
+            "predicted_response": np.where(probabilities >= report["threshold"], "R", "NR"),
+            "probability_R": probabilities,
+            "decision_threshold": report["threshold"],
+        }
+    )
+    prediction_path = output_dir / "gse267097_lopo_predictions.csv"
+    prediction_frame.to_csv(prediction_path, index=False, float_format="%.10g")
+    prediction_metadata = {
+        "file": prediction_path.name,
+        "sha256": hashlib.sha256(prediction_path.read_bytes()).hexdigest(),
+        "row_count": int(len(prediction_frame)),
+        "patient_level": True,
+    }
+
+    result: dict[str, Any] = {
+        "schema_version": 1,
+        "cohort": cohort_metadata,
+        "metrics": report,
+        "prediction_artifact": prediction_metadata,
+        "clinical_use": False,
+        "model_scope": "research_only",
+    }
+
+    if save_model:
+        bundle = {
+            "model": build_model().fit(features, labels),
+            "model_scope": "research_only",
+            "clinical_use": False,
+            "dataset": "GSE267097",
+            "endpoint": "response_1m_or_3m",
+            "label_map": LABEL_MAP,
+            "feature_columns": list(features.columns),
+            "cohort_metadata": cohort_metadata,
+            "evaluation_metrics": report,
+            "provenance": {
+                "source_file_sha256": metadata["source_file_sha256"],
+                "script_sha256": metadata["script_sha256"],
+                "exclusion_source": metadata["exclusion_source"],
+            },
+        }
+        model_path = output_dir / "gse267097_response_baseline.joblib"
+        joblib.dump(bundle, model_path)
+        result["model_artifact"] = {
+            "file": model_path.name,
+            "sha256": hashlib.sha256(model_path.read_bytes()).hexdigest(),
+            "scope": "research_only",
+        }
+
+    report_path = output_dir / "gse267097_research_baseline_report.json"
+    report_path.write_text(
+        json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    result["report_artifact"] = {
+        "file": report_path.name,
+        "sha256": hashlib.sha256(report_path.read_bytes()).hexdigest(),
+    }
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT / "GSE267097")
     parser.add_argument("--bootstrap-iterations", type=int, default=1000)
     parser.add_argument(
         "--save-model",
@@ -230,29 +315,13 @@ def main() -> None:
     if args.bootstrap_iterations < 100:
         parser.error("--bootstrap-iterations must be at least 100.")
 
-    features, labels, metadata = load_gse267097(args.data)
-    report, _ = evaluate_leave_one_patient_out(
-        features, labels, bootstrap_iterations=args.bootstrap_iterations
+    result = run_research_baseline(
+        data_path=args.data,
+        output_dir=args.output_dir,
+        bootstrap_iterations=args.bootstrap_iterations,
+        save_model=args.save_model,
     )
-    result = {"cohort": metadata, "metrics": report}
-
-    if args.save_model:
-        args.output_dir.mkdir(parents=True, exist_ok=True)
-        bundle = {
-            "model": build_model().fit(features, labels),
-            "model_scope": "research_only",
-            "clinical_use": False,
-            "dataset": "GSE267097",
-            "endpoint": "response_1m_or_3m",
-            "label_map": LABEL_MAP,
-            "feature_columns": list(features.columns),
-            "cohort_metadata": metadata,
-        }
-        model_path = args.output_dir / "gse267097_response_baseline.joblib"
-        joblib.dump(bundle, model_path)
-        result["model_artifact"] = str(model_path)
-
-    print(json.dumps(result, indent=2, sort_keys=True))
+    print(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False))
 
 
 if __name__ == "__main__":
