@@ -40,10 +40,12 @@ This gate prevents the current application from being represented as ready for a
 - Administrator user-directory and user lifecycle endpoints require an authenticated administrator even when development mode allows optional authentication elsewhere. Admin-created accounts have explicit roles; self-registration cannot grant privileged roles.
 - Inactive accounts are rejected during login and every authenticated API request re-checks the active account record, invalidating previously issued bearer tokens after deactivation. Self-deactivation and removal/demotion of the last active administrator are blocked; account creation and role/status changes are audited.
 - Workspaces and projects are owner-scoped. Authenticated patient, CAR design, simulation, protocol and batch endpoints enforce project ownership; project IDs are stored on resource rows and object-storage keys are namespaced by project. Legacy rows with NULL project scope are deliberately inaccessible through authenticated project-scoped APIs until reviewed and explicitly assigned.
-- Audit events for patient/design/simulation/protocol and project operations carry project scope. Non-admin scientists can read only audit events for projects they own; global audit review is administrator-only.
+- Subject identifiers are not embedded in object-key path components; profile and protocol keys use deterministic SHA-256 components. Local-storage paths therefore do not interpret user-supplied identifiers as directory paths.
+- Audit events for patient/design/simulation/protocol/batch and project operations, including sensitive record reads, carry project scope. Non-admin scientists can read only audit events for projects they own; global audit review is administrator-only.
+- The asynchronous batch worker verifies the job/project association and refuses work for archived or missing projects before creating research artifacts.
 - These logical application-level authorization controls are not a substitute for field/object encryption, infrastructure isolation, or a PHI compliance review.
 - User-directory responses exclude password hashes.
-- Audit events are recorded for user and patient/design/simulation workflows.
+- Audit events are recorded for user lifecycle actions and project-scoped record creates/reads.
 - Research cohort endpoints expose allow-listed metadata and aggregate validation results only.
 - Model release remains fail-closed without an independently validated, hash-bound report and matching model artifact.
 - Production configuration rejects weak secrets, optional authentication, debug mode, disabled audit, local storage, non-HTTPS S3 endpoints and default S3 credentials.
