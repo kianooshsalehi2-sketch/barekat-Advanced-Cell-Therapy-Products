@@ -76,11 +76,10 @@ def _registered_candidate(registry: dict, pipeline_mode: str) -> dict | None:
 
 @lru_cache
 def load_response_model(model_file: str | None = None) -> dict | None:
-    """Load an approved production model, or a candidate only in simulated mode.
+    """Load a candidate only in simulated mode.
 
-    A file on disk is not sufficient for activation. The model must be present in
-    the registry; production mode additionally requires an independent validation
-    flag and a hashed validation report.
+    Production mode returns no model while the hard release gate is disabled.
+    Development candidates are never used as a production fallback.
     """
     settings = get_settings()
     try:
