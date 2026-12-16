@@ -19,6 +19,8 @@ import os
 import re
 import tarfile
 import urllib.request
+
+from barekat_cell_therapy.core.network import open_public_https
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -124,7 +126,7 @@ def download_file(
     )
     total = 0
     try:
-        with urllib.request.urlopen(request, timeout=90) as response:
+        with open_public_https(request, timeout=90) as response:
             with temporary.open("wb") as output:
                 while True:
                     chunk = response.read(64 * 1024)

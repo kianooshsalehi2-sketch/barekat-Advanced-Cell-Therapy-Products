@@ -16,8 +16,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
-import xml.etree.ElementTree as ET
+from urllib.request import Request
+from barekat_cell_therapy.core.network import open_public_https
+from defusedxml import ElementTree as ET
 
 FIRST_BIOSAMPLE = 39307284
 LAST_BIOSAMPLE = 39307344
@@ -145,7 +146,7 @@ def download_biosample_xml() -> bytes:
         f"{EUTILS_URL}?{query}",
         headers={"User-Agent": "CellForge-Research-Data-Intake/1.0"},
     )
-    with urlopen(request, timeout=90) as response:
+    with open_public_https(request, timeout=90) as response:
         xml_bytes = response.read()
     if b"<BioSampleSet" not in xml_bytes:
         raise ValueError("NCBI E-utilities response does not contain a BioSampleSet.")

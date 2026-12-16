@@ -15,6 +15,8 @@ import json
 import math
 import re
 import urllib.request
+
+from barekat_cell_therapy.core.network import open_public_https
 from io import StringIO
 from pathlib import Path
 from typing import Any
@@ -79,7 +81,7 @@ def download_gzip(url: str, destination: Path) -> None:
         headers={"User-Agent": "CellForge-Research-Data-Intake/1.0"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=180) as response:
+        with open_public_https(request, timeout=180) as response:
             with temporary.open("wb") as handle:
                 while chunk := response.read(1024 * 1024):
                     handle.write(chunk)

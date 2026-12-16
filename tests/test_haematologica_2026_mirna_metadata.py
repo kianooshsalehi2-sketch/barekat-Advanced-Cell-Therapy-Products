@@ -1,4 +1,7 @@
 import hashlib
+
+import pytest
+from defusedxml.common import DefusedXmlException
 import sys
 from pathlib import Path
 
@@ -87,3 +90,13 @@ def test_write_outputs_creates_manifest_and_hash_bound_audit(tmp_path):
     write_outputs(xml_bytes, tmp_path)
     assert audit_path.read_bytes() == first_audit_bytes
     assert "age" not in manifest.read_text(encoding="utf-8").splitlines()[0]
+
+
+
+def test_parser_rejects_dtd_and_external_entity_payloads():
+    malicious = (
+        b'<!DOCTYPE BioSampleSet [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>'
+        b'<BioSampleSet>&xxe;</BioSampleSet>'
+    )
+    with pytest.raises(DefusedXmlException):
+        parse_biosample_xml(malicious)
