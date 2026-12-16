@@ -23,6 +23,19 @@ TRL 4 is assessed only for the declared research software workflow: public/de-id
 | 10. Build and code quality | Docker image builds; lint and full unit suite pass on the same source revision | Docker build, Ruff and 112 unit tests passed on the prior validated source snapshot; new tests and integration verifier require a green run on current HEAD | **Pending latest CI** |
 | 11. Controlled-environment evidence package | One identified commit, complete CI job results, Compose logs/artifacts, test-data classification and reproducible setup instructions | Run #49727378565 passed all six jobs on commit d116d49; it predates the additional Celery/MinIO round-trip and production-config hardening changes | **Partial** |
 
+## Latest controlled-environment execution (2026-12-16)
+
+The push-triggered six-job CI run [#49733637845](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49733637845) completed successfully on source commit `14cedc5458960a345565c5e17b08695ace5f67d4`:
+
+- 117 unit tests passed (4 warnings); Ruff lint passed.
+- Docker image build passed; synthetic simulation validation passed as a software test.
+- Real-data cohort audit and research baseline passed, including GSE325315 locked Cohort-3 holdout evaluation and cohort artifact generation.
+- Full Compose integration passed: PostgreSQL/Redis/MinIO readiness, migrations, bucket initialization, API readiness, and aggregate GSE325315 response with no patient-level prediction rows.
+- The dedicated integration verifier reported `{'celery': 'passed', 'object_storage': 'passed', ...}`; the Celery task was submitted through Redis and its result read from the configured result backend. MinIO/S3 upload/download passed byte-for-byte verification and returned an `s3://` object location.
+- Production configuration and fail-closed storage tests are included in the 117-test green suite. Development Compose remained operational.
+
+During the successful real-data job, the workflow generated and pushed a follow-on data-only commit `fb40cb9af1435071d75607afb718d30bd826c7c1` (six generated cohort/data snapshot files; no application source, tests, CI workflow, or documentation changes). GitHub created a PR check for that bot-authored commit, but it ended `action_required` without starting jobs; the push-triggered green run above is on `14cedc5`, not on the newer branch HEAD. Therefore this is a complete green validation of the hardened source revision, but the exact current branch head still requires one final CI run before TRL 4 can be accepted. The whole-product decision remains TRL 3 until that run and the final review are complete.
+
 ## Current engineering evidence
 
 The six-job PR workflow #49727378565 on commit d116d49 completed successfully:
