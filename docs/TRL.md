@@ -2,7 +2,7 @@
 
 **Assessment date:** 2026-12-15  
 **Product:** CellForge CAR-T research and simulation platform (the Python package and some legacy UI labels still use the name `barekat`)  
-**Current whole-product assessment:** **TRL 3**  
+**Current whole-product assessment:** **TRL 4** for the bounded research-software prototype (not clinical or biological validation)  
 **Target:** TRL 5 for the declared research-stage in-silico decision-support workflow
 
 ## Current decision
@@ -79,7 +79,7 @@ This run demonstrates reproducible software and data-engineering behavior. It do
 | TRL 1 | CAR-T biological principles and relevant response/toxicity evidence reviewed | Established |
 | TRL 2 | Defined software concept, use case, data contracts and architecture | Established |
 | TRL 3 | Proof-of-concept API, model and simulation demonstrated on controlled data | Established |
-| TRL 4 | Critical components integrated and tested in a laboratory-like environment, with real-data ingestion checks | Partial; full Compose and Docker integration and public-cohort intake now pass, but patient-level endpoint reconciliation and modality-specific real-data model validation remain open |
+| TRL 4 | Critical components integrated and tested in a laboratory-like environment, with real-data ingestion checks | **Accepted for the bounded research-software prototype** on exact commit `0d9d9b4`; all six CI jobs passed, including 117 unit tests, real-data audit, Docker build and full Compose integration. Clinical and biological validation remain outside this claim. |
 | TRL 5 | End-to-end system validated in a relevant research environment using traceable real cohorts, a documented target workflow, independent evaluation and the actual target-like infrastructure | Not met |
 | TRL 6 | Full prototype demonstrated on realistic problems in the intended environment with stakeholder evaluation | Not met |
 | TRL 7 | Prototype demonstrated in an operational setting with a partner site and controlled real workflow | Not met |
@@ -145,3 +145,14 @@ A six-job PR workflow, run [#49727378565](https://github.com/kianooshsalehi2-ske
 The next hardening increment adds a real Celery broker/result-backend task round-trip, MinIO upload/download byte verification (and explicit rejection of local fallback), stricter production configuration validation, and unit tests for these controls. These changes are being validated on a newer branch head; the earlier green run is not being reused as proof for code added afterward.
 
 **Current TRL decision remains 3.** The product will move to TRL 4 only after all mandatory rows in the TRL 4 matrix pass on one exact commit and the evidence package is reviewed. The current branch is not a production deployment; the Compose environment is a controlled engineering test environment. No live PHI, clinical decision-making, or GMP manufacturing use is authorized.
+
+
+## Final Stage 4 acceptance — 2026-12-16
+
+**The bounded CellForge research-software prototype has reached TRL 4.** This supersedes earlier Stage 4 notes in this document that described the gate as pending.
+
+The acceptance commit is `0d9d9b46673784ded53780a75d0c80c3da30ff6f`; the exact-head six-job PR workflow [#49736809051](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49736809051) completed successfully. It passed Ruff lint, 117 unit tests (4 warnings), real-data cohort audit/research baseline, Docker build, simulation software validation and full Compose integration. Compose verified PostgreSQL migrations, Redis and MinIO readiness, API readiness, aggregate research output without patient-level rows, Celery task/result-backend execution and byte-for-byte MinIO/S3 object storage round trips.
+
+The CI self-mutation defect was corrected in the acceptance commit: CI no longer has contents-write permission or commits generated cohort files to the source branch. Generated research outputs are retained as workflow artifacts, so the tested branch head remains stable.
+
+**Scope restriction:** TRL 4 applies to integration and controlled-environment validation of the research-stage software workflow. It does not imply clinical validity, independent multi-site validation, patient-care readiness, GMP readiness, live-PHI processing, production deployment or regulatory clearance. The GSE325315 classifier remains exploratory and non-promotable; model release remains fail-closed. TRL 5 work has not been started.
