@@ -183,7 +183,7 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
             assert page.locator("#registerDemo").is_disabled()
 
             workspace_card = page.locator("#workspaceList article").filter(has_text="E2E CAR-T Research")
-            workspace_card.get_by_role("button", name="Archive").click()
+            workspace_card.get_by_role("button", name="Archive", exact=True).click()
             page.locator("#workspaceList article").wait_for(state="detached")
             assert page.locator("#workspaceList article").count() == 0
 
