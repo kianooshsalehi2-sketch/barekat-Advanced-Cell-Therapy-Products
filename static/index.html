@@ -9,13 +9,13 @@
     :root {
       color-scheme: dark;
       --bg: #0b141b;
-      --panel: #13232d;
-      --panel-2: #172b36;
-      --border: #29414d;
+      --panel: #171b22;
+      --panel-2: #20252e;
+      --border: #3a3428;
       --text: #e8f1f5;
       --muted: #9ab0bb;
-      --accent: #42c7b5;
-      --accent-2: #278e91;
+      --accent: #d6b15e;
+      --accent-2: #92713a;
       --warning: #f0c27a;
       --danger: #f28b82;
       --success: #78d6a6;
@@ -24,7 +24,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at 90% 0%, #173440 0, var(--bg) 42rem);
+      background: radial-gradient(circle at 90% 0%, #302719 0, var(--bg) 42rem);
       color: var(--text);
       font-family: Inter, "Segoe UI", Tahoma, sans-serif;
       line-height: 1.55;
@@ -101,12 +101,17 @@
     <div class="grid">
       <section>
         <h2>API connection</h2>
-        <p class="sub">Credentials remain in this page's memory and are not saved in browser storage.</p>
-        <label for="apiBase">API base path</label>
-        <input id="apiBase" value="/api/v1" autocomplete="url" />
-        <label for="apiToken">Access token (if required)</label>
-        <input id="apiToken" type="password" placeholder="JWT bearer token" autocomplete="off" />
-        <button id="checkApi">Check API readiness</button>
+        <p class="sub">Sign in to the CellForge API. Your access token stays in page memory and is never written to browser storage.</p>
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" autocomplete="username" placeholder="researcher@example.org" />
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" />
+        <div class="row">
+          <button id="loginButton">Sign in</button>
+          <button id="logoutButton" class="secondary" type="button">Sign out</button>
+        </div>
+        <p id="authStatus" class="status" aria-live="polite">Not signed in.</p>
+        <button id="checkApi" class="secondary">Check API readiness</button>
         <p id="apiStatus" class="status" aria-live="polite">Not checked.</p>
       </section>
 
@@ -163,12 +168,23 @@
 
   <script>
     const byId = (id) => document.getElementById(id);
-    const apiBase = () => byId("apiBase").value.trim().replace(/\/+$/, "");
+    let accessToken = "";
+    let currentUser = null;
+    const apiBase = () => "/api/v1";
     function headers() {
-      const value = byId("apiToken").value.trim();
       const result = { "Content-Type": "application/json" };
-      if (value) result.Authorization = "Bearer " + value;
+      if (accessToken) result.Authorization = "Bearer " + accessToken;
       return result;
+    }
+    function updateRoleGates() {
+      const roleRank = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };
+      const canWrite = currentUser ? (roleRank[currentUser.role] || 0) >= 2 : false;
+      byId("registerDemo").disabled = !canWrite;
+      byId("runSimulation").disabled = !canWrite;
+      if (!canWrite) {
+        setStatus("demoStatus", "Sign in with a clinician-level account to use write/simulation actions.");
+        setStatus("simulationStatus", "Write access is required for simulation actions.");
+      }
     }
     function setStatus(id, message, kind = "") {
       const node = byId(id);
@@ -200,6 +216,42 @@
       card.append(caption, number);
       container.append(card);
     }
+    byId("loginButton").addEventListener("click", async () => {
+      const button = byId("loginButton");
+      button.disabled = true;
+      setStatus("authStatus", "Signing in…");
+      try {
+        const result = await request("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: byId("loginEmail").value.trim(),
+            password: byId("loginPassword").value
+          })
+        });
+        if (!result.access_token) throw new Error("Login response did not contain an access token.");
+        accessToken = result.access_token;
+        const profile = await request("/auth/me");
+        currentUser = profile;
+        byId("loginPassword").value = "";
+        setStatus("authStatus", "Signed in as " + profile.email + " · role: " + profile.role, "success");
+        updateRoleGates();
+      } catch (error) {
+        accessToken = "";
+        currentUser = null;
+        updateRoleGates();
+        setStatus("authStatus", error.message, "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+    byId("logoutButton").addEventListener("click", () => {
+      accessToken = "";
+      currentUser = null;
+      byId("loginPassword").value = "";
+      setStatus("authStatus", "Signed out. Token cleared from page memory.");
+      updateRoleGates();
+    });
+    updateRoleGates();
     byId("checkApi").addEventListener("click", async () => {
       setStatus("apiStatus", "Checking API…");
       try {
