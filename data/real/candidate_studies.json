@@ -1018,7 +1018,8 @@
           "baseline/apheresis",
           "post-infusion day 7",
           "post-infusion day 14"
-        ]
+        ],
+        "observed_unique_geo_subject_aliases": 10
       },
       "data_in_repository": false,
       "dbgap_accession": "phs002922.v2",
@@ -1030,10 +1031,10 @@
       "population": "50 patients with LBCL treated with axi-cel; GEO has 81 longitudinal and modality-specific sample records",
       "role": "independent_PBMC_response_research_candidate",
       "source_type": "Separate published CAR-T response study with public GEO metadata/supplementary archive and controlled raw sequence data",
-      "status": "candidate_pending_public_metadata_archive_audit_and_endpoint_reconciliation",
+      "status": "blocked_geo_alias_count_mismatch_10_observed_vs_50_published",
       "metadata_in_repository": false,
-      "metadata_sample_mapping_review": "NOT_STARTED",
-      "permitted_use": "PBMC response-research candidate only after sample, feature, endpoint and cross-study overlap reconciliation. Not plasma cfRNA; not a direct validation set for GSE325315. No patient-level predictions or clinical use.",
+      "metadata_sample_mapping_review": "BLOCKED_ALIAS_COUNT_MISMATCH",
+      "permitted_use": "Public GEO metadata/archive audit only. Current GEO sample titles expose 10 unique aliases versus 50 published patients; this unresolved discrepancy blocks patient-level external validation, model fitting and clinical use.",
       "timepoint": "Baseline/apheresis and post-infusion day 7/day 14; PBMC and infusion-product material",
       "supplement_urls": [
         "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE273nnn/GSE273170/suppl/GSE273170_RAW.tar",
@@ -1047,7 +1048,8 @@
         "The assay is PBMC/cellular immune profiling, not plasma cfRNA. It cannot directly validate GSE325315 and must not be pooled with cfRNA, tumor tissue or toxicity cohorts.",
         "Sample titles contain public pseudonymous CAR aliases and modality/timepoint clues; these do not prove direct patient identity or a clinically harmonized response label.",
         "Keep response definition, sample timepoint, product, patient groupings, missingness and outcome mapping under source-specific review before external evaluation.",
-        "No model training or clinical prediction is performed by the metadata/archive intake."
+        "No model training or clinical prediction is performed by the metadata/archive intake.",
+        "Current Series Matrix contains 81 GSM records but only 10 unique public CAR aliases, versus 50 patients in the publication. The 40-patient discrepancy is unresolved; sample records and aliases are not interchangeable with patient counts."
       ]
     },
     {
