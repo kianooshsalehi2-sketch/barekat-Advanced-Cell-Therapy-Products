@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Acquire and audit public GSE273170 PBMC CAR-T research files.
+"""Acquire and audit public GSE273170 PBMC CAR-T sample metadata only.
 
-This is an external, modality-specific response-research candidate relative to
-GSE267097. It is not a cfRNA validator. The workflow preserves public sample
-metadata and audits the supplementary archive without extracting or training
-on patient-level expression data. dbGaP-controlled raw sequence data are not
-downloaded.
+The study is a modality-specific PBMC research candidate, not a cfRNA validator.
+The GEO Series Matrix currently exposes far fewer subject aliases than the
+published patient count. This mismatch blocks patient-level use, so the large
+supplementary archive and dbGaP-controlled raw sequence files are deliberately
+not downloaded by CI. No patient-level model training is performed.
 """
 from __future__ import annotations
 
@@ -32,11 +32,6 @@ FILES = {
         "filename": "GSE273170_series_matrix.txt.gz",
         "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE273nnn/GSE273170/matrix/GSE273170_series_matrix.txt.gz",
         "max_bytes": 8 * 1024 * 1024,
-    },
-    "supplementary_archive": {
-        "filename": "GSE273170_RAW.tar",
-        "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE273nnn/GSE273170/suppl/GSE273170_RAW.tar",
-        "max_bytes": 512 * 1024 * 1024,
     },
 }
 EXPECTED_GEO_SAMPLES = 81
@@ -271,7 +266,18 @@ def process(output_dir: Path, force: bool = False) -> dict[str, Any]:
     matrix = parse_series_matrix(
         paths["series_matrix"], output_dir / "GSE273170_sample_manifest.csv"
     )
-    archive = audit_tar_archive(paths["supplementary_archive"])
+    archive_status = {
+        "status": "NOT_DOWNLOADED",
+        "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE273nnn/GSE273170/suppl/GSE273170_RAW.tar",
+        "downloaded": False,
+        "audit_performed": False,
+        "reason": (
+            "The public Series Matrix has 81 GSM records but only "
+            f"{matrix['unique_subject_alias_count']} unique CAR aliases versus "
+            f"{PUBLISHED_PATIENTS} published patients. Patient-level mapping is blocked; "
+            "the large supplementary archive is not required for this metadata-only gate."
+        ),
+    }
     report_path = output_dir / "GSE273170_intake_report.json"
     report = {
         "schema_version": 1,
@@ -283,7 +289,7 @@ def process(output_dir: Path, force: bool = False) -> dict[str, Any]:
         "acquired_at_utc": stable_timestamp(report_path, source_summaries),
         "source_files": source_summaries,
         "sample_manifest": matrix,
-        "supplementary_archive_audit": archive,
+        "supplementary_archive_status": archive_status,
         "reconciliation_findings": {
             "status": (
                 "BLOCKED_ALIAS_COUNT_MISMATCH"
@@ -373,7 +379,7 @@ def main() -> int:
         candidate["quality_gates"].append(mismatch_gate)
     registry_path.write_text(json.dumps(registry, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2, sort_keys=True))
-    print("GSE273170 provenance and archive audit completed; no outcome mapping or model training performed.")
+    print("GSE273170 public sample-metadata audit completed; supplementary archive not downloaded; no model training performed.")
     return 0
 
 
