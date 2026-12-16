@@ -2,7 +2,7 @@
 
 Version **0.3.0**. CellForge is a research-stage software platform for CAR-T design workflows, response analysis and therapy simulation.
 
-**Current product-level maturity assessment: TRL 4** for the bounded research-software prototype. This is controlled-environment software integration evidence, not clinical or biological validation. A previous repository report describes TRL 5 for a narrow software-only simulation scope using synthetic cohorts. That report does not establish biological or clinical validity, real-cohort validation, or TRL 5 for the complete product. See the [current TRL assessment](docs/TRL.md) and [TRL 5 acceptance matrix](docs/trl/TRL5_ACCEPTANCE_MATRIX.md).
+**Current whole-product maturity assessment: TRL 3.** The integrated research-software subsystem has demonstrated bounded TRL 4 evidence on a prior controlled-environment revision; the current branch requires exact-head revalidation before that subsystem milestone is re-accepted. Neither assessment implies clinical or biological validation. A previous repository report describes TRL 5 for a narrow software-only simulation scope using synthetic cohorts. That report does not establish biological or clinical validity, real-cohort validation, or TRL 5 for the complete product. See the [current TRL assessment](docs/TRL.md) and [TRL 5 acceptance matrix](docs/trl/TRL5_ACCEPTANCE_MATRIX.md).
 
 This software is not a medical device and is not approved to guide treatment decisions.
 
@@ -65,6 +65,16 @@ See:
 
 - API Docs: http://localhost:8000/docs
 - Dashboard: http://localhost:8000/dashboard/
+
+### Dashboard access
+
+1. Open the dashboard from the same origin as the API.
+2. Sign in with an account created through `POST /api/v1/auth/register` or the bootstrap account configured by the operator.
+3. The access token is held only in page memory and cleared when you sign out or reload.
+4. Read-only cohort and validation views require the viewer role; profile creation and simulation actions require clinician-level permission or higher.
+5. Use synthetic demo identifiers only. Do not enter real patient identifiers or PHI; application-layer PHI encryption and a production PHI workflow have not been established.
+
+The dashboard intentionally fixes its API base to the same-origin `/api/v1` path; it does not allow a user-entered API origin to receive bearer credentials.
 - Metrics: http://localhost:8000/metrics
 - MinIO: http://localhost:9001
 
