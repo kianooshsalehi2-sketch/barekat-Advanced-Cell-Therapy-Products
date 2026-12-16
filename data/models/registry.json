@@ -29,5 +29,12 @@
       },
       "created_at": "2026-10-07T20:54:02.179379+00:00"
     }
-  ]
+  ],
+  "release_policy": {
+    "production_promotion_enabled": false,
+    "clinical_use_authorized": false,
+    "status": "blocked_pending_recomputable_independent_validation",
+    "reason": "Hash-bound self-attested JSON is not proof of source cohort validity or recomputed patient-level metrics.",
+    "reviewed_on": "2026-12-16"
+  }
 }
