@@ -1,5 +1,6 @@
 """File storage service on MinIO/S3."""
 
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -90,9 +91,14 @@ class StorageService:
     def download_json(self, object_key: str) -> dict | list:
         return json.loads(self.download_bytes(object_key).decode("utf-8"))
 
+    @staticmethod
+    def _opaque_component(value: str) -> str:
+        """Avoid raw subject identifiers and path traversal in object-key components."""
+        return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
     def profile_key(self, patient_id: str, project_id: str | None = None) -> str:
         prefix = f"projects/{project_id}/" if project_id else ""
-        return f"{prefix}profiles/{patient_id}.json"
+        return f"{prefix}profiles/{self._opaque_component(patient_id)}.json"
 
     def car_design_key(self, design_id: str, project_id: str | None = None) -> str:
         prefix = f"projects/{project_id}/" if project_id else ""
@@ -102,7 +108,8 @@ class StorageService:
         self, patient_id: str, design_id: str, project_id: str | None = None
     ) -> str:
         prefix = f"projects/{project_id}/" if project_id else ""
-        return f"{prefix}protocols/{patient_id}/{design_id}.json"
+        patient_component = self._opaque_component(patient_id)
+        return f"{prefix}protocols/{patient_component}/{design_id}.json"
 
     def simulation_key(self, simulation_id: str, project_id: str | None = None) -> str:
         prefix = f"projects/{project_id}/" if project_id else ""
