@@ -94,6 +94,6 @@ def test_gse273170_candidate_keeps_modality_and_access_restrictions_explicit() -
     assert cohort["cohort_design"]["published_patient_count"] == 50
     assert cohort["cohort_design"]["geo_sample_records"] == 81
     assert cohort["dbgap_accession"] == "phs002922.v2"
-    assert "not plasma cfRNA" in cohort["permitted_use"].lower()
+    assert "not plasma cfrna" in cohort["permitted_use"].lower()
     assert any("patient-level cross-study overlap" in gate for gate in cohort["quality_gates"])
     assert "downloaded_files" not in cohort

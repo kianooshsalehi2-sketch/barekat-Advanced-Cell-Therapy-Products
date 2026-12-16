@@ -5,15 +5,15 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
-import http.client
 import json
 import math
 import statistics
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 
 def percentile(values: list[float], quantile: float) -> float:
@@ -40,58 +40,24 @@ def validate_payload(payload: dict[str, Any]) -> None:
         raise ValueError("Aggregate research response lacks valid holdout metrics")
 
 
-def _validate_target(url: str):
-    """Allow only the known local Compose aggregate endpoint (no external URLs)."""
-    try:
-        parsed = urlsplit(url)
-        port = parsed.port
-    except ValueError as exc:
-        raise ValueError("Invalid performance-test URL") from exc
-    if (
-        parsed.scheme != "http"
-        or (parsed.hostname or "").lower() not in {"127.0.0.1", "localhost"}
-        or port != 8000
-        or parsed.username is not None
-        or parsed.password is not None
-        or parsed.query
-        or parsed.fragment
-        or parsed.path != "/api/v1/ml/research/cohorts/GSE325315/validation"
-    ):
-        raise ValueError(
-            "Performance smoke target must be the fixed local Compose aggregate endpoint"
-        )
-    return parsed
-
-
 def _request(url: str, timeout: float) -> tuple[float, int, str | None]:
     started = time.perf_counter()
-    connection = None
+    request = urllib.request.Request(
+        url, headers={"Accept": "application/json", "User-Agent": "CellForge-performance-smoke/1.0"}
+    )
     try:
-        parsed = _validate_target(url)
-        connection = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=timeout)
-        connection.request(
-            "GET",
-            parsed.path,
-            headers={
-                "Accept": "application/json",
-                "User-Agent": "CellForge-performance-smoke/1.0",
-            },
-        )
-        response = connection.getresponse()
-        status = response.status
-        body = response.read()
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            status = response.status
+            body = response.read()
         elapsed_ms = (time.perf_counter() - started) * 1000
         if status != 200:
             return elapsed_ms, status, f"HTTP {status}"
         payload = json.loads(body.decode("utf-8"))
         validate_payload(payload)
         return elapsed_ms, status, None
-    except (OSError, http.client.HTTPException, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, urllib.error.URLError, json.JSONDecodeError, ValueError) as exc:
         elapsed_ms = (time.perf_counter() - started) * 1000
         return elapsed_ms, 0, f"{type(exc).__name__}: {exc}"
-    finally:
-        if connection is not None:
-            connection.close()
 
 
 def run_benchmark(

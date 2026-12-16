@@ -89,4 +89,4 @@ def test_archive_audit_rejects_symlink_members(tmp_path):
         archive.addfile(info)
 
     with pytest.raises(ValueError, match="Non-regular"):
-        audit_tar_archive(archive)
+        audit_tar_archive(archive_path)
