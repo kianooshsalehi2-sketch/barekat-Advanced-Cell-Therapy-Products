@@ -2,14 +2,14 @@
 
 **Assessment date:** 2026-12-16  
 **Target:** TRL 4 — integrated research-stage software prototype validated in a controlled laboratory-like environment  
-**Current whole-product decision:** TRL 4 accepted for the explicitly bounded research-software scope; no clinical, biological or GMP validation is implied  
+**Historical subsystem decision:** bounded TRL 4 was accepted on commit `0d9d9b46673784ded53780a75d0c80c3da30ff6f`; this is not a current-head acceptance and does not imply clinical, biological or GMP validation  
 **Explicit exclusions:** clinical prediction, patient-care decisions, GMP manufacturing, live PHI processing and production deployment
 
-TRL 4 is assessed only for the declared research software workflow: public/de-identified cohort intake, provenance and QC, aggregate research reporting, CAR-T workflow simulation, and the integrated API/database/worker/object-storage prototype. This scope does not claim that any biological model is clinically valid.
+**Current gate:** Revalidate all applicable criteria on the exact current branch head. Since the historical acceptance commit, the branch has changed CAR target-selection behavior, CAR evidence metadata, dashboard authentication and tests. Until a full green exact-head CI run and evidence review are complete, the current whole-product assessment remains TRL 3. The historical matrix below records what passed on its stated revision only.\n\nTRL 4 is assessed only for the declared research software workflow: public/de-identified cohort intake, provenance and QC, aggregate research reporting, CAR-T workflow simulation, and the integrated API/database/worker/object-storage prototype. This scope does not claim that any biological model is clinically valid.
 
 ## Acceptance criteria
 
-| Gate | Evidence required | Current evidence | Status |
+| Gate | Evidence required | Evidence on historical acceptance revision | Historical status |
 |---|---|---|---|
 | 1. Intended use and boundaries | Frozen research-only use statement, input/output boundary, excluded clinical/GMP/PHI uses | README, architecture and model-governance documents state research-only use; inference and manufacturing outputs explicitly carry prohibitions | **Passed** |
 | 2. Source and data integrity | Versioned source accessions, checksums, cohort maps, endpoint restrictions and reproducible intake checks | Real-data CI validates GSE267097, GSE325315, GSE248835, Moffitt, Haematologica, GSE200296, GSE269379 and GSE216005 with modality-specific restrictions | **Passed in CI** |
@@ -65,9 +65,9 @@ Do not change the whole-product TRL to 4 until every mandatory item above has pa
 Even after TRL 4 is accepted, TRL 5 remains a separate gate requiring validation in a relevant target environment and additional product-specific evidence. No clinical or GMP claim follows from either software maturity level.
 
 
-## Final TRL 4 acceptance — 2026-12-16
+## Historical TRL 4 acceptance — 2026-12-16
 
-**Decision: TRL 4 accepted for the bounded CellForge research-software prototype.**
+**Historical decision: TRL 4 accepted for the bounded CellForge research-software prototype on the exact revision below. This decision must not be presented as acceptance of the current branch head.**
 
 The exact current branch head at acceptance was `0d9d9b46673784ded53780a75d0c80c3da30ff6f`. GitHub Actions PR run [#49736809051](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49736809051) completed successfully on that exact SHA with all six jobs green:
 
