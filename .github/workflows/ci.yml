@@ -79,14 +79,14 @@ jobs:
         run: >-
           python scripts/train_real_response_baseline.py
           --bootstrap-iterations 1000
-          --output-dir artifacts/research_only/GSE267097
+          --output-dir data/real/GSE267097/derived
           --save-model
 
       - name: Upload GSE267097 research-only model and patient-level OOF evidence
         uses: actions/upload-artifact@v4
         with:
           name: gse267097-lopo-research-baseline
-          path: artifacts/research_only/GSE267097/
+          path: data/real/GSE267097/derived/
           retention-days: 7
 
       - name: Download and validate GSE325315 public files
@@ -226,7 +226,7 @@ jobs:
           (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
           github.ref == 'refs/heads/data/real-cohort-ingestion'
         run: |
-          git add data/real/GSE325315/ data/real/GSE248835/ data/real/GSE153437/ data/real/GSE153438/ data/real/GSE153439/ data/real/Haematologica2026_miRNA/ data/real/GSE200296/ data/real/GSE269379/ data/real/GSE216005/ data/real/candidate_studies.json
+          git add data/real/GSE267097/ data/real/GSE325315/ data/real/GSE248835/ data/real/GSE153437/ data/real/GSE153438/ data/real/GSE153439/ data/real/Haematologica2026_miRNA/ data/real/GSE200296/ data/real/GSE269379/ data/real/GSE216005/ data/real/candidate_studies.json
           if git diff --cached --quiet; then
             echo "Verified GEO snapshots and manifests are already current; no commit is needed."
           else
