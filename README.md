@@ -74,7 +74,8 @@ See:
 - [API](docs/API.md)
 - [Infrastructure](docs/INFRASTRUCTURE.md)
 - [TRL assessment](docs/TRL.md)
-- [TRL 5 acceptance matrix](docs/trl/TRL5_ACCEPTANCE_MATRIX.md)
+- [TRL 4 acceptance matrix — current milestone](docs/trl/TRL4_ACCEPTANCE_MATRIX.md)
+- [TRL 5 acceptance matrix — subsequent milestone](docs/trl/TRL5_ACCEPTANCE_MATRIX.md)
 
 ## Validation
 
