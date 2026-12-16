@@ -11,7 +11,10 @@ import pandas as pd
 
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, TUMOR_ANTIGENS
-from barekat_cell_therapy.ml.registry import load_registry
+from barekat_cell_therapy.ml.registry import (
+    PRODUCTION_MODEL_RELEASE_ENABLED,
+    load_registry,
+)
 from barekat_cell_therapy.ml.trainer import FEATURE_COLUMNS, add_derived_features
 
 
@@ -34,6 +37,11 @@ def features_from_patient(
 
 
 def _registered_candidate(registry: dict, pipeline_mode: str) -> dict | None:
+    # Defense in depth: even a hand-edited registry cannot activate production
+    # models while the independently recomputable evidence pipeline is absent.
+    if pipeline_mode == "production" and not PRODUCTION_MODEL_RELEASE_ENABLED:
+        return None
+
     versions = registry.get("versions", [])
     production_version = registry.get("production_version")
 
