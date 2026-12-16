@@ -102,3 +102,14 @@ def test_dashboard_requires_a_signed_in_session_for_research_reads():
     assert 'byId("loadCohorts").disabled = !canRead;' in html
     assert 'byId("loadValidation").disabled = !canRead;' in html
     assert 'byId("loadRegistry").disabled = !canRead;' in html
+
+
+def test_dashboard_clears_sensitive_views_when_session_ends():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "function clearPrivateViews()" in html
+    assert "clearPrivateViews();" in html
+    assert '"usersOutput"' in html
+    assert '"auditOutput"' in html
+    assert "Token and displayed private views cleared." in html
