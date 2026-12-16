@@ -39,7 +39,9 @@ This gate prevents the current application from being represented as ready for a
 - Server-side role dependencies on write and research routes.
 - Administrator user-directory and user lifecycle endpoints require an authenticated administrator even when development mode allows optional authentication elsewhere. Admin-created accounts have explicit roles; self-registration cannot grant privileged roles.
 - Inactive accounts are rejected during login and every authenticated API request re-checks the active account record, invalidating previously issued bearer tokens after deactivation. Self-deactivation and removal/demotion of the last active administrator are blocked; account creation and role/status changes are audited.
-- Research workspaces are owner-scoped metadata records; they do not isolate existing patient, design, simulation, or object-storage data and must not be treated as a multi-tenant PHI boundary.
+- Workspaces and projects are owner-scoped. Authenticated patient, CAR design, simulation, protocol and batch endpoints enforce project ownership; project IDs are stored on resource rows and object-storage keys are namespaced by project. Legacy rows with NULL project scope are deliberately inaccessible through authenticated project-scoped APIs until reviewed and explicitly assigned.
+- Audit events for patient/design/simulation/protocol and project operations carry project scope. Non-admin scientists can read only audit events for projects they own; global audit review is administrator-only.
+- These logical application-level authorization controls are not a substitute for field/object encryption, infrastructure isolation, or a PHI compliance review.
 - User-directory responses exclude password hashes.
 - Audit events are recorded for user and patient/design/simulation workflows.
 - Research cohort endpoints expose allow-listed metadata and aggregate validation results only.
@@ -56,7 +58,8 @@ This gate prevents the current application from being represented as ready for a
 | Database volume encryption | Not verified by this application | Verify managed-database encryption and backup encryption in the target environment |
 | Object-storage encryption | HTTPS endpoint is required in production; server-side encryption/key policy not verified | Configure and verify encryption at rest, bucket policy and access logging |
 | API transport TLS | External TLS termination not provisioned by this repository | Configure HTTPS ingress, secure headers and certificate lifecycle |
-| Audit integrity/retention | Application audit records exist; tamper resistance and retention policy are not established | Append-only/immutable audit sink, retention schedule and access review |
+| Audit integrity/retention | Audit events include project scope and are filtered by project owner; tamper resistance and retention policy are not established | Append-only/immutable audit sink, retention schedule and access review |
+| Project tenant isolation | Authenticated patient, design, simulation, protocol and batch routes require owner/admin project access; object keys use project prefixes; cross-project negative tests are added | Independent authorization review and operational access-control validation; this does not replace PHI encryption |
 | Secrets management | Environment-based configuration | Use a managed secrets service; remove development defaults from deployed environments |
 | Operational security | No production threat model, penetration test or incident-response exercise is recorded | Complete threat model, vulnerability scanning, penetration test and incident runbook |
 
@@ -68,7 +71,7 @@ Do not enable PHI-bearing staging or production until all of the following are e
 2. Key management supports separation of duties, versioning, rotation, backup and recovery.
 3. Existing plaintext data can be migrated safely, with integrity verification and rollback.
 4. Database backups and object storage are encrypted at rest; transport encryption is verified end-to-end.
-5. RBAC is tested for every sensitive route and the audit trail is protected against unauthorized modification.
+5. RBAC and project ownership are tested for patient, design, simulation, batch-job and audit access; the audit trail is protected against unauthorized modification.
 6. Secrets are sourced from an approved secret manager and are not committed or logged.
 7. Retention, deletion, access review and incident-response procedures are documented and tested.
 8. Independent security review confirms the controls in the target deployment environment.
