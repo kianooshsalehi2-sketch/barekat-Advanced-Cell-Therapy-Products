@@ -120,9 +120,30 @@ def test_missing_antigens_do_not_crash(client):
     assert json.dumps(r.json())  # serialisable, finite
 
 
-def test_production_refuses_dev_security_defaults():
-    with pytest.raises(ValueError):
+def test_production_refuses_development_security_defaults():
+    with pytest.raises(ValueError, match="SECRET_KEY"):
         Settings(app_env="production")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="AUTH_REQUIRED"):
         Settings(app_env="production", secret_key="x" * 40, auth_required=False)
-    assert Settings(app_env="production", secret_key="x" * 40, auth_required=True)
+    secure = {
+        "app_env": "production",
+        "secret_key": "x" * 40,
+        "auth_required": True,
+        "debug": False,
+        "audit_log_enabled": True,
+        "storage_backend": "s3",
+        "s3_endpoint": "https://objects.example.invalid",
+        "s3_access_key": "cellforge-production",
+        "s3_secret_key": "y" * 40,
+    }
+    assert Settings(**secure)
+    for override, expected_error in (
+        ({"debug": True}, "DEBUG"),
+        ({"audit_log_enabled": False}, "AUDIT_LOG_ENABLED"),
+        ({"storage_backend": "local"}, "STORAGE_BACKEND"),
+        ({"s3_endpoint": "http://objects.example.invalid"}, "HTTPS"),
+        ({"s3_access_key": "barekat"}, "S3 credentials"),
+        ({"s3_secret_key": "barekatsecret"}, "S3 credentials"),
+    ):
+        with pytest.raises(ValueError, match=expected_error):
+            Settings(**(secure | override))
