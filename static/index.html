@@ -302,7 +302,7 @@
       byId("loadCohorts").disabled = !canRead;
       byId("loadValidation").disabled = !canRead;
       byId("loadRegistry").disabled = !canRead;
-      byId("loadAudit").disabled = !canAudit;
+      byId("loadAudit").disabled = !canAudit || (!canAdmin && !hasProject);
       byId("loadUsers").disabled = !canAdmin;
       byId("createUser").disabled = !canAdmin;
       byId("loadWorkspaces").disabled = !canRead;
@@ -473,7 +473,10 @@
       setStatus("auditStatus", "Loading audit events…");
       byId("auditOutput").hidden = true;
       try {
-        const result = await request("/audit/?limit=50");
+        const auditPath = currentUser?.role === "admin" && !currentProjectId
+          ? "/audit/?limit=50"
+          : "/audit/?project_id=" + encodeURIComponent(requiredProjectId()) + "&limit=50";
+        const result = await request(auditPath);
         byId("auditOutput").textContent = JSON.stringify(result, null, 2);
         byId("auditOutput").hidden = false;
         setStatus("auditStatus", result.length + " recent audit event(s) loaded.", "success");
