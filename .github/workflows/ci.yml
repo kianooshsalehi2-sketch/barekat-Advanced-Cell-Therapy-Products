@@ -75,8 +75,19 @@ jobs:
       - name: Validate immutable real-data snapshots
         run: python scripts/validate_real_data.py
 
-      - name: Evaluate GSE267097 research baseline
-        run: python scripts/train_real_response_baseline.py --bootstrap-iterations 1000
+      - name: Evaluate GSE267097 research baseline and persist OOF evidence
+        run: >-
+          python scripts/train_real_response_baseline.py
+          --bootstrap-iterations 1000
+          --output-dir artifacts/research_only/GSE267097
+          --save-model
+
+      - name: Upload GSE267097 research-only model and patient-level OOF evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: gse267097-lopo-research-baseline
+          path: artifacts/research_only/GSE267097/
+          retention-days: 7
 
       - name: Download and validate GSE325315 public files
         run: python scripts/download_geo325315.py --output-dir data/real/GSE325315
