@@ -12,6 +12,7 @@ This directory stores public research snapshots, source metadata, cohort-specifi
 | GSE153437 | Tumor RNA-seq normalized expression and sample metadata | 25 samples | Moffitt orthogonal signature candidate | Pre-specified exploratory signature checks |
 | GSE153438 | Tumor NanoString normalized expression and sample metadata | 36 samples | Paired Moffitt assay subseries | Pre-specified exploratory signature checks |
 | GSE200296 | Raw NanoString RCC/count matrix, sample metadata and descriptive QC | 43 samples; 794 probes; 40 CRS / 3 no-CRS | CRS exploratory assay cohort | Descriptive QC and exploratory feature review; no standalone predictor |
+| JCI207142-WRS | Original supporting XLSX and curated 41-row WRS/IL-6/CRS/ICANS values in CI artifact | 41 ordered anonymous records | Highest-overlap post-infusion toxicity-monitoring cohort | Research-only; no patient-ID crosswalk, units not explicit, no pretreatment HLA/antigen data |
 | GSE269379 | Public sample metadata only | Metadata-only; case-enriched | ICANS mechanistic candidate | Mechanistic research; no event prediction |
 | GSE216005 | Public series/sample metadata only | 22 GEO sample records; restricted raw data | ICAHT mechanistic candidate | Mechanistic research after access and endpoint review |
 | Haematologica 2026 miRNA | Privacy-minimized NCBI BioSample manifest and audit | 61 SRA/BioSample codes vs 53 published clinical patients | Independent-center plasma-miRNA candidate | Metadata audit only; model construction blocked |
@@ -52,6 +53,17 @@ Do not train on this file or report external-validation metrics until patient ID
 These are tumor-tissue expression datasets, not plasma cfRNA. GSE248835 contains 256 sample records and an author-normalized NanoString matrix. It is not an independent validation cohort for signatures derived from the same ZUMA-7 study.
 
 The two Moffitt subseries contain 25 RNA-seq and 36 NanoString samples. Fifteen shared specimen tokens indicate paired assay subseries within one super-series, not two independent cohorts. Response labels match in 15/15 pairs; neurotoxicity labels differ for one specimen (EXP964RNA13). Exclude that discordant pair from paired neurotoxicity analysis pending source adjudication. Do not relabel source neurotoxicity grades as ASTCT ICANS without a documented crosswalk.
+
+
+### JCI207142-WRS — post-infusion CAR-T toxicity monitoring
+
+The official JCI207142 supporting-values workbook is downloaded in CI with pinned source byte count (1,194,594) and SHA-256, then parsed into a 41-row curated CSV. The extraction uses the patient plasma panels Figure 1H, 1K, 2B, 3A and 3C. It checks row-by-row that post-infusion WRS agrees with the CRS, ICANS and WRS/IL-6 panels, and that post-infusion IL-6 agrees with the WRS/IL-6 panel. The original XLSX, curated CSV and validation report are retained as a CI artifact.
+
+The workbook does not supply publisher-issued patient IDs or a row-level identity crosswalk. CellForge technical row keys are based only on source row order and must not be used to link to other studies. The numerical workbook cells do not explicitly state WRS/IL-6 units; values remain unchanged without unit conversion. This cohort is an early post-infusion toxicity-monitoring source, not a pretreatment response cohort. It does not contain HLA or tumor-antigen expression. Use it as a separate research-only module, with clinical_use=false.
+
+### Synthetic design-data staging
+
+CI deterministically generates a 300-row synthetic CAR-T engineering cohort using the existing generator and seed 42. It supplies synthetic HLA, tumor-antigen, CAR-type and heuristic response/design fields that are absent from the selected real cohorts. The binary synthetic Neurological_Toxicity field is not an ICANS grade. The cohort stays in a separate artifact and is never pooled with real patient rows for model evaluation. See data/synthetic/README.md and data/combined/README.md.
 
 ### GSE200296 — CRS
 

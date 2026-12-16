@@ -193,6 +193,66 @@ jobs:
           assert hasattr(bundle["model"], "predict_proba")
           PY
 
+      - name: Download and validate JCI207142 CAR-T WRS toxicity cohort
+        run: python scripts/download_jci207142_wrs.py --output-dir data/real/JCI207142_WRS
+
+      - name: Generate deterministic synthetic CAR-T engineering cohort
+        env:
+          SYNTHETIC_SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          python scripts/generate_data.py --patients 300 --seed 42 --output data/synthetic/synthetic_patients.csv
+          python - <<'PY'
+          import csv, hashlib, json, os, platform
+          from datetime import datetime, timezone
+          from pathlib import Path
+          path = Path("data/synthetic/synthetic_patients.csv")
+          with path.open(encoding="utf-8", newline="") as handle:
+              reader = csv.DictReader(handle)
+              columns = reader.fieldnames or []
+              rows = list(reader)
+          manifest = {
+              "dataset_id": "CELLFORGE-SYNTHETIC-CAR-T-300",
+              "rows": len(rows),
+              "columns": len(columns),
+              "column_names": columns,
+              "bytes": path.stat().st_size,
+              "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+              "seed": 42,
+              "generator": "src/barekat_cell_therapy/data/synthetic.py::generate_cell_therapy_data",
+              "source_commit": os.environ["SYNTHETIC_SOURCE_COMMIT"],
+              "python_version": platform.python_version(),
+              "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+              "synthetic_only": True,
+              "clinical_use": False,
+              "limitations": [
+                  "Generated engineering/test data, not real patient observations.",
+                  "CRS fields are heuristic and are not clinical-grade validation.",
+                  "Neurological_Toxicity is binary and must not be mapped to ICANS grade.",
+                  "WRS and IL-6 are not generated."
+              ]
+          }
+          if len(rows) != 300:
+              raise SystemExit("Expected 300 synthetic records")
+          Path("data/synthetic/manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+          PY
+
+      - name: Validate JCI real cohort and synthetic staging without pooling
+        run: python scripts/validate_combined_cohorts.py
+
+      - name: Upload JCI207142 real toxicity-cohort artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: jci207142-wrs-real-cohort
+          path: data/real/JCI207142_WRS/
+          retention-days: 14
+
+      - name: Upload separate synthetic CAR-T engineering cohort
+        uses: actions/upload-artifact@v6
+        with:
+          name: cellforge-synthetic-car-t-300
+          path: data/synthetic/
+          retention-days: 14
+
       - name: Download and validate GSE248835 ZUMA-7 tumor-expression cohort
         run: python scripts/download_geo248835.py --output-dir data/real/GSE248835
  
@@ -280,6 +340,21 @@ jobs:
         with:
           name: gse325315-public-count-matrix-and-metadata
           path: data/real/GSE325315
+
+      - name: Download JCI207142 real toxicity cohort
+        uses: actions/download-artifact@v7
+        with:
+          name: jci207142-wrs-real-cohort
+          path: data/real/JCI207142_WRS
+
+      - name: Download separate synthetic CAR-T engineering cohort
+        uses: actions/download-artifact@v7
+        with:
+          name: cellforge-synthetic-car-t-300
+          path: data/synthetic/
+
+      - name: Revalidate real and synthetic cohorts before Compose startup
+        run: python scripts/validate_combined_cohorts.py
 
       - name: Prepare development environment
         run: cp .env.example .env

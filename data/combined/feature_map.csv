@@ -1,0 +1,11 @@
+feature,source_JCI207142_WRS,source_GSE325315,source_synthetic,compatibility,rule
+Plasma WRS,measured post-infusion,no,no,exact-within-toxicity-module,Retain source values and unknown units; do not impute into pretreatment cohort
+Plasma IL-6,measured pre/post infusion,no,no,exact-within-toxicity-module,Retain timing and unknown units; no unit conversion
+CRS grade,source clinical grade,no,heuristic synthetic grade,partial,Keep source clinical grade and synthetic heuristic in separate fields
+ICANS grade,source grade 0/3/4,no,no,exact-within-toxicity-module,Do not infer missing grades; keep original source coding
+Neurological toxicity,no,no,binary synthetic flag,incompatible,Do not map binary synthetic flag to ICANS grade
+Treatment response,no,response R/NR,synthetic heuristic response,partial,Do not pool real and synthetic labels for model evaluation
+HLA genotype,no,no,synthetic alleles only,synthetic-only,No real HLA values available in selected cohorts
+Tumor antigen expression,no,no,synthetic expression only,synthetic-only,No real tumor-antigen expression values available in selected cohorts
+CAR product/target,not available per JCI row,study metadata,synthetic CAR type,partial,Do not assign a product to anonymous JCI rows
+Patient identity,anonymous ordered records,independent study pseudonyms,synthetic IDs,incompatible,No cross-cohort join by row order or generated keys
