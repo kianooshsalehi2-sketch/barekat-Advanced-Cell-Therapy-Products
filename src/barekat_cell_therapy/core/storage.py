@@ -35,7 +35,7 @@ class StorageService:
         if (
             not isinstance(object_key, str)
             or not object_key
-            or "\\\" in object_key
+            or "\\" in object_key
             or "\x00" in object_key
             or object_key.startswith("/")
         ):
