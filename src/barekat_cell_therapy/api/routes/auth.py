@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
-from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
+from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user, require_role
 from barekat_cell_therapy.core.security import create_access_token, hash_password, verify_password
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import TokenResponse, UserLogin, UserRegister, UserResponse
@@ -69,3 +69,22 @@ def me(user: User | None = Depends(get_current_user)) -> UserResponse:
         role=user.role,
         is_active=user.is_active,
     )
+
+
+@router.get("/auth/users", response_model=list[UserResponse])
+def list_users(
+    db: Session = Depends(get_db),
+    _: User | None = Depends(require_role("admin")),
+) -> list[UserResponse]:
+    """Return a minimal user directory to administrators; never expose password hashes."""
+    rows = db.query(User).order_by(User.email.asc()).all()
+    return [
+        UserResponse(
+            user_id=row.user_id,
+            email=row.email,
+            full_name=row.full_name,
+            role=row.role,
+            is_active=row.is_active,
+        )
+        for row in rows
+    ]
