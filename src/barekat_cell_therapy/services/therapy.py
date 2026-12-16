@@ -56,7 +56,8 @@ def _antigen_dict(items: list[AntigenExpression]) -> dict[str, float]:
 
 
 def create_patient(
-    db: Session, payload: PatientCreate, actor_id: str | None = None
+    db: Session, payload: PatientCreate, actor_id: str | None = None,
+    project_id: str | None = None,
 ) -> PatientResponse:
     antigens = _antigen_dict(payload.antigen_expression)
     best = select_best_target(antigens) if antigens else None
@@ -73,6 +74,7 @@ def create_patient(
 
     patient = Patient(
         patient_id=payload.patient_id,
+        project_id=project_id,
         status="profiled" if antigens else "registered",
         hla_profile_json=json.dumps([a.model_dump() for a in payload.hla_profile]),
         antigen_expression_json=json.dumps([a.model_dump() for a in payload.antigen_expression]),
@@ -101,12 +103,18 @@ def create_patient(
     return patient_to_response(patient)
 
 
-def get_patient(db: Session, patient_id: str) -> Patient | None:
-    return db.query(Patient).filter(Patient.patient_id == patient_id).first()
+def get_patient(
+    db: Session, patient_id: str, project_id: str | None = None
+) -> Patient | None:
+    query = db.query(Patient).filter(Patient.patient_id == patient_id)
+    if project_id is not None:
+        query = query.filter(Patient.project_id == project_id)
+    return query.first()
 
 
 def patient_to_response(patient: Patient) -> PatientResponse:
     return PatientResponse(
+        project_id=patient.project_id,
         patient_id=patient.patient_id,
         status=patient.status,
         best_target_antigen=patient.best_target_antigen,
@@ -118,9 +126,11 @@ def patient_to_response(patient: Patient) -> PatientResponse:
 
 
 def create_car_design(
-    db: Session, payload: CarDesignRequest, actor_id: str | None = None
+    db: Session, payload: CarDesignRequest, actor_id: str | None = None,
+    project_id: str | None = None,
 ) -> CarDesignResponse:
-    patient = get_patient(db, payload.patient_id)
+    project_id = project_id if project_id is not None else payload.project_id
+    patient = get_patient(db, payload.patient_id, project_id)
     if patient is None:
         raise ValueError(f"Patient not found: {payload.patient_id}")
 
@@ -141,6 +151,7 @@ def create_car_design(
 
     row = CarDesign(
         design_id=design["design_id"],
+        project_id=project_id,
         patient_id=payload.patient_id,
         target_antigen=design["target_antigen"],
         car_version=design["car_version"],
@@ -171,6 +182,7 @@ def design_to_response(row: CarDesign, design: dict | None = None) -> CarDesignR
         else data.get("costimulatory_domains", [])
     )
     return CarDesignResponse(
+        project_id=row.project_id,
         design_id=row.design_id,
         patient_id=row.patient_id,
         target_antigen=row.target_antigen,
@@ -183,13 +195,18 @@ def design_to_response(row: CarDesign, design: dict | None = None) -> CarDesignR
 
 
 def run_simulation(
-    db: Session, payload: SimulationRequest, actor_id: str | None = None
+    db: Session, payload: SimulationRequest, actor_id: str | None = None,
+    project_id: str | None = None,
 ) -> SimulationResponse:
-    patient = get_patient(db, payload.patient_id)
+    project_id = project_id if project_id is not None else payload.project_id
+    patient = get_patient(db, payload.patient_id, project_id)
     if patient is None:
         raise ValueError(f"Patient not found: {payload.patient_id}")
 
-    design_row = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id).first()
+    design_query = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id)
+    if project_id is not None:
+        design_query = design_query.filter(CarDesign.project_id == project_id)
+    design_row = design_query.first()
     if design_row is None:
         raise ValueError(f"CAR design not found: {payload.design_id}")
 
@@ -210,6 +227,7 @@ def run_simulation(
 
     row = Simulation(
         simulation_id=result["simulation_id"],
+        project_id=project_id,
         patient_id=payload.patient_id,
         design_id=payload.design_id,
         status=result["status"],
@@ -326,6 +344,7 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
         )
 
     return SimulationResponse(
+        project_id=row.project_id,
         simulation_id=row.simulation_id,
         patient_id=row.patient_id,
         design_id=row.design_id,
@@ -350,9 +369,14 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
 
 
 def create_protocol(
-    db: Session, payload: ProtocolRequest, actor_id: str | None = None
+    db: Session, payload: ProtocolRequest, actor_id: str | None = None,
+    project_id: str | None = None,
 ) -> ProtocolResponse:
-    design_row = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id).first()
+    project_id = project_id if project_id is not None else payload.project_id
+    design_query = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id)
+    if project_id is not None:
+        design_query = design_query.filter(CarDesign.project_id == project_id)
+    design_row = design_query.first()
     if design_row is None:
         raise ValueError(f"CAR design not found: {payload.design_id}")
 
@@ -371,6 +395,7 @@ def create_protocol(
 
     row = ProductionProtocol(
         protocol_id=protocol["protocol_id"],
+        project_id=project_id,
         patient_id=payload.patient_id,
         design_id=payload.design_id,
         vector_type=protocol["vector_type"],
@@ -391,6 +416,7 @@ def create_protocol(
         detail={"patient_id": row.patient_id, "design_id": row.design_id},
     )
     return ProtocolResponse(
+        project_id=row.project_id,
         protocol_id=row.protocol_id,
         patient_id=row.patient_id,
         design_id=row.design_id,
@@ -412,34 +438,42 @@ def create_protocol(
 
 
 def create_therapy_plan(
-    db: Session, payload: TherapyPlanRequest, actor_id: str | None = None
+    db: Session, payload: TherapyPlanRequest, actor_id: str | None = None,
+    project_id: str | None = None,
 ) -> TherapyPlanResponse:
+    project_id = project_id if project_id is not None else payload.project_id
     design = create_car_design(
         db,
         CarDesignRequest(
+            project_id=project_id,
             patient_id=payload.patient_id,
             target_antigen=payload.target_antigen,
             car_version=payload.car_version,
         ),
         actor_id=actor_id,
+        project_id=project_id,
     )
     simulation = run_simulation(
         db,
         SimulationRequest(
+            project_id=project_id,
             patient_id=payload.patient_id,
             design_id=design.design_id,
             dose_cells=payload.dose_cells,
         ),
         actor_id=actor_id,
+        project_id=project_id,
     )
     protocol = create_protocol(
         db,
         ProtocolRequest(
+            project_id=project_id,
             patient_id=payload.patient_id,
             design_id=design.design_id,
             target_cell_dose=payload.dose_cells,
         ),
         actor_id=actor_id,
+        project_id=project_id,
     )
     return TherapyPlanResponse(
         patient_id=payload.patient_id,
