@@ -51,8 +51,8 @@ def test_dashboard_gates_write_actions_by_authenticated_role():
         encoding="utf-8"
     )
     assert "function updateRoleGates()" in html
-    assert 'byId("registerDemo").disabled = !canWrite;' in html
-    assert 'byId("runSimulation").disabled = !canWrite;' in html
+    assert 'byId("registerDemo").disabled = !canWrite || !hasProject;' in html
+    assert 'byId("runSimulation").disabled = !canWrite || !hasProject;' in html
     assert 'profile.role' in html
     assert 'profile.email' in html
 
@@ -71,7 +71,7 @@ def test_dashboard_exposes_manual_batch_job_submission_and_status():
         encoding="utf-8"
     )
     assert 'request("/simulations/batch"' in html
-    assert 'request("/jobs/" + encodeURIComponent(activeJobId))' in html
+    assert 'request("/jobs/" + encodeURIComponent(activeJobId) + "?project_id=" + encodeURIComponent(requiredProjectId() || ""))' in html
     assert 'id="refreshJob"' in html
     assert "Refresh status manually" in html
 
@@ -80,8 +80,8 @@ def test_dashboard_role_gates_all_write_actions():
     html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
         encoding="utf-8"
     )
-    assert 'byId("createDesign").disabled = !canWrite;' in html
-    assert 'byId("submitBatch").disabled = !canWrite;' in html
+    assert 'byId("createDesign").disabled = !canWrite || !hasProject;' in html
+    assert 'byId("submitBatch").disabled = !canWrite || !hasProject;' in html
 
 
 def test_dashboard_exposes_role_restricted_audit_and_user_directory():
