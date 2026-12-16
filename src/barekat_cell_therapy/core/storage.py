@@ -90,17 +90,23 @@ class StorageService:
     def download_json(self, object_key: str) -> dict | list:
         return json.loads(self.download_bytes(object_key).decode("utf-8"))
 
-    def profile_key(self, patient_id: str) -> str:
-        return f"profiles/{patient_id}.json"
+    def profile_key(self, patient_id: str, project_id: str | None = None) -> str:
+        prefix = f"projects/{project_id}/" if project_id else ""
+        return f"{prefix}profiles/{patient_id}.json"
 
-    def car_design_key(self, design_id: str) -> str:
-        return f"car-designs/{design_id}.json"
+    def car_design_key(self, design_id: str, project_id: str | None = None) -> str:
+        prefix = f"projects/{project_id}/" if project_id else ""
+        return f"{prefix}car-designs/{design_id}.json"
 
-    def protocol_key(self, patient_id: str, design_id: str) -> str:
-        return f"protocols/{patient_id}/{design_id}.json"
+    def protocol_key(
+        self, patient_id: str, design_id: str, project_id: str | None = None
+    ) -> str:
+        prefix = f"projects/{project_id}/" if project_id else ""
+        return f"{prefix}protocols/{patient_id}/{design_id}.json"
 
-    def simulation_key(self, simulation_id: str) -> str:
-        return f"simulations/{simulation_id}.json"
+    def simulation_key(self, simulation_id: str, project_id: str | None = None) -> str:
+        prefix = f"projects/{project_id}/" if project_id else ""
+        return f"{prefix}simulations/{simulation_id}.json"
 
 
 def get_storage() -> StorageService:
