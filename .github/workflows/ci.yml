@@ -66,6 +66,38 @@ jobs:
           PY
           node --check /tmp/cellforge-dashboard.js
 
+  dashboard-e2e:
+    name: Dashboard browser E2E and accessibility
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install application and browser-test dependencies
+        run: pip install -e ".[dev,e2e]"
+
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Install axe-core accessibility rules
+        run: npm install --prefix /tmp/cellforge-axe axe-core@4.10.3 --no-audit --no-fund
+
+      - name: Run dashboard browser and WCAG accessibility tests
+        env:
+          AXE_CORE_JS: /tmp/cellforge-axe/node_modules/axe-core/axe.min.js
+        run: pytest tests/e2e -m e2e -v
+
   real-data-research-baseline:
     name: Real-data cohort audit and research baseline
     runs-on: ubuntu-latest
