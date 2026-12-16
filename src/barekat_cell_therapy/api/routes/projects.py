@@ -32,7 +32,7 @@ def _workspace(db: Session, workspace_id: str, actor: User) -> Workspace:
     return row
 
 
-def _project(db: Session, project_id: str, actor: User) -> Project:
+def _project(db: Session, project_id: str, actor: User, *, write: bool = False) -> Project:
     row = db.query(Project).filter(Project.project_id == project_id).first()
     if row is None:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -41,6 +41,8 @@ def _project(db: Session, project_id: str, actor: User) -> Project:
     ).first()
     if workspace is None or (workspace.owner_user_id != actor.user_id and actor.role != "admin"):
         raise HTTPException(status_code=404, detail="Project not found")
+    if write and workspace.status != "active":
+        raise HTTPException(status_code=409, detail="Archived workspaces are read-only")
     return row
 
 
@@ -120,7 +122,7 @@ def update_project(
     user: User | None = Depends(require_role("clinician")),
 ) -> ProjectResponse:
     actor = _actor(user)
-    row = _project(db, project_id, actor)
+    row = _project(db, project_id, actor, write=True)
     if row.status != "active":
         raise HTTPException(status_code=409, detail="Archived projects cannot be edited")
     changes = payload.model_dump(exclude_unset=True)
@@ -153,7 +155,7 @@ def archive_project(
     user: User | None = Depends(require_role("clinician")),
 ) -> ProjectResponse:
     actor = _actor(user)
-    row = _project(db, project_id, actor)
+    row = _project(db, project_id, actor, write=True)
     if row.status == "archived":
         raise HTTPException(status_code=409, detail="Project is already archived")
     row.status = "archived"
