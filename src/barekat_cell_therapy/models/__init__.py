@@ -9,6 +9,7 @@ from barekat_cell_therapy.models.patient import (
 )
 from barekat_cell_therapy.models.user import AuditLog, User
 from barekat_cell_therapy.models.workspace import Workspace
+from barekat_cell_therapy.models.project import Project
 
 __all__ = [
     "Patient",
@@ -19,4 +20,5 @@ __all__ = [
     "User",
     "AuditLog",
     "Workspace",
+    "Project",
 ]
