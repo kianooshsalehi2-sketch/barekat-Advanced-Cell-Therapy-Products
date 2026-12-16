@@ -130,7 +130,7 @@ Run the public metadata and archive audit:
 python scripts/download_geo273170.py --output-dir data/real/GSE273170
 ```
 
-The intake checks the GEO Series Matrix accessions/titles, exports a minimized manifest containing public pseudonymous CAR aliases and sample modality/timepoint, audits the supplementary tar for path traversal/member/size constraints without extracting it, and records byte sizes and SHA-256 hashes. Raw scRNA/scTCR data associated with dbGaP `phs002922.v2` are controlled-access and are not retrieved.
+The CI intake downloads the small public GEO Series Matrix, checks accession/title annotations, exports a minimized manifest containing public pseudonymous CAR aliases and sample modality/timepoint, and records byte sizes and SHA-256 hashes. Because 81 GSM records currently expose only 10 unique aliases versus 50 published patients, the patient-level mapping gate is blocked. The large supplementary tar is deliberately not downloaded or audited by CI until that discrepancy is resolved; its archive status is recorded as `NOT_DOWNLOADED`. Raw scRNA/scTCR data associated with dbGaP `phs002922.v2` are controlled-access and are not retrieved.
 
 This is a candidate for an independently reviewed PBMC feature/signature transfer assessment relative to GSE267097. It is **not** plasma cfRNA, cannot validate the GSE325315 cfRNA classifier, and must not be pooled with cfRNA, tumor-tissue or toxicity cohorts. Clinical response endpoint mapping and patient-level cross-study overlap remain pending; model training and external scoring are disabled until those gates pass.
 
