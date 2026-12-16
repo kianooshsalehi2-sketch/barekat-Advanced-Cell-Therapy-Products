@@ -153,6 +153,53 @@
         <p id="demoStatus" class="status" aria-live="polite">No demo profile submitted.</p>
       </section>
 
+      <section>
+        <h2>Model registry</h2>
+        <p class="sub">Inspect registered candidate versions and production-release status. No model is promoted by this view.</p>
+        <button id="loadRegistry" class="secondary">Refresh model registry</button>
+        <p id="registryStatus" class="status" aria-live="polite">Registry not loaded.</p>
+        <pre id="registryOutput" hidden></pre>
+      </section>
+
+      <section>
+        <h2>CAR construct design</h2>
+        <p class="sub">Creates a parameter-level research design record. Binding affinity is not measured or computed.</p>
+        <label for="designPatient">Synthetic demo identifier</label>
+        <input id="designPatient" value="CT_DEMO_001" />
+        <div class="row">
+          <div>
+            <label for="designTarget">Target antigen</label>
+            <input id="designTarget" value="CD19" />
+          </div>
+          <div>
+            <label for="designVersion">CAR version</label>
+            <select id="designVersion">
+              <option value="CARv1">CARv1</option>
+              <option value="CARv2">CARv2</option>
+              <option value="CARv3" selected>CARv3</option>
+            </select>
+          </div>
+        </div>
+        <label for="costimDomains">Costimulatory domains (comma-separated)</label>
+        <input id="costimDomains" value="CD28,4-1BB" />
+        <button id="createDesign">Create research design</button>
+        <p id="designStatus" class="status" aria-live="polite">No design created.</p>
+        <pre id="designOutput" hidden></pre>
+      </section>
+
+      <section class="wide">
+        <h2>Asynchronous task processing</h2>
+        <p class="sub">Submits a bounded batch simulation task for synthetic demo identifiers. Refresh status manually; no background polling is performed.</p>
+        <label for="batchPatients">Synthetic demo identifiers (comma-separated)</label>
+        <input id="batchPatients" value="CT_DEMO_001" />
+        <div class="row">
+          <button id="submitBatch">Submit batch job</button>
+          <button id="refreshJob" class="secondary" disabled>Refresh job status</button>
+        </div>
+        <p id="jobStatus" class="status" aria-live="polite">No task submitted.</p>
+        <pre id="jobOutput" hidden></pre>
+      </section>
+
       <section class="wide">
         <h2>In-silico workflow demonstration</h2>
         <p class="sub">Runs the existing research simulation endpoint using the synthetic demo identifier above.</p>
@@ -315,6 +362,78 @@
         setStatus("validationStatus", "Research-only evidence loaded · production promotion remains blocked.", "success");
       } catch (error) {
         setStatus("validationStatus", error.message, "error");
+      }
+    });
+    byId("loadRegistry").addEventListener("click", async () => {
+      setStatus("registryStatus", "Loading model registry…");
+      byId("registryOutput").hidden = true;
+      try {
+        const result = await request("/ml/registry");
+        const versions = result.versions || [];
+        byId("registryOutput").textContent = JSON.stringify({
+          production_version: result.production_version,
+          production_release: result.production_version ? "registered" : "none",
+          candidate_versions: versions,
+          promotion_policy: "blocked unless independent validation and exact artifact hashes are verified"
+        }, null, 2);
+        byId("registryOutput").hidden = false;
+        setStatus("registryStatus", versions.length + " model version(s) inspected. No release action is available here.", "success");
+      } catch (error) {
+        setStatus("registryStatus", error.message, "error");
+      }
+    });
+    byId("createDesign").addEventListener("click", async () => {
+      setStatus("designStatus", "Creating research design…");
+      byId("designOutput").hidden = true;
+      try {
+        const domains = byId("costimDomains").value.split(",").map(value => value.trim()).filter(Boolean);
+        if (!domains.length) throw new Error("At least one costimulatory domain is required.");
+        const result = await request("/designs/", {
+          method: "POST",
+          body: JSON.stringify({
+            patient_id: byId("designPatient").value.trim(),
+            target_antigen: byId("designTarget").value.trim(),
+            car_version: byId("designVersion").value,
+            costimulatory_domains: domains
+          })
+        });
+        byId("designOutput").textContent = JSON.stringify(result, null, 2);
+        byId("designOutput").hidden = false;
+        setStatus("designStatus", "Research design created · scFv affinity is not measured/computed; not for clinical or GMP use.", "success");
+      } catch (error) {
+        setStatus("designStatus", error.message, "error");
+      }
+    });
+    let activeJobId = "";
+    byId("submitBatch").addEventListener("click", async () => {
+      setStatus("jobStatus", "Submitting batch task…");
+      byId("jobOutput").hidden = true;
+      try {
+        const patientIds = byId("batchPatients").value.split(",").map(value => value.trim()).filter(Boolean);
+        if (!patientIds.length || patientIds.length > 200) throw new Error("Enter between 1 and 200 demo identifiers.");
+        const result = await request("/simulations/batch", {
+          method: "POST",
+          body: JSON.stringify({ patient_ids: patientIds })
+        });
+        activeJobId = result.job_id;
+        byId("refreshJob").disabled = !activeJobId;
+        byId("jobOutput").textContent = JSON.stringify(result, null, 2);
+        byId("jobOutput").hidden = false;
+        setStatus("jobStatus", "Job " + activeJobId + " submitted · " + result.status, "success");
+      } catch (error) {
+        setStatus("jobStatus", error.message, "error");
+      }
+    });
+    byId("refreshJob").addEventListener("click", async () => {
+      if (!activeJobId) return;
+      setStatus("jobStatus", "Refreshing task status…");
+      try {
+        const result = await request("/jobs/" + encodeURIComponent(activeJobId));
+        byId("jobOutput").textContent = JSON.stringify(result, null, 2);
+        byId("jobOutput").hidden = false;
+        setStatus("jobStatus", "Job " + result.status + " · " + result.completed_items + "/" + result.total_items + " completed.", "success");
+      } catch (error) {
+        setStatus("jobStatus", error.message, "error");
       }
     });
     byId("registerDemo").addEventListener("click", async () => {
