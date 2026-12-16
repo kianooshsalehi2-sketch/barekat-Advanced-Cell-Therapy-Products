@@ -142,7 +142,7 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
             ).locator("select")
             assert role_select.input_value() == "scientist"
 
-            # Create, update, then archive a workspace from the browser.
+            # Create a workspace, then use its project lifecycle controls.
             page.locator("#workspaceName").fill("E2E CAR-T Research")
             page.locator("#workspaceDescription").fill("Browser acceptance workspace")
             page.locator("#createWorkspace").click()
@@ -150,6 +150,23 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
                 has_text="E2E CAR-T Research"
             )
             workspace_card.wait_for()
+
+            workspace_card.get_by_label("Project name").fill("E2E CAR-T Project")
+            workspace_card.get_by_label("Project description").fill("Scoped synthetic research records")
+            workspace_card.get_by_role("button", name="Create project").click()
+            project_card = workspace_card.locator("article").filter(has_text="E2E CAR-T Project")
+            project_card.wait_for()
+            project_card.get_by_role("button", name="Use project").click()
+            page.locator("#activeProjectStatus").get_by_text("Active project").wait_for()
+
+            # Data-entry and CAR design controls must send the selected project ID.
+            page.locator("#demoPatient").fill("CT_DEMO_E2E_PROJECT_001")
+            page.locator("#registerDemo").click()
+            page.get_by_text("Synthetic demo profile submitted.", exact=False).wait_for()
+            page.locator("#designPatient").fill("CT_DEMO_E2E_PROJECT_001")
+            page.locator("#createDesign").click()
+            page.get_by_text("Research design created", exact=False).wait_for()
+
             workspace_card.get_by_label("Description").fill("Updated from browser E2E")
             workspace_card.get_by_role("button", name="Save changes").click()
             workspace_card = page.locator("#workspaceList article").filter(
@@ -157,6 +174,13 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
             )
             workspace_card.wait_for()
             assert workspace_card.get_by_label("Description").input_value() == "Updated from browser E2E"
+            # Archiving the selected project clears the dashboard selection.
+            project_card = page.locator("#workspaceList article").filter(has_text="E2E CAR-T Project")
+            project_card.get_by_role("button", name="Archive project").click()
+            page.get_by_text("No active project selected", exact=False).wait_for()
+            assert page.locator("#registerDemo").is_disabled()
+
+            workspace_card = page.locator("#workspaceList article").filter(has_text="E2E CAR-T Research")
             workspace_card.get_by_role("button", name="Archive").click()
             page.locator("#workspaceList article").wait_for(state="detached")
             assert page.locator("#workspaceList article").count() == 0
