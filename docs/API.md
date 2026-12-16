@@ -42,15 +42,15 @@ A workspace is owned by its creator; platform admins can administer all workspac
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | `/patients/` | Register profile |
-| GET | `/patients/{id}` | Details |
+| GET | `/patients/{id}?project_id={id}` | Details in an owned project |
 | POST | `/designs/` | CAR design |
-| GET | `/designs/{id}` | Design details |
+| GET | `/designs/{id}?project_id={id}` | Design details in an owned project |
 | POST | `/simulations/` | Simulation |
-| GET | `/simulations/{id}` | Result |
+| GET | `/simulations/{id}?project_id={id}` | Result in an owned project |
 | POST | `/protocols/` | Illustrative non-GMP workflow template |
 | POST | `/therapy/plan` | end-to-end |
 | POST | `/simulations/batch` | batch async |
-| GET | `/jobs/{id}` | Job status |
+| GET | `/jobs/{id}?project_id={id}` | Job status in an owned project |
 
 
 
@@ -69,8 +69,6 @@ Authenticated patient/design/simulation/protocol/therapy-plan/batch operations r
 Patient, CAR design, simulation, production protocol and batch-job rows carry a project foreign key. Object-storage keys are namespaced under `projects/{project_id}/`. The service layer validates patient/design/project consistency and the batch worker receives the project identifier explicitly. Archived projects and workspaces are read-only.
 
 Existing records created before project scoping retain a NULL `project_id`; they are not silently assigned to a tenant. Authenticated project-scoped APIs cannot retrieve or modify these legacy unscoped rows. An explicit data-owner review and migration is required before legacy records can be assigned to projects.
-
-## Audit
 
 ## ML
 
