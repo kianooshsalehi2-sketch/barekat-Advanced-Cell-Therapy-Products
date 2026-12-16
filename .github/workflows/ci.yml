@@ -422,11 +422,7 @@ jobs:
 
       - name: Audit Python dependencies for known vulnerabilities
         run: |
-          pip-audit \\
-            --requirement /tmp/cellforge-requirements.txt \\
-            --progress-spinner off \\
-            --format json \\
-            --output security-reports/pip-audit.json
+          pip-audit --requirement /tmp/cellforge-requirements.txt --progress-spinner off --format json --output security-reports/pip-audit.json
 
       - name: Upload static and dependency scan reports
         if: always()
@@ -501,15 +497,7 @@ jobs:
 
       - name: Run OWASP ZAP API active scan against ephemeral test stack
         run: |
-          docker run --rm --network host \\
-            -v "$PWD/security-reports:/zap/wrk/:rw" \\
-            ghcr.io/zaproxy/zaproxy:stable \\
-            zap-api-scan.py \\
-              -t http://127.0.0.1:8000/openapi.json \\
-              -f openapi \\
-              -r /zap/wrk/zap-api-report.html \\
-              -J /zap/wrk/zap-api-report.json \\
-              -I
+          docker run --rm --network host -v "$PWD/security-reports:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f openapi -r /zap/wrk/zap-api-report.html -J /zap/wrk/zap-api-report.json -I
 
       - name: Upload OWASP ZAP report
         if: always()
