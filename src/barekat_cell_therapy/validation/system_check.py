@@ -24,7 +24,7 @@ from barekat_cell_therapy.models.workspace import Workspace  # noqa: F401
 from barekat_cell_therapy.models.user import AuditLog
 
 P = "/api/v1"
-PW = "pw-123456"
+PW = "validation-only-password"
 
 
 def _hdr(token: str) -> dict:
