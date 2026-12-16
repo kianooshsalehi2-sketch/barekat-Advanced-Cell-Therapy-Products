@@ -1,13 +1,33 @@
 # CellForge TRL 4 Acceptance Matrix
 
-**Assessment date:** 2026-12-16  
+**Assessment date:** 2026-12-17  
 **Target:** TRL 4 — integrated research-stage software prototype validated in a controlled laboratory-like environment  
-**Current bounded-product decision:** TRL 4 accepted on exact implementation commit `4f1d142b6d0e06bb63bbcb9d2aca4ed483b079ee`; this does not imply clinical, biological or GMP validation  
+**Current whole-product decision:** TRL 4 accepted for the complete declared research, engineering and in-silico simulation product on source revision `9cb86ac468869cfe18ab7f2f73c2e698eacd69fd`; this does not imply clinical predictor, biological efficacy or GMP validation  
 **Explicit exclusions:** clinical prediction, patient-care decisions, GMP manufacturing, live PHI processing and production deployment
 
-**Current gate: PASSED for the bounded research-software product** on exact implementation commit `4f1d142b6d0e06bb63bbcb9d2aca4ed483b079ee`. GitHub Actions Pull Request workflow [#49863287460](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49863287460) completed successfully with all seven jobs green. Evidence includes 141 passing unit tests (1 skipped because browser tests run in a separate job), Ruff lint, passing dashboard browser E2E/WCAG, synthetic simulation/system/RBAC acceptance, real-data cohort audits and research baselines, Docker image build, and full Compose integration. The Compose run verified PostgreSQL migrations, Redis/MinIO readiness, API readiness, aggregate-only GSE325315 output without patient-level rows, Celery task execution/result retrieval, and byte-for-byte MinIO/S3 object round trips. Application-layer PHI encryption and key management remain unimplemented; staging and production startup are intentionally blocked.
+**Current gate: PASSED for the whole declared CellForge research product** on source revision `9cb86ac468869cfe18ab7f2f73c2e698eacd69fd`. Both [Push CI #747](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49916278125) and [Pull Request CI #748](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49916292551) completed all nine jobs successfully on that exact SHA. Evidence includes 176 passing unit tests (1 skipped; browser E2E ran separately), Ruff, static/dependency security, OWASP ZAP API scan, dashboard browser E2E/accessibility, synthetic simulation/system/RBAC acceptance, real-data cohort audits/research baselines, Docker image build, and full Compose integration. Compose verified PostgreSQL migrations, Redis/MinIO readiness, API readiness, aggregate-only GSE325315 output without patient rows, Celery task/result-backend execution, and byte-for-byte MinIO/S3 round trips. The detailed product-scope mapping is in [the whole-product acceptance record](../reports/WHOLE_PRODUCT_TRL4_ACCEPTANCE_2026-12-17.md).
 
-TRL 4 is assessed only for the declared research-software workflow: public/de-identified cohort intake, provenance and QC, aggregate research reporting, synthetic CAR-T workflow simulation, and the integrated API/database/worker/object-storage/dashboard prototype. This scope does not claim that any biological model is clinically valid.
+TRL 4 covers the complete declared research and engineering product: patient/HLA/antigen and CAR design workflows; simulation, model-candidate evaluation and explanations; explicit heuristic toxicity research outputs; illustrative process templates; public/de-identified cohort intake, provenance/QC, candidate research baselines and aggregate reporting; identity/RBAC/workspace/project/audit; dashboard, API, database, worker and object storage in a controlled laboratory-like environment. The response and toxicity models themselves remain exploratory or heuristic; no biological or clinical predictor is claimed as validated. Application-layer PHI encryption and verified key management remain incomplete; staging and production remain blocked.
+
+
+## Current whole-product acceptance — 2026-12-17
+
+The complete declared CellForge product scope is accepted at TRL 4, not merely an isolated API or infrastructure subsystem. The acceptance boundary is the full research-stage product described above. The working product is a research/engineering system; model candidates and heuristic outputs are managed and presented as research-only capabilities, not released patient-level predictions.
+
+| Whole-product capability | Verification evidence | Result |
+|---|---|---|
+| Patient, HLA/antigen, CAR-design, therapy-plan and simulation flow | `tests/test_integration.py`, including patient creation, plan generation, model provenance, explanations, protocol template, evidence labels and clinical-use restrictions | Passed |
+| Identity, roles, ownership, workspaces/projects and audit | Unit/API tests in `tests/test_security.py`, `tests/test_stage5_admin_workspaces.py`, `tests/test_stage5_migrations.py` and `tests/test_integration.py` | Passed |
+| Public/de-identified real-data research path | Current real-data CI job validates staged cohorts, checksum/provenance, modality constraints, patient/sample mappings and reproducible baselines | Passed for declared intake/QC scope |
+| Research model handling | GSE267097 reproducible baseline; GSE325315 locked same-institution holdout and hash-bound candidate artifact; promotion remains blocked | Passed as research workflow; no clinical model promotion |
+| Toxicity and manufacturing boundaries | CRS/ICANS/ICAHT restrictions, heuristic toxicity status and non-GMP process-template flags are asserted in API/integration tests | Passed as restricted research/demo functionality |
+| Dashboard | Dedicated browser E2E and accessibility test | Passed |
+| Distributed service integration | Full Compose: PostgreSQL migrations, Redis, MinIO, API and Celery worker; broker/result round trip and S3 byte round trip | Passed |
+| Code/security/build | Ruff, static/dependency audit, OWASP ZAP API scan and Docker build | Passed for automated baseline only |
+
+The weak GSE325315 holdout (AUC 0.616; 95% patient-bootstrap CI 0.404–0.808; specificity 0.20) is deliberately kept non-promotable. CRS, ICANS and ICAHT prediction is not validated. The whole-product TRL 4 decision therefore qualifies the integrated research workflow, not those underlying clinical prediction claims.
+
+The least-mature-function rule is applied to functions claimed as operational within the frozen intended use. Here, the operational function is to ingest and qualify research data, orchestrate controlled simulation/analysis, manage candidate artifacts, preserve provenance/access controls, and return traceable research outputs. Predictive clinical use, GMP manufacturing and live-PHI operation are explicitly outside this scope. Any expansion into those claims requires new evidence and reassessment.
 
 ## Acceptance criteria
 

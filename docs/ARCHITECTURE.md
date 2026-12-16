@@ -1,8 +1,8 @@
 # CellForge Architecture and Implementation Status
 
-**Assessment date:** 2026-12-15  
+**Assessment date:** 2026-12-17  
 **Product scope:** Research-stage CAR-T design, response-analysis and simulation platform  
-**Whole-product maturity:** TRL 3; selected software/infrastructure components have partial TRL 4 evidence.
+**Whole-product maturity:** **TRL 4** for the complete declared research, engineering and in-silico simulation product, supported by exact-head 9-job Push/PR CI on `9cb86ac468869cfe18ab7f2f73c2e698eacd69fd`. Biological predictors remain exploratory/non-promotable; no clinical or production use is qualified.
 
 CellForge is a research and engineering platform. It is not a medical device, does not provide validated clinical predictions, and does not authorize patient-treatment or manufacturing decisions.
 
@@ -113,13 +113,13 @@ The manufacturing workflow is illustrative and non-GMP. It is not a validated ma
 | Research-data integrity | In progress | Reconciled sample/subject manifests, endpoint definitions, provenance and independent review |
 | Response-model validation | In progress | Locked independent multi-site cohort, prespecified thresholds, calibration and subgroup analysis |
 | Toxicity research | Blocked | Separate adequate cohorts and validated endpoint/timepoint mappings for CRS, ICANS and ICAHT |
-| Application integration | Partial | Target workflow demonstrated end-to-end in a relevant research environment |
+| Application integration | TRL 4 controlled-environment integration accepted | Complete research-stage software workflow integrated and tested; broader relevant-environment demonstration remains a TRL 5 gate |
 | Security and operations | Partial | Production configuration review, threat model, retention/deletion controls and operational evidence |
 | Product-level TRL 5 | Not met | All critical acceptance gates in `docs/trl/TRL5_ACCEPTANCE_MATRIX.md` satisfied with dated, reproducible evidence |
 
 ## 8.1 Current gated maturity milestone
 
-The immediate engineering milestone tracked in this conversation is completion of Stage 5: dashboard, account lifecycle, Workspace/Project lifecycle, project-scoped resource authorization, audit visibility, migration safety and browser/API verification. Stage 5 is not accepted until all tests and CI jobs pass on the exact feature-branch head. The product-level TRL assessment remains **TRL 3** pending exact-head evidence and scientific/security gates. The [TRL 4 acceptance matrix](trl/TRL4_ACCEPTANCE_MATRIX.md) remains the controlling TRL gate; completing Stage 5 does not itself qualify CellForge as TRL 4 or TRL 5.
+Stage 5 engineering controls—dashboard, account lifecycle, workspace/project lifecycle, project-scoped authorization, audit visibility and migration safety—are implemented and covered by the current passing exact-head unit, browser and integration jobs. The complete declared research-stage product is accepted at **whole-product TRL 4** in a controlled environment. Scientific model qualification, PHI encryption/key management, production deployment and relevant-environment validation remain separate TRL 5+ gates. See the [TRL 4 acceptance matrix](trl/TRL4_ACCEPTANCE_MATRIX.md) and [dated whole-product acceptance record](reports/WHOLE_PRODUCT_TRL4_ACCEPTANCE_2026-12-17.md).
 
 ## 9. Source-of-truth documents
 

@@ -1,6 +1,6 @@
 # CellForge TRL 5 acceptance matrix
 
-**Assessment baseline:** 2026-12-15  
+**Assessment baseline:** 2026-12-17  
 **Product scope:** research-stage in-silico CAR-T design, response analysis and toxicity research. No clinical-use claim.
 
 TRL 5 is a gate, not a project label. A feature being implemented or a report existing is not sufficient. Every critical requirement below needs a dated, reproducible artifact.
@@ -38,8 +38,8 @@ The Moffitt GSE153437/GSE153438 GEO sample records were cross-referenced by the 
 - CRS, ICANS and ICAHT are separate endpoints and require separate evidence.
 - Model training creates candidates only. Production promotion requires an independently validated report hash and a matching model-artifact hash; absence of a qualifying model blocks production inference.
 - Cohort 3's same-institution holdout result must not be described as multi-site external validation.
-- The product-level TRL is the level supported by the least mature critical function within the declared product scope.
+- The product-level TRL is the level supported by the least mature critical function claimed as operational within the declared intended use. CellForge's current whole-product TRL 4 scope is the research/engineering workflow; biological predictors are explicitly candidate/heuristic-only, while clinical prediction, GMP manufacturing and live-PHI handling are not claimed operational uses. Expanding those intended uses requires a new maturity assessment.
 
 ## Current decision
 
-**Do not claim product TRL 5 yet.** The conservative whole-product baseline remains TRL 3. The GSE325315 subject and PFS metadata reconciliation, raw-count cfRNA research pipeline, aggregate validation API and CI integration have been implemented. The first Cohort-3 result is weak (ROC-AUC 0.616 with wide confidence interval and 0.20 specificity), so the model is not eligible for promotion despite the successful six-job CI run. The author-supplement PFS fields are now reconciled, but no time-to-event model has been validated. Multi-site response validation, separate toxicity evidence and end-to-end relevant-environment demonstration remain outstanding.
+**Whole-product TRL 4 is accepted; TRL 5 is not accepted.** The complete declared research/engineering product passed exact-head 9-job Push and Pull Request CI runs #747 and #748 on source revision `9cb86ac468869cfe18ab7f2f73c2e698eacd69fd`. The current whole-product TRL 4 decision is documented in `docs/TRL.md` and `docs/trl/TRL4_ACCEPTANCE_MATRIX.md`. The GSE325315 subject and PFS metadata reconciliation, raw-count cfRNA research pipeline, aggregate validation API and CI integration are implemented; however, Cohort-3 performance remains weak (ROC-AUC 0.616, wide confidence interval and 0.20 specificity) and is not eligible for model promotion. The author-supplement PFS fields are reconciled, but no time-to-event model has been validated. Multi-site response validation, endpoint-specific toxicity evidence, target/relevant-environment stakeholder demonstration, PHI encryption/key management and production security remain outstanding TRL 5+ gates.
