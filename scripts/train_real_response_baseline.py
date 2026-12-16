@@ -290,13 +290,49 @@ def run_research_baseline(
         }
 
     report_path = output_dir / "gse267097_research_baseline_report.json"
+    result["runtime"] = {
+        "python_version": __import__("platform").python_version(),
+        "numpy_version": np.__version__,
+        "pandas_version": pd.__version__,
+        "scikit_learn_version": __import__("sklearn").__version__,
+        "joblib_version": joblib.__version__,
+    }
     report_path.write_text(
         json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
-    result["report_artifact"] = {
-        "file": report_path.name,
-        "sha256": hashlib.sha256(report_path.read_bytes()).hexdigest(),
+
+    artifacts = {
+        "source_data": data_path,
+        "analysis_script": Path(__file__),
+        "patient_level_oof_predictions": prediction_path,
+        "research_baseline_report": report_path,
+    }
+    if save_model:
+        artifacts["research_only_model"] = model_path
+
+    manifest = {
+        "schema_version": 1,
+        "dataset": "GSE267097",
+        "scope": "research_only_internal_validation",
+        "clinical_use": False,
+        "artifacts": {
+            name: {
+                "file": str(path.name),
+                "bytes": int(path.stat().st_size),
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            }
+            for name, path in artifacts.items()
+        },
+    }
+    manifest_path = output_dir / "gse267097_artifact_manifest.json"
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    result["artifact_manifest"] = {
+        "file": manifest_path.name,
+        "sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
     }
     return result
 
