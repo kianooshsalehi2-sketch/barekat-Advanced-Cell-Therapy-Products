@@ -437,6 +437,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Fail the job when either security analysis reports an issue
+        if: always()
+        run: |
+          test "${{ steps.bandit.outcome }}" = "success"
+          test "${{ steps.pip_audit.outcome }}" = "success"
+
   security-dast:
     name: OWASP ZAP API active scan
     runs-on: ubuntu-latest
@@ -511,12 +517,6 @@ jobs:
           path: security-reports/
           if-no-files-found: warn
           retention-days: 14
-
-      - name: Fail the job when either security analysis reports an issue
-        if: always()
-        run: |
-          test "${{ steps.bandit.outcome }}" = "success"
-          test "${{ steps.pip_audit.outcome }}" = "success"
 
       - name: Shutdown isolated test stack
         if: always()
