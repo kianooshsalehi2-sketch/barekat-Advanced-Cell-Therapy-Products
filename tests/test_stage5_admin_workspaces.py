@@ -1,0 +1,304 @@
+"""Stage 5 administrator lifecycle and workspace access-control tests."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from barekat_cell_therapy.api.main import create_app
+from barekat_cell_therapy.core.database import Base, SessionLocal, engine
+from barekat_cell_therapy.models.user import AuditLog, User
+from barekat_cell_therapy.models.workspace import Workspace
+
+
+@pytest.fixture
+def client():
+    Base.metadata.create_all(engine)
+    db = SessionLocal()
+    try:
+        db.query(Workspace).delete()
+        db.query(AuditLog).delete()
+        db.query(User).delete()
+        db.commit()
+    finally:
+        db.close()
+    with TestClient(create_app()) as test_client:
+        yield test_client
+    db = SessionLocal()
+    try:
+        db.query(Workspace).delete()
+        db.query(AuditLog).delete()
+        db.query(User).delete()
+        db.commit()
+    finally:
+        db.close()
+
+
+def _register_admin(client: TestClient) -> dict:
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "root@cellforge.test",
+            "password": "initial-root-password",
+            "full_name": "Root Administrator",
+            "role": "admin",
+        },
+    )
+    assert response.status_code == 201, response.text
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "root@cellforge.test", "password": "initial-root-password"},
+    )
+    assert login.status_code == 200, login.text
+    return login.json()
+
+
+def _headers(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _create_user(client: TestClient, admin_token: str, email: str, role: str) -> dict:
+    response = client.post(
+        "/api/v1/auth/users",
+        headers=_headers(admin_token),
+        json={
+            "email": email,
+            "full_name": email.split("@")[0],
+            "password": "strong-initial-password",
+            "role": role,
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def _login(client: TestClient, email: str, password: str = "strong-initial-password") -> dict:
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": password},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_admin_can_create_users_and_duplicate_email_is_rejected(client):
+    admin = _register_admin(client)
+    created = _create_user(client, admin["access_token"], "scientist@cellforge.test", "scientist")
+    assert created["role"] == "scientist"
+    assert created["is_active"] is True
+
+    duplicate = client.post(
+        "/api/v1/auth/users",
+        headers=_headers(admin["access_token"]),
+        json={
+            "email": "scientist@cellforge.test",
+            "password": "strong-initial-password",
+            "role": "viewer",
+        },
+    )
+    assert duplicate.status_code == 409
+
+    directory = client.get("/api/v1/auth/users", headers=_headers(admin["access_token"]))
+    assert directory.status_code == 200
+    assert any(row["user_id"] == created["user_id"] for row in directory.json())
+    assert all("hashed_password" not in row for row in directory.json())
+
+
+def test_non_admin_cannot_create_or_manage_users(client):
+    admin = _register_admin(client)
+    viewer = _create_user(client, admin["access_token"], "viewer@cellforge.test", "viewer")
+    headers = _headers(_login(client, viewer["email"])["access_token"])
+
+    denied_create = client.post(
+        "/api/v1/auth/users",
+        headers=headers,
+        json={
+            "email": "intruder@cellforge.test",
+            "password": "strong-initial-password",
+            "role": "admin",
+        },
+    )
+    assert denied_create.status_code == 403
+    denied_list = client.get("/api/v1/auth/users", headers=headers)
+    assert denied_list.status_code == 403
+
+
+def test_deactivation_revokes_existing_token_and_blocks_login(client):
+    admin = _register_admin(client)
+    created = _create_user(client, admin["access_token"], "worker@cellforge.test", "clinician")
+    user_login = _login(client, created["email"])
+
+    disabled = client.patch(
+        f"/api/v1/auth/users/{created['user_id']}/status",
+        headers=_headers(admin["access_token"]),
+        json={"is_active": False},
+    )
+    assert disabled.status_code == 200
+    assert disabled.json()["is_active"] is False
+
+    stale_token = client.get("/api/v1/auth/me", headers=_headers(user_login["access_token"]))
+    assert stale_token.status_code == 401
+    new_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": created["email"], "password": "strong-initial-password"},
+    )
+    assert new_login.status_code == 401
+
+    reenabled = client.patch(
+        f"/api/v1/auth/users/{created['user_id']}/status",
+        headers=_headers(admin["access_token"]),
+        json={"is_active": True},
+    )
+    assert reenabled.status_code == 200
+    assert reenabled.json()["is_active"] is True
+    assert _login(client, created["email"])["access_token"]
+
+
+def test_admin_role_changes_and_last_admin_guard(client):
+    admin = _register_admin(client)
+    last_admin = client.patch(
+        f"/api/v1/auth/users/{admin['user_id']}/status",
+        headers=_headers(admin["access_token"]),
+        json={"is_active": False},
+    )
+    assert last_admin.status_code == 409
+
+    self_demote = client.patch(
+        f"/api/v1/auth/users/{admin['user_id']}/role",
+        headers=_headers(admin["access_token"]),
+        json={"role": "viewer"},
+    )
+    assert self_demote.status_code == 409
+
+    second_admin = _create_user(client, admin["access_token"], "second-admin@cellforge.test", "admin")
+    second_token = _login(client, second_admin["email"])["access_token"]
+    demoted = client.patch(
+        f"/api/v1/auth/users/{second_admin['user_id']}/role",
+        headers=_headers(admin["access_token"]),
+        json={"role": "scientist"},
+    )
+    assert demoted.status_code == 200
+    assert demoted.json()["role"] == "scientist"
+
+    changed = client.patch(
+        f"/api/v1/auth/users/{second_admin['user_id']}/role",
+        headers=_headers(admin["access_token"]),
+        json={"role": "admin"},
+    )
+    assert changed.status_code == 200
+    disabled_first = client.patch(
+        f"/api/v1/auth/users/{admin['user_id']}/status",
+        headers=_headers(second_token),
+        json={"is_active": False},
+    )
+    assert disabled_first.status_code == 200
+    assert disabled_first.json()["is_active"] is False
+
+
+def test_user_administration_events_are_audited(client):
+    admin = _register_admin(client)
+    created = _create_user(client, admin["access_token"], "audited@cellforge.test", "viewer")
+    client.patch(
+        f"/api/v1/auth/users/{created['user_id']}/role",
+        headers=_headers(admin["access_token"]),
+        json={"role": "clinician"},
+    )
+    client.patch(
+        f"/api/v1/auth/users/{created['user_id']}/status",
+        headers=_headers(admin["access_token"]),
+        json={"is_active": False},
+    )
+    events = client.get("/api/v1/audit/?limit=100", headers=_headers(admin["access_token"]))
+    assert events.status_code == 200
+    actions = {item["action"] for item in events.json()}
+    assert {"user.admin_create", "user.admin_role_change", "user.admin_status_change"} <= actions
+
+
+def test_workspaces_are_owner_scoped_and_soft_archived(client):
+    admin = _register_admin(client)
+    clinician = _create_user(client, admin["access_token"], "owner@cellforge.test", "clinician")
+    other = _create_user(client, admin["access_token"], "other@cellforge.test", "clinician")
+    owner_token = _login(client, clinician["email"])["access_token"]
+    other_token = _login(client, other["email"])["access_token"]
+
+    created = client.post(
+        "/api/v1/workspaces",
+        headers=_headers(owner_token),
+        json={"name": "CAR-T response project", "description": "Research metadata only"},
+    )
+    assert created.status_code == 201, created.text
+    workspace = created.json()
+    assert workspace["owner_user_id"] == clinician["user_id"]
+
+    duplicate = client.post(
+        "/api/v1/workspaces",
+        headers=_headers(owner_token),
+        json={"name": "CAR-T response project", "description": ""},
+    )
+    assert duplicate.status_code == 409
+
+    hidden = client.get(
+        f"/api/v1/workspaces/{workspace['workspace_id']}",
+        headers=_headers(other_token),
+    )
+    assert hidden.status_code == 404
+
+    update = client.patch(
+        f"/api/v1/workspaces/{workspace['workspace_id']}",
+        headers=_headers(owner_token),
+        json={"description": "Updated research note"},
+    )
+    assert update.status_code == 200
+    assert update.json()["description"] == "Updated research note"
+
+    archived = client.delete(
+        f"/api/v1/workspaces/{workspace['workspace_id']}",
+        headers=_headers(owner_token),
+    )
+    assert archived.status_code == 200
+    assert archived.json()["status"] == "archived"
+
+    active_list = client.get("/api/v1/workspaces", headers=_headers(owner_token))
+    assert active_list.status_code == 200
+    assert active_list.json() == []
+    all_list = client.get(
+        "/api/v1/workspaces?include_archived=true",
+        headers=_headers(owner_token),
+    )
+    assert all_list.status_code == 200
+    assert len(all_list.json()) == 1
+
+
+def test_workspace_routes_require_identity_and_role(client):
+    admin = _register_admin(client)
+    viewer = _create_user(client, admin["access_token"], "readonly@cellforge.test", "viewer")
+    viewer_token = _login(client, viewer["email"])["access_token"]
+
+    unauthenticated = client.get("/api/v1/workspaces")
+    assert unauthenticated.status_code == 401
+
+    cannot_create = client.post(
+        "/api/v1/workspaces",
+        headers=_headers(viewer_token),
+        json={"name": "No write access", "description": ""},
+    )
+    assert cannot_create.status_code == 403
+
+    can_list = client.get("/api/v1/workspaces", headers=_headers(viewer_token))
+    assert can_list.status_code == 200
+
+
+def test_dashboard_includes_user_and_workspace_management_controls():
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    for marker in (
+        'id="createUserForm"',
+        'id="newUserPassword"',
+        'id="userList"',
+        '"/auth/users/"',
+        'id="createWorkspaceForm"',
+        'id="workspaceList"',
+        '"/workspaces"',
+    ):
+        assert marker in html
