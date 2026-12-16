@@ -99,6 +99,7 @@ def create_patient(
         resource_id=payload.patient_id,
         actor_id=actor_id,
         detail={"best_target": best},
+        project_id=project_id,
     )
     return patient_to_response(patient)
 
@@ -170,6 +171,7 @@ def create_car_design(
         row.design_id,
         actor_id=actor_id,
         detail={"patient_id": row.patient_id, "target": row.target_antigen},
+        project_id=project_id,
     )
     return design_to_response(row, design)
 
@@ -285,6 +287,7 @@ def run_simulation(
             "inference_source": result.get("inference_source"),
             "model_version": result["explanation"].get("model_version"),
         },
+        project_id=project_id,
     )
     return simulation_to_response(row, result)
 
@@ -417,6 +420,7 @@ def create_protocol(
         row.protocol_id,
         actor_id=actor_id,
         detail={"patient_id": row.patient_id, "design_id": row.design_id},
+        project_id=project_id,
     )
     return ProtocolResponse(
         project_id=row.project_id,
