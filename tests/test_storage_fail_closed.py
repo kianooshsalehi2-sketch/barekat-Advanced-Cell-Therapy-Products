@@ -80,3 +80,21 @@ def test_development_keeps_local_fallback(monkeypatch, tmp_path):
     assert uri.endswith("test/object.bin")
     assert not uri.startswith("s3://")
     assert service.download_bytes("test/object.bin") == b"dev-artifact"
+
+
+
+def test_project_object_keys_hide_subject_identifiers_and_are_namespaced():
+    # Key construction is independent of an initialized S3 client.
+    service = object.__new__(StorageService)
+    subject_id = "../../outside/path?name=patient-001"
+    project_id = "PRJ_ABC123"
+
+    profile_key = service.profile_key(subject_id, project_id)
+    protocol_key = service.protocol_key(subject_id, "DESIGN_001", project_id)
+
+    assert profile_key.startswith(f"projects/{project_id}/profiles/")
+    assert protocol_key.startswith(f"projects/{project_id}/protocols/")
+    assert subject_id not in profile_key
+    assert subject_id not in protocol_key
+    assert ".." not in profile_key.split("/")[-1]
+    assert ".." not in protocol_key.split("/")[-2]
