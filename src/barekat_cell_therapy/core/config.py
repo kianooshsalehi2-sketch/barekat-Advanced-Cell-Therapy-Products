@@ -78,12 +78,6 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _production_guards(self) -> "Settings":
         """Refuse to boot a production deployment with development security defaults."""
-        if self.app_env in {"staging", "production"}:
-            if not PHI_ENCRYPTION_IMPLEMENTED or not self.phi_encryption_enabled:
-                raise ValueError(
-                    "Non-development deployment is blocked: application-layer PHI "
-                    "encryption and key management are not implemented and verified"
-                )
         if self.app_env == "production":
             if "change-me" in self.secret_key or len(self.secret_key) < 32:
                 raise ValueError("SECRET_KEY must be a strong non-default value in production")
@@ -99,6 +93,12 @@ class Settings(BaseSettings):
                 raise ValueError("S3_ENDPOINT must use HTTPS in production")
             if self.s3_access_key == "barekat" or self.s3_secret_key == "barekatsecret":
                 raise ValueError("S3 credentials must be changed from development defaults")
+        if self.app_env in {"staging", "production"}:
+            if not PHI_ENCRYPTION_IMPLEMENTED or not self.phi_encryption_enabled:
+                raise ValueError(
+                    "Non-development deployment is blocked: application-layer PHI "
+                    "encryption and key management are not implemented and verified"
+                )
         return self
 
     @property
