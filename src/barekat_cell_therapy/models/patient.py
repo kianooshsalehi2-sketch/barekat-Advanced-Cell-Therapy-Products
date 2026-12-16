@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from barekat_cell_therapy.core.database import Base
@@ -13,6 +13,10 @@ class Patient(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     patient_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    # Nullable only for pre-project legacy rows; API access must fail closed for these rows.
+    project_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("projects.project_id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     status: Mapped[str] = mapped_column(String(16), default="registered")
     hla_profile_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     antigen_expression_json: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -28,6 +32,9 @@ class CarDesign(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     design_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    project_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("projects.project_id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     patient_id: Mapped[str] = mapped_column(String(64), index=True)
     target_antigen: Mapped[str] = mapped_column(String(32))
     car_version: Mapped[str] = mapped_column(String(16))
@@ -45,6 +52,9 @@ class Simulation(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     simulation_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    project_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("projects.project_id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     patient_id: Mapped[str] = mapped_column(String(64), index=True)
     design_id: Mapped[str] = mapped_column(String(64), index=True)
     status: Mapped[str] = mapped_column(String(16), default="pending")
@@ -68,6 +78,9 @@ class ProductionProtocol(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     protocol_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    project_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("projects.project_id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     patient_id: Mapped[str] = mapped_column(String(64), index=True)
     design_id: Mapped[str] = mapped_column(String(64), index=True)
     vector_type: Mapped[str] = mapped_column(String(32), default="lentiviral")
@@ -85,6 +98,9 @@ class BatchJob(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     job_id: Mapped[str] = mapped_column(String(36), unique=True, index=True)
+    project_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("projects.project_id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     job_type: Mapped[str] = mapped_column(String(32), default="simulate")
     status: Mapped[str] = mapped_column(String(16), default="pending")
     total_items: Mapped[int] = mapped_column(Integer, default=0)
