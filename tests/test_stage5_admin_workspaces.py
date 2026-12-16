@@ -407,6 +407,11 @@ def test_projects_bind_therapy_records_and_reject_cross_project_access(client):
         headers=_headers(outsider_token),
     )
     assert design_foreign_owner.status_code == 404
+    design_owner = client.get(
+        f"/api/v1/designs/{design_id}?project_id={project_id}",
+        headers=_headers(owner_token),
+    )
+    assert design_owner.status_code == 200
 
     # Every scoped artifact row records the same project as its parent patient/design.
     db = SessionLocal()
@@ -467,7 +472,8 @@ def test_projects_bind_therapy_records_and_reject_cross_project_access(client):
         headers=_headers(owner_token),
     )
     assert own_audit.status_code == 200, own_audit.text
-    assert any(item["action"] == "patient.create" for item in own_audit.json())
+    audit_actions = {item["action"] for item in own_audit.json()}
+    assert {"patient.create", "design.read", "simulation.read", "batch_job.read"} <= audit_actions
     foreign_audit = client.get(
         "/api/v1/audit/",
         params={"project_id": project_id},
