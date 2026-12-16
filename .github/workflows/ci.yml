@@ -340,6 +340,9 @@ jobs:
           docker compose ps worker
           docker compose logs --tail=60 worker
 
+      - name: Verify Celery task and MinIO object-storage round trips
+        run: docker compose exec -T api python scripts/smoke_compose_integration.py
+
       - name: Shutdown stack
         if: always()
         run: docker compose down -v
