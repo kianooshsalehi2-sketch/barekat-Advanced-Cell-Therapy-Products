@@ -4,6 +4,10 @@ import os
 import sqlite3
 import subprocess
 import sys
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_project_migrations_preserve_legacy_rows_as_unscoped(tmp_path):
@@ -27,7 +31,7 @@ def test_project_migrations_preserve_legacy_rows_as_unscoped(tmp_path):
     # Build the schema exactly as it existed immediately before Stage 5.
     subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "003"],
-        cwd=tmp_path.parents[1] if False else os.getcwd(),
+        cwd=ROOT,
         env=env,
         check=True,
         capture_output=True,
@@ -78,7 +82,7 @@ def test_project_migrations_preserve_legacy_rows_as_unscoped(tmp_path):
     # Apply Project and project_id migrations to a populated v003 database.
     subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],
-        cwd=os.getcwd(),
+        cwd=ROOT,
         env=env,
         check=True,
         capture_output=True,
