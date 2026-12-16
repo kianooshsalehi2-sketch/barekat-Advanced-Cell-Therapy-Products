@@ -54,3 +54,31 @@ def test_dashboard_gates_write_actions_by_authenticated_role():
     assert 'byId("registerDemo").disabled = !canWrite;' in html
     assert 'byId("runSimulation").disabled = !canWrite;' in html
     assert 'role: profile.role' in html
+
+
+def test_dashboard_exposes_research_model_registry_and_car_design_workflows():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'request("/ml/registry")' in html
+    assert 'request("/designs/"' in html
+    assert "scFv affinity is not measured" not in html
+    assert "scFv affinity is not measured/computed" in html
+
+
+def test_dashboard_exposes_manual_batch_job_submission_and_status():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'request("/simulations/batch"' in html
+    assert 'request("/jobs/" + encodeURIComponent(activeJobId))' in html
+    assert 'id="refreshJob"' in html
+    assert "Refresh status manually" in html
+
+
+def test_dashboard_role_gates_all_write_actions():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'byId("createDesign").disabled = !canWrite;' in html
+    assert 'byId("submitBatch").disabled = !canWrite;' in html
