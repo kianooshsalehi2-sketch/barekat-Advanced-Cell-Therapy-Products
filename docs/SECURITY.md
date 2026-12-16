@@ -34,7 +34,7 @@ This gate prevents the current application from being represented as ready for a
 
 ## 3. Implemented controls
 
-- JWT authentication and versioned PBKDF2-HMAC-SHA256 password hashing (600,000 iterations for new hashes). Legacy 120,000-iteration hashes remain verifiable and are automatically upgraded after a successful login. All new account passwords require at least 12 and at most 128 characters.
+- JWT authentication and versioned PBKDF2-HMAC-SHA256 password hashing (600,000 iterations for new hashes). Legacy 120,000-iteration hashes remain verifiable and are automatically upgraded after a successful login. All new account passwords require at least 12 and at most 128 characters. Login attempts are rate-limited through shared Redis counters before password-hash verification; only HMAC-derived IP and account/IP identifiers are used as Redis keys. Development can fall back to process-local counters when Redis is unavailable; staging and production return 503 rather than silently bypassing rate limits.
 - Role hierarchy: viewer, clinician, scientist, administrator.
 - Server-side role dependencies on write and research routes.
 - Administrator user-directory and user lifecycle endpoints require an authenticated administrator even when development mode allows optional authentication elsewhere. Admin-created accounts have explicit roles; self-registration cannot grant privileged roles.
@@ -65,7 +65,7 @@ This gate prevents the current application from being represented as ready for a
 | Audit integrity/retention | Audit events include project scope and are filtered by project owner; tamper resistance and retention policy are not established | Append-only/immutable audit sink, retention schedule and access review |
 | Project tenant isolation | Authenticated patient, design, simulation, protocol and batch routes require owner/admin project access; object keys use project prefixes; cross-project negative tests are added | Independent authorization review and operational access-control validation; this does not replace PHI encryption |
 | Secrets management | Environment-based configuration | Use a managed secrets service; remove development defaults from deployed environments |
-| Login abuse protection | No distributed per-IP/per-account throttling or password-spray detection is implemented | Add shared rate limiting, abuse telemetry and alerting; verify behavior across multiple API workers |
+| Login abuse protection | Redis-backed shared ceiling of 60 attempts/IP/minute and 10 attempts per account/IP/15 minutes; keys are HMAC pseudonyms and non-development environments fail closed if Redis is unavailable | Add adaptive multi-source password-spray detection, alerting and operational review; per-account global lockout is deliberately not used to avoid trivial account-denial attacks |
 | Staging configuration | Earlier guards applied only to production, not staging | Staging and production now share strong-secret, mandatory-auth, debug-off, audit-on, HTTPS S3 and non-default credential checks |
 | Operational security | No production threat model, penetration test or incident-response exercise is recorded | Complete threat model, vulnerability scanning, penetration test and incident runbook |
 

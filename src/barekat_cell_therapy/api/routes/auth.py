@@ -3,12 +3,13 @@
 import uuid
 from hmac import compare_digest
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
+from barekat_cell_therapy.core.rate_limit import enforce_login_rate_limit
 from barekat_cell_therapy.core.security import (
     create_access_token, hash_password, needs_rehash, verify_password,
 )
@@ -64,7 +65,12 @@ def register(
 
 
 @router.post("/auth/login", response_model=TokenResponse)
-def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
+def login(
+    payload: UserLogin,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    enforce_login_rate_limit(request, payload.email)
     user = db.query(User).filter(User.email == payload.email).first()
     if (
         user is None
