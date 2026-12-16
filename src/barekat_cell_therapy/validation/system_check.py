@@ -32,19 +32,35 @@ def _hdr(token: str) -> dict:
 
 
 def _user(client, admin_token, email, role, *, bootstrap_token: str | None = None):
-    headers = _hdr(admin_token) if admin_token else {}
-    if bootstrap_token:
-        headers["X-Bootstrap-Token"] = bootstrap_token
-    response = client.post(
-        f"{P}/auth/register",
-        json={"email": email, "password": PW, "role": role},
-        headers=headers or None,
-    )
+    if admin_token:
+        # Use the dedicated administrator endpoint for managed accounts. This
+        # verifies the real RBAC contract instead of relying on public signup.
+        response = client.post(
+            f"{P}/auth/users",
+            json={
+                "email": email,
+                "full_name": email.split("@", 1)[0],
+                "password": PW,
+                "role": role,
+            },
+            headers=_hdr(admin_token),
+        )
+    else:
+        headers = {"X-Bootstrap-Token": bootstrap_token} if bootstrap_token else {}
+        response = client.post(
+            f"{P}/auth/register",
+            json={"email": email, "password": PW, "role": role},
+            headers=headers or None,
+        )
     if response.status_code != 201:
         raise RuntimeError(f"Could not create validation user {email}: {response.status_code} {response.text}")
     login = client.post(f"{P}/auth/login", json={"email": email, "password": PW})
     if login.status_code != 200:
         raise RuntimeError(f"Could not sign in validation user {email}: {login.status_code} {login.text}")
+    if login.json().get("role") != role:
+        raise RuntimeError(
+            f"Validation user {email} received role {login.json().get('role')!r}; expected {role!r}"
+        )
     return login.json()
 
 
