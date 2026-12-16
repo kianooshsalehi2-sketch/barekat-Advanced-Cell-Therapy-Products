@@ -52,6 +52,19 @@ jobs:
       - name: Run tests
         run: pytest tests/ -v
 
+      - name: Validate dashboard JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("static/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", html, flags=re.IGNORECASE | re.DOTALL)
+          assert scripts, "Dashboard inline JavaScript was not found"
+          Path("/tmp/cellforge-dashboard.js").write_text("\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/cellforge-dashboard.js
+
   real-data-research-baseline:
     name: Real-data cohort audit and research baseline
     runs-on: ubuntu-latest
