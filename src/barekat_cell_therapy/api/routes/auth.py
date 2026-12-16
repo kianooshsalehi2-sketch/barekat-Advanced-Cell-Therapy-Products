@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
-from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user, require_role
+from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
 from barekat_cell_therapy.core.security import create_access_token, hash_password, verify_password
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import TokenResponse, UserLogin, UserRegister, UserResponse
