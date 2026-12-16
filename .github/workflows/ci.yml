@@ -150,6 +150,18 @@ jobs:
             data/real/candidate_studies.json
           retention-days: 90
 
+      - name: Acquire independent PBMC response research candidate GSE290722
+        run: python scripts/download_geo290722.py --output-dir data/real/GSE290722
+
+      - name: Upload GSE290722 author metadata and patient-level audit
+        uses: actions/upload-artifact@v6
+        with:
+          name: gse290722-independent-pbmc-response-audit
+          path: |
+            data/real/GSE290722/
+            data/real/candidate_studies.json
+          retention-days: 90
+
       - name: Reconcile GSE325315 subjects and evaluate locked Cohort 3 holdout
         run: python scripts/train_gse325315_cfrna_baseline.py --data-dir data/real/GSE325315 --output-dir data/real/GSE325315 --bootstrap-iterations 2000 --save-model
 

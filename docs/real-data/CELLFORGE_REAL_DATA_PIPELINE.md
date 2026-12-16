@@ -104,6 +104,22 @@ The script downloads the public NCBI BioSample XML for BioProject `PRJNA1062594`
 
 Sources: [peer-reviewed article](https://haematologica.org/article/view/14143), [NCBI BioProject PRJNA1062594](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1062594).
 
+### GSE290722 — independent PBMC response-research candidate
+
+GSE290722 is a 2025 longitudinal PBMC single-cell RNA/TCR study of 32 enrolled axi-cel LBCL patients; 29 consented to outcome analysis. The primary paper reports LtR=13, R=8 (relapsed), NR=8. GEO lists 184 sample records across leukapheresis/baseline and post-infusion weeks 4, months 6 and 12. The author-supplied `GSE290722_metadata.csv.gz` contains per-cell response and timepoint labels; CellForge aggregates these by `participant_id` so cells are not treated as independent patients. The source paper identifies P13 as insufficient single-cell yield and reports removal of 10,677 doublet-enriched cells.
+
+Run:
+
+```bash
+python scripts/download_geo290722.py --output-dir data/real/GSE290722
+```
+
+The intake downloads only the public GEO Series Matrix and per-cell author metadata. It builds a patient-level pseudonymous manifest, reports exact participant/label/timepoint coverage, and stores SHA-256 provenance. It does not retrieve raw FASTQ files, which the paper makes available only under a Kite Pharma Data Use Agreement.
+
+**Critical label semantics:** `LtR` means long-term responder; `R` means relapsed; `NR` means non-responder. `R` is not responder. The 29 outcome-consenting patients are the clinical units of analysis; cells and 184 sample records are not additional independent patients. Only baseline/leukapheresis data may be considered for a pre-infusion feature-transfer analysis. Post-infusion measurements must not leak into baseline prediction.
+
+This PBMC single-cell/TCR cohort is a promising independent research candidate relative to GSE267097, but patient-level overlap with that study, feature/cell-type harmonisation, and endpoint reconciliation remain pending. It is not plasma cfRNA and cannot directly validate GSE325315. No model training or external validation is claimed by this intake workflow.
+
 ### GSE273170 — independent PBMC response-research candidate
 
 GSE273170 is registered as a separate 50-patient axi-cel LBCL study with 81 GEO sample records spanning PBMC/infusion-product RNA, TCR and ADT modalities at baseline/apheresis and post-infusion day 7/day 14. The paper also reports a separate 99-patient ZUMA-1 validation analysis; those published summaries are not CellForge patient-level evaluation data.
