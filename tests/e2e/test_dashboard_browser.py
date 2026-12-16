@@ -184,8 +184,10 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
 
             workspace_card = page.locator("#workspaceList article").filter(has_text="E2E CAR-T Research")
             workspace_card.get_by_role("button", name="Archive", exact=True).click()
-            page.locator("#workspaceList article").wait_for(state="detached")
-            assert page.locator("#workspaceList article").count() == 0
+            # A workspace contains nested project articles; wait for the
+            # specific workspace card to disappear, not every nested article.
+            workspace_card.wait_for(state="detached")
+            assert page.locator("#workspaceList article.cohort").count() == 0
 
             # The deactivation control must revoke the user's existing authorization.
             page.locator("#loadUsers").click()
