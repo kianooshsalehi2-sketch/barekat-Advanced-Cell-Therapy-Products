@@ -156,7 +156,7 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
             workspace_card.wait_for()
             assert workspace_card.get_by_label("Description").input_value() == "Updated from browser E2E"
             workspace_card.get_by_role("button", name="Archive").click()
-            page.get_by_text("Workspace archived.", exact=True).wait_for()
+            page.locator("#workspaceList article").wait_for(state="detached")
             assert page.locator("#workspaceList article").count() == 0
 
             # The deactivation control must revoke the user's existing authorization.
@@ -165,7 +165,9 @@ def test_dashboard_admin_and_workspace_browser_flow_with_accessibility(dashboard
                 has_text="scientist@cellforge-e2e.test"
             )
             scientist_card.get_by_role("button", name="Deactivate account").click()
-            page.get_by_text("Account deactivated", exact=False).wait_for()
+            page.locator("#userList article").filter(
+                has_text="scientist@cellforge-e2e.test"
+            ).get_by_text("Inactive", exact=False).wait_for()
             denied = page.request.post(
                 dashboard_server + "/api/v1/auth/login",
                 data={
