@@ -33,7 +33,7 @@ from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = ROOT / "data" / "real" / "GSE267097" / "250126_Features_for_model.csv"
-DEFAULT_OUTPUT = ROOT / "artifacts" / "research_only"
+DEFAULT_OUTPUT = ROOT / "data" / "real" / "GSE267097" / "derived"
 EXCLUDED_PATIENT_IDS = {
     "Poc-6",
     "Poc-7",
@@ -304,7 +304,7 @@ def run_research_baseline(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT / "GSE267097")
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--bootstrap-iterations", type=int, default=1000)
     parser.add_argument(
         "--save-model",
