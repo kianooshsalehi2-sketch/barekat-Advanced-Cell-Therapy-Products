@@ -113,3 +113,23 @@ def test_external_cohort_with_different_flow_units_is_rejected():
     external["CD19_Assay_Units"] = "molecules_per_cell"
     with pytest.raises(ValueError, match="assay_units"):
         validate_independent_cd19_cohorts(development, external)
+
+
+def test_source_defined_nonpercentage_flow_scales_are_not_clamped_to_percent():
+    frame = _cohort("STUDY-A", "CENTER-A", "DEV")
+    frame["CD19_Assay_Units"] = "normalized_MFI"
+    frame["CD19_Surface_Expression_Pct"] = [1512.0, 9299.0]
+    result = validate_cd19_surface_expression_cohort(frame)
+    assert result["assay_units"] == "normalized_MFI"
+
+    frame["CD19_Assay_Units"] = "molecules_per_cell"
+    frame["CD19_Surface_Expression_Pct"] = [15000.0, 24000.0]
+    result = validate_cd19_surface_expression_cohort(frame)
+    assert result["assay_units"] == "molecules_per_cell"
+
+
+def test_percent_positive_values_still_enforce_the_percent_range():
+    frame = _cohort("STUDY-A", "CENTER-A", "DEV")
+    frame["CD19_Surface_Expression_Pct"] = [101.0, 20.0]
+    with pytest.raises(ValueError, match="within 0-100"):
+        validate_cd19_surface_expression_cohort(frame)
