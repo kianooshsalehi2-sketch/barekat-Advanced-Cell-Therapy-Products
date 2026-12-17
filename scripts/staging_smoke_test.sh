@@ -42,6 +42,7 @@ export SECRET_KEY="$(openssl rand -hex 32)"
 export POSTGRES_USER="cellforge"
 export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 export POSTGRES_DB="cellforge_staging"
+export REDIS_PASSWORD="$(openssl rand -hex 24)"
 export MINIO_ROOT_USER="cellforge"
 export MINIO_ROOT_PASSWORD="$(openssl rand -hex 24)"
 export AUTH_TEST_PASSWORD="$(openssl rand -hex 18)"
@@ -56,6 +57,7 @@ BOOTSTRAP_ADMIN_TOKEN=${BOOTSTRAP_ADMIN_TOKEN}
 POSTGRES_USER=${POSTGRES_USER}
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 POSTGRES_DB=${POSTGRES_DB}
+REDIS_PASSWORD=${REDIS_PASSWORD}
 MINIO_ROOT_USER=${MINIO_ROOT_USER}
 MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
 STORAGE_BACKEND=s3
@@ -74,7 +76,7 @@ for _ in $(seq 1 60); do
   db_ready=0
   redis_ready=0
   if "${COMPOSE[@]}" exec -T postgres pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then db_ready=1; fi
-  if "${COMPOSE[@]}" exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then redis_ready=1; fi
+  if "${COMPOSE[@]}" exec -T redis redis-cli -a "$REDIS_PASSWORD" ping 2>/dev/null | grep -q PONG; then redis_ready=1; fi
   if [[ "$db_ready" == "1" && "$redis_ready" == "1" ]]; then ready_infra=1; break; fi
   sleep 2
 done
