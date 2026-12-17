@@ -943,7 +943,7 @@ def test_production_requires_verified_tls_for_all_remote_services():
         )})
     with pytest.raises(ValueError, match="rediss:// TLS"):
         Settings(**{**values, "redis_url": values["redis_url"].replace("rediss://", "redis://")})
-    with pytest.raises(ValueError, match="S3_ENDPOINT must use HTTPS"):
+    with pytest.raises(ValueError, match="S3_ENDPOINT must use a remote HTTPS endpoint"):
         Settings(**{**values, "s3_endpoint": "http://s3.example.test"})
 
 
