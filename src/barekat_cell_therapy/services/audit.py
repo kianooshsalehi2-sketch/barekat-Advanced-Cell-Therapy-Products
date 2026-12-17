@@ -53,6 +53,8 @@ def write_audit(
     resource_id: str | None = None,
     actor_id: str | None = None,
     detail: dict | None = None,
+    *,
+    commit: bool = True,
 ) -> None:
     settings = get_settings()
     if not settings.audit_log_enabled:
@@ -65,4 +67,5 @@ def write_audit(
         detail_json=json.dumps(_safe_detail(detail), ensure_ascii=False),
     )
     db.add(row)
-    db.commit()
+    if commit:
+        db.commit()
