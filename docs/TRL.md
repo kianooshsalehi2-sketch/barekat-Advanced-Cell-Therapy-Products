@@ -4,7 +4,9 @@
 **Assessment date:** 2026-12-17  
 **Scope:** software decision-support platform only. This is not a TRL assessment of a CAR-T therapeutic product, nor clinical validation of response, CRS, ICANS or ICAHT models.
 
-**Current assessment:** the software platform's automated TRL-5 acceptance suite and full multi-service Compose staging smoke test passed in GitHub Actions run 50008438060. The simulated stack validated model loading/inference in Docker, PostgreSQL migrations, Redis, the S3-compatible object store, API readiness, an authenticated end-to-end therapy plan, persisted object keys, and a live Celery worker. This is CI-based simulated operational evidence, not a persistent deployment at a partner site. Clinical and biological validity remain unestablished.
+**Current assessment:** software-level automated integration and simulated Compose evidence passed CI run 50010021155. This is engineering evidence only. CellForge v2 is explicitly locked to research_only; no production model is registered, and biological validity, clinical validity and clinical utility remain unestablished. The platform must not be used to select or modify treatment.
+
+
 
 ## 1. Level definitions and current evidence
 
@@ -107,6 +109,14 @@ The reproducible audit is emitted by scripts/audit_training_data.py; adversarial
 - The Compose staging job is an ephemeral CI environment. It is not a persistent deployment in a partner institution or a clinical setting.
 - PHI encryption remains disabled by default; regulatory requirements, privacy retention/deletion, independent penetration testing and formal security review remain open work.
 - The platform is not a medical device and must not be used to make treatment decisions.
+
+## 5.1 Model-use governance and hard release controls
+
+- The checked-in registry has production_version: null; model v2 is research_only and cannot be promoted even when a caller supplies approval flags.
+- The API returns an explicit governance status and a persistent research-only warning. The model-dependent simulation, protocol-draft and composed workflow routes require the scientist role; the clinician role is denied access to those workflows.
+- Every simulation response carries clinical_use_allowed: false, treatment_decision_support_allowed: false, research_only: true and validation_status: not_established. The legacy clinical_narrative field is retained for schema compatibility but is always null.
+- Production startup fails closed while no model has cleared the full independent biological, feature-schema, clinical-endpoint, CRS/ICANS/ICAHT, safety, human-factors and regulatory release gates. CI staging may load v2 strictly for engineering integration tests and must report it as research_only.
+- Passing the software TRL harness does not change these restrictions or confer clinical readiness.
 
 ## 6. Remaining evidence required
 

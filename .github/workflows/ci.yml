@@ -146,7 +146,7 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:8000/api/v1/health/ready
-          docker exec cellforge-api-smoke python -c "from barekat_cell_therapy.ml.predictor import predict_response; p=predict_response({'CD19': 75.0, 'HER2': 10.0, 'BCMA': 15.0}, {'HLA-A*02:01': 1}, 'CARv2'); assert p is not None; assert p['model_version']=='v2'; assert 0.0 <= p['response_probability'] <= 1.0; print('Docker model inference: PASS', p['model_version'], p['response_probability'])"
+          docker exec cellforge-api-smoke python -c "from barekat_cell_therapy.ml.predictor import predict_response; p=predict_response({'CD19': 75.0, 'HER2': 10.0, 'BCMA': 15.0}, {'HLA-A*02:01': 1}, 'CARv2'); assert p is not None; assert p['model_version']=='v2'; assert 0.0 <= p['response_probability'] <= 1.0; assert p['research_only'] is True; assert p['clinical_use_allowed'] is False; assert p['treatment_decision_support_allowed'] is False; print('Docker model inference: PASS — v2 remains research_only', p['model_version'])"
 
       - name: Run full staging Compose smoke test (PostgreSQL, Redis, MinIO, API, worker)
         run: bash scripts/staging_smoke_test.sh

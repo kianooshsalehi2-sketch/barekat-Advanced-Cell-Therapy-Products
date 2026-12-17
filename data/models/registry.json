@@ -13,7 +13,10 @@
         "n_train": 750,
         "n_test": 250,
         "model_version": "v1",
-        "evidence_note": "Historical synthetic development holdout; retained for model history only."
+        "evidence_note": "Historical synthetic development holdout; retained for model history only.",
+        "clinical_use_allowed": false,
+        "treatment_decision_support_allowed": false,
+        "research_only": true
       },
       "created_at": "2026-10-07T20:54:02.179379+00:00"
     },
@@ -31,9 +34,26 @@
         "model_version": "v2",
         "data_provenance": "synthetic_simulator",
         "validation_scope": "Synthetic development holdout only; no independent real-cohort validation of the v2 HLA/antigen feature schema.",
-        "production_eligible": false
+        "production_eligible": false,
+        "clinical_use_allowed": false,
+        "treatment_decision_support_allowed": false,
+        "research_only": true
       },
       "created_at": "2026-12-17T05:53:53Z"
     }
-  ]
+  ],
+  "governance": {
+    "model_version": "v2",
+    "model_status": "research_only",
+    "production_version": null,
+    "production_eligible": false,
+    "clinical_use_allowed": false,
+    "treatment_decision_support_allowed": false,
+    "research_only": true,
+    "biological_validation_status": "not_established",
+    "clinical_validation_status": "not_established",
+    "independent_external_validation_status": "not_established",
+    "release_blocked": true,
+    "notice": "RESEARCH ONLY: CellForge v2 has not been validated on an independent, feature-compatible patient cohort or clinically validated. Outputs are exploratory simulations only and must not be used for diagnosis, treatment selection, CAR-T dose selection, or clinical management of CRS, ICANS or ICAHT."
+  }
 }

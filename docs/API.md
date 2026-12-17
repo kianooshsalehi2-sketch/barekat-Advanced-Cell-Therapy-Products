@@ -2,6 +2,8 @@
 
 Base: `/api/v1` — Docs: `/docs` — Dashboard: `/dashboard/` — Metrics: `/metrics`
 
+**Global restriction:** CellForge v2 is research-only. Model-dependent simulation routes require scientist access; the clinician role cannot invoke them. Responses expose clinical_use_allowed=false and treatment_decision_support_allowed=false. No generated output is a treatment recommendation.
+
 ## Health
 
 | Method | Path | Description |
@@ -29,18 +31,19 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 | GET | `/patients/{id}` | Details |
 | POST | `/designs/` | CAR design |
 | GET | `/designs/{id}` | Design details |
-| POST | `/simulations/` | Simulation |
+| POST | `/simulations/` | Research-only simulation (scientist+) |
 | GET | `/simulations/{id}` | Result |
-| POST | `/protocols/` | Production protocol |
-| POST | `/therapy/plan` | end-to-end |
-| POST | `/simulations/batch` | batch async |
+| POST | `/protocols/` | Research-only protocol draft (scientist+) |
+| POST | `/therapy/plan` | Research-only design + simulation + draft protocol (scientist+) |
+| POST | `/simulations/batch` | Research-only batch simulation (scientist+) |
 | GET | `/jobs/{id}` | Job status |
 
 ## ML
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/ml/registry` | Model versions |
+| GET | `/ml/governance` | Public model-use restrictions; no patient data |
+| GET | `/ml/registry` | Model versions and governance state |
 | POST | `/ml/evaluate` | CV evaluation on a dataset |
 
 ## Audit
@@ -48,3 +51,10 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/audit/` | Latest events (scientist+) |
+
+## Model-use restrictions
+
+- v2 is hard-locked to research_only; production promotion for v2 is rejected by code.
+- Production startup fails closed unless a non-v2 model has real-research provenance, compatible independent external validation, validation of relevant clinical endpoints and adverse events, clinical safety review, human-factors validation, regulatory review, and a recorded governance approval reference.
+- The simulation response retains legacy numeric fields for research reproducibility but suppresses clinical_narrative and adds research_only, clinical_use_allowed, treatment_decision_support_allowed, validation_status and use_notice.
+- GET /ml/governance is public so the restriction remains visible even before authentication; it does not expose patient-specific information.
