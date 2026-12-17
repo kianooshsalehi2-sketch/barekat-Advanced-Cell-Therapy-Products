@@ -35,7 +35,7 @@ jobs:
           requirements = list(project.get("dependencies", []))
           requirements.extend(project.get("optional-dependencies", {}).get("dev", []))
           Path("/tmp/cellforge-audit-requirements.txt").write_text(
-              "\\n".join(requirements) + "\\n", encoding="utf-8"
+              "\n".join(requirements) + "\n", encoding="utf-8"
           )
           print(f"Prepared {len(requirements)} direct runtime and development requirements.")
           PY
@@ -91,3 +91,5 @@ jobs:
           fetch-depth: 0
       - name: Scan repository history for exposed credentials
         uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
