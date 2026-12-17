@@ -211,3 +211,32 @@ def test_production_rejects_loopback_redis_even_with_strong_password():
     ):
         with pytest.raises(ValueError):
             Settings(**{**base, field: url})
+
+
+def test_phi_object_migration_is_scoped_and_idempotent(tmp_path, monkeypatch):
+    from barekat_cell_therapy.core import encryption
+    from scripts.migrate_phi_storage_objects import migrate_local
+
+    cfg = _settings({"migration-key": bytes(range(32))}, "migration-key")
+    monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
+
+    profiles = tmp_path / "profiles"
+    profiles.mkdir()
+    patient_file = profiles / "PATIENT_TOKEN_1.json"
+    patient_file.write_text('{"patient_id":"PATIENT_TOKEN_1","hla":[]}', encoding="utf-8")
+
+    unrelated = tmp_path / "exports"
+    unrelated.mkdir()
+    other_file = unrelated / "readme.json"
+    other_file.write_text('{"not":"a CellForge storage object"}', encoding="utf-8")
+
+    assert migrate_local(tmp_path, "cellforge-test", apply=False) == (1, 0, 1)
+    assert not patient_file.read_text(encoding="utf-8").startswith("cfenc:v1:")
+
+    assert migrate_local(tmp_path, "cellforge-test", apply=True) == (1, 0, 1)
+    encrypted = patient_file.read_text(encoding="utf-8")
+    assert encrypted.startswith("cfenc:v1:migration-key:")
+    assert "PATIENT_TOKEN_1" not in encrypted
+    assert other_file.read_text(encoding="utf-8") == '{"not":"a CellForge storage object"}'
+
+    assert migrate_local(tmp_path, "cellforge-test", apply=False) == (0, 1, 1)
