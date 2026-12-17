@@ -40,7 +40,12 @@ def evaluate(
     """Evaluate only CSV datasets explicitly stored beneath data/raw."""
     data_root = (Path.cwd() / "data" / "raw").resolve()
     requested = Path(csv_path) if csv_path else Path("synthetic_patients.csv")
-    path = (requested if requested.is_absolute() else Path.cwd() / requested).resolve()
+    if requested.is_absolute():
+        path = requested.resolve()
+    elif requested.parts[:2] == ("data", "raw"):
+        path = (Path.cwd() / requested).resolve()
+    else:
+        path = (data_root / requested).resolve()
     try:
         path.relative_to(data_root)
     except ValueError as exc:
