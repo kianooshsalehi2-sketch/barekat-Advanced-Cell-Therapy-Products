@@ -89,7 +89,7 @@ def batch_simulate_task(job_id: str, patient_ids: list[str], actor_id: str | Non
         from barekat_cell_therapy.models.user import User
         actor = db.query(User).filter(User.user_id == actor_id, User.is_active.is_(True)).first() if actor_id else None
         for pid in patient_ids:
-            require_patient_access(db, actor, pid)
+            require_patient_access(db, actor, pid, 'manage')
             design = create_car_design(db, CarDesignRequest(patient_id=pid), actor_id=actor_id)
             sim = run_simulation(
                 db,
@@ -110,7 +110,10 @@ def batch_simulate_task(job_id: str, patient_ids: list[str], actor_id: str | Non
     except Exception as exc:
         if job:
             job.status = "failed"
-            job.results_json = json.dumps({"error": str(exc)})
+            job.results_json = json.dumps({
+                "error": "Batch processing failed",
+                "error_type": type(exc).__name__,
+            })
             db.commit()
         raise
     finally:
