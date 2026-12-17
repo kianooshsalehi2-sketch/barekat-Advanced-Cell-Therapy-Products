@@ -141,3 +141,10 @@ def test_production_refuses_dev_security_defaults():
     with pytest.raises(ValueError):
         Settings(app_env="production", secret_key="x" * 40, auth_required=False)
     assert Settings(app_env="production", secret_key="x" * 40, auth_required=True)
+
+
+def test_production_startup_blocks_unvalidated_v2(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "app_env", "production")
+    with pytest.raises(RuntimeError, match="Production startup blocked"):
+        with TestClient(create_app()):
+            pass
