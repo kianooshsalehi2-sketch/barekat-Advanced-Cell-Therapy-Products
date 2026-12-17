@@ -13,11 +13,6 @@ from barekat_cell_therapy.core.encryption import decrypt_text
 
 def main() -> None:
     engine = create_engine(os.environ["DATABASE_URL"])
-    required_patient = {
-        "hla_profile_json",
-        "antigen_expression_json",
-        "best_target_antigen",
-    }
     with engine.connect() as connection:
         patient = connection.execute(
             text(
