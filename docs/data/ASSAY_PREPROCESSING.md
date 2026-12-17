@@ -29,9 +29,13 @@ never concatenated or treated as a shared feature space.
   the reconciled patient-outcome crosswalk.
 - Each 10x matrix accession is checked against its GEO SOFT sample record. The
   processed matrices must be documented as peripheral-blood PBMC samples.
-- Cell barcodes are reconciled as `Library + BARCODE` and checked against
-  the source `patient_barcode` field. Cell-level response labels are checked
-  against the patient-level crosswalk using `response_1m_or_3m`.
+- Cell barcodes are reconciled as the canonical `Library + BARCODE`
+  composite key. GEO's `patient_barcode` is retained as a distinct source alias;
+  its barcode suffix is checked against `BARCODE`, and aliases are checked for
+  uniqueness. This is necessary because some published library prefixes differ
+  across the source fields (for example, `Library_0` versus `Sample_0`).
+  Cell-level response labels are checked against the patient-level crosswalk
+  using `response_1m_or_3m`.
 - Only Gene Expression features are used. Antibody Capture and other feature
   types are excluded from the RNA expression matrix.
 - Counts from all annotated cells belonging to the same treated patient are
