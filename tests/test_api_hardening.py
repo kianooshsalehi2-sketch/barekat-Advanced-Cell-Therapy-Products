@@ -466,7 +466,7 @@ def test_ml_evaluation_rejects_oversized_csv_and_row_count(api_client, monkeypat
     monkeypatch.setattr(ml, "MAX_DATASET_BYTES", 1024)
     monkeypatch.setattr(ml, "MAX_DATASET_ROWS", 1)
     too_many_rows = raw_dir / "too-many-rows.csv"
-    too_many_rows.write_text("value\\n1\\n2\\n", encoding="utf-8")
+    too_many_rows.write_text("value\n1\n2\n", encoding="utf-8")
     response = api_client.post(
         f"{P}/ml/evaluate", params={"csv_path": "too-many-rows.csv"}
     )
