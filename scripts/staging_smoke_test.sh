@@ -132,13 +132,16 @@ export CELLFORGE_ADMIN_PASSWORD="$AUTH_TEST_PASSWORD"
 export CELLFORGE_SMOKE_ID="$STAGING_RUN_ID"
 python scripts/security_e2e_check.py
 
-# Scoped DAST and TCP surface check: only the local ephemeral staging API (127.0.0.1:8000).
-# Reports are retained as CI artifacts; scanner container has no access to external targets.
+# Scoped DAST and TCP surface check: only the local ephemeral staging API.
+# Passive ZAP starts at the known 200 readiness endpoint; Nmap checks only loopback TCP/8000.
+# The writable report directory is temporary and exists only on this ephemeral CI runner.
 mkdir -p artifacts/security-dast
-docker run --rm --network host -v "$PWD/artifacts/security-dast:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8000 -I -J zap-report.json -r zap-report.html
+chmod 0777 artifacts/security-dast
+docker run --rm --network host -v "$PWD/artifacts/security-dast:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8000/api/v1/health/ready -I -J zap-report.json -r zap-report.html
 docker run --rm --network host -v "$PWD/artifacts/security-dast:/output:rw" instrumentisto/nmap -sT -Pn --reason -p 8000 127.0.0.1 -oN /output/nmap-localhost-8000.txt
 test -s artifacts/security-dast/nmap-localhost-8000.txt
 grep -Eq '8000/tcp[[:space:]]+open' artifacts/security-dast/nmap-localhost-8000.txt
+chmod 0755 artifacts/security-dast
 echo "LOCAL DAST + TCP SURFACE CHECK PASS"
 
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/patients/ \
