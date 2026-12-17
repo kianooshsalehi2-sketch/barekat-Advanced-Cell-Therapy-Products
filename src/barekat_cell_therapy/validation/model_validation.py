@@ -112,7 +112,7 @@ def _reproducibility(dev: pd.DataFrame, probe: pd.DataFrame) -> dict:
     for _ in range(2):
         with tempfile.TemporaryDirectory() as d:
             train_response_model(dev, output_dir=d)
-            bundle = joblib.load(f"{d}/response_predictor_v1.pkl")
+            bundle = joblib.load(f"{d}/response_predictor_v2.pkl")
             preds.append(_predict(bundle["model"], prepare_features(probe)[0]))
     return {"prediction_mismatches": int((~np.isclose(preds[0], preds[1])).sum())}
 
@@ -120,7 +120,7 @@ def _reproducibility(dev: pd.DataFrame, probe: pd.DataFrame) -> dict:
 def run_model_validation(model_dir: str) -> dict:
     dev = generate_cell_therapy_data(**DEV)
     train_metrics = train_response_model(dev, output_dir=model_dir)
-    model = joblib.load(f"{model_dir}/response_predictor_v1.pkl")["model"]
+    model = joblib.load(f"{model_dir}/response_predictor_v2.pkl")["model"]
     cohorts = {}
     frames = {}
     for name, kw in COHORTS.items():
