@@ -20,15 +20,17 @@ LATE_START: Final = 31
 LATE_END: Final = 100
 MAX_SHORT_GAP: Final = 6
 LATE_RULE_VARIANT: Final = (
-    "shouval_public_readme_two_observation_inclusive_thresholds"
+    "shouval_public_readme_r_code_replication_not_article_adjudicated"
+)
+EARLY_RULE_VARIANT: Final = (
+    "shouval_public_readme_days_0_37_inclusive_thresholds_gap_bridge_le_6"
 )
 ARTICLE_CODE_DISCREPANCIES: Final = [
-    (
-        "Public R README requires at least two observed values in days 31-100; "
-        "the article grading table appears to use at least one qualifying value "
-        "for late grades 1-3."
-    ),
-    "Public R code uses <=50 and <=20; the article table prints <50 and <20.",
+    "The public README/R implementation evaluates early T-ICAHT over days 0-37; the published T-ICAHT table defines days 0-30.",
+    "The public R implementation bridges internal gaps of up to 6 days; the article describes counting nonstable recovery periods shorter than 3 days.",
+    "The public R implementation uses inclusive <=50 and <=20 thresholds; the published table uses strict <50 and <20 thresholds.",
+    "The public R implementation requires at least two observations meeting late thresholds for grades 1-3; the article table lists >=1 qualifying day and its footnote separately requires >=2 laboratory tests or nontransient thrombocytopenia.",
+    "The public early window (days 0-37) overlaps the late window (days 31-100); edge carry-forward may project a day 31-37 observation into the early period."
 ]
 
 
@@ -255,7 +257,13 @@ def grade_icaht_longitudinal(
                 "max_observed_grade": max(present) if present else None,
                 "overall_complete": early is not None and late is not None,
                 "late_observation_counts": late_counts,
+                "early_rule_variant": EARLY_RULE_VARIANT,
                 "late_rule_variant": LATE_RULE_VARIANT,
+                "article_definition_adjudicated": False,
+                "grading_specification": "public_r_code_replication_not_article_adjudicated",
+                "early_window_days": [EARLY_START, EARLY_END],
+                "late_window_days": [LATE_START, LATE_END],
+                "max_internal_gap_bridged_days": MAX_SHORT_GAP,
                 "algorithm_source": (
                     "https://github.com/Shouval-Lab/T-ICAHT-Grading"
                 ),
