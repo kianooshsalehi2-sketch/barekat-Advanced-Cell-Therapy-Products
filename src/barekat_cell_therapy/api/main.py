@@ -20,6 +20,21 @@ logger = structlog.get_logger(__name__)
 async def lifespan(app: FastAPI):
     settings = get_settings()
     logger.info("starting_app", env=settings.app_env, version=__version__)
+    if settings.app_env in {"staging", "production"}:
+        from barekat_cell_therapy.ml.predictor import load_response_model
+
+        bundle = load_response_model()
+        if bundle is None:
+            raise RuntimeError(
+                "A trained response model artifact is required in staging/production"
+            )
+        actual_version = bundle.get("metrics", {}).get("model_version")
+        expected_version = Path(settings.response_model).stem.rsplit("_", 1)[-1]
+        if actual_version != expected_version:
+            raise RuntimeError(
+                f"Model artifact version mismatch: expected {expected_version}, "
+                f"found {actual_version}"
+            )
     yield
     logger.info("shutting_down_app")
 
