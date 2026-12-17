@@ -117,10 +117,11 @@ def test_synthetic_provenance_cannot_be_promoted_even_with_flag(tmp_path):
         )
 
 
-def test_v2_is_locked_to_research_only_even_with_claimed_approvals(tmp_path):
+@pytest.mark.parametrize("version", ["v2", "V2", " V2 "])
+def test_v2_is_locked_to_research_only_even_with_claimed_approvals(tmp_path, version):
     with pytest.raises(ValueError, match="locked to research_only"):
         register_model(
-            version="v2",
+            version=version,
             file="response_predictor_v2.pkl",
             metrics={
                 "data_provenance": "real_research",
