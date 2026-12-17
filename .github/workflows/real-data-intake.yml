@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: real-data-intake-\${{ github.ref }}
+  group: real-data-intake-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -42,22 +42,26 @@ jobs:
           python-version: "3.12"
 
       - name: Download and inspect cohorts
+        env:
+          INCLUDE_GSE267097_RAW_TAR: ${{ inputs.include_gse267097_raw_tar }}
+          INCLUDE_GSE267097_SEURAT_RDS: ${{ inputs.include_gse267097_seurat_rds }}
         shell: bash
         run: |
+          set -euo pipefail
           ARGS=()
-          if [[ "\${{ inputs.include_gse267097_raw_tar }}" == "true" ]]; then
+          if [[ "$INCLUDE_GSE267097_RAW_TAR" == "true" ]]; then
             ARGS+=(--include-gse267097-raw-tar)
           fi
-          if [[ "\${{ inputs.include_gse267097_seurat_rds }}" == "true" ]]; then
+          if [[ "$INCLUDE_GSE267097_SEURAT_RDS" == "true" ]]; then
             ARGS+=(--include-gse267097-seurat-rds)
           fi
-          python scripts/real_data_intake/intake.py --output-root real-data-intake-output "\${ARGS[@]}"
+          python scripts/real_data_intake/intake.py --output-root real-data-intake-output "${ARGS[@]}"
 
       - name: Upload source files, processed tables, hashes, and QC report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cellforge-real-data-intake-\${{ github.run_id }}
+          name: cellforge-real-data-intake-${{ github.run_id }}
           path: real-data-intake-output/
           if-no-files-found: warn
           retention-days: 14
