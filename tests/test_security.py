@@ -1,6 +1,9 @@
 """Tests for security helpers."""
 
+import base64
 import hashlib
+import json
+import secrets
 
 import pytest
 
@@ -51,21 +54,27 @@ def test_staging_object_storage_fails_closed(monkeypatch, tmp_path):
     from barekat_cell_therapy.core import storage as storage_module
     from barekat_cell_therapy.core.config import Settings
 
+    redis_password = secrets.token_urlsafe(40)
     settings = Settings(
         app_env="staging",
-        secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
+        secret_key=secrets.token_urlsafe(48),
         auth_required=True,
-        bootstrap_admin_token="CellForgeBootstrap2026_8nQ4zY7pK3",
+        bootstrap_admin_token=secrets.token_urlsafe(48),
         storage_backend="s3",
         s3_access_key="test-minio-user",
-        s3_secret_key="CellForgeMinioSecret2026_6rW2xP9kN4",
-        database_url="postgresql+psycopg2://cellforge:DbSecretCellForge2026_8Kq3mT5vX9@postgres:5432/cellforge",
-        redis_url="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/0",
-        celery_broker_url="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/1",
-        celery_result_backend="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/2",
+        s3_secret_key=secrets.token_urlsafe(48),
+        database_url=(
+            "postgresql+psycopg2://cellforge:"
+            f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge"
+        ),
+        redis_url=f"redis://:{redis_password}@redis:6379/0",
+        celery_broker_url=f"redis://:{redis_password}@redis:6379/1",
+        celery_result_backend=f"redis://:{redis_password}@redis:6379/2",
         phi_encryption_enabled=True,
         phi_encryption_active_key_id="test-1",
-        phi_encryption_keys_json='{"test-1":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}',
+        phi_encryption_keys_json=json.dumps({
+            "test-1": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+        }),
         local_storage_dir=str(tmp_path),
     )
     monkeypatch.setattr(storage_module, "get_settings", lambda: settings)
