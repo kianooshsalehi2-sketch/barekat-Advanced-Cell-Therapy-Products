@@ -9,6 +9,8 @@ from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import CarDesignRequest, CarDesignResponse
 from barekat_cell_therapy.services import therapy
+from barekat_cell_therapy.services.patient_access import require_patient_access
+from barekat_cell_therapy.services.audit import write_audit
 
 router = APIRouter()
 
@@ -19,6 +21,7 @@ def create_design(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> CarDesignResponse:
+    require_patient_access(db, user, payload.patient_id, 'manage')
     try:
         return therapy.create_car_design(db, payload, actor_id=user.user_id if user else None)
     except ValueError:
@@ -32,9 +35,14 @@ def create_design(
 def get_design(
     design_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("scientist")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> CarDesignResponse:
     row = db.query(CarDesign).filter(CarDesign.design_id == design_id).first()
     if row is None:
         raise HTTPException(status_code=404, detail="Design not found")
+    require_patient_access(db, user, row.patient_id)
+    write_audit(
+        db, "design.read", "car_design", design_id,
+        actor_id=user.user_id if user else None,
+    )
     return therapy.design_to_response(row)

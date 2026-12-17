@@ -14,6 +14,9 @@ from barekat_cell_therapy.schemas import EvaluationResponse, ModelRegistryRespon
 
 router = APIRouter()
 
+MAX_DATASET_BYTES = 25 * 1024 * 1024
+MAX_DATASET_ROWS = 100_000
+
 
 @router.get("/ml/governance")
 def get_model_governance() -> dict:
@@ -57,4 +60,18 @@ def evaluate(
         raise HTTPException(status_code=422, detail="Only CSV datasets are supported")
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Dataset not found")
-    return EvaluationResponse(**evaluate_response_model(pd.read_csv(path)))
+    if path.stat().st_size > MAX_DATASET_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Dataset exceeds the maximum permitted size",
+        )
+    try:
+        frame = pd.read_csv(path, nrows=MAX_DATASET_ROWS + 1)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError):
+        raise HTTPException(status_code=422, detail="Dataset is not a valid CSV file") from None
+    if len(frame) > MAX_DATASET_ROWS:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Dataset exceeds the maximum permitted row count",
+        )
+    return EvaluationResponse(**evaluate_response_model(frame))

@@ -13,8 +13,11 @@ _ALLOWED_REASONS = {
     "invalid_credentials",
     "bootstrap_authorization_failed",
     "bootstrap_role_invalid",
+    "missing_patient_grant",
+    "insufficient_patient_permission",
 }
 _MODEL_VERSION = re.compile(r"^[A-Za-z0-9._-]{1,48}$")
+_USER_ID = re.compile(r"^USR_[A-Fa-f0-9]{10}$")
 
 
 def _safe_detail(detail: dict | None) -> dict:
@@ -31,6 +34,12 @@ def _safe_detail(detail: dict | None) -> dict:
     count = detail.get("count")
     if isinstance(count, int) and 0 <= count <= 1_000_000:
         safe["count"] = count
+    permission = detail.get("permission")
+    if isinstance(permission, str) and permission in {"read", "manage"}:
+        safe["permission"] = permission
+    target_user_id = detail.get("target_user_id")
+    if isinstance(target_user_id, str) and _USER_ID.fullmatch(target_user_id):
+        safe["target_user_id"] = target_user_id
     status = detail.get("status")
     if isinstance(status, int) and 100 <= status <= 599:
         safe["status"] = status
@@ -44,6 +53,8 @@ def write_audit(
     resource_id: str | None = None,
     actor_id: str | None = None,
     detail: dict | None = None,
+    *,
+    commit: bool = True,
 ) -> None:
     settings = get_settings()
     if not settings.audit_log_enabled:
@@ -56,4 +67,5 @@ def write_audit(
         detail_json=json.dumps(_safe_detail(detail), ensure_ascii=False),
     )
     db.add(row)
-    db.commit()
+    if commit:
+        db.commit()

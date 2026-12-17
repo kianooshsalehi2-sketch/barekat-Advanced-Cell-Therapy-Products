@@ -25,6 +25,9 @@ def _valid_staging_settings(**overrides):
         "bootstrap_admin_token": secrets.token_urlsafe(48),
         "audit_log_enabled": True,
         "phi_encryption_enabled": True,
+        "phi_encryption_key_provider": "aws_kms",
+        "phi_encryption_kms_key_id": "alias/cellforge-test",
+        "aws_region": "eu-central-1",
         "phi_encryption_active_key_id": "test-1",
         "phi_encryption_keys_json": json.dumps({
             "test-1": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
@@ -907,3 +910,84 @@ def test_metrics_endpoint_has_independent_request_limit():
     limited = client.get("/metrics")
     assert limited.status_code == 429
     assert limited.headers["Retry-After"] == "60"
+
+
+def _valid_production_settings_values():
+    base = _valid_staging_settings().model_dump()
+    redis_password = secrets.token_urlsafe(40)
+    database_password = secrets.token_urlsafe(40)
+    base.update({
+        "app_env": "production",
+        "database_url": (
+            "postgresql+psycopg2://cellforge_app:"
+            f"{database_password}@db.example.test/cellforge?sslmode=verify-full"
+        ),
+        "app_database_role": "cellforge_app",
+        "migration_database_url": (
+            "postgresql+psycopg2://cellforge_migrator:"
+            f"{secrets.token_urlsafe(40)}@db.example.test/cellforge?sslmode=verify-full"
+        ),
+        "redis_url": f"rediss://:{redis_password}@redis.example.test:6380/0",
+        "celery_broker_url": f"rediss://:{redis_password}@redis.example.test:6380/1",
+        "celery_result_backend": f"rediss://:{redis_password}@redis.example.test:6380/2",
+        "s3_endpoint": "https://s3.example.test",
+        "phi_encryption_key_provider": "aws_kms",
+        "phi_encryption_kms_key_id": "alias/cellforge-test",
+        "aws_region": "eu-central-1",
+    })
+    return base
+
+
+def test_production_requires_verified_tls_for_all_remote_services():
+    values = _valid_production_settings_values()
+    assert Settings(**values).app_env == "production"
+
+    with pytest.raises(ValueError, match="sslmode=verify-full"):
+        Settings(**{**values, "database_url": values["database_url"].replace(
+            "sslmode=verify-full", "sslmode=require"
+        )})
+    with pytest.raises(ValueError, match="rediss:// TLS"):
+        Settings(**{**values, "redis_url": values["redis_url"].replace("rediss://", "redis://")})
+    with pytest.raises(ValueError, match="S3_ENDPOINT must use a remote HTTPS endpoint"):
+        Settings(**{**values, "s3_endpoint": "http://s3.example.test"})
+
+
+def test_hsts_header_is_added_only_for_production(monkeypatch):
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware, "get_settings",
+        lambda: SimpleNamespace(app_env="production", api_prefix="/api/v1"),
+    )
+    app = FastAPI()
+    app.add_middleware(middleware.SecurityHeadersMiddleware)
+
+    @app.get("/api/v1/health")
+    def endpoint():
+        return {"ok": True}
+
+    response = TestClient(app).get("/api/v1/health")
+    assert response.headers["Strict-Transport-Security"] == "max-age=31536000"
+
+
+def test_production_requires_aws_kms_for_phi_data_keys():
+    values = _valid_production_settings_values()
+    with pytest.raises(ValueError, match="PHI_ENCRYPTION_KEY_PROVIDER=aws_kms"):
+        Settings(**{**values, "phi_encryption_key_provider": "env"})
+    with pytest.raises(ValueError, match="PHI_ENCRYPTION_KMS_KEY_ID and AWS_REGION"):
+        Settings(**{**values, "aws_region": ""})
+
+
+def test_settings_use_secure_defaults_without_environment_overrides(monkeypatch):
+    monkeypatch.delenv("AUTH_REQUIRED", raising=False)
+    monkeypatch.delenv("DEBUG", raising=False)
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+
+    first = Settings(_env_file=None)
+    second = Settings(_env_file=None)
+
+    assert first.auth_required is True
+    assert first.debug is False
+    assert len(first.secret_key) >= 32
+    assert first.secret_key != second.secret_key

@@ -11,6 +11,7 @@ fi
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
 export CONTAINER_UID="$(id -u)"
 export CONTAINER_GID="$(id -g)"
+export S3_ENDPOINT="http://127.0.0.1:9000"
 STAGING_RUN_ID="${BASHPID}-$(date +%s)"
 STAGING_DATA_DIR="data/staging-smoke-test-${STAGING_RUN_ID}"
 export STAGING_MODEL_PATH="/data/${STAGING_DATA_DIR#data/}/models"
@@ -50,6 +51,7 @@ export MINIO_ROOT_PASSWORD="$(openssl rand -hex 24)"
 export AUTH_TEST_PASSWORD="$(openssl rand -hex 18)"
 export BOOTSTRAP_ADMIN_TOKEN="$(openssl rand -hex 32)"
 export PHI_ENCRYPTION_KEY="$(openssl rand -base64 32 | tr -d '\n')"
+export BACKUP_ENCRYPTION_KEY_B64="$(openssl rand -base64 32 | tr -d '\n')"
 export PHI_ENCRYPTION_ACTIVE_KEY_ID="staging-1"
 export PHI_ENCRYPTION_KEYS_JSON="$(python -c 'import json,os; print(json.dumps({os.environ["PHI_ENCRYPTION_ACTIVE_KEY_ID"]:os.environ["PHI_ENCRYPTION_KEY"]}))')"
 
@@ -84,6 +86,13 @@ EOF
 mkdir -p "$STAGING_DATA_DIR/raw" "$STAGING_DATA_DIR/models"
 "${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv
 "${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv --output-dir ${STAGING_MODEL_PATH} --data-provenance synthetic_simulator
+MODEL_ARTIFACT_SHA256="$(sha256sum "$STAGING_DATA_DIR/models/response_predictor_v2.pkl" | awk '{print $1}')"
+if [[ ! "$MODEL_ARTIFACT_SHA256" =~ ^[a-fA-F0-9]{64}$ ]]; then
+  echo "Could not calculate the model artifact SHA-256 deployment pin" >&2
+  exit 1
+fi
+printf 'MODEL_ARTIFACT_SHA256=%s\n' "$MODEL_ARTIFACT_SHA256" >> .env
+export MODEL_ARTIFACT_SHA256
 "${COMPOSE[@]}" up -d postgres redis minio
 ready_infra=0
 for _ in $(seq 1 60); do
@@ -199,6 +208,43 @@ assert not missing, {"missing_object_prefixes": missing, "observed_keys": sorted
 print("S3 OBJECT ROUND-TRIP PASS:", sorted(keys))
 PY
 
+"${COMPOSE[@]}" exec -T api python - <<'PY'
+from sqlalchemy import delete, text, update
+from sqlalchemy.exc import SQLAlchemyError
+from barekat_cell_therapy.core.database import SessionLocal
+from barekat_cell_therapy.models.user import AuditLog
+
+db = SessionLocal()
+try:
+    first = db.query(AuditLog.id).order_by(AuditLog.id.asc()).first()
+    assert first is not None, 'audit log should contain staging E2E events'
+    audit_id = first[0]
+    statements = [
+        update(AuditLog).where(AuditLog.id == audit_id).values(detail_json='tampered'),
+        delete(AuditLog).where(AuditLog.id == audit_id),
+        text('TRUNCATE TABLE audit_logs'),
+    ]
+    for statement in statements:
+        try:
+            db.execute(statement)
+            db.commit()
+        except SQLAlchemyError as exc:
+            db.rollback()
+            if 'audit_logs is append-only' not in str(exc):
+                raise
+        else:
+            raise AssertionError('Audit mutation unexpectedly succeeded')
+    assert db.query(AuditLog).filter(AuditLog.id == audit_id).count() == 1
+    db.add(AuditLog(
+        actor_id=None, action='audit.append_test', resource_type='security_test',
+        resource_id=None, detail_json='{}',
+    ))
+    db.commit()
+    print('AUDIT APPEND-ONLY PASS: UPDATE, DELETE and TRUNCATE blocked; INSERT allowed')
+finally:
+    db.close()
+PY
+python scripts/backup_restore_e2e.py
 "${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=10
 bash scripts/operational_recovery_check.sh
 "${COMPOSE[@]}" ps

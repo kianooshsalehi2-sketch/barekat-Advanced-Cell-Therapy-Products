@@ -1,8 +1,12 @@
 name: CI
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 on:
   push:
-    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
+    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening, security/stage-10-patient-access]
   pull_request:
     branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
 
@@ -128,7 +132,7 @@ jobs:
 
       - name: Verify model loading and inference inside Docker
         run: |
-          docker run -d --name cellforge-api-smoke -p 8000:8000 \
+          docker run -d --name cellforge-api-smoke --user "$(id -u):$(id -g)" -p 8000:8000 \
             -v "$GITHUB_WORKSPACE/data:/data" \
             -e APP_ENV=development \
             -e AUTH_REQUIRED=false \

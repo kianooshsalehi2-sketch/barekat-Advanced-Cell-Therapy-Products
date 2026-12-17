@@ -103,17 +103,68 @@ def test_rbac_and_audit(client, monkeypatch):
     evil = login("evil@t.test", "admin")
     assert evil["role"] == "viewer"
     viewer = {"Authorization": f"Bearer {evil['access_token']}"}
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "staging")
+
+    class FakeRedis:
+        def __init__(self):
+            self.counts = {}
+
+        async def eval(self, script, key_count, key, window):
+            key = str(key)
+            self.counts[key] = self.counts.get(key, 0) + 1
+            return [self.counts[key], window]
+
+    client.app.state.auth_rate_limit_redis = FakeRedis()
+    admin_headers = {"Authorization": f"Bearer {admin_tok}"}
+    assert client.post(
+        f"{P}/auth/register",
+        json={"email": "public-stage@t.test", "password": "pw-123456", "role": "viewer"},
+    ).status_code == 403
+    assert client.post(
+        f"{P}/auth/register",
+        json={"email": "viewer-stage@t.test", "password": "pw-123456", "role": "viewer"},
+        headers=viewer,
+    ).status_code == 403
+    invited = client.post(
+        f"{P}/auth/register",
+        json={"email": "admin-invited@t.test", "password": "pw-123456", "role": "clinician"},
+        headers=admin_headers,
+    )
+    assert invited.status_code == 201
+    assert invited.json()["role"] == "clinician"
+    monkeypatch.setattr(settings, "app_env", "development")
+    client.app.state.auth_rate_limit_redis = None
     assert client.post(f"{P}/patients/", json=_patient("RB_1"), headers=viewer).status_code == 403
 
     clin = login("c@t.test", "clinician", admin_tok)
     hc = {"Authorization": f"Bearer {clin['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=hc).status_code == 201
+    other_clinician = login("other-c@t.test", "clinician", admin_tok)
+    other_clinician_headers = {"Authorization": f"Bearer {other_clinician['access_token']}"}
+    assert client.post(
+        f"{P}/patients/", json=_patient("RB_2"), headers=other_clinician_headers
+    ).status_code == 404
+    assert client.post(
+        f"{P}/patients/", json=_patient("RB_2"), headers=hc
+    ).status_code == 409
     assert client.post(f"{P}/designs/", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
     # Clinicians cannot access the unvalidated model-dependent workflow.
     assert client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
     scientist = login("s@t.test", "scientist", admin_tok)
     scientist_token = scientist["access_token"]
     hs = {"Authorization": f"Bearer {scientist_token}"}
+    admin_headers = {"Authorization": f"Bearer {admin_tok}"}
+    assert client.post(
+        f"{P}/patients/RB_2/access",
+        json={"user_id": scientist["user_id"], "permission": "manage"},
+        headers=admin_headers,
+    ).status_code == 201
+    assert client.post(
+        f"{P}/patients/RB_2/access",
+        json={"user_id": evil["user_id"], "permission": "read"},
+        headers=admin_headers,
+    ).status_code == 201
     research_plan = client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hs)
     assert research_plan.status_code == 201
     plan_body = research_plan.json()
@@ -122,16 +173,21 @@ def test_rbac_and_audit(client, monkeypatch):
     simulation_id = plan_body["simulation"]["simulation_id"]
     assert client.get(f"{P}/designs/{design_id}", headers=hc).status_code == 403
     assert client.get(f"{P}/simulations/{simulation_id}", headers=hc).status_code == 403
+    assert client.get(f"{P}/designs/{design_id}", headers=hs).status_code == 200
     assert client.get(f"{P}/simulations/{simulation_id}", headers=hs).status_code == 200
     assert client.get(f"{P}/jobs/NO_SUCH_JOB", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hs).status_code == 200
     assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 200
+    assert client.delete(
+        f"{P}/patients/RB_2/access/{evil['user_id']}", headers=admin_headers
+    ).status_code == 204
+    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 404
     assert client.get(f"{P}/audit/", headers=hs).status_code == 403
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
     actions = {r["action"] for r in rows}
-    assert {"patient.create", "patient.read", "user.login"} <= actions
+    assert {"patient.create", "patient.read", "design.read", "simulation.read", "user.login"} <= actions
     created = [r for r in rows if r["action"] == "patient.create" and r["resource_id"] == "RB_2"]
     assert created and created[0]["actor_id"] == clin["user_id"]
 
@@ -176,26 +232,55 @@ def test_production_refuses_dev_security_defaults():
         s3_access_key="cellforge-test",
         s3_secret_key=secrets.token_urlsafe(48),
         database_url=(
-            "postgresql+psycopg2://cellforge:"
-            f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge"
+            "postgresql+psycopg2://cellforge_app:"
+            f"{secrets.token_urlsafe(40)}@db.example.test:5432/cellforge?sslmode=verify-full"
         ),
-        redis_url=f"redis://:{redis_password}@redis:6379/0",
-        celery_broker_url=f"redis://:{redis_password}@redis:6379/1",
-        celery_result_backend=f"redis://:{redis_password}@redis:6379/2",
+        app_database_role="cellforge_app",
+        migration_database_url=(
+            "postgresql+psycopg2://cellforge_migrator:"
+            f"{secrets.token_urlsafe(40)}@db.example.test:5432/cellforge?sslmode=verify-full"
+        ),
+        redis_url=f"rediss://:{redis_password}@redis.example.test:6380/0",
+        celery_broker_url=f"rediss://:{redis_password}@redis.example.test:6380/1",
+        celery_result_backend=f"rediss://:{redis_password}@redis.example.test:6380/2",
+        s3_endpoint="https://s3.example.test",
         phi_encryption_enabled=True,
+        phi_encryption_key_provider="aws_kms",
+        phi_encryption_kms_key_id="alias/cellforge-test",
+        aws_region="eu-central-1",
         phi_encryption_active_key_id="test-1",
         phi_encryption_keys_json=json.dumps({
-            "test-1": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+            "test-1": base64.b64encode(secrets.token_bytes(64)).decode("ascii")
         }),
     )
     assert valid.app_env == "production"
 
 def test_production_startup_blocks_unvalidated_v2(client, monkeypatch):
-    monkeypatch.setattr(get_settings(), "app_env", "production")
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "phi_encryption_enabled", True)
+    monkeypatch.setattr(settings, "phi_encryption_key_provider", "env")
+    monkeypatch.setattr(settings, "phi_encryption_active_key_id", "test-1")
+    monkeypatch.setattr(
+        settings,
+        "phi_encryption_keys_json",
+        json.dumps({"test-1": base64.b64encode(bytes(range(32))).decode("ascii")}),
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.ml.predictor.load_response_model",
+        lambda: {"metrics": {"model_version": "v2"}},
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.main.model_governance",
+        lambda registry, version=None: {"clinical_use_allowed": False},
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.core.database.validate_production_database_role",
+        lambda: None,
+    )
     with pytest.raises(RuntimeError, match="Production startup blocked"):
         with TestClient(create_app()):
             pass
-
 
 
 def test_legacy_simulation_record_never_reexposes_clinical_narrative(client):

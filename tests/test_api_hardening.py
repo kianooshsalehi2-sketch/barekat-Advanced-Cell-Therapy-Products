@@ -449,3 +449,25 @@ def test_domain_not_found_errors_do_not_echo_patient_or_design_identifiers(api_c
     combined_body = " ".join(response.text for response in responses)
     assert patient_secret not in combined_body
     assert design_secret not in combined_body
+
+
+def test_ml_evaluation_rejects_oversized_csv_and_row_count(api_client, monkeypatch, tmp_path):
+    from barekat_cell_therapy.api.routes import ml
+
+    monkeypatch.chdir(tmp_path)
+    raw_dir = tmp_path / "data" / "raw"
+    raw_dir.mkdir(parents=True)
+    oversized = raw_dir / "oversized.csv"
+    oversized.write_bytes(b"0123456789ABCDEF")
+    monkeypatch.setattr(ml, "MAX_DATASET_BYTES", 10)
+    response = api_client.post(f"{P}/ml/evaluate", params={"csv_path": "oversized.csv"})
+    assert response.status_code == 413
+
+    monkeypatch.setattr(ml, "MAX_DATASET_BYTES", 1024)
+    monkeypatch.setattr(ml, "MAX_DATASET_ROWS", 1)
+    too_many_rows = raw_dir / "too-many-rows.csv"
+    too_many_rows.write_text("value\n1\n2\n", encoding="utf-8")
+    response = api_client.post(
+        f"{P}/ml/evaluate", params={"csv_path": "too-many-rows.csv"}
+    )
+    assert response.status_code == 413

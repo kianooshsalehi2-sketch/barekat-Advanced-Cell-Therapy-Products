@@ -4,6 +4,7 @@ import secrets
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -38,6 +39,15 @@ def register(
     caller: User | None = Depends(get_optional_user),
     bootstrap_token: str | None = Header(default=None, alias="X-Bootstrap-Token"),
 ) -> UserResponse:
+    # Serialize account bootstrap on PostgreSQL so two concurrent first registrations
+    # cannot both observe an empty users table and create separate administrators.
+    bind = db.get_bind()
+    if bind.dialect.name == "postgresql":
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(:lock_id)"),
+            {"lock_id": 1_129_270_604},
+        )
+
     email = payload.email.strip().lower()
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
@@ -55,6 +65,15 @@ def register(
         if payload.role != "admin":
             raise HTTPException(status_code=403, detail="Initial account must be an administrator")
     caller_is_admin = caller is not None and caller.role == "admin"
+    if (
+        settings.app_env in {"staging", "production"}
+        and not bootstrap
+        and not caller_is_admin
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="New accounts require an administrator invitation",
+        )
     role = payload.role if (bootstrap or caller_is_admin) else "viewer"
     user = User(
         user_id=f"USR_{uuid.uuid4().hex[:10].upper()}",
@@ -65,12 +84,19 @@ def register(
     )
     try:
         db.add(user)
+        write_audit(
+            db,
+            "user.register",
+            "user",
+            user.user_id,
+            actor_id=user.user_id,
+            commit=False,
+        )
         db.commit()
         db.refresh(user)
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail="Email or user identifier already registered") from exc
-    write_audit(db, "user.register", "user", user.user_id, actor_id=user.user_id)
     return UserResponse(
         user_id=user.user_id,
         email=user.email,

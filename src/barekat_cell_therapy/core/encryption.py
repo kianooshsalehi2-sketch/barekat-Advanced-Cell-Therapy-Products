@@ -7,8 +7,13 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import re
 import secrets
+from functools import lru_cache
+
+import boto3
+from botocore.exceptions import ClientError
 from typing import Any
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -19,6 +24,7 @@ _ENVELOPE_PREFIX = "cfenc:v1:"
 _KEY_ID = re.compile(r"^[A-Za-z0-9._-]{1,32}$")
 _NONCE_BYTES = 12
 _KEY_BYTES = 32
+logger = logging.getLogger(__name__)
 
 
 class EncryptionConfigurationError(RuntimeError):
@@ -27,6 +33,47 @@ class EncryptionConfigurationError(RuntimeError):
 
 class EncryptedValueError(RuntimeError):
     """Raised when encrypted data cannot be authenticated or decrypted."""
+
+
+@lru_cache(maxsize=32)
+def _kms_unwrap_data_key(
+    encrypted_key_b64: str, kms_key_id: str, region: str, key_id: str
+) -> bytes:
+    """Unwrap one AES-256 data key using the deployment's AWS KMS identity."""
+    try:
+        ciphertext_blob = base64.b64decode(encrypted_key_b64, validate=True)
+        client = boto3.client("kms", region_name=region)
+        try:
+            response = client.decrypt(
+                CiphertextBlob=ciphertext_blob,
+                KeyId=kms_key_id,
+                EncryptionContext={
+                    "application": "barekat-cell-therapy",
+                    "purpose": "phi-encryption",
+                    "key_id": key_id,
+                },
+            )
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code")
+            if code != "InvalidCiphertextException":
+                raise
+            # Backward compatibility only for wrapped keys created before context
+            # binding was introduced. Rewrap these keys using the updated generator.
+            logger.warning(
+                "legacy_kms_wrapped_phi_key_without_encryption_context",
+                extra={"phi_key_id": key_id},
+            )
+            response = client.decrypt(CiphertextBlob=ciphertext_blob, KeyId=kms_key_id)
+        plaintext_key = bytes(response["Plaintext"])
+    except Exception as exc:
+        raise EncryptionConfigurationError(
+            "Unable to unwrap the PHI data key using AWS KMS"
+        ) from exc
+    if len(plaintext_key) != _KEY_BYTES:
+        raise EncryptionConfigurationError(
+            "AWS KMS returned a PHI data key with an invalid length"
+        )
+    return plaintext_key
 
 
 def _decode_keyring() -> dict[str, bytes]:
@@ -44,11 +91,23 @@ def _decode_keyring() -> dict[str, bytes]:
         if not isinstance(encoded_key, str):
             raise EncryptionConfigurationError("PHI encryption key must be Base64 text")
         try:
-            key = base64.b64decode(encoded_key, validate=True)
+            key_bytes = base64.b64decode(encoded_key, validate=True)
         except (ValueError, base64.binascii.Error) as exc:
             raise EncryptionConfigurationError("PHI encryption key is not valid Base64") from exc
+        provider = getattr(settings, "phi_encryption_key_provider", "env")
+        if provider == "aws_kms":
+            key = _kms_unwrap_data_key(
+                encoded_key,
+                settings.phi_encryption_kms_key_id,
+                settings.aws_region,
+                key_id,
+            )
+        elif provider == "env":
+            key = key_bytes
+        else:
+            raise EncryptionConfigurationError("Unsupported PHI encryption key provider")
         if len(key) != _KEY_BYTES:
-            raise EncryptionConfigurationError("Every PHI encryption key must be exactly 32 bytes")
+            raise EncryptionConfigurationError("Every PHI data key must be exactly 32 bytes")
         keys[key_id] = key
     active_id = settings.phi_encryption_active_key_id
     if active_id not in keys:

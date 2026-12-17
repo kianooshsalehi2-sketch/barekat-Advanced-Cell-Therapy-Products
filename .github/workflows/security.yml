@@ -1,8 +1,12 @@
 name: Security
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 on:
   pull_request:
-    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
+    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening, security/stage-10-patient-access]
   push:
     branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
   workflow_dispatch:

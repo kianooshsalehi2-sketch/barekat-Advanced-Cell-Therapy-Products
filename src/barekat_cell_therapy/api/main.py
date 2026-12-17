@@ -35,6 +35,10 @@ async def lifespan(app: FastAPI):
     # Validate release governance before infrastructure checks so a clinically
     # blocked model cannot be hidden behind unrelated dependency failures.
     if settings.app_env in {"staging", "production"}:
+        # Fail startup if PHI key material cannot be unwrapped by the configured provider.
+        from barekat_cell_therapy.core.encryption import validate_keyring
+        validate_keyring()
+
         from barekat_cell_therapy.ml.predictor import load_response_model
 
         bundle = load_response_model()
@@ -62,6 +66,11 @@ async def lifespan(app: FastAPI):
                 model_version=actual_version,
                 clinical_use_allowed=False,
             )
+
+    if settings.app_env == "production":
+        from barekat_cell_therapy.core.database import validate_production_database_role
+
+        validate_production_database_role()
 
     rate_limit_redis = None
     if settings.app_env in {"staging", "production"}:

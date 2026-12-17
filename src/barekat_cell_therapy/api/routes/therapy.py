@@ -23,6 +23,8 @@ from barekat_cell_therapy.schemas import (
 )
 from barekat_cell_therapy.services import therapy
 from barekat_cell_therapy.services.exceptions import ResourceConflictError
+from barekat_cell_therapy.services.audit import write_audit
+from barekat_cell_therapy.services.patient_access import require_patient_access
 
 router = APIRouter()
 logger = structlog.get_logger(__name__)
@@ -34,6 +36,7 @@ def create_simulation(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> SimulationResponse:
+    require_patient_access(db, user, payload.patient_id, 'manage')
     try:
         return therapy.run_simulation(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
@@ -49,11 +52,16 @@ def create_simulation(
 def get_simulation(
     simulation_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("scientist")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> SimulationResponse:
     row = db.query(Simulation).filter(Simulation.simulation_id == simulation_id).first()
     if row is None:
         raise HTTPException(status_code=404, detail="Simulation not found")
+    require_patient_access(db, user, row.patient_id)
+    write_audit(
+        db, "simulation.read", "simulation", simulation_id,
+        actor_id=user.user_id if user else None,
+    )
     return therapy.simulation_to_response(row)
 
 
@@ -63,6 +71,7 @@ def create_protocol(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> ProtocolResponse:
+    require_patient_access(db, user, payload.patient_id, 'manage')
     try:
         return therapy.create_protocol(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
@@ -80,6 +89,7 @@ def create_therapy_plan(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> TherapyPlanResponse:
+    require_patient_access(db, user, payload.patient_id, 'manage')
     try:
         return therapy.create_therapy_plan(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
@@ -95,8 +105,10 @@ def create_therapy_plan(
 def batch_simulate(
     payload: BatchSimulateRequest,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("scientist")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> BatchJobResponse:
+    for patient_id in payload.patient_ids:
+        require_patient_access(db, user, patient_id, 'manage')
     job_id = str(uuid.uuid4())
     job = BatchJob(
         job_id=job_id,
@@ -104,20 +116,31 @@ def batch_simulate(
         status="pending",
         total_items=len(payload.patient_ids),
         completed_items=0,
+        owner_user_id=user.user_id if user else None,
+        patient_ids_json=json.dumps(payload.patient_ids),
     )
     db.add(job)
+    write_audit(
+        db,
+        "batch_job.submit",
+        "batch_job",
+        job_id,
+        actor_id=user.user_id if user else None,
+        detail={"count": len(payload.patient_ids)},
+        commit=False,
+    )
     db.commit()
 
     from barekat_cell_therapy.tasks import batch_simulate_task
 
     try:
-        async_result = batch_simulate_task.delay(job_id, payload.patient_ids)
+        async_result = batch_simulate_task.delay(job_id, payload.patient_ids, user.user_id if user else None)
         if async_result is None:
             raise RuntimeError("Task queue did not return a job handle")
     except Exception as queue_error:
         logger.warning("batch_queue_unavailable", job_id=job_id, error_type=type(queue_error).__name__)
         try:
-            batch_simulate_task(job_id, payload.patient_ids)
+            batch_simulate_task(job_id, payload.patient_ids, user.user_id if user else None)
         except Exception as task_error:
             db.refresh(job)
             logger.error("batch_fallback_failed", job_id=job_id, error_type=type(task_error).__name__)
@@ -140,11 +163,17 @@ def batch_simulate(
 def get_job(
     job_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("scientist")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> BatchJobResponse:
     job = db.query(BatchJob).filter(BatchJob.job_id == job_id).first()
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
+    if user is not None:
+        patient_ids = json.loads(job.patient_ids_json or "[]")
+        if not patient_ids:
+            raise HTTPException(status_code=403, detail="Legacy batch job has no verifiable patient scope")
+        for patient_id in patient_ids:
+            require_patient_access(db, user, patient_id, 'read')
     results = []
     if job.results_json:
         try:
@@ -160,6 +189,10 @@ def get_job(
                 raise HTTPException(status_code=500, detail="Stored batch result is invalid") from exc
         elif job.status != "failed":
             raise HTTPException(status_code=500, detail="Stored batch result is invalid")
+    write_audit(
+        db, "batch_job.read", "batch_job", job.job_id,
+        actor_id=user.user_id if user else None,
+    )
     return BatchJobResponse(
         job_id=job.job_id,
         job_type=job.job_type,

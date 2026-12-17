@@ -14,6 +14,7 @@ from barekat_cell_therapy.models.patient import (  # noqa: F401
     ProductionProtocol,
     Simulation,
 )
+from barekat_cell_therapy.models.patient_access import PatientAccess  # noqa: F401
 from barekat_cell_therapy.models.user import AuditLog, User  # noqa: F401
 
 config = context.config
@@ -21,7 +22,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.database_url)
+config.set_main_option("sqlalchemy.url", settings.migration_database_url or settings.database_url)
 
 target_metadata = Base.metadata
 
