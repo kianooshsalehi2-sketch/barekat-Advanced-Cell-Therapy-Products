@@ -42,7 +42,7 @@ Consequently, a public CD19-only cohort cannot supply the absent seven antigen m
 
 ## Target-specific successor intake contract implemented
 
-A strict intake contract is added for a separate **CD19 surface-expression research track**, not for v2. It requires one pseudonymized pre-treatment tumor sample per patient, quantitative flow-cytometry CD19 percentage-positive values with explicit units, actual clinical CAR product identity, study/center identifiers and a defined response endpoint/timepoint.
+A strict intake contract is added for a separate **CD19 surface-expression research track**, not for v2. It requires one pseudonymized pre-treatment tumor sample per patient, quantitative flow-cytometry CD19 values with the source's explicit measurement unit and protocol, actual clinical CAR product identity, study/center identifiers and a defined response endpoint/timepoint. The validator requires one consistent explicit unit within each cohort and exact unit agreement across cohorts; it does not assume the 2026 publication used percent-positive values.
 
 The validator rejects:
 - RNA-seq or IHC values used as flow-cytometry values;
@@ -63,7 +63,7 @@ Corona et al. report a 301-patient LBCL cohort treated with CD19-directed CAR-T 
 
 - DOI: 10.1158/2643-3230.BCD-25-0501
 - Public article record: https://pubmed.ncbi.nlm.nih.gov/42671910/
-- Full cohort patient-level flow/IHC/outcome crosswalk and permission still require source review / author and institutional approval. Public processed RNA data cannot be silently promoted to calibrated surface-expression features.
+- The 2026 publication's data-availability statement says other supporting data are available from the corresponding author on reasonable request and institutional approval. The exact numerical FC unit, patient-level flow values and sample-to-outcome crosswalk still need to be verified from an authorized data dictionary. Public processed RNA/WES supplements are not the same as those FC values and cannot be silently promoted to surface-expression features.
 
 ### Independent BCMA clinical prediction evidence
 
