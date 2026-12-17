@@ -154,7 +154,7 @@ def test_rade_bcma_atlas_separates_patients_samples_and_open_download_status() -
     assert cohort["data_in_repository"] is False
     assert cohort["public_repository"] == "Zenodo"
     assert cohort["public_package_size_gb"] == 25.9
-    assert "not plasma cfrna" in cohort["permitted_use"].lower()
+    assert "not pretreatment plasma cfrna" in cohort["permitted_use"].lower()
     assert "TCR/BCR" in " ".join(cohort["quality_gates"])
 
 
@@ -183,7 +183,7 @@ def test_maura_and_hosoya_bcma_cohorts_are_modality_limited() -> None:
     assert hosoya_cohort["patient_count"] == 64
     assert hosoya_cohort["specimen_count"] == 412
     assert hosoya_cohort["bcma_car_t_patient_count"] == 36
-    assert "DNA liquid-biopsy" in hosoya_cohort["permitted_use"]
+    assert "cfDNA/ctDNA" in hosoya_cohort["permitted_use"]
     assert "not cfRNA" in hosoya_cohort["permitted_use"]
 
 

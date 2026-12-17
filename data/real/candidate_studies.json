@@ -1487,7 +1487,8 @@
       "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
       "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split.",
       "publication_date": "2026-03-18",
-      "publication_date_source": "Final journal article publication date: 18 March 2026; DOI 10.1016/j.xcrm.2026.103176."
+      "publication_date_source": "Final journal article publication date: 18 March 2026; DOI 10.1016/j.xcrm.2026.103176.",
+      "patient_count": 91
     },
     {
       "accession": "Haematologica-2026-miRNA-53",
@@ -2253,7 +2254,7 @@
       "metadata_in_repository": false,
       "status": "public_GEO_raw_and_processed_data_not_ingested_small_n_mechanistic_only",
       "data_access": "Public GEO/SRA series GSE290061 / BioProject PRJNA1226131; GEO lists 22 assay sample records and a 558.8 MB processed RAW tar. CellForge has not downloaded the files.",
-      "permitted_use": "Exploratory mechanistic single-cell/TCR analysis only. Three biological patients are far too few for independent model validation; GEO sample records and cells must not be treated as independent patients.",
+      "permitted_use": "Exploratory mechanistic single-cell/TCR analysis only. Three biological patients are far too few for independent model validation; GEO sample records and cells must not be treated as independent patients. This is not plasma cfRNA and cannot be used as a direct external validation cohort for GSE325315.",
       "quality_gates": [
         "GEO lists 22 sample records from three patients; some records represent different modalities or timepoints from the same person.",
         "The series includes infusion product, bone marrow and peripheral blood CAR-T cells, with single-cell RNA and TCR sequencing.",
@@ -2277,7 +2278,7 @@
       "metadata_in_repository": false,
       "status": "controlled_access_EGA_not_ingested",
       "data_access": "Controlled access through the MD Anderson Lymphoma & Myeloma Data Access Committee (EGAC00001002990) for the 59-sample full-transcriptome dataset EGAD50000000201. The same study lists related datasets EGAD00001006325 (24 full-transcriptome samples) and EGAD00001006327 (24 targeted-sequencing samples); EGAD00001006327 uses a different DAC (EGAC00001001685). Do not combine related sample counts without a dataset-level overlap manifest. CellForge has not requested or received access.",
-      "permitted_use": "Product-mechanism and infusion-cell composition research after EGA approval and sample mapping. It is not a pretreatment plasma assay, not patient tumour expression, and not a direct cfRNA response validation cohort.",
+      "permitted_use": "Product-mechanism and infusion-cell composition research after EGA approval and sample mapping. It is not a pretreatment plasma assay, not patient tumour expression, and not a direct cfRNA response validation cohort. This is not plasma cfRNA.",
       "quality_gates": [
         "EGA lists 59 samples in EGAD50000000201; the same study also lists two related 24-sample datasets (EGAD00001006325 and EGAD00001006327). The related dataset records must not be summed as unique patients.",
         "Data are controlled through the MD Anderson Lymphoma & Myeloma DAC; no CellForge access has been granted.",
