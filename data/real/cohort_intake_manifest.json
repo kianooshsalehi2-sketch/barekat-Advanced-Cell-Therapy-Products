@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "product": "CellForge",
+  "purpose": "Reproducible, source-traceable intake of public CAR-T research cohorts",
+  "reviewed_on": "2026-12-17",
+  "policy": {
+    "raw_patient_sequencing_data": "Do not represent processed count matrices as FASTQ/raw sequencing reads.",
+    "licensing": "No dataset-specific redistribution license has been independently verified in the GEO Series records. Retain source attribution and do not assign a permissive license to the data.",
+    "privacy": "Do not commit patient-level expression matrices or cell-level metadata to the public repository. Keep downloaded and processed cohort artifacts in the restricted-retention workflow artifact unless a separate data-governance review authorizes durable storage.",
+    "model_use": "Cohorts with unresolved patient/sample/outcome mapping must not be used for model training or validation."
+  },
+  "cohorts": [
+    {
+      "accession": "GSE325315",
+      "role": "primary_plasma_cfRNA_response_cohort",
+      "population": "91 LBCL patients treated with axi-cel across three cohorts (28, 28, 35)",
+      "assay": "Pretreatment plasma cell-free RNA sequencing",
+      "source_record": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
+      "publication": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13015665/",
+      "public_files": [
+        {
+          "name": "GSE325315_counts_raw_cart_paper.csv.gz",
+          "role": "author-provided cfRNA count matrix",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/suppl/GSE325315_counts_raw_cart_paper.csv.gz",
+          "expected_listing_size": "2.7M",
+          "include_by_default": true
+        },
+        {
+          "name": "GSE325315_series_matrix.txt.gz",
+          "role": "GEO series/sample metadata",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz",
+          "expected_listing_size": "6.6K",
+          "include_by_default": true
+        },
+        {
+          "name": "GSE325315_family.soft.gz",
+          "role": "GEO family/sample records",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/soft/GSE325315_family.soft.gz",
+          "expected_listing_size": "7.7K",
+          "include_by_default": true
+        }
+      ],
+      "raw_fastq_shared": false,
+      "raw_fastq_note": "The GEO SOFT record states that raw data are not shared because of patient privacy concerns. The public CSV is an author-provided count matrix, not FASTQ.",
+      "endpoint": "One-year PET response; for patients with less than one year follow-up, latest available follow-up was used in the paper.",
+      "mapping_status": "Must be established from the downloaded count matrix, GEO sample records and source supplement; do not infer labels from aggregate paper counts.",
+      "license_status": "No dataset-specific license field identified in the retrieved GEO Series record; retain citation and verify reuse/redistribution terms before public redistribution."
+    },
+    {
+      "accession": "GSE267097",
+      "role": "secondary_single_cell_immune_context_cohort",
+      "population": "57 DLBCL patients; pretreatment peripheral blood and matched anti-CD19 CAR-T products",
+      "assay": "Single-cell RNA sequencing",
+      "source_record": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE267097",
+      "publication": "https://doi.org/10.1158/0008-5472.CAN-25-3596",
+      "original_analysis_code": "https://github.com/AmitLab/CAR_T",
+      "public_files": [
+        {
+          "name": "GSE267097_GEO_metadata.tsv.gz",
+          "role": "annotated cell-level metadata",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE267nnn/GSE267097/suppl/GSE267097_GEO_metadata.tsv.gz",
+          "expected_listing_size": "4.3M",
+          "include_by_default": true
+        },
+        {
+          "name": "filelist.txt",
+          "role": "inventory of per-library 10x files and mappings",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE267nnn/GSE267097/suppl/filelist.txt",
+          "expected_listing_size": "5.6K",
+          "include_by_default": true
+        },
+        {
+          "name": "GSE267097_series_matrix.txt.gz",
+          "role": "GEO series/sample metadata",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE267nnn/GSE267097/matrix/GSE267097_series_matrix.txt.gz",
+          "expected_listing_size": "6.1K",
+          "include_by_default": true
+        },
+        {
+          "name": "GSE267097_family.soft.gz",
+          "role": "GEO family/sample records",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE267nnn/GSE267097/soft/GSE267097_family.soft.gz",
+          "include_by_default": true
+        },
+        {
+          "name": "GSE267097_RAW.tar",
+          "role": "10x feature-barcode matrices, barcodes, features and cell-to-patient mappings",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE267nnn/GSE267097/suppl/GSE267097_RAW.tar",
+          "expected_listing_size": "2.3G",
+          "include_by_default": false,
+          "note": "Optional because of size; this is not FASTQ. Enable the workflow input to download and inventory it."
+        },
+        {
+          "name": "GSE267097_Seurat_annotated_GEO.rds",
+          "role": "author-provided annotated Seurat object",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE267nnn/GSE267097/suppl/GSE267097_Seurat_annotated_GEO.rds",
+          "expected_listing_size": "1.6G",
+          "include_by_default": false,
+          "note": "Optional large R object; not required for initial metadata QA."
+        }
+      ],
+      "raw_fastq_shared": "SRA-linked raw reads are listed by GEO; the default intake stages the GEO metadata and file inventory only.",
+      "endpoint": "Published CAR-T treatment outcomes; exact patient-label crosswalk must be reconciled against the paper supplement and per-patient mapping before use.",
+      "mapping_status": "Cell/patient and sample/outcome mapping require explicit validation; metadata presence alone is not validation.",
+      "license_status": "No dataset-specific license field identified in the retrieved GEO Series record; retain citation and verify reuse/redistribution terms before public redistribution."
+    }
+  ]
+}
