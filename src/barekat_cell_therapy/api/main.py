@@ -9,9 +9,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from redis.asyncio import Redis
 
 from barekat_cell_therapy import __version__
-from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware, SecurityHeadersMiddleware
 from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, therapy
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.metrics import metrics_payload
@@ -25,6 +26,23 @@ logger = structlog.get_logger(__name__)
 async def lifespan(app: FastAPI):
     settings = get_settings()
     logger.info("starting_app", env=settings.app_env, version=__version__)
+    rate_limit_redis = None
+    if settings.app_env in {"staging", "production"}:
+        rate_limit_redis = Redis.from_url(
+            settings.redis_url,
+            encoding="utf-8",
+            decode_responses=True,
+            socket_connect_timeout=3,
+            socket_timeout=3,
+        )
+        try:
+            await rate_limit_redis.ping()
+        except Exception as exc:
+            await rate_limit_redis.aclose()
+            raise RuntimeError(
+                "Redis is required for shared request-rate protection in staging/production"
+            ) from exc
+    app.state.auth_rate_limit_redis = rate_limit_redis
     if settings.app_env in {"staging", "production"}:
         from barekat_cell_therapy.ml.predictor import load_response_model
 
@@ -53,8 +71,12 @@ async def lifespan(app: FastAPI):
                 model_version=actual_version,
                 clinical_use_allowed=False,
             )
-    yield
-    logger.info("shutting_down_app")
+    try:
+        yield
+    finally:
+        if rate_limit_redis is not None:
+            await rate_limit_redis.aclose()
+        logger.info("shutting_down_app")
 
 
 def create_app() -> FastAPI:
@@ -69,6 +91,8 @@ def create_app() -> FastAPI:
         version=__version__,
         lifespan=lifespan,
         docs_url="/docs" if settings.debug else None,
+        redoc_url="/redoc" if settings.debug else None,
+        openapi_url="/openapi.json" if settings.debug else None,
     )
 
     @app.exception_handler(RequestValidationError)
@@ -91,7 +115,7 @@ def create_app() -> FastAPI:
         """Log technical context server-side; never expose exception details to API callers."""
         logger.exception(
             "unhandled_api_exception",
-            path=request.url.path,
+            route=getattr(request.scope.get("route"), "path", "unmatched"),
             method=request.method,
             error_type=type(exc).__name__,
         )
@@ -101,6 +125,7 @@ def create_app() -> FastAPI:
         )
 
     app.add_middleware(AuthRateLimitMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
 
     app.add_middleware(
         CORSMiddleware,
