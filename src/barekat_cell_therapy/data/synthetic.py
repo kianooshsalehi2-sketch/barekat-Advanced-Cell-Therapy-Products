@@ -50,12 +50,10 @@ def generate_cell_therapy_data(
             antigen_expression[f"{best_antigens[i]}_Expression"][i] / 100
         )
         base_prob = float(np.clip(base_prob, 0.1, 0.95))
-        hla_boost = 0.0
-        if hla_data["HLA-A*02:01"][i] > 0:
-            hla_boost += 0.05 * hla_data["HLA-A*02:01"][i]
-        if hla_data["HLA-DRB1*01:01"][i] > 0:
-            hla_boost += 0.03 * hla_data["HLA-DRB1*01:01"][i]
-        response_prob[i] = float(np.clip(base_prob + hla_boost, 0.05, 0.98))
+        # HLA genotype is retained as descriptive simulator metadata only.
+        # It is not assigned a generic positive response effect for conventional
+        # surface-antigen CAR recognition.
+        response_prob[i] = base_prob
 
     treatment_response = rng.binomial(1, response_prob)
     crs_grade = np.zeros(n_patients, dtype=int)
