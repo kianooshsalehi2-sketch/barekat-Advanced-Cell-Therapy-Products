@@ -122,10 +122,10 @@ def test_scrna_is_pseudobulked_before_patient_split_and_excludes_controls(tmp_pa
         "response_1m_or_3m",
     ]
     metadata_rows = [
-        {"": "1", "BARCODE": "C1", "Library": "libA", "Patient_ID": "P1", "patient_barcode": "libA_C1", "status": "Patient", "response_1m_or_3m": "R"},
-        {"": "2", "BARCODE": "C2", "Library": "libA", "Patient_ID": "P1", "patient_barcode": "libA_C2", "status": "Patient", "response_1m_or_3m": "R"},
-        {"": "3", "BARCODE": "C3", "Library": "libA", "Patient_ID": "P2", "patient_barcode": "libA_C3", "status": "Patient", "response_1m_or_3m": "NR"},
-        {"": "4", "BARCODE": "C4", "Library": "libA", "Patient_ID": "H1", "patient_barcode": "libA_C4", "status": "Healthy", "response_1m_or_3m": "Healthy"},
+        {"": "1", "BARCODE": "C1", "Library": "libA", "Patient_ID": "P1", "patient_barcode": "Sample_A_C1", "status": "Patient", "response_1m_or_3m": "R"},
+        {"": "2", "BARCODE": "C2", "Library": "libA", "Patient_ID": "P1", "patient_barcode": "Sample_A_C2", "status": "Patient", "response_1m_or_3m": "R"},
+        {"": "3", "BARCODE": "C3", "Library": "libA", "Patient_ID": "P2", "patient_barcode": "Sample_A_C3", "status": "Patient", "response_1m_or_3m": "NR"},
+        {"": "4", "BARCODE": "C4", "Library": "libA", "Patient_ID": "H1", "patient_barcode": "Sample_A_C4", "status": "Healthy", "response_1m_or_3m": "Healthy"},
     ]
     write_gzip_csv(metadata_path, metadata_fields, metadata_rows, delimiter="\t")
 
