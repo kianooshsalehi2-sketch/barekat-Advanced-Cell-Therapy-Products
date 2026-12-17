@@ -348,3 +348,13 @@ def test_unhandled_exception_does_not_leak_details_to_client():
     assert response.status_code == 500
     assert response.json() == {"detail": "Internal server error"}
     assert "PHI-SECRET-CANARY-DO-NOT-EXPOSE" not in response.text
+
+
+def test_metrics_endpoint_requires_authenticated_scientist_role(monkeypatch):
+    from barekat_cell_therapy.api.main import create_app
+    from barekat_cell_therapy.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "auth_required", True)
+    response = TestClient(create_app()).get("/metrics")
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Authentication required"
