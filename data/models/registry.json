@@ -26,20 +26,62 @@
       "algorithm": "standardized_logistic_regression",
       "status": "research_only",
       "metrics": {
-        "accuracy": 0.64,
-        "f1_score": 0.6786,
-        "roc_auc": 0.6755,
+        "accuracy": 0.672,
+        "f1_score": 0.7071,
+        "roc_auc": 0.729,
         "n_train": 750,
         "n_test": 250,
         "model_version": "v2",
+        "algorithm": "standardized_logistic_regression",
         "data_provenance": "synthetic_simulator",
-        "validation_scope": "Synthetic development holdout only; no independent real-cohort validation of the v2 HLA/antigen feature schema.",
+        "validation_scope": "synthetic engineering smoke-test only; not biological or clinical validation",
+        "independent_validation_passed": false,
+        "artifact_fit_scope": "refit on the full development cohort after held-out metrics were recorded",
+        "dataset_sha256": "9aa8db405ad53901626568c4abc43d90bfa612910341706ab40258531b1fb3e2",
+        "artifact_sha256": "e33e18fdf7fe6405516a9f7cc100a069f464263d946f20aea7140cdec0894a60",
         "production_eligible": false,
         "clinical_use_allowed": false,
         "treatment_decision_support_allowed": false,
         "research_only": true
       },
-      "created_at": "2026-12-17T05:53:53Z"
+      "created_at": "2026-12-17T05:53:53Z",
+      "artifact_sha256": "e33e18fdf7fe6405516a9f7cc100a069f464263d946f20aea7140cdec0894a60",
+      "dataset_manifest": "dataset_manifest_v2.json",
+      "training_validation_report": "training_validation_report_v2.json",
+      "estimator_parameters": {
+        "pipeline_steps": [
+          "StandardScaler",
+          "LogisticRegression"
+        ],
+        "logistic_regression": {
+          "alpha": 1,
+          "max_iter": 2000,
+          "solver": "lbfgs",
+          "random_state": 42
+        },
+        "holdout": {
+          "strategy": "stratified_patient_level",
+          "test_size": 0.25,
+          "random_state": 42
+        }
+      },
+      "runtime": {
+        "python_version": "3.12.16",
+        "numpy_version": "2.5.5",
+        "pandas_version": "3.1.2",
+        "scikit_learn_version": "1.10.0",
+        "joblib_version": "1.6.0",
+        "scipy_version": "1.18.1",
+        "threadpoolctl_version": "3.8.0"
+      },
+      "archive": {
+        "base64_path": "data/models/archive/response_predictor_v2.pkl.b64",
+        "restore_script": "scripts/restore_legacy_v2_artifact.py",
+        "exact_historical_hash_verified": true,
+        "reconstruction_workflow": ".github/workflows/reconstruct-legacy-v2.yml",
+        "github_actions_artifact_id": 17130030169,
+        "github_actions_artifact_run_id": 50079907722
+      }
     }
   ],
   "governance": {
