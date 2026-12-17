@@ -14,7 +14,7 @@ from typing import Iterable
 
 SERIES = "GSE248835"
 PLATFORM = "GPL33963"
-SERIES_MATRIX_URL = "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/matrix/GSE248835_series_matrix.txt.gz"
+SERIES_MATRIX_URL = "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/matrix/GSE248835-GPL33963_series_matrix.txt.gz"
 PLATFORM_SOFT_URL = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GPL33963&targ=self&form=text&view=full"
 EXPECTED_SAMPLES, EXPECTED_FEATURES = 256, 817
 EXPECTED_AXI_CEL, EXPECTED_SOC = 134, 122
