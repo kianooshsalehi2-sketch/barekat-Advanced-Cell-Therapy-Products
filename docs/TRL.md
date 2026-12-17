@@ -4,7 +4,7 @@
 **Assessment date:** 2026-12-17  
 **Scope:** software decision-support platform only. This is not a TRL assessment of a CAR-T therapeutic product, nor clinical validation of response, CRS, ICANS or ICAHT models.
 
-**Current assessment:** the software platform's automated TRL-5 acceptance suite and full multi-service Compose staging smoke test passed in GitHub Actions run 49988649981. The simulated stack validated model loading/inference in Docker, PostgreSQL migrations, Redis, the S3-compatible object store, API readiness, an authenticated end-to-end therapy plan, persisted object keys, and a live Celery worker. This is CI-based simulated operational evidence, not a persistent deployment at a partner site. Clinical and biological validity remain unestablished.
+**Current assessment:** the software platform's automated TRL-5 acceptance suite and full multi-service Compose staging smoke test passed in GitHub Actions run 49989342453. The simulated stack validated model loading/inference in Docker, PostgreSQL migrations, Redis, the S3-compatible object store, API readiness, an authenticated end-to-end therapy plan, persisted object keys, and a live Celery worker. This is CI-based simulated operational evidence, not a persistent deployment at a partner site. Clinical and biological validity remain unestablished.
 
 ## 1. Level definitions and current evidence
 
@@ -21,7 +21,7 @@ This assessment deliberately separates the software platform's integration matur
 
 ## 2. Numerical acceptance criteria
 
-The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest complete strict M/R/S and Docker Compose staging run is GitHub Actions run 49988649981. Its S2 p95 latency was 0.0359 seconds.
+The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest complete strict M/R/S and Docker Compose staging run is GitHub Actions run 49989342453. Its S2 p95 latency was 0.0359 seconds.
 
 ### Model metrics (M1-M6)
 
@@ -64,7 +64,7 @@ The strict M6 calculation includes every declared CAR type. An absent or single-
 
 ## 4.1 Multi-service Compose staging integration result
 
-The full CI Compose smoke test passed on run 49988649981. It applied Alembic migrations on PostgreSQL, connected to Redis, initialized the S3-compatible bucket, started API and worker containers, verified readiness, registered and authenticated a bootstrap administrator, created a patient and end-to-end therapy plan using model v2, checked the expected profile/design/simulation/protocol object-key prefixes in S3, and received a Celery worker ping response. This is a disposable GitHub Actions staging environment, not a long-lived staging deployment at a hospital, partner site or production server.
+The full CI Compose smoke test passed on run 49989342453. It applied Alembic migrations on PostgreSQL, connected to Redis, initialized the S3-compatible bucket, started API and worker containers, verified readiness, registered and authenticated a bootstrap administrator, created a patient and end-to-end therapy plan using model v2, checked the expected profile/design/simulation/protocol object-key prefixes in S3, and received a Celery worker ping response. This is a disposable GitHub Actions staging environment, not a long-lived staging deployment at a hospital, partner site or production server.
 
 ## 3. Model and Docker integration corrections
 
@@ -109,6 +109,6 @@ These datasets contain immune-cell abundance and pathway-score features, not the
 ## 7. Reproduction
 
 Commands: make test; make validate-trl5; python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence; bash scripts/staging_smoke_test.sh.  
-CI evidence: [run 49988649981](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49988649981); TRL evidence artifact: [trl5-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49988649981/artifacts/17085658228); real-cohort research artifact: [real-cohort-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49988649981/artifacts/17085908318).
+CI evidence: [run 49989342453](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49989342453); TRL evidence artifact: [trl5-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49989342453/artifacts/17086192111); real-cohort research artifact: [real-cohort-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49989342453/artifacts/17085864751).
 
 The staging command requires Docker Engine and Compose, and writes temporary CI-style credentials to .env; the script restores a pre-existing .env when it exits.
