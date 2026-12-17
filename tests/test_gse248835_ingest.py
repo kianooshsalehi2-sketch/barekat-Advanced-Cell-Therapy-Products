@@ -48,9 +48,9 @@ def test_platform_parser_preserves_all_declared_rows(tmp_path, monkeypatch):
     platform = tmp_path / "GPL33963_family.soft"
     platform.write_text(
         "!platform_table_begin\n"
-        "ID\\tGene_Signature_Name\\tORF\\tGB_ACC\\tNS Probe ID\\tAnalyte Type\\tSPOT_ID\n"
-        "1\\tGENE_A\\tORF_A\\tACC_A\\tPROBE_A\\tmRNA\\tSPOT_A\n"
-        "2\\tGENE_B\\tORF_B\\tACC_B\\tPROBE_B\\tmRNA\\tSPOT_B\n"
+        "ID\tGene_Signature_Name\tORF\tGB_ACC\tNS Probe ID\tAnalyte Type\tSPOT_ID\n"
+        "1\tGENE_A\tORF_A\tACC_A\tPROBE_A\tmRNA\tSPOT_A\n"
+        "2\tGENE_B\tORF_B\tACC_B\tPROBE_B\tmRNA\tSPOT_B\n"
         "!platform_table_end\n",
         encoding="utf-8",
     )
@@ -63,8 +63,8 @@ def test_platform_parser_fails_closed_on_missing_annotation_row(tmp_path, monkey
     platform = tmp_path / "incomplete.soft"
     platform.write_text(
         "!platform_table_begin\n"
-        "ID\\tGene_Signature_Name\\tORF\\tGB_ACC\\tNS Probe ID\\tAnalyte Type\\tSPOT_ID\n"
-        "1\\tGENE_A\\tORF_A\\tACC_A\\tPROBE_A\\tmRNA\\tSPOT_A\n"
+        "ID\tGene_Signature_Name\tORF\tGB_ACC\tNS Probe ID\tAnalyte Type\tSPOT_ID\n"
+        "1\tGENE_A\tORF_A\tACC_A\tPROBE_A\tmRNA\tSPOT_A\n"
         "!platform_table_end\n",
         encoding="utf-8",
     )
