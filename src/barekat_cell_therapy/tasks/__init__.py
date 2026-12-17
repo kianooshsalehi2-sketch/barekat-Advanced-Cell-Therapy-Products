@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 from barekat_cell_therapy.core.database import SessionLocal
 from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
@@ -14,19 +15,59 @@ from barekat_cell_therapy.services.therapy import create_car_design, run_simulat
 from barekat_cell_therapy.tasks.celery_app import celery_app
 
 
+MAX_TRAINING_DATASET_BYTES = 25 * 1024 * 1024
+MAX_TRAINING_DATASET_ROWS = 100_000
+MAX_SYNTHETIC_PATIENTS_PER_TASK = 100_000
+
+
+def _resolve_training_dataset(csv_path: str) -> Path:
+    """Resolve untrusted task arguments strictly beneath data/raw."""
+    if not isinstance(csv_path, str) or not csv_path or len(csv_path) > 1024 or "\x00" in csv_path:
+        raise ValueError("Invalid training dataset path")
+    data_root = (Path.cwd() / "data" / "raw").resolve()
+    requested = Path(csv_path)
+    if requested.is_absolute():
+        path = requested.resolve()
+    elif requested.parts[:2] == ("data", "raw"):
+        path = (Path.cwd() / requested).resolve()
+    else:
+        path = (data_root / requested).resolve()
+    try:
+        path.relative_to(data_root)
+    except ValueError as exc:
+        raise ValueError("Training dataset must be inside data/raw") from exc
+    if path.suffix.lower() != ".csv":
+        raise ValueError("Only CSV training datasets are supported")
+    if not path.is_file():
+        raise FileNotFoundError("Training dataset not found")
+    if path.stat().st_size > MAX_TRAINING_DATASET_BYTES:
+        raise ValueError("Training dataset exceeds the maximum permitted size")
+    return path
+
+
 @celery_app.task(name="barekat_cell_therapy.generate_synthetic_data")
 def generate_synthetic_data_task(n_patients: int = 300) -> dict:
+    if (
+        isinstance(n_patients, bool)
+        or not isinstance(n_patients, int)
+        or not 1 <= n_patients <= MAX_SYNTHETIC_PATIENTS_PER_TASK
+    ):
+        raise ValueError("n_patients must be between 1 and 100000")
     df = generate_cell_therapy_data(n_patients=n_patients)
-    path = "data/raw/synthetic_patients.csv"
+    path = Path("data/raw/synthetic_patients.csv")
+    path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False)
-    return {"path": path, "n_patients": len(df)}
+    return {"path": str(path), "n_patients": len(df)}
 
 
 @celery_app.task(name="barekat_cell_therapy.train_model")
 def train_model_task(csv_path: str = "data/raw/synthetic_patients.csv") -> dict:
     import pandas as pd
 
-    df = pd.read_csv(csv_path)
+    path = _resolve_training_dataset(csv_path)
+    df = pd.read_csv(path, nrows=MAX_TRAINING_DATASET_ROWS + 1)
+    if len(df) > MAX_TRAINING_DATASET_ROWS:
+        raise ValueError("Training dataset exceeds the maximum permitted row count")
     return train_response_model(df)
 
 
