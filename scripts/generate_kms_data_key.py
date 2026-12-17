@@ -33,7 +33,7 @@ def main() -> None:
     print(f"AWS_REGION={args.region}")
     print(f"PHI_ENCRYPTION_ACTIVE_KEY_ID={args.label}")
     print("PHI_ENCRYPTION_KEYS_JSON=" + json.dumps({args.label: ciphertext_b64}))
-    print("Grant the runtime identity kms:Decrypt and the key-generation identity kms:GenerateDataKey.")
+    print("Grant the runtime identity kms:Decrypt and the key-generation identity kms:GenerateDataKeyWithoutPlaintext.")
 
 
 if __name__ == "__main__":
