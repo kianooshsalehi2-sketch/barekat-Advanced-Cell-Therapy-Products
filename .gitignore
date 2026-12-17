@@ -17,6 +17,7 @@ env/
 
 # Data & models
 data/processed/
+data/staging*/
 data/models/*.pkl
 data/models/*.onnx
 data/raw/*.csv
