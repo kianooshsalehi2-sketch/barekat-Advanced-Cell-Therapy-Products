@@ -1207,8 +1207,8 @@
       "population": "27 relapsed/refractory B-ALL patients receiving CD19 CAR-T; samples collected before infusion",
       "cohort_design": {
         "total_samples": 27,
-        "complete_response": 17,
-        "no_response": 10,
+        "complete_response": 19,
+        "no_response": 8,
         "treatment_setting": "ENSIGN and ELIANA clinical trials",
         "sample_type": "pre-treatment bone marrow",
         "raw_reads_available": false,
@@ -1241,7 +1241,8 @@
           "GSM4649088",
           "GSM4649089",
           "GSM4649090"
-        ]
+        ],
+        "label_counts_source": "GEO sample titles: 19 CR and 8 NR among 27 GSM samples"
       },
       "endpoint": "Complete response (CR) versus no response (NR) as submitted in GEO sample names",
       "timepoint": "Pre-infusion bone marrow",
