@@ -28,7 +28,7 @@ The inference contract is being hardened so that v2 inference requires all eight
 
 The simulator previously increased response probability using fixed positive coefficients for HLA-A*02:01 and HLA-DRB1*01:01. That is not a general mechanism for conventional antibody-derived, surface-antigen CAR recognition. Conventional CARs bind native cell-surface targets; HLA restriction belongs to TCR-mediated recognition or a distinct, explicitly specified biology.
 
-The heuristic simulation path therefore does not add an HLA response bonus. The historical v2 artifact remains a locked research-only legacy model; this change does not validate or retrain it on patient data.
+The heuristic simulation path therefore does not add an HLA response bonus. The synthetic training-data generator has also been corrected so future simulated response labels do not contain the generic HLA bonus. **Important:** the already existing v2 model artifact was trained on an earlier synthetic generator version that did include this bonus. Changing the generator does not alter coefficients inside that historical artifact; v2 remains locked to research-only and is not scientifically repaired by this change. A new model must be trained and independently validated under a new versioned feature/endpoint contract.
 
 ## Why v2 cannot be repaired by simple feature mapping
 
@@ -36,7 +36,7 @@ The present v2 schema mixes:
 - eight unrelated antigen percentages into a single maximum-expression feature, regardless of the actual CAR target;
 - HLA allele dosage despite no established general mechanistic link to conventional surface-antigen CAR recognition;
 - generic CARv1/v2/v3 labels and hard-coded efficacy constants rather than actual product/construct identities;
-- synthetic training labels generated from the same simulator assumptions.
+- synthetic training labels generated from the same simulator assumptions, including the historical generic HLA bonus in the existing v2 artifact.
 
 Consequently, a public CD19-only cohort cannot supply the absent seven antigen measurements; RNA-seq cannot be substituted for calibrated surface-protein flow cytometry; and HLA transcript abundance cannot be substituted for genotype. A compatible future model requires a versioned, target-specific feature schema and real patient-level endpoint linkage. It must not be presented as a revalidated v2.
 
@@ -95,7 +95,8 @@ The following cannot be manufactured by engineering:
 | Gate | Decision |
 |---|---|
 | Prevent missing-value-to-zero inference | Remediated in code; CI required |
-| Remove generic HLA heuristic bonus | Remediated in code; CI required |
+| Remove generic HLA bonus from current heuristic and future synthetic labels | Remediated in code; CI required |
+| Remove historical synthetic HLA association from existing v2 artifact | **NOT DONE — requires new versioned model trained on valid real data; existing v2 remains locked** |
 | Current v2 exact real-data compatibility | **BLOCKED — no exact feature-compatible cohort** |
 | CD19 target-specific intake validator | Implemented; schema-only tests |
 | Independent cohort structural checks | Implemented; schema-only tests |
