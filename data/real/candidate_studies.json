@@ -1401,7 +1401,7 @@
       "publication_model_result": {
         "feature_set": "lymph-node-like TME archetype cfRNA signature",
         "method": "101 Monte Carlo training iterations",
-        "note": "The article reports median test AUC 0.73 over 101 Monte Carlo training iterations for the authors' LN archetype cfRNA signature. This is the authors' internal study result, not a second cohort, not a multicenter external validation estimate, and not directly comparable to CellForge's locked 35-patient same-institution Cohort 3 holdout AUC 0.616 (95% patient-bootstrap CI 0.404-0.808).",
+        "note": "The article reports median test AUC 0.73 across 101 Monte Carlo iterations for the authors' LN archetype cfRNA signature. This is the authors' study result, not a second cohort, not a multicenter external-validation estimate, and not directly comparable to CellForge's locked 35-patient same-institution Cohort-3 holdout AUC 0.616 (95% patient-bootstrap CI 0.404-0.808).",
         "reported_median_test_auc": 0.73
       },
       "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13015665/",
@@ -1487,7 +1487,7 @@
       "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
       "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split.",
       "publication_date": "2026-03-18",
-      "publication_date_source": "Final article page publication date: 18 March 2026."
+      "publication_date_source": "Final journal article publication date: 18 March 2026; DOI 10.1016/j.xcrm.2026.103176."
     },
     {
       "accession": "Haematologica-2026-miRNA-53",
@@ -2071,7 +2071,7 @@
       "linked_geo_sample_record_count": 100,
       "linked_geo_interpretation": "GSE234261 is a linked earlier GEO subset, not an additional cohort. GEO has 100 sample records across assay/library types; a 2026 secondary analysis identifies 25 gene-expression specimens from 10 patients. Do not treat 100 GEO records as 100 unique patients or sum them with the 61-patient Cancer Cell cohort.",
       "status": "open_public_zenodo_package_not_yet_ingested_in_cellforge",
-      "data_access": "The Zenodo v1 dataset is openly downloadable and contains processed Seurat objects (10.8 GB), CellRanger GEX/ADT outputs (6.0 GB), multiplexing and QC tables, and supporting files (25.9 GB total). To protect privacy, TCR/BCR nucleotide/amino-acid clone sequences and the corresponding CellRanger TCR/BCR outputs were removed or pseudonymized. CellForge has not downloaded or validated the package.",
+      "data_access": "Open Zenodo record 10.5281/zenodo.14732727. Public package is approximately 25.9 GB; includes processed Seurat objects (10.8 GB), CellRanger GEX/ADT outputs (6.0 GB), multiplexing and QC tables. TCR/BCR clone sequence details and corresponding CellRanger outputs were removed or pseudonymized for privacy. This dataset has not been downloaded or ingested into CellForge.",
       "permitted_use": "Separate mechanistic and longitudinal single-cell BCMA response/toxicity research only after download, integrity/QC review and sample-to-patient/timepoint reconciliation. This is not pretreatment plasma cfRNA and cannot directly validate the GSE325315 LBCL cfRNA classifier.",
       "quality_gates": [
         "The article reports 61 patients (ide-cel 34, cilta-cel 27) and 135 longitudinal blood samples; specimen count is not patient count.",
@@ -2108,7 +2108,8 @@
           "role": "CellRanger_QC",
           "size_kb": 33.9
         }
-      ]
+      ],
+      "publication_date_source": "Cancer Cell publication dated 9 March 2026; DOI 10.1016/j.ccell.2025.10.014."
     },
     {
       "accession": "MAURA_BCMA_IDENTITY_ESCAPE_102_2026",
@@ -2132,14 +2133,15 @@
       "data_in_repository": false,
       "metadata_in_repository": false,
       "status": "controlled_access_candidate_not_acquired",
-      "data_access": "Sequencing resources are controlled access through EGA/dbGaP and institutional data-access committees; access is not available as an unrestricted public patient-level download. CellForge has not requested or received these files.",
+      "data_access": "Controlled access through EGA/dbGaP and institutional data-access committees. Individual-level WGS/WES and scRNA-seq data are not openly downloadable without approval. CellForge has not submitted a request or received files.",
       "permitted_use": "Mechanistic research on BCMA resistance and plasma-cell identity only after qualified institutional approvals and access. This is multiple-myeloma bone-marrow tumor genomics/scRNA-seq, not LBCL plasma cfRNA and not direct validation of CellForge's cfRNA model.",
       "quality_gates": [
         "The study includes 102 patients, 114 WGS samples and 10 WES samples; 77 received CAR-T and 26 TCE, with one patient represented in both sequential treatment groups.",
         "The article reports 16 patients with scRNA-seq; its CAR-T immune analysis includes 11 patients. Preserve this distinction rather than treating cells or samples as independent patients.",
         "The study's main assays are sorted bone-marrow plasma-cell WGS/WES and scRNA-seq; they do not supply pretreatment plasma cfRNA expression.",
         "Data access is controlled through genomic repositories/institutional review; no files or access authorization are held by CellForge.",
-        "This BCMA/MM cohort is biologically orthogonal to CD19/LBCL response and cannot be pooled with GSE325315 or used as its external validation."
+        "This BCMA/MM cohort is biologically orthogonal to CD19/LBCL response and cannot be pooled with GSE325315 or used as its external validation.",
+        "The repository accessions listed in related_accessions identify controlled-access resources; confirm the correct dataset-to-accession crosswalk and DAC on the EGA/dbGaP landing pages before preparing any formal access request."
       ],
       "related_accessions": [
         "EGAS50000001817",
@@ -2253,7 +2255,7 @@
       "data_in_repository": false,
       "metadata_in_repository": false,
       "status": "controlled_access_EGA_not_ingested",
-      "data_access": "Controlled access through the MD Anderson Lymphoma & Myeloma Data Access Committee (EGAC00001001685). EGA study EGAS00001004576 links the 59-sample dataset EGAD50000000201 with related 24-sample full-transcriptome and 24-sample targeted-sequencing datasets. Do not sum related dataset sample counts as unique patients without an accession-level crosswalk.",
+      "data_access": "Controlled access through the MD Anderson Lymphoma & Myeloma Data Access Committee (EGAC00001002990) for the 59-sample full-transcriptome dataset EGAD50000000201. The same study lists related datasets EGAD00001006325 (24 full-transcriptome samples) and EGAD00001006327 (24 targeted-sequencing samples); EGAD00001006327 uses a different DAC (EGAC00001001685). Do not combine related sample counts without a dataset-level overlap manifest. CellForge has not requested or received access.",
       "permitted_use": "Product-mechanism and infusion-cell composition research after EGA approval and sample mapping. It is not a pretreatment plasma assay, not patient tumour expression, and not a direct cfRNA response validation cohort.",
       "quality_gates": [
         "EGA lists 59 samples in EGAD50000000201; the same study also lists two related 24-sample datasets (EGAD00001006325 and EGAD00001006327). The related dataset records must not be summed as unique patients.",
@@ -2265,6 +2267,29 @@
         "EGAD00001006325",
         "EGAD00001006327",
         "EGAS00001004576"
+      ],
+      "related_dataset_details": [
+        {
+          "accession": "EGAD50000000201",
+          "sample_records": 59,
+          "assay": "single-cell full-transcriptome",
+          "dac": "EGAC00001002990",
+          "role": "primary_dataset"
+        },
+        {
+          "accession": "EGAD00001006325",
+          "sample_records": 24,
+          "assay": "full-transcriptome related dataset",
+          "dac": "EGAC00001002990",
+          "role": "related_dataset_overlap_unresolved"
+        },
+        {
+          "accession": "EGAD00001006327",
+          "sample_records": 24,
+          "assay": "targeted sequencing related dataset",
+          "dac": "EGAC00001001685",
+          "role": "related_dataset_overlap_unresolved"
+        }
       ]
     }
   ],
