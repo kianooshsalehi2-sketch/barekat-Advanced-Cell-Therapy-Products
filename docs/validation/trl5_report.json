@@ -1,84 +1,84 @@
 {
   "version": "0.3.0",
-  "generated_at": "2026-10-08T08:05:43+00:00",
+  "generated_at": "2026-12-17T04:55:35+00:00",
   "model": {
     "development_cohort": {
       "n_patients": 1000,
       "seed": 42
     },
     "internal_holdout": {
-      "accuracy": 0.64,
-      "f1_score": 0.6591,
-      "roc_auc": 0.6836
+      "accuracy": 0.632,
+      "f1_score": 0.6761,
+      "roc_auc": 0.6748
     },
     "cohorts": {
       "same_distribution": {
         "n": 1000,
         "prevalence": 0.54,
-        "auc": 0.6792,
+        "auc": 0.6951,
         "oracle_auc": 0.7023,
-        "auc_over_oracle": 0.9671,
-        "ece": 0.0486,
-        "brier": 0.2267,
-        "brier_minus_baseline": -0.0217,
+        "auc_over_oracle": 0.9897,
+        "ece": 0.0097,
+        "brier": 0.2205,
+        "brier_minus_baseline": -0.0279,
         "sensitivity": {
-          "value": 0.5741,
+          "value": 0.6722,
           "ci": [
-            0.532,
-            0.6151
+            0.6315,
+            0.7105
           ]
         },
         "specificity": {
-          "value": 0.6804,
+          "value": 0.6109,
           "ci": [
-            0.6365,
-            0.7214
+            0.5656,
+            0.6543
           ]
         },
-        "balanced_accuracy": 0.6273,
+        "balanced_accuracy": 0.6415,
         "subgroup_auc": {
-          "CARv1": 0.6803,
-          "CARv2": 0.6789,
-          "CARv3": 0.6669
+          "CARv1": 0.6809,
+          "CARv2": 0.7106,
+          "CARv3": 0.6809
         },
-        "worst_subgroup_auc": 0.6669
+        "worst_subgroup_auc": 0.6809
       },
       "shifted_site": {
         "n": 1000,
         "prevalence": 0.423,
-        "auc": 0.6183,
+        "auc": 0.6423,
         "oracle_auc": 0.6557,
-        "auc_over_oracle": 0.943,
-        "ece": 0.0394,
-        "brier": 0.2325,
-        "brier_minus_baseline": -0.0115,
+        "auc_over_oracle": 0.9795,
+        "ece": 0.0318,
+        "brier": 0.2296,
+        "brier_minus_baseline": -0.0145,
         "sensitivity": {
-          "value": 0.2813,
+          "value": 0.357,
           "ci": [
-            0.2406,
-            0.326
+            0.3128,
+            0.4037
           ]
         },
         "specificity": {
-          "value": 0.8804,
+          "value": 0.8215,
           "ci": [
-            0.8514,
-            0.9044
+            0.7881,
+            0.8506
           ]
         },
-        "balanced_accuracy": 0.5809,
+        "balanced_accuracy": 0.5892,
         "subgroup_auc": {
-          "CARv1": 0.6139,
-          "CARv2": 0.5802,
-          "CARv3": 0.6534
+          "CARv1": 0.6343,
+          "CARv2": 0.6065,
+          "CARv3": 0.6754
         },
-        "worst_subgroup_auc": 0.5802
+        "worst_subgroup_auc": 0.6065
       }
     },
     "robustness": {
-      "baseline_auc": 0.6183,
-      "noise_auc_drop": -0.0044,
-      "missing_auc_drop": 0.0057,
+      "baseline_auc": 0.6423,
+      "noise_auc_drop": 0.0036,
+      "missing_auc_drop": 0.0207,
       "invalid_predictions": 0,
       "prediction_mismatches": 0
     }
@@ -97,13 +97,13 @@
       "unknown_patient_404": true,
       "invalid_payload_422": true
     },
-    "rbac_pass_fraction": 1.0,
+    "rbac_pass_fraction": 1,
     "n_plans": 30,
-    "success_rate": 1.0,
-    "ml_model_fraction": 1.0,
-    "latency_p50_s": 0.2099,
-    "latency_p95_s": 0.363,
-    "concurrent_success_rate": 1.0,
+    "success_rate": 1,
+    "ml_model_fraction": 1,
+    "latency_p50_s": 0.0221,
+    "latency_p95_s": 0.0378,
+    "concurrent_success_rate": 1,
     "audit_actions": {
       "design.create": 54,
       "patient.create": 31,
@@ -113,7 +113,7 @@
       "user.login": 4,
       "user.register": 4
     },
-    "audit_events_per_plan": 3.0
+    "audit_events_per_plan": 3
   },
   "evaluation": {
     "criteria": [
@@ -122,7 +122,7 @@
         "id": "M1",
         "description": "ROC-AUC on independent cohort (absolute floor)",
         "rule": ">= 0.6",
-        "measured": 0.6792,
+        "measured": 0.6951,
         "pass": true
       },
       {
@@ -130,7 +130,7 @@
         "id": "M2",
         "description": "AUC / oracle AUC (ceiling set by outcome noise)",
         "rule": ">= 0.9",
-        "measured": 0.9671,
+        "measured": 0.9897,
         "pass": true
       },
       {
@@ -138,7 +138,7 @@
         "id": "M3",
         "description": "Expected calibration error",
         "rule": "<= 0.1",
-        "measured": 0.0486,
+        "measured": 0.0097,
         "pass": true
       },
       {
@@ -146,7 +146,7 @@
         "id": "M4",
         "description": "Brier score minus prevalence baseline",
         "rule": "<= 0.0",
-        "measured": -0.0217,
+        "measured": -0.0279,
         "pass": true
       },
       {
@@ -154,7 +154,7 @@
         "id": "M5",
         "description": "Balanced accuracy at 0.5 cut-off",
         "rule": ">= 0.55",
-        "measured": 0.6273,
+        "measured": 0.6415,
         "pass": true
       },
       {
@@ -162,7 +162,7 @@
         "id": "M6",
         "description": "Worst CAR-type subgroup AUC",
         "rule": ">= 0.58",
-        "measured": 0.6669,
+        "measured": 0.6809,
         "pass": true
       },
       {
@@ -170,7 +170,7 @@
         "id": "M1",
         "description": "ROC-AUC on independent cohort (absolute floor)",
         "rule": ">= 0.6",
-        "measured": 0.6183,
+        "measured": 0.6423,
         "pass": true
       },
       {
@@ -178,7 +178,7 @@
         "id": "M2",
         "description": "AUC / oracle AUC (ceiling set by outcome noise)",
         "rule": ">= 0.9",
-        "measured": 0.943,
+        "measured": 0.9795,
         "pass": true
       },
       {
@@ -186,7 +186,7 @@
         "id": "M3",
         "description": "Expected calibration error",
         "rule": "<= 0.1",
-        "measured": 0.0394,
+        "measured": 0.0318,
         "pass": true
       },
       {
@@ -194,7 +194,7 @@
         "id": "M4",
         "description": "Brier score minus prevalence baseline",
         "rule": "<= 0.0",
-        "measured": -0.0115,
+        "measured": -0.0145,
         "pass": true
       },
       {
@@ -202,7 +202,7 @@
         "id": "M5",
         "description": "Balanced accuracy at 0.5 cut-off",
         "rule": ">= 0.55",
-        "measured": 0.5809,
+        "measured": 0.5892,
         "pass": true
       },
       {
@@ -210,7 +210,7 @@
         "id": "M6",
         "description": "Worst CAR-type subgroup AUC",
         "rule": ">= 0.58",
-        "measured": 0.5802,
+        "measured": 0.6065,
         "pass": true
       },
       {
@@ -218,7 +218,7 @@
         "id": "R1",
         "description": "AUC drop under 10% multiplicative input noise",
         "rule": "<= 0.05",
-        "measured": -0.0044,
+        "measured": 0.0036,
         "pass": true
       },
       {
@@ -226,7 +226,7 @@
         "id": "R2",
         "description": "AUC drop with 20% antigen values missing",
         "rule": "<= 0.08",
-        "measured": 0.0057,
+        "measured": 0.0207,
         "pass": true
       },
       {
@@ -234,7 +234,7 @@
         "id": "R3",
         "description": "Invalid (non-finite / out-of-range) predictions",
         "rule": "<= 0.0",
-        "measured": 0.0,
+        "measured": 0,
         "pass": true
       },
       {
@@ -242,7 +242,7 @@
         "id": "R4",
         "description": "Prediction mismatches between two seeded trainings",
         "rule": "<= 0.0",
-        "measured": 0.0,
+        "measured": 0,
         "pass": true
       },
       {
@@ -250,7 +250,7 @@
         "id": "S1",
         "description": "End-to-end plan success rate",
         "rule": ">= 1.0",
-        "measured": 1.0,
+        "measured": 1,
         "pass": true
       },
       {
@@ -258,7 +258,7 @@
         "id": "S2",
         "description": "p95 latency of /therapy/plan (seconds)",
         "rule": "<= 2.0",
-        "measured": 0.363,
+        "measured": 0.0378,
         "pass": true
       },
       {
@@ -266,7 +266,7 @@
         "id": "S3",
         "description": "Audit events per plan (design+simulation+protocol)",
         "rule": ">= 3.0",
-        "measured": 3.0,
+        "measured": 3,
         "pass": true
       },
       {
@@ -274,7 +274,7 @@
         "id": "S4",
         "description": "RBAC matrix checks passed (fraction)",
         "rule": ">= 1.0",
-        "measured": 1.0,
+        "measured": 1,
         "pass": true
       },
       {
@@ -282,7 +282,7 @@
         "id": "S5",
         "description": "Plans served by trained model (fraction)",
         "rule": ">= 1.0",
-        "measured": 1.0,
+        "measured": 1,
         "pass": true
       },
       {
@@ -290,7 +290,7 @@
         "id": "S6",
         "description": "Concurrent-request success rate",
         "rule": ">= 1.0",
-        "measured": 1.0,
+        "measured": 1,
         "pass": true
       }
     ],
