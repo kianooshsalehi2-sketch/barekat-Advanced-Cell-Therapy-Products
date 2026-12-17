@@ -35,7 +35,7 @@ def create_simulation(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> SimulationResponse:
-    require_patient_access(db, user, payload.patient_id)
+    require_patient_access(db, user, payload.patient_id, 'manage')
     try:
         return therapy.run_simulation(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
@@ -66,7 +66,7 @@ def create_protocol(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> ProtocolResponse:
-    require_patient_access(db, user, payload.patient_id)
+    require_patient_access(db, user, payload.patient_id, 'manage')
     try:
         return therapy.create_protocol(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
@@ -84,7 +84,7 @@ def create_therapy_plan(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> TherapyPlanResponse:
-    require_patient_access(db, user, payload.patient_id)
+    require_patient_access(db, user, payload.patient_id, 'manage')
     try:
         return therapy.create_therapy_plan(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
@@ -103,7 +103,7 @@ def batch_simulate(
     user: User | None = Depends(require_role("scientist")),
 ) -> BatchJobResponse:
     for patient_id in payload.patient_ids:
-        require_patient_access(db, user, patient_id)
+        require_patient_access(db, user, patient_id, 'manage')
     job_id = str(uuid.uuid4())
     job = BatchJob(
         job_id=job_id,
@@ -159,7 +159,7 @@ def get_job(
         if not patient_ids:
             raise HTTPException(status_code=403, detail="Legacy batch job has no verifiable patient scope")
         for patient_id in patient_ids:
-            require_patient_access(db, user, patient_id)
+            require_patient_access(db, user, patient_id, 'manage')
     results = []
     if job.results_json:
         try:
