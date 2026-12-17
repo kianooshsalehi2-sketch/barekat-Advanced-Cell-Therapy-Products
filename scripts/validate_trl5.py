@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run TRL-5 validation; exit 1 if any pre-specified criterion fails."""
+"""Run supporting software verification; exit 1 if a pre-specified criterion fails."""
 
 import argparse
 import sys
