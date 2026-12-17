@@ -48,6 +48,9 @@ jobs:
       - name: Audit real-data manifest against tracked files
         run: python scripts/audit_dataset_manifest.py --repo-root .
 
+      - name: Audit GSE325315 raw counts and sample metadata
+        run: python scripts/audit_gse325315.py --repo-root .
+
   trl5-validation:
     name: TRL-5 validation
     runs-on: ubuntu-latest

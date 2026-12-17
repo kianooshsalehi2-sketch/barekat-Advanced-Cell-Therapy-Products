@@ -8,15 +8,13 @@
 
 ## Finding
 
-The recursive Git trees for both refs contain `data/real/candidate_studies.json`, but **no study-level data payload, sample manifest, reconciliation report, or model report under `data/real/`**. The manifest had four records marked `data_in_repository: true`; none of their declared local payload paths were present.
-
-Those four flags have been corrected to `false`. Historical file inventories, SHA-256 strings, sample counts and model metrics have been retained only where useful for traceability, but are explicitly marked as unavailable or not reproducible from the current Git snapshot.
+The initial audit found no study-level payloads in the CellForge Git tree. This has now been partially remediated: **GSE325315 raw counts and sample metadata have been restored from a pinned, MIT-licensed upstream repository commit and SHA-256 recorded**. GSE267097, GSE197268 and GSE200296 payloads are still not tracked here and remain marked `data_in_repository: false`.
 
 ## Dataset status
 
 | Accession | What the inventory says | Current Git presence | Permitted next step |
 |---|---|---:|---|
-| GSE325315 | 91-patient pre-infusion plasma cfRNA study; Cohort 3 previously recorded as a 35-patient holdout; historical research metrics were recorded | **No payload files tracked** | Restore raw counts, metadata, mapping and analysis report; recompute hashes; independently reproduce the holdout analysis before relying on the historical metrics |
+| GSE325315 | 91-patient pre-infusion plasma cfRNA study; Cohort 3 is a 35-patient same-study holdout | **Raw counts + sample metadata + multisource metadata now tracked** | SHA-256 recorded; CI checks 91/91 sample alignment, cohort counts and raw count matrix integrity. CellForge replication and multi-site validation remain pending |
 | GSE267097 | Published 57-patient DLBCL cohort; external feature CSV URL; historical staging count of 58 rows conflicts with the reported cohort and requires reconciliation | **No feature file tracked** | Retrieve the cited source CSV, hash it, reconcile 57-versus-58 patients and source exclusions; retain research-only status |
 | GSE197268 | 32-patient LBCL study; external derived feature CSV; historical 20-row staged count | **No derived file tracked** | Retrieve and hash the source file; resolve patient mapping and durable-response/relapse/non-response labels before any evaluation |
 | GSE200296 | 43 CD22 CAR-T product samples; inventory lists RCC files and a raw-count matrix; 40 CRS versus 3 no-CRS | **No payload files tracked** | Restore archive, per-sample RCC files and metadata; recompute hashes; complete patient/product/CRS reconciliation; keep exploratory-only due to class imbalance |
@@ -37,6 +35,12 @@ Those four flags have been corrected to `false`. Historical file inventories, SH
 - Historical sample counts and model metrics are not considered reproducible evidence until the exact source payload, code, environment and report are available together.
 - GSE325315 Cohort 3 is a same-study/same-institution holdout, not multi-site external validation. Its earlier recorded performance must not be used as evidence of clinical validity.
 - These research datasets do not validate the current synthetic CAR-response generator, nor do they establish clinical usefulness of the product.
+
+## GSE325315 ingestion status (2026-12-17)
+
+CellForge now tracks the GSE325315 raw count matrix and both author metadata tables under `data/real/GSE325315/`. The source is pinned to `conorloy/cfRNA_CAR_T@d77d13bd58171b93383536d457bae50777a0755e`. The MIT notice and source attribution are retained in the dataset directory. SHA-256 values are stored in `candidate_studies.json` and checked by the manifest audit.
+
+The dataset QC command `python scripts/audit_gse325315.py --repo-root .` checks matrix dimensions, count validity, one-to-one sample alignment, 91 sample records, source response labels, Cohort 1/2/3 counts (28/28/35), and consistency with the cfRNA subset of the multisource metadata. The test is intentionally separate from the current CellForge response model. It does not assert clinical validity or multi-site external validation.
 
 ## Automated control
 

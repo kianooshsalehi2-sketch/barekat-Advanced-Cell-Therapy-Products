@@ -122,14 +122,13 @@
       "accession": "GSE325315",
       "assay": "Pre-infusion plasma cell-free RNA sequencing",
       "author_sample_mapping": {
-        "file": "GSE325315_author_sample_mapping.csv",
-        "mapping_method": "exact removal of terminal '_bp150x150'",
+        "method": "Author-provided sample_id in sample_metadata.tsv; 91 unique pseudonymous sample aliases.",
         "record_count": 91,
-        "sha256": "13e2264f62c9a76ea762ad6f361edc621f6a0ac77a5f1c7adb55e8a6b08846a3",
-        "suffix": "_bp150x150",
         "unique_author_sample_count": 91,
-        "unique_geo_accession_count": 91,
-        "unique_matrix_sample_count": 91
+        "file": "data/real/GSE325315/sample_metadata.tsv",
+        "sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
+        "direct_GSM_accession_crosswalk": false,
+        "status": "author_sample_aliases_present_GSM_crosswalk_not_asserted"
       },
       "author_supplement_metadata": {
         "cohort_counts": {
@@ -185,92 +184,46 @@
           "role": "independent_validation"
         }
       },
-      "data_in_repository": false,
+      "data_in_repository": true,
       "direct_matrix_id_to_geo_accession_overlap_count": 0,
       "discovery_validation": "Cohorts 1 and 2 were used for discovery; Cohort 3 was reserved as an independent validation set for transcript differential-abundance analysis.",
       "downloaded_files": [
         {
-          "bytes": 2796795,
-          "column_count": 92,
-          "feature_row_count": 60708,
-          "file": "data/real/GSE325315/GSE325315_counts_raw_cart_paper.csv.gz",
-          "format": "gzip_csv_matrix",
-          "role": "counts_matrix",
-          "sample_count": 91,
-          "sha256": "48ff29898dc06e391c5c0e9f97d230b032032b063e6822362ec0b9f293de2eb0",
-          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/suppl/GSE325315_counts_raw_cart_paper.csv.gz"
+          "file": "data/real/GSE325315/counts_raw_cart_paper.tsv.gz",
+          "bytes": 2655928,
+          "format": "gzip_tsv_raw_counts",
+          "role": "raw_counts_matrix",
+          "sha256": "7e2e0f336dbdb6cc4571444d179e6e67a6ff2b1880b73e7a4b4233a0e1b9b26a",
+          "source_url": "https://github.com/conorloy/cfRNA_CAR_T/blob/d77d13bd58171b93383536d457bae50777a0755e/data/counts/counts_raw_cart_paper.tsv.gz",
+          "upstream_git_blob_sha": "1df464fad3e8b61cce9087190a5e8cdba8c23fb7"
         },
         {
-          "bytes": 6789,
-          "file": "data/real/GSE325315/GSE325315_series_matrix.txt.gz",
-          "format": "gzip_text",
-          "role": "series_matrix",
-          "sha256": "0dac0570da5107ca637068d4cfb4e56dbf65bf4c4016003fca8c207b85c0c02f",
-          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz"
-        },
-        {
-          "bytes": 283670,
-          "columns": 43,
-          "file": "data/real/GSE325315/GSE325315_sample_metadata.csv",
-          "format": "csv",
-          "records_in_file": 91,
-          "role": "sample_metadata",
-          "sha256": "f48537bc140744cf9025bdba6efbab7a0d5c8e98e7e986bfe14d55c0cd54b697"
-        },
-        {
+          "file": "data/real/GSE325315/sample_metadata.tsv",
           "bytes": 15340,
-          "file": "data/real/GSE325315/GSE325315_official_sample_metadata.tsv",
-          "format": "tsv_author_supplement",
+          "format": "tsv",
           "records_in_file": 91,
-          "role": "official_sample_metadata",
+          "role": "patient_sample_metadata",
           "sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
-          "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
-          "source_url": "https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/d77d13bd58171b93383536d457bae50777a0755e/data/metadata/sample_metadata.tsv"
+          "source_url": "https://github.com/conorloy/cfRNA_CAR_T/blob/d77d13bd58171b93383536d457bae50777a0755e/data/metadata/sample_metadata.tsv",
+          "upstream_git_blob_sha": "2ce6a6721e00b2f5b71058bdced8fd54670cbad9"
         },
         {
-          "bytes": 4939,
-          "file": "data/real/GSE325315/GSE325315_author_sample_mapping.csv",
-          "format": "csv_author_suffix_crosswalk",
-          "mapping_method": "exact removal of terminal '_bp150x150'",
-          "records_in_file": 91,
-          "role": "author_sample_mapping",
-          "sha256": "13e2264f62c9a76ea762ad6f361edc621f6a0ac77a5f1c7adb55e8a6b08846a3",
-          "unique_geo_accession_count": 91
-        },
-        {
-          "bytes": 14424357,
-          "expected_author_sample_count": 91,
-          "feature_row_count": 60708,
-          "file": "data/real/GSE325315/GSE325315_official_normalized_counts.tsv.gz",
-          "format": "gzip_tsv_author_normalized_counts",
-          "missing_author_sample_ids": [
-            "car_t_cfrna_89_bp150x150"
-          ],
-          "role": "official_normalized_counts",
-          "sample_count": 90,
-          "sample_set_complete": false,
-          "sha256": "d432f659587f96bb595dc2c111f5c6ac3437896fb7fc6982d8836d2b2188d6f7",
-          "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
-          "source_url": "https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/d77d13bd58171b93383536d457bae50777a0755e/data/counts/counts_norm_cart_paper.tsv.gz"
-        },
-        {
-          "bytes": 13470,
-          "file": "data/real/GSE325315/GSE325315_sample_mapping.csv",
-          "format": "csv_library_to_geo_accession_mapping",
-          "mapping_method": "exact_library_name_in_sample_title_and_description",
-          "records_in_file": 91,
-          "role": "sample_mapping",
-          "sha256": "442abc7c9aeb470aa5da55a12f65833b42f24f1c717053ebfd5550b018572e21"
+          "file": "data/real/GSE325315/multisource_metadata.tsv",
+          "bytes": 5920,
+          "format": "tsv",
+          "records_in_file": 128,
+          "role": "multi_source_sample_metadata",
+          "sha256": "9bc5264e017f3704be3f955258a6a79b7d98ff98af52a54aa64ded7a835e0593",
+          "source_url": "https://github.com/conorloy/cfRNA_CAR_T/blob/d77d13bd58171b93383536d457bae50777a0755e/data/metadata/multisource_metadata.tsv",
+          "upstream_git_blob_sha": "0fd7e6b0b2ac11e644ef1cea33101f553b61166f"
         }
       ],
       "endpoint": "One-year PET response; latest available follow-up was used for patients with less than one year of follow-up",
       "endpoint_reconciliation": {
         "GEO_R_NR_labels_preserved": true,
-        "author_supplement_metadata_file": "data/real/GSE325315/GSE325315_official_sample_metadata.tsv",
+        "author_supplement_metadata_file": "data/real/GSE325315/sample_metadata.tsv",
         "author_supplement_metadata_sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
         "definition": "Study-defined responder = partial/complete response by PET at one year, or latest available follow-up for participants with less than one year of follow-up.",
-        "report_file": "data/real/GSE325315/GSE325315_patient_reconciliation_report.json",
-        "report_sha256": "943d0c979199a90154d56fe7c1784b9a7b6a2e40130f7031181305be61f0b9e0",
         "source_follow_up_and_censoring_summary": {
           "in_12mo_cohort_counts": {
             "FALSE": 6,
@@ -285,68 +238,24 @@
             "1": 34
           },
           "pfs_time_fu_days_available": 91,
-          "pfs_time_km_days_caution": "The official Cohort overview notebook states pfs_time_km_days sets censored patients to 500 days for a 400-day plot window; do not treat it as exact individual follow-up time.",
-          "response_label_policy": "The official modeling loader uses the separate response column as y. response_pd_new is retained as a distinct endpoint field; its UNK values are not overwritten into the primary R/NR label.",
-          "response_pd_new_unknown_count": 4,
-          "sample_records": 91,
-          "source": "author-provided sample_metadata.tsv from conorloy/cfRNA_CAR_T",
-          "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
-          "time_to_event_modeling": "not_performed; source semantics and analysis plan require separate review"
+          "pfs_time_km_days_caution": "The source notebook states pfs_time_km_days caps censored patients at 500 days for a 400-day plot window; do not treat this as exact individual follow-up.",
+          "response_label_policy": "Use source response R/NR as primary label; retain response_pd_new separately. Four response_pd_new entries are UNK and must not overwrite the primary response field.",
+          "time_to_event_modeling": "not_performed_pending_separate_endpoint_analysis"
         },
-        "status": "metadata_claims_only_source_metadata_and_reconciliation_report_absent_from_current_git_ref",
-        "time_to_event_analysis_performed": false,
-        "evidence_available_in_current_git_ref": false
+        "status": "author_metadata_ingested_response_and_censoring_fields_preserved_independent_reconciliation_pending"
       },
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
-      "intake_report_file": "data/real/GSE325315/download_metadata.json",
+      "intake_report_file": "generated_by_scripts/audit_gse325315.py",
       "matrix_library_alias_exact_set_match": true,
       "matrix_sample_count": 91,
-      "official_normalized_matrix_audit": {
-        "all_values_finite_numeric": false,
-        "column_count": 91,
-        "duplicate_sample_ids": false,
-        "expected_author_sample_count": 91,
-        "feature_row_count": 60708,
-        "invalid_feature_row_count": 0,
-        "matrix_integrity_valid": false,
-        "missing_author_sample_ids": [
-          "car_t_cfrna_89_bp150x150"
-        ],
-        "non_finite_row_count": 0,
-        "non_numeric_row_count": 0,
-        "normalization_source": "author-provided counts_norm_cart_paper.tsv.gz",
-        "row_width_error_count": 60708,
-        "row_width_error_examples": [
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11
-        ],
-        "sample_count": 90,
-        "sample_set_complete": false,
-        "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
-        "status": "source_matrix_incomplete_or_malformed",
-        "unexpected_sample_ids": [],
-        "unique_feature_ids": 0
-      },
       "patient_mapping": {
-        "identity_limitation": "Public pseudonymous subject aliases only; no direct-identifier crosswalk is available.",
-        "manifest_file": "data/real/GSE325315/GSE325315_patient_manifest.csv",
-        "manifest_sha256": "e651a0fec75bd738e1d3dd0b6189ad183f3499642a193d9be1ebdf7662f18ea1",
-        "method": "exact; subject alias in title equals matrix library and description library alias",
-        "one_GSM_per_subject": true,
-        "one_library_per_subject": true,
-        "status": "historical_mapping_claim_not_reproducible_from_current_git_ref",
+        "method": "Author sample_id aliases preserved; no direct identifiers or direct GSM crosswalk are included in the staged metadata.",
         "unique_subject_count": 91,
-        "evidence_available_in_current_git_ref": false
+        "manifest_file": "data/real/GSE325315/sample_metadata.tsv",
+        "manifest_sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
+        "status": "91_unique_source_sample_ids_verified_no_direct_identity_crosswalk_claimed"
       },
-      "permitted_use": "Research candidate only. The current Git revisions contain the study inventory but not its expression matrices, sample maps, reconciliation report or baseline report. Historical metrics retained below are not independently reproducible from this repository snapshot. Do not use for model fitting or validation until source files are re-ingested, audited and re-hashed.",
+      "permitted_use": "Research-only pre-infusion cfRNA response analysis. The source contains 91 LBCL patients across three cohorts (28/28/35); Cohort 3 is a locked 35-patient holdout within the same study/institution, not multi-site external validation. This assay has gene-level cfRNA features and is not interchangeable with CellForge's current HLA/antigen/CAR-feature response model. Keep in a separate research pipeline; no promotion to the serving model or clinical-use claim.",
       "population": "91 patients with large B-cell lymphoma treated with axi-cel across three cohorts (28, 28, and 35 patients, as described in the publication)",
       "processed_files": [
         {
@@ -373,58 +282,43 @@
       },
       "publication_url": "https://pubmed.ncbi.nlm.nih.gov/43051164/",
       "quality_gates": [
-        "Retain the third cohort as a locked external validation set.",
-        "91 unique public pseudonymous subject aliases in GEO sample titles match one-to-one to matrix libraries and GSM accessions; this is alias reconciliation, not a direct-identity crosswalk.",
-        "CellForge holds Cohort 3 outside discovery and model selection for its research baseline; this is a same-institution cohort holdout, not multi-site external validation.",
-        "GEO library IDs map one-to-one to GSM accessions through exact title/description aliases. The author supplement uses a distinct sample_id with the exact terminal _bp150x150 assay suffix; removing only that suffix reconciles all 91 IDs one-to-one. PFS event/time fields are retained separately for endpoint-specific review.",
-        "The paper's binary response definition and author-supplement PFS event/time fields are retained. The capped KM plotting time is not treated as exact follow-up, and no time-to-event model is fitted pending endpoint-specific review.",
-        "The distinct response_pd_new field is UNK for four Cohort-3 responders; it is kept separate and does not overwrite the primary response field used by the authors' loader.",
-        "The authors' normalized counts_norm_cart_paper.tsv.gz matrix passes the authors-compatible pandas audit with 91/91 author sample IDs and finite numeric values. CellForge uses raw GEO counts with fold-local TMM/log2-CPM so normalization is fitted within each training fold; this is a research adaptation, not an exact reproduction of the authors' normalized-matrix model."
+        "Raw gene-by-sample count matrix, author sample metadata, and multi-source metadata are tracked in this repository; SHA-256 digests are recorded in downloaded_files.",
+        "The source includes 91 unique sample IDs across Cohorts 1, 2 and 3 (28, 28 and 35 respectively); Cohort 3 is same-study/same-institution holdout, not multi-site external validation.",
+        "The source's main response endpoint is R/NR. Keep response_pd_new separate; it contains four UNK values.",
+        "The raw cfRNA expression features are not the same input modality as CellForge's current HLA, tumour-antigen and CAR-type fields. Do not merge matrices or use this cohort to silently replace the synthetic model.",
+        "Run scripts/audit_gse325315.py and the dataset manifest auditor before analysis. Raw counts, sample metadata and the cfRNA subset of the multisource cohort labels must align exactly.",
+        "Reproduce author preprocessing/splits and report feature/normalization provenance before relying on model performance. The source paper's reported results are not CellForge results.",
+        "Keep clinical_use=false and production_promotion=blocked until independent clinical validation, endpoint governance and intended-use review are completed."
       ],
       "research_baseline_evaluation": {
-        "clinical_use": false,
         "model_scope": "research_only",
+        "clinical_use": false,
         "production_promotion": "blocked",
-        "report_file": "data/real/GSE325315/GSE325315_cfRNA_baseline_report.json",
-        "report_sha256": "933f0ea4c114acca34b3bab3e5f1486c1423eac105146afbf5098de61ac3657f",
-        "status": "historical_metrics_not_reproducible_from_current_git_ref",
-        "historical_reported_metrics_unverified": {
-          "accuracy": 0.6571,
-          "average_precision": 0.8143,
-          "balanced_accuracy": 0.52,
-          "brier_score": 0.2762,
-          "confusion_matrix": {
-            "fn": 4,
-            "fp": 8,
-            "tn": 2,
-            "tp": 21
-          },
-          "roc_auc": 0.616,
-          "roc_auc_stratified_patient_bootstrap_95_ci": [
-            0.404,
-            0.808
-          ],
-          "sensitivity": 0.84,
-          "specificity": 0.2
-        },
-        "historical_reported_data_split_unverified": {
-          "discovery_NR": 17,
-          "discovery_R": 39,
+        "status": "upstream_Cohort_3_holdout_analysis_identified_CellForge_replication_pending",
+        "data_split": {
           "discovery_cohorts": [
             "Cohort 1",
             "Cohort 2"
           ],
           "discovery_n": 56,
-          "holdout_NR": 10,
-          "holdout_R": 25,
-          "holdout_n": 35,
           "locked_holdout_cohort": "Cohort 3",
-          "multi_site_external_validation": false,
+          "holdout_n": 35,
           "patient_overlap": 0,
-          "same_institution": true
+          "same_institution": true,
+          "multi_site_external_validation": false
         },
-        "evidence_available_in_current_git_ref": false,
-        "report_file_present_in_current_git_ref": false
+        "upstream_reported_holdout_metrics_unverified": {
+          "roc_auc": 0.616,
+          "roc_auc_stratified_patient_bootstrap_95_ci": [
+            0.404,
+            0.808
+          ],
+          "balanced_accuracy": 0.52,
+          "sensitivity": 0.84,
+          "specificity": 0.2
+        },
+        "report_file_present_in_CellForge": false,
+        "note": "Metrics above are historical upstream/manifests values and have not yet been independently rerun from the restored files in CellForge. Do not treat them as CellForge validation results."
       },
       "role": "priority_response_cohort",
       "sample_mapping": {
@@ -449,10 +343,13 @@
         "title_description_aliases_consistent": true
       },
       "series_matrix_sample_count": 91,
-      "status": "manifest_only_payload_and_reports_absent_from_current_git_ref",
+      "status": "raw_counts_and_patient_level_metadata_ingested_integrity_verified_validation_pending",
       "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
       "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split.",
-      "download_inventory_status": "historical_download_inventory_only_payload_absent_from_current_git_ref"
+      "download_inventory_status": "historical_download_inventory_only_payload_absent_from_current_git_ref",
+      "source_repository": "https://github.com/conorloy/cfRNA_CAR_T",
+      "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+      "source_license": "Upstream repository contains an MIT LICENSE; retain this notice. Underlying public GEO data terms and publication citation still apply."
     },
     {
       "accession": "GSE267097",
@@ -1208,19 +1105,27 @@
   "schema_version": 1,
   "repository_presence_audit": {
     "audited_at": "2026-12-17",
-    "method": "GitHub recursive Git tree enumeration, followed by comparison of every repository-relative data/ path declared in this manifest.",
+    "method": "GitHub recursive Git tree enumeration plus SHA-256-verified payload audit.",
     "refs_audited": {
       "main": "0f0f93d8160043bff1a006e863cc6fa5597e9197",
-      "fix/docker-image-build": "8db8931febf0b83948dd13b66c7af4f745282cac"
+      "fix/docker-image-build_before_GSE325315_ingestion": "3deb2208039d2b85b31ec14e549bf538802eee25"
     },
-    "tracked_payload_files_under_data_real": 0,
-    "only_tracked_file_under_data_real": "data/real/candidate_studies.json",
-    "mismatched_accessions": [
-      "GSE325315",
+    "tracked_study_data_files_under_data_real": 3,
+    "tracked_support_files_under_data_real": 2,
+    "tracked_files": [
+      "data/real/GSE325315/counts_raw_cart_paper.tsv.gz",
+      "data/real/GSE325315/sample_metadata.tsv",
+      "data/real/GSE325315/multisource_metadata.tsv",
+      "data/real/GSE325315/LICENSE",
+      "data/real/GSE325315/SOURCE.md"
+    ],
+    "remaining_absent_payload_accessions": [
       "GSE267097",
       "GSE197268",
-      "GSE200296"
+      "GSE200296",
+      "GSE269379",
+      "GSE216005"
     ],
-    "interpretation": "data_in_repository means the payload is tracked in the audited Git revision. External URLs, previous download inventories, row counts, reports and SHA-256 strings do not establish that the payload is currently present or reproducible."
+    "interpretation": "Only files actually present in the Git revision are marked data_in_repository=true. External URLs, historical counts or prior manifest records are not sufficient."
   }
 }
