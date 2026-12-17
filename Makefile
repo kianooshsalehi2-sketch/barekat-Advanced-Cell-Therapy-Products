@@ -71,3 +71,11 @@ lint:
 
 validate-trl5:
 	python scripts/validate_trl5.py
+
+# Run only after Alembic revision 007 and after a verified immutable backup.
+# Requires a managed KMS/Secrets Manager key ring in staging/production.
+migrate-phi-objects:
+	python scripts/migrate_phi_object_storage.py
+
+dry-run-phi-objects:
+	python scripts/migrate_phi_object_storage.py --dry-run
