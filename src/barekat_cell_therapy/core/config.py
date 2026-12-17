@@ -12,6 +12,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
+        extra="ignore",
         protected_namespaces=("settings_",),
     )
 
@@ -22,7 +23,7 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
 
     # Database
-    database_url: str = "postgresql://barekat:barekat@localhost:5432/barekat_cell_therapy"
+    database_url: str = "sqlite:///./cellforge_dev.db"
 
     # Redis & Celery
     redis_url: str = "redis://localhost:6379/0"
@@ -31,12 +32,12 @@ class Settings(BaseSettings):
 
     # Object Storage
     s3_endpoint: str = "http://localhost:9000"
-    s3_access_key: str = "barekat"
-    s3_secret_key: str = "barekatsecret"
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
     s3_bucket: str = "barekat-cell-therapy"
     s3_region: str = "us-east-1"
     # "s3" tries MinIO/S3 and falls back to local disk; "local" never touches the network
-    storage_backend: Literal["s3", "local"] = "s3"
+    storage_backend: Literal["s3", "local"] = "local"
     local_storage_dir: str = "data/uploads"
 
     # Pipeline
@@ -55,12 +56,20 @@ class Settings(BaseSettings):
 
     # Privacy & Compliance
     phi_encryption_enabled: bool = False
+    phi_kms_key_id: str = ""
+    phi_kms_region: str = ""
     audit_log_enabled: bool = True
 
-    # Auth
-    secret_key: str = "barekat-cell-therapy-dev-secret-change-me"
+    # Auth — fail closed. Configure a unique key before starting the API.
+    secret_key: str = ""
     access_token_expire_minutes: int = 480
-    auth_required: bool = False
+    auth_required: bool = True
+    bootstrap_admin_token: str = ""
+    registration_enabled: bool = False
+
+    # ML dataset access is confined to this root; limits reduce resource-exhaustion risk.
+    dataset_dir: str = "data"
+    max_dataset_bytes: int = 50_000_000
 
     # ML Models
     model_path: str = "data/models"
@@ -74,11 +83,33 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _production_guards(self) -> "Settings":
         """Refuse to boot a production deployment with development security defaults."""
+        if self.auth_required:
+            lowered = self.secret_key.lower()
+            if (
+                len(self.secret_key) < 32
+                or any(marker in lowered for marker in ("change-me", "replace", "placeholder", "example"))
+            ):
+                raise ValueError("AUTH_REQUIRED needs a unique SECRET_KEY of at least 32 characters")
+        if self.bootstrap_admin_token and len(self.bootstrap_admin_token) < 32:
+            raise ValueError("BOOTSTRAP_ADMIN_TOKEN must be at least 32 characters")
+        if self.max_dataset_bytes < 1:
+            raise ValueError("MAX_DATASET_BYTES must be positive")
+        if self.storage_backend == "s3":
+            if not self.s3_access_key or not self.s3_secret_key:
+                raise ValueError("S3 storage requires explicit S3_ACCESS_KEY and S3_SECRET_KEY")
+            if self.s3_access_key.lower() in {"barekat", "minioadmin", "change_me"}:
+                raise ValueError("S3_ACCESS_KEY must not use a known example credential")
+            if self.s3_secret_key.lower() in {"barekatsecret", "minioadmin", "change_me"}:
+                raise ValueError("S3_SECRET_KEY must not use a known example credential")
         if self.app_env == "production":
-            if "change-me" in self.secret_key or len(self.secret_key) < 32:
-                raise ValueError("SECRET_KEY must be a strong non-default value in production")
+            if self.debug:
+                raise ValueError("DEBUG must be false in production")
             if not self.auth_required:
                 raise ValueError("AUTH_REQUIRED must be true in production")
+            if not self.phi_encryption_enabled:
+                raise ValueError("Production startup blocked: PHI encryption must be enabled")
+            if not self.phi_kms_key_id or not self.phi_kms_region:
+                raise ValueError("Production startup blocked: PHI encryption KMS key ID and region are required")
         return self
 
     @property

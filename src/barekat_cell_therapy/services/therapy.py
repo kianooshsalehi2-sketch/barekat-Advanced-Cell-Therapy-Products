@@ -96,7 +96,7 @@ def create_patient(
         resource_type="patient",
         resource_id=payload.patient_id,
         actor_id=actor_id,
-        detail={"best_target": best},
+        detail={"profile_state": "provided" if antigens else "not_provided"},
     )
     return patient_to_response(patient)
 
@@ -158,7 +158,7 @@ def create_car_design(
         "car_design",
         row.design_id,
         actor_id=actor_id,
-        detail={"patient_id": row.patient_id, "target": row.target_antigen},
+        detail={"patient_id": row.patient_id, "design_state": "created"},
     )
     return design_to_response(row, design)
 
@@ -249,8 +249,8 @@ def run_simulation(
         detail={
             "patient_id": row.patient_id,
             "design_id": row.design_id,
-            "inference_source": result.get("inference_source"),
             "model_version": result["explanation"].get("model_version"),
+            "result_state": "completed",
         },
     )
     return simulation_to_response(row, result)

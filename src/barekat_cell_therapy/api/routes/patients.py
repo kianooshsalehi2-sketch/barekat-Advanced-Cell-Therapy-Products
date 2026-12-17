@@ -29,7 +29,7 @@ def register_patient(
 def get_patient(
     patient_id: str,
     db: Session = Depends(get_db),
-    user: User | None = Depends(require_role("viewer")),
+    user: User | None = Depends(require_role("clinician")),
 ) -> PatientResponse:
     patient = therapy.get_patient(db, patient_id)
     if patient is None:
