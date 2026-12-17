@@ -178,3 +178,36 @@ def test_staging_rejects_disabled_or_invalid_phi_keyring():
         valid_settings(phi_encryption_keys_json="not-json")
     with pytest.raises(ValueError, match="PHI encryption key"):
         valid_settings(phi_encryption_keys_json='{"test-1":"c2hvcnQ="}')
+
+
+def test_production_rejects_loopback_redis_even_with_strong_password():
+    from barekat_cell_therapy.core.config import Settings
+
+    base = {
+        "app_env": "staging",
+        "secret_key": "CellForgeAppKey2026_7qM9xT4pR2vA",
+        "auth_required": True,
+        "debug": False,
+        "bootstrap_admin_token": "CellForgeBootstrap2026_8nQ4zY7pK3",
+        "audit_log_enabled": True,
+        "phi_encryption_enabled": True,
+        "phi_encryption_active_key_id": "test-1",
+        "phi_encryption_keys_json": json.dumps({
+            "test-1": base64.b64encode(bytes(range(32))).decode("ascii")
+        }),
+        "access_token_expire_minutes": 60,
+        "storage_backend": "s3",
+        "s3_access_key": "cellforge-minio",
+        "s3_secret_key": "CellForgeMinioSecret2026_6rW2xP9kN4",
+        "database_url": "postgresql+psycopg2://cellforge:DbSecretCellForge2026_8Kq3mT5vX9@postgres:5432/cellforge",
+        "redis_url": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/0",
+        "celery_broker_url": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/1",
+        "celery_result_backend": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/2",
+    }
+    for field, url in (
+        ("redis_url", "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@localhost:6379/0"),
+        ("celery_broker_url", "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@127.0.0.1:6379/1"),
+        ("celery_result_backend", "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@[::1]:6379/2"),
+    ):
+        with pytest.raises(ValueError):
+            Settings(**{**base, field: url})
