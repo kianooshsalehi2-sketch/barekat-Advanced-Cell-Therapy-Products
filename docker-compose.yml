@@ -8,7 +8,7 @@ services:
       LOG_JSON: "true"
       MODEL_PATH: /data/models
       RESPONSE_MODEL: response_predictor_v2.pkl
-      DATABASE_URL: postgresql://${POSTGRES_USER:-barekat}:${POSTGRES_PASSWORD:-barekat}@postgres:5432/${POSTGRES_DB:-barekat_cell_therapy}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-barekat}:${POSTGRES_PASSWORD:-barekat}@postgres:5432/${POSTGRES_DB:-barekat_cell_therapy}
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
@@ -36,7 +36,7 @@ services:
       LOG_JSON: "true"
       MODEL_PATH: /data/models
       RESPONSE_MODEL: response_predictor_v2.pkl
-      DATABASE_URL: postgresql://${POSTGRES_USER:-barekat}:${POSTGRES_PASSWORD:-barekat}@postgres:5432/${POSTGRES_DB:-barekat_cell_therapy}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-barekat}:${POSTGRES_PASSWORD:-barekat}@postgres:5432/${POSTGRES_DB:-barekat_cell_therapy}
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
