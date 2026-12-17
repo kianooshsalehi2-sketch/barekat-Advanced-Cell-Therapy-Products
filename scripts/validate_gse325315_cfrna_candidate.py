@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import gzip
 import hashlib
 import json
 import re
@@ -135,7 +134,7 @@ def evaluate(X: pd.DataFrame, meta: pd.DataFrame, genes: list[str], train_cohort
         raise ValueError("Not enough training members per class for inner validation")
     model = make_pipeline(
         StandardScaler(),
-        LogisticRegression(penalty="l1", solver="liblinear", class_weight="balanced",
+        LogisticRegression(l1_ratio=1.0, solver="liblinear", class_weight="balanced",
                            max_iter=10000, random_state=42),
     )
     cv = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42)
