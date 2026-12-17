@@ -14,6 +14,7 @@ COPY alembic.ini .
 COPY static/ static/
 # Keep the non-patient cohort source/readiness catalog available in standalone images.
 COPY data/real/candidate_studies.json data/real/candidate_studies.json
+COPY data/trl/TRL5_READINESS.json data/trl/TRL5_READINESS.json
 
 # Run application processes as a dedicated non-root identity. Writable data paths
 # are explicit and receive persistent named volumes from Docker Compose.

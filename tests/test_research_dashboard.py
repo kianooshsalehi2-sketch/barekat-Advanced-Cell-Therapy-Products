@@ -128,3 +128,12 @@ def test_dashboard_exposes_trl5_gate_readiness_report():
     assert 'request("/ml/research/trl5/readiness")' in html
     assert "Blocking gaps" in html
     assert "Next actions" in html
+
+
+def test_docker_image_includes_trl5_readiness_register():
+    root = Path(__file__).resolve().parents[1]
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    register = root / "data" / "trl" / "TRL5_READINESS.json"
+
+    assert register.is_file()
+    assert "COPY data/trl/TRL5_READINESS.json data/trl/TRL5_READINESS.json" in dockerfile
