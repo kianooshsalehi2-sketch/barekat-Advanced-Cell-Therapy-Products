@@ -8,18 +8,20 @@ services:
       LOG_JSON: "true"
       MODEL_PATH: /data/models
       RESPONSE_MODEL: response_predictor_v2.pkl
-      DATABASE_URL: postgresql://barekat:barekat@postgres:5432/barekat_cell_therapy
+      DATABASE_URL: postgresql://${POSTGRES_USER:-barekat}:${POSTGRES_PASSWORD:-barekat}@postgres:5432/${POSTGRES_DB:-barekat_cell_therapy}
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
       S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-barekat}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-barekatsecret}
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
-        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
     volumes:
       - ./data:/data
     command: uvicorn barekat_cell_therapy.api.main:app --host 0.0.0.0 --port 8000 --reload
@@ -33,11 +35,13 @@ services:
       LOG_JSON: "true"
       MODEL_PATH: /data/models
       RESPONSE_MODEL: response_predictor_v2.pkl
-      DATABASE_URL: postgresql://barekat:barekat@postgres:5432/barekat_cell_therapy
+      DATABASE_URL: postgresql://${POSTGRES_USER:-barekat}:${POSTGRES_PASSWORD:-barekat}@postgres:5432/${POSTGRES_DB:-barekat_cell_therapy}
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
       S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-barekat}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-barekatsecret}
     depends_on:
       postgres:
         condition: service_healthy
@@ -50,9 +54,9 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: barekat
-      POSTGRES_PASSWORD: barekat
-      POSTGRES_DB: barekat_cell_therapy
+      POSTGRES_USER: ${POSTGRES_USER:-barekat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-barekat}
+      POSTGRES_DB: ${POSTGRES_DB:-barekat_cell_therapy}
     ports:
       - "5432:5432"
     volumes:
@@ -82,21 +86,27 @@ services:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ROOT_USER: barekat
-      MINIO_ROOT_PASSWORD: barekatsecret
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-barekat}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-barekatsecret}
     volumes:
       - minio_data:/data
     command: server /data --console-address ":9001"
 
   minio-init:
     image: minio/mc:latest
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-barekat}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-barekatsecret}
     depends_on:
       - minio
     entrypoint: >
       /bin/sh -c "
-      mc alias set local http://minio:9000 barekat barekatsecret &&
-      mc mb --ignore-existing local/barekat-cell-therapy &&
-      exit 0
+      for i in $(seq 1 30); do
+        mc alias set local http://minio:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
+        mc ready local && break;
+        sleep 2;
+      done &&
+      mc mb --ignore-existing local/barekat-cell-therapy
       "
 
 volumes:
