@@ -508,3 +508,18 @@ def test_password_hash_well_formedness_bounds_and_digest_validation():
     assert not password_hash_is_well_formed("pbkdf2_sha256$9999999$salt$" + "a" * 64)
     assert not password_hash_is_well_formed("pbkdf2_sha256$600000$salt$" + "z" * 64)
     assert not password_hash_is_well_formed("corrupted")
+
+
+def test_deployment_rejects_long_but_low_entropy_secrets():
+    with pytest.raises(ValueError, match="SECRET_KEY"):
+        _valid_staging_settings(secret_key="s" * 48)
+    with pytest.raises(ValueError, match="BOOTSTRAP_ADMIN_TOKEN"):
+        _valid_staging_settings(bootstrap_admin_token="b" * 48)
+    with pytest.raises(ValueError, match="S3_ACCESS_KEY"):
+        _valid_staging_settings(s3_secret_key="m" * 48)
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        _valid_staging_settings(
+            database_url="postgresql+psycopg2://cellforge:" + "p" * 48 + "@postgres/db"
+        )
+    with pytest.raises(ValueError, match="REDIS_URL"):
+        _valid_staging_settings(redis_url="redis://:" + "r" * 48 + "@redis:6379/0")
