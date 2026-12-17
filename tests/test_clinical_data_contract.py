@@ -27,6 +27,7 @@ def _cohort(study: str, center: str, prefix: str) -> pd.DataFrame:
                 "percent_positive_tumor_cells",
                 "percent_positive_tumor_cells",
             ],
+            "CD19_Assay_Protocol": ["FACSLyric_panel_v1", "FACSLyric_panel_v1"],
             "Response_Definition": ["Lugano_ORR_day_90", "Lugano_ORR_day_90"],
             "Response_Assessment_Day": [90, 90],
             "Treatment_Response": [1, 0],
@@ -132,4 +133,18 @@ def test_percent_positive_values_still_enforce_the_percent_range():
     frame = _cohort("STUDY-A", "CENTER-A", "DEV")
     frame["CD19_Surface_Expression_Value"] = [101.0, 20.0]
     with pytest.raises(ValueError, match="within 0-100"):
+        validate_cd19_surface_expression_cohort(frame)
+
+
+def test_different_assay_protocols_within_cohort_are_rejected():
+    frame = _cohort("STUDY-A", "CENTER-A", "DEV")
+    frame.loc[1, "CD19_Assay_Protocol"] = "different_panel_or_gating"
+    with pytest.raises(ValueError, match="one documented flow-cytometry assay protocol"):
+        validate_cd19_surface_expression_cohort(frame)
+
+
+def test_mixed_preinfusion_timepoints_within_cohort_are_rejected():
+    frame = _cohort("STUDY-A", "CENTER-A", "DEV")
+    frame.loc[1, "Collection_Timepoint"] = "pre_infusion"
+    with pytest.raises(ValueError, match="one pre-treatment collection timepoint"):
         validate_cd19_surface_expression_cohort(frame)
