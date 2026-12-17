@@ -41,22 +41,42 @@ def upgrade() -> None:
             FOR EACH STATEMENT EXECUTE FUNCTION prevent_audit_log_mutation()
             """
         )
-        # Keep the application database role separate from the audit table owner.
-        owner_role = bind.execute(
-            sa.text("SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, rolcanlogin FROM pg_roles WHERE rolname = :name"),
-            {"name": "barekat_audit_owner"},
-        ).first()
-        if owner_role is None:
-            op.execute(
-                "CREATE ROLE barekat_audit_owner NOLOGIN NOSUPERUSER NOCREATEDB "
-                "NOCREATEROLE NOREPLICATION NOBYPASSRLS"
-            )
-        elif any(owner_role):
-            raise RuntimeError("barekat_audit_owner has unsafe role attributes")
-
+        # A privileged migration identity owns the audit table; the runtime identity is not a member.
+        from barekat_cell_therapy.core.config import get_settings
+        settings = get_settings()
+        op.execute("GRANT barekat_audit_owner TO CURRENT_USER")
         op.execute("ALTER TABLE audit_logs OWNER TO barekat_audit_owner")
+        op.execute("REVOKE barekat_audit_owner FROM CURRENT_USER")
         op.execute("REVOKE ALL ON TABLE audit_logs FROM PUBLIC")
-        op.execute("GRANT SELECT, INSERT ON TABLE audit_logs TO CURRENT_USER")
+        app_role = settings.app_database_role
+        if app_role:
+            app_role_row = bind.execute(
+                sa.text(
+                    "SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, rolcanlogin "
+                    "FROM pg_roles WHERE rolname = :role"
+                ),
+                {"role": app_role},
+            ).first()
+            if app_role_row is None or any(app_role_row[:5]) or not app_role_row[5]:
+                raise RuntimeError("APP_DATABASE_ROLE must be a non-privileged login role")
+            membership = bind.execute(
+                sa.text(
+                    "SELECT 1 FROM pg_auth_members m "
+                    "JOIN pg_roles r ON r.oid = m.roleid "
+                    "JOIN pg_roles u ON u.oid = m.member "
+                    "WHERE r.rolname = :owner AND u.rolname = :app"
+                ),
+                {"owner": "barekat_audit_owner", "app": app_role},
+            ).first()
+            if membership is not None:
+                raise RuntimeError("APP_DATABASE_ROLE must not inherit barekat_audit_owner")
+            quoted_app_role = bind.execute(
+                sa.text("SELECT quote_ident(:role)"), {"role": app_role}
+            ).scalar_one()
+        else:
+            quoted_app_role = "CURRENT_USER"
+        op.execute(f"GRANT SELECT, INSERT ON TABLE audit_logs TO {quoted_app_role}")
+
         sequence_name = bind.execute(
             sa.text(
                 "SELECT format('%I.%I', n.nspname, c.relname) "
@@ -67,7 +87,7 @@ def upgrade() -> None:
         if not sequence_name:
             raise RuntimeError("audit_logs identity sequence is missing")
         op.execute(f"REVOKE ALL ON SEQUENCE {sequence_name} FROM PUBLIC")
-        op.execute(f"GRANT USAGE, SELECT ON SEQUENCE {sequence_name} TO CURRENT_USER")
+        op.execute(f"GRANT USAGE, SELECT ON SEQUENCE {sequence_name} TO {quoted_app_role}")
     elif bind.dialect.name == "sqlite":
         op.execute(
             """
