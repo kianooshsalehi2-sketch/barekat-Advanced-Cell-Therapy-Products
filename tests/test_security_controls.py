@@ -907,3 +907,54 @@ def test_metrics_endpoint_has_independent_request_limit():
     limited = client.get("/metrics")
     assert limited.status_code == 429
     assert limited.headers["Retry-After"] == "60"
+
+
+def _valid_production_settings_values():
+    base = _valid_staging_settings().model_dump()
+    redis_password = secrets.token_urlsafe(40)
+    database_password = secrets.token_urlsafe(40)
+    base.update({
+        "app_env": "production",
+        "database_url": (
+            "postgresql+psycopg2://cellforge:"
+            f"{database_password}@db.example.test/cellforge?sslmode=verify-full"
+        ),
+        "redis_url": f"rediss://:{redis_password}@redis.example.test:6380/0",
+        "celery_broker_url": f"rediss://:{redis_password}@redis.example.test:6380/1",
+        "celery_result_backend": f"rediss://:{redis_password}@redis.example.test:6380/2",
+        "s3_endpoint": "https://s3.example.test",
+    })
+    return base
+
+
+def test_production_requires_verified_tls_for_all_remote_services():
+    values = _valid_production_settings_values()
+    assert Settings(**values).app_env == "production"
+
+    with pytest.raises(ValueError, match="sslmode=verify-full"):
+        Settings(**{**values, "database_url": values["database_url"].replace(
+            "sslmode=verify-full", "sslmode=require"
+        )})
+    with pytest.raises(ValueError, match="rediss:// TLS"):
+        Settings(**{**values, "redis_url": values["redis_url"].replace("rediss://", "redis://")})
+    with pytest.raises(ValueError, match="S3_ENDPOINT must use HTTPS"):
+        Settings(**{**values, "s3_endpoint": "http://s3.example.test"})
+
+
+def test_hsts_header_is_added_only_for_production(monkeypatch):
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware, "get_settings",
+        lambda: SimpleNamespace(app_env="production", api_prefix="/api/v1"),
+    )
+    app = FastAPI()
+    app.add_middleware(middleware.SecurityHeadersMiddleware)
+
+    @app.get("/api/v1/health")
+    def endpoint():
+        return {"ok": True}
+
+    response = TestClient(app).get("/api/v1/health")
+    assert response.headers["Strict-Transport-Security"] == "max-age=31536000"
