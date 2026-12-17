@@ -51,7 +51,7 @@
       "id": "toxicity_cohorts",
       "title": "مجموعه‌های بالینی مستقل برای CRS، ICANS و ICAHT",
       "status": "PARTIAL",
-      "progress": "A 41-row anonymous WRS/CRS/ICANS supporting-value cohort from a three-center JCI207142 study is acquired by the CI workflow and has a reproducible exploratory analysis. It is useful for source-reproduction and post-infusion association discovery only; seven ICANS-positive observations, no patient/site/product crosswalk and post-infusion timing prevent model validation. The 245-patient BCMA-ICAHT cohort remains a protected data request; CIBMTR's 927-patient publication is aggregate-only because individual-level access is explicitly unavailable. A 245-patient seven-center Dutch CD19/axi-cel population-based CAR-HEMATOTOX external-validation cohort is now registered as an acquisition candidate; row-level data permission and daily platelet time series remain unverified. Two additional external candidates are catalogued but not acquired: an eight-center 444-patient CD19/LBCL cohort supports late neutropenic ICAHT but explicitly lacks granular platelet data for T-ICAHT; a 98-patient two-center preprint reports external proteomic panels for grade >=2 CRS/ICANS (Moffitt AUC 0.76/0.67), with raw mass-spectrometry data available on reasonable request but not yet obtained.",
+      "progress": "A 41-row anonymous WRS/CRS/ICANS supporting-value cohort from a three-center JCI207142 study is acquired by the CI workflow and has a reproducible exploratory analysis. It is useful for source-reproduction and post-infusion association discovery only; seven ICANS-positive observations, no patient/site/product crosswalk and post-infusion timing prevent model validation. The 245-patient BCMA-ICAHT cohort remains a protected data request; CIBMTR's 927-patient publication is aggregate-only because individual-level access is explicitly unavailable. A 245-patient seven-center Dutch CD19/axi-cel population-based CAR-HEMATOTOX external-validation cohort is now registered as an acquisition candidate; row-level data permission and daily platelet time series remain unverified. Two additional external candidates are catalogued but not acquired: an eight-center 444-patient CD19/LBCL cohort supports late neutropenic ICAHT but explicitly lacks granular platelet data for T-ICAHT; a 98-patient two-center preprint reports external proteomic panels for grade >=2 CRS/ICANS (Moffitt AUC 0.76/0.67), with raw mass-spectrometry data available on reasonable request but not yet obtained. The highest-priority platelet-specific T-ICAHT source is now registered: the published 744-patient, four-center CD19 development cohort plus three independent external cohorts totaling 599 patients. The authors make supporting datasets available on reasonable request subject to ethics/institutional approval. A second 169-patient CHU Rennes longitudinal ICAHT cohort is also registered; its platelet-series availability is unconfirmed.",
       "evidence": [
         "JCI207142: a 41-patient plasma WRS cohort recruited across three clinical centers. The CI downloader pins the supplemental XLSX by exact byte-size/SHA-256 and emits 41 anonymous ordered observations; no publisher patient ID or row-level center/product/indication crosswalk is supplied.",
         "Reproducible analysis in scripts/analyze_jci207142_wrs.py (5,000 deterministic row bootstrap): post-infusion WRS vs CRS grade Spearman rho=0.663 (95% CI 0.460–0.797); vs ICANS grade rho=0.563 (95% CI 0.349–0.717).",
@@ -63,7 +63,9 @@
         "Other candidate cohorts remain insufficient: GSE200296 has 40 CRS vs 3 no-CRS samples; Haematologica has a 61-to-53 sample/subject discrepancy and no staged patient-level expression matrix; GSE269379 is ICANS-enriched without adequate controls.",
         "de Boer et al. (Blood Advances 2025) report a population-based Dutch cohort of 245 R/R LBCL patients treated with axi-cel across seven centers; this is an independent clinical hematotoxicity candidate, not CellForge evidence. Public sources reviewed here do not establish authorized row-level access or daily platelet coverage needed for T-ICAHT.",
         "Cell Therapy Consortium 2026 late-cytopenia study: 444 patients across eight centers; 307 with complete hematologic data and 103 late neutropenic ICAHT cases. Authors explicitly state granular platelet data were insufficient to assess thrombocytopenic ICAHT. This is not a T-ICAHT validation set.",
-        "Irajizad et al. medRxiv preprint (posted 2 May 2026): 98 prospectively followed patients across MD Anderson (39 plasma, discovery) and Moffitt (59 serum, test) with grade >=2 CRS/ICANS outcomes. Reported Moffitt AUCs: 0.76 CRS, 0.67 ICANS. Raw proteomics data are available from the corresponding author on reasonable request and have not been acquired."
+        "Irajizad et al. medRxiv preprint (posted 2 May 2026): 98 prospectively followed patients across MD Anderson (39 plasma, discovery) and Moffitt (59 serum, test) with grade >=2 CRS/ICANS outcomes. Reported Moffitt AUCs: 0.76 CRS, 0.67 ICANS. Raw proteomics data are available from the corresponding author on reasonable request and have not been acquired.",
+        "Rejeski et al., Blood 2025: 744 adult patients across four centers used to develop T-ICAHT, with three independent external validation cohorts totaling 599 (Sheba NHL n=135, BCMA-MM n=191, adult/pediatric B-ALL n=273). The paper states patient-level datasets are available on reasonable request from corresponding author Roni Shouval subject to institutional and ethical approvals.",
+        "CHU Rennes 2026 cohort: 169 adult patients with at least two blood tests/month for at least 90 days; published endpoints include ANC-based early/late ICAHT and ASTCT CRS/ICANS. The paper says individual data are available on request; platelet availability in the raw CBC series is not verified."
       ],
       "blocking_gaps": [
         "The JCI207142 source is a small post-infusion monitoring cohort; its anonymous row keys cannot support center-held-out validation, cross-study patient de-duplication or product-stratified assessment.",
@@ -73,9 +75,13 @@
         "CRS, ICANS and ICAHT require distinct endpoints, time origins, grading rules, assay types and adequately powered cohorts.",
         "The Dutch 245-patient cohort's row-level data access route and day-relative platelet observation coverage have not been confirmed.",
         "The 444-patient consortium cohort does not contain granular platelet time series and cannot be used to validate the dynamic T-ICAHT platelet algorithm.",
-        "The 98-patient proteomics cohort's patient-level data and raw matrix are not in the repository; it is a preprint and the Moffitt serum/MD Anderson plasma matrix shift needs review before transfer analysis."
+        "The 98-patient proteomics cohort's patient-level data and raw matrix are not in the repository; it is a preprint and the Moffitt serum/MD Anderson plasma matrix shift needs review before transfer analysis.",
+        "The T-ICAHT 744 + 599 dataset has not been requested or received; raw platelet day series, source algorithm version, transfusion events and censoring fields require author confirmation.",
+        "The Rennes 169 cohort is single-center and its publication focuses on ANC; raw day-level platelet availability and suitability for platelet T-ICAHT remain unconfirmed."
       ],
       "next_actions": [
+        "Submit a formal institutional data-access request to Roni Shouval (shouvalr@mskcc.org) for the 744-patient T-ICAHT development cohort and all three separate external-validation cohorts (n=599), requesting raw de-identified platelet time series, source labels, same-day repeats, transfusions, censoring, center/product and author-code version.",
+        "Request the de-identified longitudinal CBC dataset from the CHU Rennes corresponding author; first confirm whether raw platelet counts and infusion-relative sample-day offsets are included before classifying it as a T-ICAHT validation candidate.",
         "Request de-identified longitudinal clinical data from the Cell Therapy Consortium through an authorized PI only for late neutropenia/overall cytopenia; explicitly exclude T-ICAHT because granular platelet data were not available in the published analysis.",
         "Request the proteomic data and exact panel-scoring specification from the corresponding author; verify PRIDE deposit, raw matrix availability, ASTCT labels, product and assay-batch metadata before a separate locked replication.",
         "Through an authorized institutional PI, contact the Dutch cohort authors/registry to ask for de-identified longitudinal CBC/platelet records, site/product metadata and the approved access process; do not ingest until DUA/ethics approval and day-coverage audit pass.",
@@ -97,7 +103,10 @@
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC13584100/",
         "https://pubmed.ncbi.nlm.nih.gov/42341321/",
         "https://www.medrxiv.org/content/10.64898/2026.03.29.26349664v2.full",
-        "https://pubmed.ncbi.nlm.nih.gov/41959837/"
+        "https://pubmed.ncbi.nlm.nih.gov/41959837/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12783514/",
+        "https://github.com/Shouval-Lab/T-ICAHT-Grading",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13570221/"
       ]
     },
     {
