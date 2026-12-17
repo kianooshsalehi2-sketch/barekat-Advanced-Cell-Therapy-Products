@@ -11,6 +11,7 @@ CellForge currently stores patient-like identifiers and HLA/antigen values in da
 - HMAC-SHA-256 blind indexes for the minimum equality-search use cases. Blind indexes are not reversible and remain sensitive; protect them as restricted metadata.
 - Key ring stored outside the database in AWS Secrets Manager, with keys protected by KMS. Do not store production encryption keys or plaintext key-ring JSON in repository files or environment examples.
 - Key identifiers in ciphertext envelopes so old keys remain available for decryption during a controlled rotation window.
+- Patient-derived object-key components must use a keyed HMAC (not plain SHA-256) with a stable object-key HMAC context; retain the HMAC key while old object paths are referenced. Existing SHA-256 object names are encrypted in place by the migration script and are not rewritten during that migration.
 - S3 SSE-KMS and TLS; Redis TLS; strong database and backup encryption; managed credentials; separation of duties.
 - Strict no-plaintext fallback in staging/production.
 

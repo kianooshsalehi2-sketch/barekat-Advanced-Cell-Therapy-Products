@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 
 import pytest
@@ -185,3 +186,16 @@ def test_non_development_phi_startup_requires_both_migration_markers(monkeypatch
         ))
     assert_phi_migration_complete(engine)
     engine.dispose()
+
+
+
+def test_patient_object_key_components_use_keyed_hmac(monkeypatch):
+    _configure_dev(monkeypatch)
+    from barekat_cell_therapy.core.storage import StorageService
+
+    patient_id = "DEMO_PATIENT_OBJECT_KEY_001"
+    component = StorageService._opaque_component(patient_id)
+
+    assert component == blind_index(patient_id, "storage.patient-object-key")
+    assert component != hashlib.sha256(patient_id.encode("utf-8")).hexdigest()
+    assert patient_id not in component

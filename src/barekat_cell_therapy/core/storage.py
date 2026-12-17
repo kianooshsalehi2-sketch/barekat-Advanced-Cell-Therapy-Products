@@ -1,6 +1,5 @@
 """File storage service on MinIO/S3."""
 
-import hashlib
 import io
 import json
 from pathlib import Path
@@ -9,7 +8,7 @@ import boto3
 from botocore.client import Config
 
 from barekat_cell_therapy.core.config import get_settings
-from barekat_cell_therapy.core.phi import decrypt_value, encrypt_value
+from barekat_cell_therapy.core.phi import blind_index, decrypt_value, encrypt_value
 
 
 class StorageService:
@@ -144,7 +143,7 @@ class StorageService:
     @staticmethod
     def _opaque_component(value: str) -> str:
         """Avoid raw subject identifiers and path traversal in object-key components."""
-        return hashlib.sha256(value.encode("utf-8")).hexdigest()
+        return blind_index(value, "storage.patient-object-key")
 
     def profile_key(self, patient_id: str, project_id: str | None = None) -> str:
         prefix = f"projects/{project_id}/" if project_id else ""
