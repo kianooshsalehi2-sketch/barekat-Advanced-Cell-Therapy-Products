@@ -33,6 +33,8 @@ def register_patient(
 ) -> PatientResponse:
     existing = therapy.get_patient(db, payload.patient_id)
     if existing:
+        # Do not let an unassigned clinician enumerate existing patient identifiers.
+        require_patient_access(db, user, payload.patient_id)
         raise HTTPException(status_code=409, detail="Patient already exists")
     return therapy.create_patient(db, payload, actor_id=user.user_id if user else None)
 
