@@ -174,6 +174,69 @@ def verify_gse290722(root: Path) -> dict[str, Any]:
     }
 
 
+def verify_gse290722_feature_map(feature_map: list[dict[str, str]]) -> dict[str, Any]:
+    """Validate GSE290722's PBMC-only mappings without implying cfRNA compatibility."""
+    if not feature_map:
+        raise ValueError("Combined feature map is empty")
+    headers = set(feature_map[0])
+    if "source_GSE290722" not in headers:
+        raise ValueError("Feature map does not include GSE290722")
+
+    composition = next(
+        (
+            row for row in feature_map
+            if row["feature"] == "Baseline PBMC immune-cell composition"
+        ),
+        None,
+    )
+    if (
+        composition is None
+        or composition["source_GSE290722"]
+        != "measured baseline single-cell matrices and annotations"
+    ):
+        raise ValueError("GSE290722 PBMC composition mapping is missing")
+
+    annotations = next(
+        (
+            row for row in feature_map
+            if row["feature"] == "PBMC cell type and compartment annotations"
+        ),
+        None,
+    )
+    if (
+        annotations is None
+        or annotations["source_GSE290722"] != "per-cell author metadata"
+    ):
+        raise ValueError("GSE290722 per-cell annotation mapping is missing")
+
+    rule = composition.get("rule", "").lower()
+    if "do not merge with cfrna" not in rule or "protein assays" not in rule:
+        raise ValueError(
+            "GSE290722 feature map must prohibit cross-modality PBMC/cfRNA/protein pooling"
+        )
+
+    cf_rna = next(
+        (row for row in feature_map if row["feature"] == "Pretreatment plasma cfRNA expression"),
+        None,
+    )
+    if (
+        cf_rna is None
+        or cf_rna["source_GSE290722"] != "no"
+        or cf_rna["source_GSE325315"] != "measured raw gene counts (91 patients)"
+    ):
+        raise ValueError(
+            "GSE290722 must remain excluded from the pretreatment plasma cfRNA feature track"
+        )
+
+    return {
+        "status": "PASS",
+        "gse290722_pbmc_composition_mapping": True,
+        "gse290722_per_cell_annotation_mapping": True,
+        "gse290722_in_cfRNA_feature_track": False,
+        "cross_modality_pooling": False,
+    }
+
+
 def main() -> int:
     real_dir = ROOT / "data/real/JCI207142_WRS"
     jci_report = json.loads(
@@ -241,27 +304,13 @@ def main() -> int:
         raise ValueError("Synthetic cohort is misclassified in the combined catalog")
 
     _, feature_map = read_csv(ROOT / "data/combined/feature_map.csv")
-    feature_headers = feature_map[0].keys() if feature_map else []
-    if "source_GSE290722" not in feature_headers:
-        raise ValueError("Feature map does not include GSE290722")
-    baseline_feature = next(
-        (
-            row for row in feature_map
-            if row["feature"] == "Baseline PBMC single-cell RNA expression"
-        ),
-        None,
-    )
-    if (
-        baseline_feature is None
-        or baseline_feature["source_GSE290722"]
-        != "measured baseline; 32 processed matrices"
-    ):
-        raise ValueError("GSE290722 baseline expression feature mapping is missing")
+    gse290722_feature_map = verify_gse290722_feature_map(feature_map)
 
     result = {
         "status": "PASS",
         "clinical_use": False,
         "gse290722": gse290722,
+        "gse290722_feature_map": gse290722_feature_map,
         "jci207142_real_rows": len(jci_rows),
         "synthetic_rows": len(synthetic_rows),
         "catalog_cohorts": len(catalog),
