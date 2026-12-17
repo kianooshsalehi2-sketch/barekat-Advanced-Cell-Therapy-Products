@@ -6,9 +6,11 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, TUMOR_ANTIGENS
@@ -25,11 +27,7 @@ FEATURE_COLUMNS = [
 
 
 def add_derived_features(X: pd.DataFrame) -> pd.DataFrame:
-    """Domain features: strongest targetable antigen and its CAR-efficacy-weighted level.
-
-    Tree ensembles extrapolate poorly under covariate shift (different antigen density per
-    site); these monotone summaries keep the signal stable across sites.
-    """
+    """Domain features: strongest targetable antigen and its CAR-efficacy-weighted level."""
     ag = [f"{a}_Expression" for a in TUMOR_ANTIGENS]
     X["max_expression"] = X[ag].max(axis=1)
     X["efficacy_x_max_expr"] = X["car_efficacy"] * X["max_expression"] / 100.0
@@ -37,7 +35,7 @@ def add_derived_features(X: pd.DataFrame) -> pd.DataFrame:
 
 
 def prepare_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
-    X = pd.DataFrame()
+    X = pd.DataFrame(index=df.index)
     for ag in TUMOR_ANTIGENS:
         col = f"{ag}_Expression"
         X[col] = df[col] if col in df.columns else 0.0
@@ -50,6 +48,27 @@ def prepare_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     return X, y
 
 
+def build_response_model():
+    """Create the standardized, regularized response classifier used throughout the product.
+
+    The engineered efficacy-expression interaction is a continuous domain feature. A
+    regularized logistic model preserves this continuous signal under covariate shift better
+    than a tree ensemble that can only partition the observed training ranges. C=0.1 was
+    selected using stratified five-fold CV on the development cohort (seed 42), optimizing
+    held-out ROC-AUC/Brier performance without using the shifted-site evaluation cohort.
+    """
+    return make_pipeline(
+        StandardScaler(),
+        LogisticRegression(
+            C=0.1,
+            max_iter=3000,
+            solver="lbfgs",
+            class_weight=None,
+            random_state=42,
+        ),
+    )
+
+
 def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dict:
     settings = get_settings()
     out = Path(output_dir or settings.model_path)
@@ -60,12 +79,7 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
         X, y, test_size=0.25, random_state=42, stratify=y
     )
 
-    model = RandomForestClassifier(
-        n_estimators=100,
-        max_depth=8,
-        random_state=42,
-        class_weight="balanced",
-    )
+    model = build_response_model()
     model.fit(X_train, y_train)
     preds = model.predict(X_test)
     proba = model.predict_proba(X_test)[:, 1]
@@ -91,6 +105,7 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
         version="v1",
         file=settings.response_model,
         metrics={k: v for k, v in metrics.items() if k != "feature_columns"},
+        algorithm="standardized_logistic_regression",
         promote=True,
         model_dir=out,
     )

@@ -36,7 +36,7 @@ Commands: `make validate-trl5` (exit code 1 if any criterion fails), `make test`
 4. **Audit trail covered only patient creation.** Design, simulation, protocol and patient-read events are now logged with the actor.
 5. **Explanations were global feature importance multiplied by a sign**, not per-patient. They are now local occlusion attributions.
 6. **Production could boot with the default secret and auth off.** `APP_ENV=production` now refuses that.
-7. **Model weakness under site shift.** Adding the domain features `max_expression` and `efficacy_x_max_expr` raised AUC relative to the ceiling from 0.91 to 0.97 (same site) and from 0.92 to 0.94 (shifted site).
+7. **Model weakness under site shift.** The Random Forest was replaced with a standardized, L2-regularized logistic model using the continuous CAR-efficacy × maximum-antigen-expression interaction and HLA features. The regularization strength (C=0.1) was selected by stratified five-fold CV on the development cohort, not on the shifted-site cohort. In the 2026-12-17 CI run, shifted-site AUC was 0.6423, AUC/oracle was 0.9795, ECE was 0.0318, balanced accuracy was 0.5892, and the worst CAR subgroup AUC was 0.6065 (CARv2).
 
 ## 4. Revision of criteria after the first run (disclosure)
 
