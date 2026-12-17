@@ -213,10 +213,11 @@
         "timing": "pre-lymphodepletion or pre-infusion; sample date must be before infusion",
         "assay_protocol": "recorded from data dictionary, including gating/normalization and instrument/reagent details where provided",
         "value_column": "CD19_Surface_Expression_Value",
-        "measurement_unit_policy": "Units must be source-defined and explicit. Percent scales enforce 0–100; MFI/normalized MFI/molecules-per-cell retain their native scale. Exact same unit and protocol required across cohorts."
+        "measurement_unit_policy": "Units must be source-defined and explicit. Percent scales enforce 0–100; MFI/normalized MFI/molecules-per-cell retain their native scale. Exact same unit and protocol required across cohorts.",
+        "protocol_column": "CD19_Assay_Protocol"
       },
       "intake_validator": "src/barekat_cell_therapy/ml/clinical_data_contract.py",
-      "external_validation_gate": "requires second source study with disjoint patients and centers and matching assay, units, endpoint, timepoint and product scope",
+      "external_validation_gate": "requires distinct source study and center, one uniform pre-treatment timepoint, matched source-defined units and assay protocol, outcome definition/day/product, no direct patient ID overlap, and an approved cross-study identity crosswalk to verify no repeated participants",
       "cli": "scripts/audit_clinical_cohort_intake.py",
       "model_trained": false,
       "external_validation_performed": false,
@@ -229,7 +230,8 @@
         "Clinical product must be an actual named product, not CARv1/v2/v3 simulator labels",
         "Validator checks eligibility only and does not fit or validate a predictive model"
       ],
-      "publication_data_access_status": "patient-level FC values, exact assay units and sample-outcome crosswalk require corresponding-author reasonable request and institutional approval"
+      "publication_data_access_status": "patient-level FC values, exact assay units and sample-outcome crosswalk require corresponding-author reasonable request and institutional approval",
+      "clinical_validity_claim": false
     },
     {
       "track_id": "bcma_surface_flow_rrmm_candidate",
