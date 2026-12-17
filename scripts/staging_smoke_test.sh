@@ -45,12 +45,14 @@ export POSTGRES_DB="cellforge_staging"
 export MINIO_ROOT_USER="cellforge"
 export MINIO_ROOT_PASSWORD="$(openssl rand -hex 24)"
 export AUTH_TEST_PASSWORD="$(openssl rand -hex 18)"
+export BOOTSTRAP_ADMIN_TOKEN="$(openssl rand -hex 32)"
 
 cat > .env <<EOF
 APP_ENV=staging
 DEBUG=false
 AUTH_REQUIRED=true
 SECRET_KEY=${SECRET_KEY}
+BOOTSTRAP_ADMIN_TOKEN=${BOOTSTRAP_ADMIN_TOKEN}
 POSTGRES_USER=${POSTGRES_USER}
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 POSTGRES_DB=${POSTGRES_DB}
@@ -101,7 +103,9 @@ fi
 
 USER_EMAIL="cellforge-stage-$(date +%s)@example.test"
 REGISTER_PAYLOAD=$(printf '{"email":"%s","password":"%s","role":"admin"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
-curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/register -H 'Content-Type: application/json' -d "$REGISTER_PAYLOAD" >/tmp/cellforge-register.json
+curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/register \
+  -H "X-Bootstrap-Token: $BOOTSTRAP_ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' -d "$REGISTER_PAYLOAD" >/tmp/cellforge-register.json
 LOGIN_PAYLOAD=$(printf '{"email":"%s","password":"%s"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
 LOGIN=$(curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/login -H 'Content-Type: application/json' -d "$LOGIN_PAYLOAD")
 TOKEN=$(python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])' <<< "$LOGIN")
