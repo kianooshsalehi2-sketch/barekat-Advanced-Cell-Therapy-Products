@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+
+import structlog
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
@@ -14,6 +16,8 @@ from barekat_cell_therapy.pipeline.car_design import design_car
 from barekat_cell_therapy.pipeline.protocol import generate_protocol
 from barekat_cell_therapy.pipeline.simulation import simulate_therapy
 from barekat_cell_therapy.pipeline.target_selection import select_best_target
+logger = structlog.get_logger(__name__)
+
 from barekat_cell_therapy.schemas import (
     AntigenExpression,
     CarDesignRequest,
@@ -86,9 +90,9 @@ def create_patient(
         from barekat_cell_therapy.core.metrics import PATIENT_COUNTER
 
         PATIENT_COUNTER.inc()
-    except Exception:
-        pass
-    from barekat_cell_therapy.services.audit import write_audit
+    except Exception as exc:
+        # Metrics are non-critical, but instrumentation failures must remain observable.
+        logger.warning("patient_counter_update_failed", error_type=type(exc).__name__)
 
     write_audit(
         db,
@@ -242,8 +246,9 @@ def run_simulation(
 
         outcome = "responder" if result.get("predicted_response") else "non_responder"
         SIMULATION_COUNTER.labels(outcome=outcome).inc()
-    except Exception:
-        pass
+    except Exception as exc:
+        # Keep the clinical research workflow available while exposing telemetry failures.
+        logger.warning("simulation_counter_update_failed", error_type=type(exc).__name__)
     write_audit(
         db,
         "simulation.run",
