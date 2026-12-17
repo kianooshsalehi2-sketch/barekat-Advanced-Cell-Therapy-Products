@@ -46,10 +46,13 @@ def test_aes_gcm_rejects_tampered_ciphertext(monkeypatch):
     _configure_dev(monkeypatch)
     envelope = encrypt_value("sensitive-value", "patients.field")
     prefix, key_id, payload = envelope.split(":", 2)
-    replacement = "A" if payload[-1] != "A" else "B"
+    padding = "=" * (-len(payload) % 4)
+    raw = bytearray(base64.urlsafe_b64decode(payload + padding))
+    raw[-1] ^= 0x01
+    tampered = base64.urlsafe_b64encode(bytes(raw)).decode("ascii").rstrip("=")
 
     with pytest.raises(ValueError, match="authentication failed"):
-        decrypt_value(f"{prefix}:{key_id}:{payload[:-1]}{replacement}", "patients.field")
+        decrypt_value(f"{prefix}:{key_id}:{tampered}", "patients.field")
 
 
 def test_blind_index_is_keyed_stable_and_context_separated(monkeypatch):
