@@ -1,6 +1,7 @@
 """API security, input-contract, error-handling and cross-resource regression tests."""
 
 from datetime import datetime, timedelta, timezone
+import secrets
 import uuid
 
 import jwt
@@ -196,26 +197,41 @@ def test_staging_rejects_development_security_defaults():
     with pytest.raises(ValueError, match="SECRET_KEY"):
         Settings(app_env="staging", auth_required=True)
     with pytest.raises(ValueError, match="AUTH_REQUIRED"):
-        Settings(app_env="staging", secret_key="CellForgeAppKey2026_7qM9xT4pR2vA", auth_required=False)
+        Settings(
+            app_env="staging",
+            secret_key=secrets.token_urlsafe(48),
+            auth_required=False,
+        )
     with pytest.raises(ValueError, match="BOOTSTRAP_ADMIN_TOKEN"):
-        Settings(app_env="staging", secret_key="CellForgeAppKey2026_7qM9xT4pR2vA", auth_required=True)
-    assert Settings(
+        Settings(
+            app_env="staging",
+            secret_key=secrets.token_urlsafe(48),
+            auth_required=True,
+        )
+
+    redis_password = secrets.token_urlsafe(40)
+    valid = Settings(
         app_env="staging",
-        secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
+        secret_key=secrets.token_urlsafe(48),
         auth_required=True,
-        bootstrap_admin_token="CellForgeBootstrap2026_8nQ4zY7pK3",
+        bootstrap_admin_token=secrets.token_urlsafe(48),
         storage_backend="s3",
         s3_access_key="cellforge-test",
-        s3_secret_key="CellForgeMinioSecret2026_6rW2xP9kN4",
-        database_url="postgresql+psycopg2://cellforge:DbSecretCellForge2026_8Kq3mT5vX9@postgres:5432/cellforge",
-        redis_url="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/0",
-        celery_broker_url="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/1",
-        celery_result_backend="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/2",
+        s3_secret_key=secrets.token_urlsafe(48),
+        database_url=(
+            "postgresql+psycopg2://cellforge:"
+            f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge"
+        ),
+        redis_url=f"redis://:{redis_password}@redis:6379/0",
+        celery_broker_url=f"redis://:{redis_password}@redis:6379/1",
+        celery_result_backend=f"redis://:{redis_password}@redis:6379/2",
         phi_encryption_enabled=True,
         phi_encryption_active_key_id="test-1",
-        phi_encryption_keys_json='{"test-1":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}',
+        phi_encryption_keys_json=json.dumps({
+            "test-1": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+        }),
     )
-
+    assert valid.app_env == "staging"
 
 def test_staging_first_admin_requires_bootstrap_header(api_client, monkeypatch):
     settings = get_settings()
