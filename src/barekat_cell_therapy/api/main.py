@@ -109,10 +109,11 @@ def create_app() -> FastAPI:
         safe_errors = [
             {
                 "loc": [str(part) for part in error.get("loc", ())],
-                "msg": str(error.get("msg", "Invalid value")),
+                # Never echo Pydantic's dynamic message/context; validators may include input values.
+                "msg": "Invalid value",
                 "type": str(error.get("type", "value_error")),
             }
-            for error in exc.errors(include_input=False, include_context=False)
+            for error in exc.errors()
         ]
         return JSONResponse(status_code=422, content={"detail": safe_errors})
 
