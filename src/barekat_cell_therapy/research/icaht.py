@@ -1,9 +1,10 @@
-"""Research-only T-ICAHT platelet grading using public Shouval Lab R rules.
+"""Research-only T-ICAHT platelet grading derived from the pinned public R README.
 
-This module follows the operational rules in the public GitHub README. The
-published article's late-grade table and README/R implementation differ on
-minimum observation count and threshold operators. The selected source-code
-variant and discrepancy are exposed in every result. Not clinical software.
+The implementation uses the source's endpoint-mean imputation and six-day
+gap-bridging rules. It deliberately applies the late two-observation gate
+after progression/follow-up censoring, whereas the public R README calculates
+its preliminary count before censoring. That safety deviation and duplicate-
+day handling are returned with every result. This is not clinical software.
 """
 from __future__ import annotations
 
@@ -19,19 +20,64 @@ EARLY_END: Final = 37
 LATE_START: Final = 31
 LATE_END: Final = 100
 MAX_SHORT_GAP: Final = 6
-LATE_RULE_VARIANT: Final = (
-    "shouval_public_readme_r_code_replication_not_article_adjudicated"
+
+SOURCE_REPOSITORY: Final = "https://github.com/Shouval-Lab/T-ICAHT-Grading"
+SOURCE_CODE_COMMIT: Final = "138280d674cf3bc518057daae2f464b5f397ef4f"
+SOURCE_README_URL: Final = (
+    "https://raw.githubusercontent.com/Shouval-Lab/T-ICAHT-Grading/"
+    f"{SOURCE_CODE_COMMIT}/README.md"
+)
+SOURCE_TREE_URL: Final = (
+    f"{SOURCE_REPOSITORY}/tree/{SOURCE_CODE_COMMIT}"
 )
 EARLY_RULE_VARIANT: Final = (
-    "shouval_public_readme_days_0_37_inclusive_thresholds_gap_bridge_le_6"
+    "pinned_shouval_r_readme_days_0_37_endpoint_mean_imputation_gap_le_6"
 )
-ARTICLE_CODE_DISCREPANCIES: Final = [
-    "The public README/R implementation evaluates early T-ICAHT over days 0-37; the published T-ICAHT table defines days 0-30.",
-    "The public R implementation bridges internal gaps of up to 6 days; the article describes counting nonstable recovery periods shorter than 3 days.",
-    "The public R implementation uses inclusive <=50 and <=20 thresholds; the published table uses strict <50 and <20 thresholds.",
-    "The public R implementation requires at least two observations meeting late thresholds for grades 1-3; the article table lists >=1 qualifying day and its footnote separately requires >=2 laboratory tests or nontransient thrombocytopenia.",
-    "The public early window (days 0-37) overlaps the late window (days 31-100); edge carry-forward may project a day 31-37 observation into the early period."
+LATE_RULE_VARIANT: Final = (
+    "pinned_shouval_r_readme_threshold_counts_and_grade4_endpoint_mean"
+)
+GRADING_SPECIFICATION: Final = (
+    "public_r_readme_derived_with_post_censor_late_observation_gate"
+)
+IMPLEMENTATION_DEVIATIONS: Final = [
+    (
+        "SAFETY DEVIATION: the public R README counts late-window observations "
+        "in days 31-100 before applying tt_pfs_d censoring. This utility counts "
+        "observations after censoring, so post-progression/follow-up labs cannot "
+        "satisfy the minimum-two-observation gate."
+    ),
+    (
+        "SAFETY DEVIATION: the public R code drops all observations on a day "
+        "with more than one platelet measurement. This utility rejects duplicate "
+        "record_id/day_rel_car rows and requires explicit source reconciliation."
+    ),
 ]
+ARTICLE_CODE_DISCREPANCIES: Final = [
+    (
+        "The published article defines the early T-ICAHT window as days 0-30. "
+        "The public README constructs days 0-37 and states that this extension "
+        "is intended to make grading between days 0 and 30 more robust; scores "
+        "can nevertheless be influenced by observations on days 31-37."
+    ),
+    (
+        "The public README uses inclusive <=50 and <=20 k/mcL thresholds; "
+        "the published grading table prints strict <50 and <20 thresholds."
+    ),
+    (
+        "The public README bridges internal low-platelet streak gaps of up to "
+        "six days; the article's prose describes recovery periods shorter than "
+        "three days as nonstable. These definitions are not equivalent."
+    ),
+    (
+        "The public README's late grades 1-3 require at least two observed "
+        "values at or below 100, 50 or 20 k/mcL. The article table and footnote "
+        "describe qualifying days and repeat-laboratory/nontransient criteria "
+        "differently; an author/hematologist must adjudicate the exact rule."
+    ),
+]
+IMPUTATION_VARIANT: Final = (
+    "mean_of_nearest_observed_values_per_missing_day"
+)
 
 
 class ICAHTInputError(ValueError):
@@ -145,6 +191,13 @@ def _daily(
     *,
     carry_edges: bool,
 ) -> pd.Series:
+    """Build the source README's daily grid using endpoint-mean imputation.
+
+    Each missing interior day gets the arithmetic mean of the nearest
+    preceding and following observed platelet values. In the early window,
+    leading/trailing gaps carry the nearest observed value. In the late window,
+    leading/trailing gaps remain missing.
+    """
     last_day = min(end, math.floor(pfs_day))
     if last_day < start:
         return pd.Series(dtype=float)
@@ -152,11 +205,19 @@ def _daily(
     selected = labs.loc[labs["day_rel_car"].between(start, last_day)]
     if selected.empty:
         return pd.Series(index=days, dtype=float)
-    observed = selected.set_index("day_rel_car")["plt"].astype(float)
-    daily = observed.reindex(days)
+
+    daily = selected.set_index("day_rel_car")["plt"].astype(float).reindex(days)
+    nearest_following = daily.bfill()
+    nearest_preceding = daily.ffill()
+    endpoint_mean = (nearest_following + nearest_preceding) / 2.0
     if carry_edges:
-        return daily.interpolate(method="linear", limit_direction="both")
-    return daily.interpolate(method="linear", limit_area="inside")
+        return pd.concat(
+            [nearest_following.rename("following"), nearest_preceding.rename("preceding")],
+            axis=1,
+        ).mean(axis=1)
+    return endpoint_mean.where(
+        nearest_following.notna() & nearest_preceding.notna()
+    )
 
 
 def _grade_early(
@@ -178,7 +239,7 @@ def _grade_early(
         labs, EARLY_START, EARLY_END, pfs_day, carry_edges=True
     ).dropna()
     if daily.empty:
-        return None, "INSUFFICIENT_DATA_NO_INTERPOLATABLE_PLATELET_VALUES", 0, edge_days
+        return None, "INSUFFICIENT_DATA_NO_IMPUTABLE_PLATELET_VALUES", 0, edge_days
 
     grades: list[int] = []
     for threshold, short_grade, long_grade, cutoff in (
@@ -188,27 +249,33 @@ def _grade_early(
         streak = _longest_streak(
             _bridge_short_gaps(daily.le(threshold).tolist())
         )
-        grades.append(0 if streak == 0 else short_grade if streak < cutoff else long_grade)
+        grades.append(
+            0 if streak == 0 else short_grade if streak < cutoff else long_grade
+        )
     status = "COMPLETE_WITH_EDGE_CARRY_FORWARD" if edge_days else "COMPLETE"
     return max(grades), status, int(len(observed)), int(edge_days)
 
 
 def _grade_late(
     labs: pd.DataFrame, pfs_day: float
-) -> tuple[int | None, str, dict[str, int] | None]:
+) -> tuple[int | None, str, dict[str, int]]:
     last_day = min(LATE_END, math.floor(pfs_day))
-    if last_day < LATE_START:
-        return None, "INSUFFICIENT_DATA_CENSORED_BEFORE_D31", None
-    observed = labs.loc[
-        labs["day_rel_car"].between(LATE_START, last_day) & labs["plt"].notna()
+    all_window = labs.loc[
+        labs["day_rel_car"].between(LATE_START, LATE_END) & labs["plt"].notna()
     ]
-    if len(observed) < 2:
-        return None, "INSUFFICIENT_DATA_NEED_TWO_OBSERVATIONS_BY_PFS", None
+    censored = all_window.loc[all_window["day_rel_car"] <= last_day]
     counts = {
-        "platelet_le_20_observations": int(observed["plt"].le(20).sum()),
-        "platelet_le_50_observations": int(observed["plt"].le(50).sum()),
-        "platelet_le_100_observations": int(observed["plt"].le(100).sum()),
+        "observations_before_censor": int(len(all_window)),
+        "observations_after_censor": int(len(censored)),
+        "platelet_le_20_observations": int(censored["plt"].le(20).sum()),
+        "platelet_le_50_observations": int(censored["plt"].le(50).sum()),
+        "platelet_le_100_observations": int(censored["plt"].le(100).sum()),
     }
+    if last_day < LATE_START:
+        return None, "INSUFFICIENT_DATA_CENSORED_BEFORE_D31", counts
+    if len(censored) < 2:
+        return None, "INSUFFICIENT_DATA_NEED_TWO_OBSERVATIONS_AFTER_CENSOR", counts
+
     if counts["platelet_le_20_observations"] >= 2:
         low_grade = 3
     elif counts["platelet_le_50_observations"] >= 2:
@@ -217,6 +284,7 @@ def _grade_late(
         low_grade = 1
     else:
         low_grade = 0
+
     daily = _daily(
         labs, LATE_START, LATE_END, pfs_day, carry_edges=False
     ).dropna()
@@ -233,7 +301,7 @@ def grade_icaht_longitudinal(
     *,
     platelet_unit: str = PLATELET_UNIT,
 ) -> pd.DataFrame:
-    """Return research-only early and late platelet-based T-ICAHT grades."""
+    """Return research-only T-ICAHT results under the documented safe variant."""
     meta, labs = _validate(df_meta, df_plt, platelet_unit)
     results: list[dict[str, object]] = []
     for patient in meta.itertuples(index=False):
@@ -254,20 +322,25 @@ def grade_icaht_longitudinal(
                 "early_edge_carry_forward_days": edge_days,
                 "max_late_ticaht": late,
                 "late_status": late_status,
+                "late_observation_counts": late_counts,
+                "late_observation_count_before_censor": late_counts[
+                    "observations_before_censor"
+                ],
+                "late_observation_count_after_censor": late_counts[
+                    "observations_after_censor"
+                ],
                 "max_observed_grade": max(present) if present else None,
                 "overall_complete": early is not None and late is not None,
-                "late_observation_counts": late_counts,
                 "early_rule_variant": EARLY_RULE_VARIANT,
                 "late_rule_variant": LATE_RULE_VARIANT,
-                "article_definition_adjudicated": False,
-                "grading_specification": "public_r_code_replication_not_article_adjudicated",
-                "early_window_days": [EARLY_START, EARLY_END],
-                "late_window_days": [LATE_START, LATE_END],
-                "max_internal_gap_bridged_days": MAX_SHORT_GAP,
-                "algorithm_source": (
-                    "https://github.com/Shouval-Lab/T-ICAHT-Grading"
-                ),
+                "imputation_variant": IMPUTATION_VARIANT,
+                "grading_specification": GRADING_SPECIFICATION,
+                "source_repository": SOURCE_REPOSITORY,
+                "source_code_commit": SOURCE_CODE_COMMIT,
+                "source_readme_url": SOURCE_README_URL,
+                "implementation_deviations": IMPLEMENTATION_DEVIATIONS,
                 "article_code_discrepancies": ARTICLE_CODE_DISCREPANCIES,
+                "article_definition_adjudicated": False,
                 "requires_hematology_adjudication": True,
                 "platelet_unit": PLATELET_UNIT,
                 "scope": "research_only",

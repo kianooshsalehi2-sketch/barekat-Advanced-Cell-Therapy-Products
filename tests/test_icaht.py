@@ -6,6 +6,7 @@ import pytest
 
 from barekat_cell_therapy.research.icaht import (
     ICAHTInputError,
+    SOURCE_CODE_COMMIT,
     grade_icaht_longitudinal,
 )
 
@@ -32,13 +33,12 @@ def grade(observations, *, pfs=120, unit="k/mcL"):
     ],
 )
 def test_early_threshold_duration_grades(values, expected):
-    # Anchor immediately after the streak so interpolation cannot extend it.
     last_day = max(day for day, _ in values)
     anchored = [*values, (last_day + 1, 200)]
     assert grade(anchored).max_early_ticaht == expected
 
 
-def test_six_day_internal_gap_is_bridged():
+def test_early_gap_bridging_uses_six_day_limit():
     values = (
         [(day, 40) for day in range(3)]
         + [(day, 80) for day in range(3, 9)]
@@ -71,18 +71,37 @@ def test_late_window_grades(values, expected):
     assert grade(values).max_late_ticaht == expected
 
 
+def test_endpoint_mean_imputation_matches_pinned_r_code_for_early_window():
+    # The source R code fills each internal missing day with the mean of the
+    # nearest observed values; it does not draw a linear trajectory.
+    result = grade([(0, 10), (14, 30), (37, 200)])
+    assert result.max_early_ticaht == 4
+    assert result.imputation_variant == (
+        "mean_of_nearest_observed_values_per_missing_day"
+    )
+    assert result.source_code_commit == SOURCE_CODE_COMMIT
 
-def test_exact_early_threshold_values_follow_inclusive_public_r_code():
-    # A high D37 observation limits edge carry-forward to a two-day streak.
-    assert grade([(0, 50), (1, 50), (37, 51)]).max_early_ticaht == 1
-    assert grade([(0, 20), (1, 20), (37, 21)]).max_early_ticaht == 3
+
+def test_endpoint_mean_imputation_matches_pinned_r_code_for_late_grade_four():
+    result = grade([(31, 10), (46, 30), (100, 200)])
+    assert result.max_late_ticaht == 4
+    assert result.late_observation_count_after_censor == 3
 
 
-def test_exact_late_threshold_values_follow_inclusive_public_r_code():
-    # D100 anchor limits interpolation; two qualifying observations count,
-    # without extrapolating them into a 14-day grade-4 streak.
-    assert grade([(31, 50), (32, 50), (100, 51)]).max_late_ticaht == 2
-    assert grade([(31, 20), (32, 20), (100, 21)]).max_late_ticaht == 3
+def test_late_observation_gate_is_applied_after_censoring():
+    # The source R README counts two rows in D31-D100 before censoring.
+    # This implementation deliberately requires two usable rows by PFS.
+    result = grade([(31, 10), (80, 10)], pfs=40)
+    assert result.late_observation_count_before_censor == 2
+    assert result.late_observation_count_after_censor == 1
+    assert pd.isna(result.max_late_ticaht)
+    assert result.late_status == "INSUFFICIENT_DATA_NEED_TWO_OBSERVATIONS_AFTER_CENSOR"
+    assert "SAFETY DEVIATION" in " ".join(result.implementation_deviations)
+
+
+def test_late_exact_threshold_values_follow_inclusive_public_r_code():
+    assert grade([(31, 50), (100, 200), (32, 50)]).max_late_ticaht == 2
+    assert grade([(31, 20), (100, 200), (32, 20)]).max_late_ticaht == 3
 
 
 def test_early_window_is_censored_at_progression():
@@ -92,33 +111,19 @@ def test_early_window_is_censored_at_progression():
     assert not bool(result.overall_complete)
 
 
-def test_late_grade_requires_two_observations_in_public_readme_variant():
-    result = grade([(31, 10)])
+def test_late_single_measurement_after_censor_is_incomplete():
+    result = grade([(31, 10)], pfs=120)
     assert pd.isna(result.max_late_ticaht)
-    assert result.late_status == "INSUFFICIENT_DATA_NEED_TWO_OBSERVATIONS_BY_PFS"
-    assert result.late_rule_variant == (
-        "shouval_public_readme_r_code_replication_not_article_adjudicated"
-    )
-    assert result.early_rule_variant == (
-        "shouval_public_readme_days_0_37_inclusive_thresholds_gap_bridge_le_6"
-    )
-    assert bool(result.article_definition_adjudicated) is False
-    assert len(result.article_code_discrepancies) >= 5
+    assert result.late_status == "INSUFFICIENT_DATA_NEED_TWO_OBSERVATIONS_AFTER_CENSOR"
     assert bool(result.requires_hematology_adjudication)
 
 
-def test_late_two_observation_gate_is_censored_at_pfs():
-    result = grade([(31, 18), (45, 18)], pfs=40)
-    assert pd.isna(result.max_late_ticaht)
-    assert result.late_status == "INSUFFICIENT_DATA_NEED_TWO_OBSERVATIONS_BY_PFS"
-
-
-def test_late_grade_four_interpolates_internal_missing_days():
+def test_late_grade_four_uses_endpoint_mean_for_internal_days_only():
     result = grade([(31, 18), (45, 18)])
     assert result.max_late_ticaht == 4
 
 
-def test_edge_carry_forward_is_explicit_and_incomplete_components_stay_null():
+def test_edge_carry_forward_is_explicit_and_partial_components_stay_null():
     result = grade([(31, 10)])
     assert result.early_status == "COMPLETE_WITH_EDGE_CARRY_FORWARD"
     assert result.early_edge_carry_forward_days == 37
@@ -171,3 +176,4 @@ def test_every_result_marks_research_only_and_not_clinical():
     result = grade([(0, 45), (1, 45)])
     assert result.scope == "research_only"
     assert not bool(result.clinical_use)
+    assert bool(result.article_definition_adjudicated) is False

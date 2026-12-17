@@ -163,3 +163,8 @@ CellForge audits the exact-name PBMC feature overlap (14 columns) with GSE267097
 ## T-ICAHT source-concordance boundary (2026-12-17)
 
 The T-ICAHT utility replicates the public Shouval Lab R-code README only; it is not an adjudicated copy of the published article's grading table. The code/article differences (early time window, threshold operators, recovery-gap handling, late observation criteria and overlapping windows) are explicitly returned and documented. A 744-patient, four-center development cohort and three external cohorts (n=599) are registered as the priority request-only validation source. No data or permissions have been received. The request checklist is docs/research/T_ICAHT_DATA_ACCESS_AND_VALIDATION_PLAN.md.
+
+
+## T-ICAHT source pin and safety deviation (2026-12-17)
+
+The T-ICAHT research utility is derived from the pinned Shouval Lab R-code README commit `138280d674cf3bc518057daae2f464b5f397ef4f`. Missing interior platelet days use the source's endpoint-mean imputation, not linear interpolation. The source calculates its preliminary late-observation count before progression censoring; CellForge deliberately applies the eligibility gate after censoring and exposes both counts. Duplicate same-day readings are rejected for reconciliation rather than silently dropped. Article-versus-code differences and these safety deviations are recorded in `docs/research/ICAHT_RESEARCH_COMPUTATION.md`.
