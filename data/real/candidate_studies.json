@@ -185,7 +185,7 @@
           "role": "independent_validation"
         }
       },
-      "data_in_repository": true,
+      "data_in_repository": false,
       "direct_matrix_id_to_geo_accession_overlap_count": 0,
       "discovery_validation": "Cohorts 1 and 2 were used for discovery; Cohort 3 was reserved as an independent validation set for transcript differential-abundance analysis.",
       "downloaded_files": [
@@ -293,8 +293,9 @@
           "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
           "time_to_event_modeling": "not_performed; source semantics and analysis plan require separate review"
         },
-        "status": "author_supplement_pfs_fields_reconciled_time_to_event_model_not_run",
-        "time_to_event_analysis_performed": false
+        "status": "metadata_claims_only_source_metadata_and_reconciliation_report_absent_from_current_git_ref",
+        "time_to_event_analysis_performed": false,
+        "evidence_available_in_current_git_ref": false
       },
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
       "intake_report_file": "data/real/GSE325315/download_metadata.json",
@@ -341,10 +342,11 @@
         "method": "exact; subject alias in title equals matrix library and description library alias",
         "one_GSM_per_subject": true,
         "one_library_per_subject": true,
-        "status": "public_pseudonymous_subject_aliases_reconciled",
-        "unique_subject_count": 91
+        "status": "historical_mapping_claim_not_reproducible_from_current_git_ref",
+        "unique_subject_count": 91,
+        "evidence_available_in_current_git_ref": false
       },
-      "permitted_use": "Research analysis only after download, integrity checks, and endpoint reconciliation.",
+      "permitted_use": "Research candidate only. The current Git revisions contain the study inventory but not its expression matrices, sample maps, reconciliation report or baseline report. Historical metrics retained below are not independently reproducible from this repository snapshot. Do not use for model fitting or validation until source files are re-ingested, audited and re-hashed.",
       "population": "91 patients with large B-cell lymphoma treated with axi-cel across three cohorts (28, 28, and 35 patients, as described in the publication)",
       "processed_files": [
         {
@@ -381,23 +383,12 @@
       ],
       "research_baseline_evaluation": {
         "clinical_use": false,
-        "data_split": {
-          "discovery_NR": 17,
-          "discovery_R": 39,
-          "discovery_cohorts": [
-            "Cohort 1",
-            "Cohort 2"
-          ],
-          "discovery_n": 56,
-          "holdout_NR": 10,
-          "holdout_R": 25,
-          "holdout_n": 35,
-          "locked_holdout_cohort": "Cohort 3",
-          "multi_site_external_validation": false,
-          "patient_overlap": 0,
-          "same_institution": true
-        },
-        "holdout_metrics": {
+        "model_scope": "research_only",
+        "production_promotion": "blocked",
+        "report_file": "data/real/GSE325315/GSE325315_cfRNA_baseline_report.json",
+        "report_sha256": "933f0ea4c114acca34b3bab3e5f1486c1423eac105146afbf5098de61ac3657f",
+        "status": "historical_metrics_not_reproducible_from_current_git_ref",
+        "historical_reported_metrics_unverified": {
           "accuracy": 0.6571,
           "average_precision": 0.8143,
           "balanced_accuracy": 0.52,
@@ -416,11 +407,24 @@
           "sensitivity": 0.84,
           "specificity": 0.2
         },
-        "model_scope": "research_only",
-        "production_promotion": "blocked",
-        "report_file": "data/real/GSE325315/GSE325315_cfRNA_baseline_report.json",
-        "report_sha256": "933f0ea4c114acca34b3bab3e5f1486c1423eac105146afbf5098de61ac3657f",
-        "status": "cohort_held_out_evaluation_completed"
+        "historical_reported_data_split_unverified": {
+          "discovery_NR": 17,
+          "discovery_R": 39,
+          "discovery_cohorts": [
+            "Cohort 1",
+            "Cohort 2"
+          ],
+          "discovery_n": 56,
+          "holdout_NR": 10,
+          "holdout_R": 25,
+          "holdout_n": 35,
+          "locked_holdout_cohort": "Cohort 3",
+          "multi_site_external_validation": false,
+          "patient_overlap": 0,
+          "same_institution": true
+        },
+        "evidence_available_in_current_git_ref": false,
+        "report_file_present_in_current_git_ref": false
       },
       "role": "priority_response_cohort",
       "sample_mapping": {
@@ -445,17 +449,18 @@
         "title_description_aliases_consistent": true
       },
       "series_matrix_sample_count": 91,
-      "status": "author_supplement_reconciled_cohort3_holdout_evaluated_research_only",
+      "status": "manifest_only_payload_and_reports_absent_from_current_git_ref",
       "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
-      "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split."
+      "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split.",
+      "download_inventory_status": "historical_download_inventory_only_payload_absent_from_current_git_ref"
     },
     {
       "accession": "GSE267097",
       "assay": "Pretreatment peripheral-blood and CAR-T infusion-product single-cell RNA sequencing; the staged feature CSV is a derived patient-level export.",
-      "data_in_repository": true,
+      "data_in_repository": false,
       "endpoint": "response_1m_or_3m; source analysis maps R to 1 and NR to 0.",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE267097",
-      "permitted_use": "Exploratory research baseline and internal leave-one-patient-out evaluation only. Not a clinical model and not evidence of independent external validation.",
+      "permitted_use": "The published cohort and external feature-file URL are identified, but the feature CSV is not tracked in the current repository revisions. Any previously reported staged row counts are retained as historical metadata only and are not reproducible from this checkout. Internal exploratory work may resume after the source file is restored, hashed and the 57-versus-58 patient discrepancy is reconciled.",
       "population": "57-patient DLBCL cohort; anti-CD19 CAR-T products included axi-cel and tisa-cel",
       "publication_doi": "10.1158/0008-5472.CAN-25-3596",
       "publication_url": "https://aacrjournals.org/cancerres/article/85/24/5066/770543/Distinct-Cellular-and-Molecular-Patterns-in",
@@ -481,20 +486,20 @@
       "role": "primary_real_response_baseline",
       "source_feature_file": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/250126_Features_for_model.csv",
       "source_repository": "https://github.com/AmitLab/CAR_T",
-      "staged_records": 58,
-      "staged_unique_patient_ids": 58,
-      "status": "research_only_internal_baseline_allowed_external_validation_pending",
-      "study_title": "Distinct Cellular and Molecular Patterns in Pretreatment Peripheral Blood Are Associated with CAR T-cell Outcomes in Diffuse Large B-cell Lymphoma"
+      "status": "external_feature_source_only_payload_not_tracked_in_current_git_ref",
+      "study_title": "Distinct Cellular and Molecular Patterns in Pretreatment Peripheral Blood Are Associated with CAR T-cell Outcomes in Diffuse Large B-cell Lymphoma",
+      "source_feature_file_status": "external_url_identified_payload_not_tracked_in_current_git_ref",
+      "historical_reported_staged_records": 58,
+      "historical_reported_staged_unique_patient_ids": 58
     },
     {
       "accession": "GSE197268",
       "assay": "Longitudinal PBMC and CAR-T infusion-product single-cell RNA sequencing",
-      "data_in_repository": true,
+      "data_in_repository": false,
       "derived_feature_file": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/haradvala_cell_type_abundance_by_response_complete_renamed_NEW.csv",
-      "derived_records_in_repository": 20,
       "endpoint": "The source study and subsequent analyses distinguish durable response, relapse, and non-response categories.",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE197268",
-      "permitted_use": "Quarantined from model fitting and external performance reporting until every label and patient mapping gate passes.",
+      "permitted_use": "Quarantined from model fitting and external performance reporting. The derived CSV URL is recorded but the file is absent from the current repository revisions; the previously reported 20-row staging count is historical metadata, not a verified in-repository dataset. Restore and hash the file, then resolve patient/outcome mapping before any evaluation.",
       "population": "32 patients with large B-cell lymphoma; GEO reports 109 sample records",
       "publication_doi": "10.1038/s41591-022-01959-0",
       "publication_url": "https://www.nature.com/articles/s41591-022-01959-0",
@@ -505,8 +510,10 @@
         "Use only after feature definitions, units, and cell annotations are harmonized with GSE267097."
       ],
       "role": "external_response_validation_candidate",
-      "status": "external_validation_blocked_until_patient_label_mapping",
-      "study_title": "Distinct cellular dynamics associated with response to CAR-T therapy for refractory B-cell lymphoma"
+      "status": "external_derived_file_not_tracked_label_mapping_blocked",
+      "study_title": "Distinct cellular dynamics associated with response to CAR-T therapy for refractory B-cell lymphoma",
+      "derived_feature_file_status": "external_url_identified_payload_not_tracked_in_current_git_ref",
+      "historical_reported_derived_record_count": 20
     },
     {
       "accession": "GSE200296",
@@ -518,7 +525,7 @@
         "crs grade: CRS grade 3",
         "crs grade: CRS grade 4"
       ],
-      "data_in_repository": true,
+      "data_in_repository": false,
       "downloaded_files": [
         {
           "bytes": 409600,
@@ -861,7 +868,7 @@
       "intake_report_file": "data/real/GSE200296/download_metadata.json",
       "intake_script": "scripts/download_geo200296.py",
       "observed_rcc_sample_count": 43,
-      "permitted_use": "Exploratory NanoString product-expression analysis only. The published 40 CRS / 3 no-CRS imbalance is inadequate for a stand-alone clinical occurrence predictor; no clinical-use or predictive-validity claim.",
+      "permitted_use": "Exploratory NanoString product-expression candidate only. The manifest contains a prior download inventory, but the RCC archive, per-sample RCC files, counts matrix and metadata are not tracked in the current repository revisions. Do not treat this dataset as staged or integrity-verified until the payload is restored and its SHA-256 values are recomputed. The 40-versus-3 CRS class imbalance remains a limitation.",
       "population": "43 pre-infusion CD22 CAR-T product samples",
       "public_files_inventory": [
         {
@@ -895,8 +902,9 @@
       },
       "role": "crs_mechanistic_cohort",
       "series_matrix_sample_count": 43,
-      "status": "downloaded_raw_counts_and_metadata_integrity_verified_endpoint_review_pending",
-      "study_title": "Gene expression profile of CD22 CAR T-cell products"
+      "status": "manifest_only_payload_absent_from_current_git_ref_endpoint_review_pending",
+      "study_title": "Gene expression profile of CD22 CAR T-cell products",
+      "download_inventory_status": "historical_download_inventory_only_rcc_and_count_files_absent_from_current_git_ref"
     },
     {
       "accession": "GSE269379",
@@ -1196,6 +1204,23 @@
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
   "product": "CellForge",
-  "reviewed_on": "2026-12-15",
-  "schema_version": 1
+  "reviewed_on": "2026-12-17",
+  "schema_version": 1,
+  "repository_presence_audit": {
+    "audited_at": "2026-12-17",
+    "method": "GitHub recursive Git tree enumeration, followed by comparison of every repository-relative data/ path declared in this manifest.",
+    "refs_audited": {
+      "main": "0f0f93d8160043bff1a006e863cc6fa5597e9197",
+      "fix/docker-image-build": "8db8931febf0b83948dd1074a79686dc683db1e3f"
+    },
+    "tracked_payload_files_under_data_real": 0,
+    "only_tracked_file_under_data_real": "data/real/candidate_studies.json",
+    "mismatched_accessions": [
+      "GSE325315",
+      "GSE267097",
+      "GSE197268",
+      "GSE200296"
+    ],
+    "interpretation": "data_in_repository means the payload is tracked in the audited Git revision. External URLs, previous download inventories, row counts, reports and SHA-256 strings do not establish that the payload is currently present or reproducible."
+  }
 }
