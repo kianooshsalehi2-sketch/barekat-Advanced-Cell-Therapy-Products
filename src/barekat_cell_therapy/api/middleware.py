@@ -95,6 +95,8 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         if path.endswith("/simulations/batch"):
             limit, window = AuthRateLimitMiddleware.BATCH_LIMIT
             return "simulation-batch", limit, window
+        if path == "/metrics":
+            return "metrics", 60, 60
         prefix = get_settings().api_prefix.rstrip("/")
         if not path.startswith(prefix + "/"):
             return None
