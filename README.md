@@ -54,6 +54,7 @@ curl -X POST http://localhost:8000/api/v1/therapy/plan \
 - [Infrastructure](docs/INFRASTRUCTURE.md)
 - [Stage 11 real-data integration, provenance, and compatibility gates](docs/DATA_INTEGRATION_STAGE_11.md)
 - [Research-only real-cohort validation report](docs/REAL_DATA_VALIDATION.md)
+- [Comprehensive current TRL-5 gate assessment](docs/TRL5_CURRENT_ASSESSMENT.md)
 
 ## Roadmap
 
