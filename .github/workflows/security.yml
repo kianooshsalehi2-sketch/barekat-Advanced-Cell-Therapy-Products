@@ -2,9 +2,9 @@ name: Security
 
 on:
   pull_request:
-    branches: [main, master, develop]
+    branches: [main, master, develop, fix/ci-docker-editable-install-order]
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, fix/ci-docker-editable-install-order]
   workflow_dispatch:
 
 permissions:
