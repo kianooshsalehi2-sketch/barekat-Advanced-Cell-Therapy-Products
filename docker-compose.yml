@@ -47,6 +47,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     volumes:
       - ./data:/data
     command: celery -A barekat_cell_therapy.tasks.celery_app worker --loglevel=info --concurrency=2
@@ -63,7 +65,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U barekat -d barekat_cell_therapy"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-barekat} -d ${POSTGRES_DB:-barekat_cell_therapy}"]
       interval: 5s
       timeout: 5s
       retries: 5
