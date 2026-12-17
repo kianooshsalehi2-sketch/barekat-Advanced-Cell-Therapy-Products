@@ -77,11 +77,17 @@ This is a distinct cfRNA research model. cfRNA is not HLA genotype and is not ca
 
 ### Priority source 2 — CD19-specific quantitative tumor antigen cohort
 
-The 2026 Blood Cancer Discovery study reports centralized pre-treatment CD19 measurement by flow cytometry, IHC and RNA-seq in 301 LBCL patients treated with CD19-directed CAR-T. The processed genomic supplements include sample-level CD19 alteration tables and RNA-seq count matrices. Other supporting data are available from the corresponding author upon reasonable request and institutional approval.
+The 2026 *Blood Cancer Discovery* study reports an overall 301-patient LBCL cohort treated with CD19-directed CAR-T and centralized pre-treatment assessment using flow cytometry (FC), IHC and RNA-seq. The public processed genomic supplementary data are smaller than the overall cohort:
 
-This is the most relevant identified public/author-request route for a **CD19-specific** tumor-antigen research model. It does not provide the full eight-antigen panel in the present v2 schema, and RNA-seq values must not be treated as calibrated surface protein density. The model must keep flow cytometry, IHC and RNA-seq as distinct modalities unless a prespecified calibration/harmonization study justifies a conversion.
+- RNA-seq: 144 sample records from 127 patients; 127 samples from 113 unique patients were included in the analyses.
+- WES: 145 sample records from 110 patients; 117 samples from 89 unique patients were included in the analyses.
+- Public supplements include RNA-seq count matrices and sample-level CD19 mutation/copy-number tables.
+- The paper says other supporting data are available from the corresponding author on reasonable request and institutional approval. Therefore the full patient-level quantitative FC/IHC values, and any required clinical outcome/sample crosswalk not in the public supplements, must not be assumed public.
+- GSE182434 is one of the external/reference single-cell resources used for deconvolution; it is not the 301-patient CAR-T outcome cohort.
 
-**Next technical task:** download and audit the public supplementary matrix and mapping tables; establish sample-to-patient uniqueness, pre-treatment timepoint, CAR product, outcome definitions, missingness and rights terms; then prepare an institutional research request for the quantitative flow/IHC patient-level crosswalk if it is not publicly supplied.
+This is the most relevant identified public/author-request route for a **CD19-specific** tumor-antigen research model. It does not provide the full eight-antigen panel in the present v2 schema. RNA-seq values are transcript abundance, not calibrated CD19 surface density; FC, IHC and RNA-seq must remain separate modalities until a prespecified calibration study supports conversion. The study's result that FC CD19 groups were associated with 1-year PFS is population-level evidence, not proof that all underlying individual-level paired measurements are accessible.
+
+**Access status and next technical task:** public genomic supplements are identified, but a patient-level matrix-to-sample-to-outcome crosswalk and permission audit have not been completed in CellForge. An eligible institutional researcher should request the quantitative FC/IHC data and missing crosswalk from the corresponding author. Until that is provided and audited, this source is a priority acquisition path, not an accepted model-training dataset.
 
 ### Priority source 3 — multicentre product phenotype / outcome cohort
 
