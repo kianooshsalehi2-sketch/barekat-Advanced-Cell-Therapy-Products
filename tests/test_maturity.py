@@ -1,8 +1,10 @@
 """Tests for ML explainability and predictor wiring."""
 
+import joblib
+
 from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
 from barekat_cell_therapy.ml.evaluation import evaluate_response_model
-from barekat_cell_therapy.ml.trainer import train_response_model
+from barekat_cell_therapy.ml.trainer import prepare_features, train_response_model
 from barekat_cell_therapy.pipeline.simulation import simulate_therapy
 
 
@@ -10,7 +12,16 @@ def test_train_and_explain(tmp_path):
     df = generate_cell_therapy_data(n_patients=80, seed=7)
     metrics = train_response_model(df, output_dir=str(tmp_path))
     assert metrics["accuracy"] >= 0.0
-    assert (tmp_path / "response_predictor_v1.pkl").exists()
+    model_path = tmp_path / "response_predictor_v1.pkl"
+    assert model_path.exists()
+
+    bundle = joblib.load(model_path)
+    X, _ = prepare_features(df)
+    probabilities = bundle["model"].predict_proba(X)[:, 1]
+    assert len(probabilities) == len(df)
+    assert ((probabilities >= 0.0) & (probabilities <= 1.0)).all()
+    assert bundle["metrics"]["model_version"] == "v1"
+    assert bundle["model"].named_steps["logisticregression"].C == 0.1
 
 
 def test_evaluate_model():
