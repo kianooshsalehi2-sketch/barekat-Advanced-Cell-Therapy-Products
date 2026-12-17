@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, master, develop, fix/ci-docker-editable-install-order]
+    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
   pull_request:
-    branches: [main, master, develop, fix/ci-docker-editable-install-order]
+    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
 
 env:
   PYTHON_VERSION: "3.12"
