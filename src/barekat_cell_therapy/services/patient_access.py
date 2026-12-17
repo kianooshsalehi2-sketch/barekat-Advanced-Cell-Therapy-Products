@@ -12,7 +12,12 @@ from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.services.audit import write_audit
 
 
-def require_patient_access(db: Session, user: User | None, patient_id: str, required_permission: str = 'read') -> None:
+def require_patient_access(
+    db: Session,
+    user: User | None,
+    patient_id: str,
+    required_permission: str = "read",
+) -> None:
     """Fail closed for authenticated deployments when no active patient grant exists."""
     if user is None:
         if get_settings().auth_required:
@@ -32,7 +37,9 @@ def require_patient_access(db: Session, user: User | None, patient_id: str, requ
         )
         .first()
     )
-    permission_ok = grant is not None and (required_permission == 'read' or grant.permission == 'manage')
+    permission_ok = grant is not None and (
+        required_permission == "read" or grant.permission == "manage"
+    )
     if not permission_ok:
         denial_reason = (
             "missing_patient_grant" if grant is None else "insufficient_patient_permission"
