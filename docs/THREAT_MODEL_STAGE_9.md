@@ -35,7 +35,7 @@
 | JWT tampering / expired token | Forge a session | HS256 verification, required claims and bounded lifetime in staging/production | JWT tampering and claim tests |
 | Role escalation / mass assignment | Gain admin/scientist/clinician access | Strict request schemas; role assignment restricted; current DB role is authoritative | Registration, RBAC matrix and role-claim tampering tests |
 | IDOR / cross-patient object reuse | Read or mutate another patient's work | Ownership validation for design/simulation relationships; role-gated access | Cross-patient design-reuse API test |
-| Patient identifier path traversal | Escape the approved storage namespace | Strict opaque identifier pattern; CSV evaluation confined to data/raw | Path traversal and data-path boundary tests |
+| Patient/storage path traversal | Escape the approved storage namespace or access unrelated files/objects | Strict opaque identifier pattern, storage-layer allowlist for CellForge prefixes and object-key format, CSV evaluation confined to data/raw | Path traversal API tests, storage read/write negative tests and data-path boundary tests |
 | Oversized JSON / chunked request | Exhaust memory/CPU before validation | 1 MiB ASGI request body cap for Content-Length and streamed bodies | ASGI tests for oversized declared and streamed requests |
 | Rate-limit evasion via identifiers | Generate unbounded Redis keys | Route buckets collapse patient/design/job IDs; HMAC client keys | Patient-ID mutation test and multi-instance Redis test |
 | Forged X-Forwarded-For | Bypass per-client rate controls | Ignore forwarding headers unless direct peer belongs to explicit TRUSTED_PROXY_IPS; parse chain right-to-left | Trusted proxy chain and spoofed direct-peer tests |
