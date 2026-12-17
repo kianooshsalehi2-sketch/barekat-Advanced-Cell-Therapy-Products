@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "product": "CellForge",
+  "assessment": {
+    "id": "P0-01",
+    "date": "2026-12-17",
+    "scope": "real-data compatibility with current v2 feature contract",
+    "conclusion": "no_public_exact_match_identified",
+    "v2_direct_validation_allowed": false,
+    "current_v2_status": "research_only",
+    "production_version": null
+  },
+  "v2_feature_contract": {
+    "antigens_expression_percent": [
+      "HER2",
+      "EGFR",
+      "PD-L1",
+      "CD19",
+      "CD20",
+      "BCMA",
+      "MUC1",
+      "CEA"
+    ],
+    "hla_dosage": [
+      "HLA-A*02:01",
+      "HLA-DRB1*01:01"
+    ],
+    "car_category": [
+      "CARv1",
+      "CARv2",
+      "CARv3"
+    ],
+    "derived_features": [
+      "max_expression",
+      "car_efficacy_x_max_expression"
+    ],
+    "required_unit_semantics": "patient-level, pre-treatment, quantitative feature and outcome crosswalk"
+  },
+  "candidate_tracks": [
+    {
+      "accession": "GSE325315",
+      "role": "separate_cfRNA_response_research_baseline",
+      "population": 91,
+      "disease": "large B-cell lymphoma",
+      "product": "axi-cel",
+      "timepoint": "pre-infusion plasma cfRNA",
+      "split": {
+        "discovery_cohorts": [
+          "Cohort 1",
+          "Cohort 2"
+        ],
+        "discovery_n": 56,
+        "locked_holdout": "Cohort 3",
+        "holdout_n": 35,
+        "holdout_type": "within-study cohort holdout; not proven multicenter external validation"
+      },
+      "v2_compatibility": false,
+      "data_files_committed": false,
+      "raw_download_runtime_only": true,
+      "implementation": "scripts/validate_gse325315_cfrna_candidate.py",
+      "evidence_job": "GSE325315 cfRNA research baseline (separate from v2)",
+      "status": "pipeline_added_ci_validation_pending"
+    },
+    {
+      "accession": "2026-CD19-expression-LBCL",
+      "publication_doi": "10.1158/2643-3230.BCD-25-0501",
+      "population": 301,
+      "assays": [
+        "flow cytometry",
+        "immunohistochemistry",
+        "RNA-seq"
+      ],
+      "outcome": [
+        "1-year progression-free survival",
+        "CAR-T relapse"
+      ],
+      "v2_compatibility": "partial_target_specific_only",
+      "strengths": [
+        "quantitative pre-treatment CD19 evidence",
+        "genomic supplements include CD19 alteration and expression data"
+      ],
+      "limitations": [
+        "not all eight v2 antigen fields",
+        "HLA dosage not established as matched v2 input",
+        "full quantitative flow/IHC patient-level crosswalk requires source review or author request"
+      ],
+      "access": "public genomic supplements; additional supporting data by corresponding-author request and institutional approval",
+      "status": "supplement_audit_and_access_request_pending"
+    },
+    {
+      "accession": "2026-Nature-Medicine-multitrial-CAR-T-product-phenotype",
+      "publication_doi": "10.1038/s41591-026-04707-w",
+      "discovery_population": 580,
+      "independent_validation_population": 203,
+      "assays": [
+        "CAR-T infusion-product flow cytometry",
+        "clinical outcomes"
+      ],
+      "v2_compatibility": false,
+      "strengths": [
+        "multitrial axi-cel discovery cohort",
+        "independent validation cohort",
+        "CAR product phenotype and long-term outcomes"
+      ],
+      "limitations": [
+        "not full tumor-antigen/HLA feature contract",
+        "patient-level data access discretionary"
+      ],
+      "access": {
+        "contact": "medinfo@kitepharma.com",
+        "requirements": [
+          "qualified external researcher",
+          "CV",
+          "non-conflict declaration",
+          "proposal including a statistician"
+        ],
+        "approval": "at data-holder discretion; availability and intended use assessed",
+        "stated_response_window": "within 60 days"
+      },
+      "status": "request_package_prepared_submission_not_sent"
+    },
+    {
+      "accession": "EBMT-CAR-T-Registry",
+      "role": "controlled_multicenter_clinical_outcomes_route",
+      "v2_compatibility": "unknown_until_variable_dictionary_and_site_assay_audit",
+      "access": {
+        "route": "submit study proposal to relevant EBMT Working Party or GoCART Coalition",
+        "conditions": [
+          "proposal acceptance",
+          "registry governance",
+          "participating-centre requirements",
+          "applicable informed consent and privacy/ethics approvals"
+        ],
+        "note": "registry data access is not self-service or guaranteed"
+      },
+      "status": "request_package_prepared_submission_not_sent"
+    },
+    {
+      "accession": "GSE273170 / phs002922",
+      "population": 50,
+      "disease": "LBCL",
+      "product": "axi-cel",
+      "assays": [
+        "serial PBMC single-cell RNA/TCR",
+        "CAR-T infusion-product immune profiling"
+      ],
+      "v2_compatibility": false,
+      "access": "public GEO metadata with linked controlled-access raw data",
+      "status": "candidate_for_separate_immune_state_track"
+    },
+    {
+      "accession": "GSE267097",
+      "role": "PBMC immune-cell-composition research baseline",
+      "population_in_current_analysis": 51,
+      "v2_compatibility": false,
+      "status": "runtime_public_source_research_pipeline_existing"
+    },
+    {
+      "accession": "GSE197268",
+      "role": "Haradhvala PBMC external cohort",
+      "population_in_current_analysis": 20,
+      "v2_compatibility": false,
+      "status": "label_mapping_and_cross_study_identity_limitations_documented"
+    }
+  ],
+  "scientific_design_risk": {
+    "issue": "generic HLA response boost in a conventional surface-antigen CAR model",
+    "disposition": "requires mechanistic justification or feature-schema revision",
+    "rationale": "conventional antibody-derived CARs recognize cell-surface targets independently of MHC/HLA peptide presentation; HLA may be relevant for other receptor/product/host contexts, but must be modeled as a separate mechanism and endpoint",
+    "current_action": "do_not_promote_or_interpret_v2_hla_coefficients_as_validated_biomarkers"
+  },
+  "guardrails": {
+    "clinical_use_allowed": false,
+    "treatment_decision_support_allowed": false,
+    "raw_patient_data_committed": false,
+    "incompatible_feature_mapping_permitted": false
+  }
+}
