@@ -4,7 +4,7 @@
 **Assessment date:** 2026-12-17  
 **Branch:** `security/stage-9-hardening`  
 **Scope:** response-model input compatibility and real-data acquisition plan  
-**Status:** public-data pathway implemented for a separate cfRNA research baseline; direct v2-compatible clinical validation remains blocked.
+**Status:** separate GSE325315 cfRNA research baseline implemented and CI-validated on 2026-12-17; direct v2-compatible patient-level validation remains blocked.
 
 ---
 
@@ -95,6 +95,28 @@ This is not a direct v2 input dataset. It is, however, a strong controlled-acces
 
 EBMT states that CAR-T research proposals can be submitted to relevant Working Parties or the GoCART Coalition. If approved, study teams may gain access to data from their centre and, depending on the proposal, other centres/registry data. Registry access and patient-level sharing remain subject to EBMT processes, participating-centre conditions, applicable informed consent, data protection and ethics requirements. This plan records a route to apply; it does not claim that access has been granted.
 
+### Measured GSE325315 result (current-head CI)
+
+The new workflow ran successfully in GitHub Actions:
+
+- CI run: [50064016026](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50064016026)
+- Product commit evaluated: `7e1d19f38ce9472c83df00b9fdb644b07fe15890`
+- Lint, unit tests, Docker/staging smoke, leakage/provenance audit, TRL harness, GSE325315 research job and security workflow: **success**.
+- Exact source data audit: 91 sample records, 60,708 gene rows, exact one-to-one sample-set match, nonnegative finite integer counts, and expected cohort labels/timepoints.
+- Raw matrix SHA-256: `7e2e0f336dbdb6cc4571444d179e6e67a6ff2b1880b73e7a4b4233a0e1b9b26a`.
+- Machine-readable result: `data/real/GSE325315/research_baseline_summary.json`.
+
+| Signature / split | Train n | Holdout n | AUC | Bootstrap 95% CI | Sensitivity | Specificity | Balanced accuracy | Brier | Prevalence Brier |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| LN, Cohorts 1+2 → 3 | 56 | 35 | 0.772 | 0.600–0.924 | 0.84 | 0.60 | 0.72 | 0.2064 | 0.2044 |
+| LN, Cohort 2 → 3 | 28 | 35 | 0.732 | 0.5319–0.9160 | 0.64 | 0.70 | 0.67 | 0.2288 | 0.2092 |
+| FMAC, Cohorts 1+2 → 3 | 56 | 35 | 0.744 | 0.544–0.9161 | 0.60 | 0.80 | 0.70 | 0.2177 | 0.2044 |
+| FMAC, Cohort 2 → 3 | 28 | 35 | 0.692 | 0.500–0.856 | 0.56 | 0.40 | 0.48 | 0.2572 | 0.2092 |
+| TEX, Cohorts 1+2 → 3 | 56 | 35 | 0.488 | 0.280–0.712 | 0.72 | 0.40 | 0.56 | 0.2433 | 0.2044 |
+| TEX, Cohort 2 → 3 | 28 | 35 | 0.488 | 0.276–0.708 | 0.48 | 0.50 | 0.49 | 0.2594 | 0.2092 |
+
+**Interpretation:** LN had the highest observed holdout AUC; its confidence interval is wide and its Brier score did not improve on the prevalence baseline. The small locked holdout and weak calibration mean this remains exploratory. TEX was near chance. The Cohort-2-only split is a same-timepoint sensitivity analysis with only 28 training patients, not independent external validation.
+
 ## 4. Implemented safeguards
 
 - Existing compatibility regression tests continue to reject PBMC feature families as v2 inputs.
@@ -108,7 +130,7 @@ EBMT states that CAR-T research proposals can be submitted to relevant Working P
 
 | Item | Owner/action | Status |
 |---|---|---|
-| Run and inspect the new GSE325315 CI evaluation | CellForge engineering | Pending CI completion |
+| Run and inspect the new GSE325315 CI evaluation | CellForge engineering | Completed; CI run 50064016026 successful; aggregate results committed |
 | Audit public CD19 study supplements and exact per-patient mapping | CellForge engineering | Pending |
 | Request additional CD19 quantitative flow/IHC data | Corresponding author / institution | External approval required |
 | Prepare and submit Kite IPD request for the 580/203 cohort | Qualified researcher and statistician | Package preparation possible; submission/approval external |
@@ -121,7 +143,7 @@ EBMT states that CAR-T research proposals can be submitted to relevant Working P
 
 **P0-01 direct v2 compatibility: NOT CLOSED.** No source identified so far supplies all v2 features with a coherent patient-level timepoint, product mapping and outcome.
 
-**P0-01 fallback deliverable: IMPLEMENTED, pending CI evidence.** A separate GSE325315 cfRNA research baseline has been added with raw-data download, integrity checks, a locked within-study holdout, a timepoint-matched sensitivity analysis and research-only reporting.
+**P0-01 fallback deliverable: IMPLEMENTED AND CI-VALIDATED.** A separate GSE325315 cfRNA research baseline has been added with raw-data download, integrity checks, a locked within-study holdout, a timepoint-matched sensitivity analysis and research-only reporting. Aggregate measured results and source fingerprints are committed in `data/real/GSE325315/research_baseline_summary.json`.
 
 This closes the immediate engineering gap of having no executable real-data path, but it does not validate v2 and does not resolve the need for external approvals or a compatible data source. Keep v2 `research_only` until the scientific schema and data requirements are met.
 
