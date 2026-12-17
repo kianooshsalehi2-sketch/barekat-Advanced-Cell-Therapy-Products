@@ -15,7 +15,7 @@ python scripts/generate_kms_data_key.py \
   --label phi-2026-01
 ```
 
-The script calls `GenerateDataKeyWithoutPlaintext`, so plaintext key material is never returned to the provisioning script. It prints only the ciphertext-only keyring entry. Store the generated configuration in the protected deployment secret store, not in Git.
+The script calls `GenerateDataKeyWithoutPlaintext`, so plaintext key material is never returned to the provisioning script. It prints only the ciphertext-only keyring entry. Store the generated configuration in the protected deployment secret store, not in Git. The KMS ciphertext is bound to the application, purpose, and application-level key ID through an AWS KMS `EncryptionContext`; the runtime supplies the same context on decrypt, so a wrapped key cannot be silently reassigned to another application key label.
 
 ## Runtime configuration
 
