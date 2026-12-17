@@ -13,6 +13,7 @@ from barekat_cell_therapy.core.database import Base, SessionLocal, engine
 from barekat_cell_therapy.core.security import TokenDecodeError, hash_password, verify_access_token
 from barekat_cell_therapy.models import patient as _patient_models  # noqa: F401
 from barekat_cell_therapy.models.user import User
+from barekat_cell_therapy.schemas import SimulationResponse
 
 P = "/api/v1"
 
@@ -196,6 +197,21 @@ def test_jwt_requires_subject_and_expiration():
     )
     with pytest.raises(TokenDecodeError):
         verify_access_token(token)
+
+
+def test_simulation_response_contract_rejects_invalid_model_outputs():
+    base = {
+        "simulation_id": "SIM_TEST_001",
+        "patient_id": "API_TEST_001",
+        "design_id": "CAR_TEST_001",
+        "status": "completed",
+    }
+    with pytest.raises(ValueError):
+        SimulationResponse(**base, response_probability=1.01)
+    with pytest.raises(ValueError):
+        SimulationResponse(**base, neurotoxicity_risk=float("nan"))
+    with pytest.raises(ValueError):
+        SimulationResponse(**base, crs_grade=5)
 
 
 def test_unhandled_api_errors_do_not_leak_exception_details():
