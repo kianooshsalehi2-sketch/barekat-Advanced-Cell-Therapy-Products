@@ -124,7 +124,48 @@ def _decrypt_for_downgrade() -> None:
                     )
 
 
+def _drop_vector_type_server_default() -> None:
+    """Prevent PostgreSQL/SQLite from inserting plaintext defaults into encrypted columns."""
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        op.alter_column(
+            "production_protocols",
+            "vector_type",
+            existing_type=sa.String(32),
+            server_default=None,
+            existing_server_default="lentiviral",
+        )
+    elif bind.dialect.name == "sqlite":
+        with op.batch_alter_table("production_protocols") as batch:
+            batch.alter_column(
+                "vector_type",
+                existing_type=sa.String(32),
+                server_default=None,
+                existing_server_default="lentiviral",
+            )
+
+
+def _restore_vector_type_server_default() -> None:
+    """Restore the pre-encryption DB default only after converting values back to plaintext."""
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        op.alter_column(
+            "production_protocols",
+            "vector_type",
+            existing_type=sa.Text(),
+            server_default="lentiviral",
+        )
+    elif bind.dialect.name == "sqlite":
+        with op.batch_alter_table("production_protocols") as batch:
+            batch.alter_column(
+                "vector_type",
+                existing_type=sa.Text(),
+                server_default="lentiviral",
+            )
+
+
 def upgrade() -> None:
+    _drop_vector_type_server_default()
     for table, columns in _COLUMNS.items():
         for column, old_type, using, _context, _kind in columns:
             if not isinstance(old_type, sa.Text):
@@ -158,3 +199,4 @@ def downgrade() -> None:
                 raise RuntimeError(
                     f"PHI encryption downgrade is not validated for {bind.dialect.name}"
                 )
+    _restore_vector_type_server_default()
