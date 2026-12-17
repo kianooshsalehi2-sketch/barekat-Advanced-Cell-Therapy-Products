@@ -17,6 +17,7 @@ class StorageService:
         settings = get_settings()
         self.bucket = settings.s3_bucket
         self.local_only = settings.storage_backend == "local"
+        self.strict_storage = settings.app_env in {"staging", "production"} and not self.local_only
         self.local_dir = Path(settings.local_storage_dir)
         self.client = None if self.local_only else boto3.client(
             "s3",
@@ -36,7 +37,8 @@ class StorageService:
             try:
                 self.client.create_bucket(Bucket=self.bucket)
             except Exception:
-                pass
+                if self.strict_storage:
+                    raise
 
     def upload_bytes(
         self,
@@ -56,6 +58,8 @@ class StorageService:
             )
             return f"s3://{self.bucket}/{object_key}"
         except Exception:
+            if self.strict_storage:
+                raise
             return self._write_local(data, object_key)
 
     def _write_local(self, data: bytes, object_key: str) -> str:
@@ -79,6 +83,8 @@ class StorageService:
             self.client.download_fileobj(self.bucket, object_key, buffer)
             return buffer.getvalue()
         except Exception:
+            if self.strict_storage:
+                raise
             return (self.local_dir / object_key).read_bytes()
 
     def download_json(self, object_key: str) -> dict | list:
