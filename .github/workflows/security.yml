@@ -8,7 +8,7 @@ on:
   pull_request:
     branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening, security/stage-10-patient-access]
   push:
-    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
+    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening, security/stage-10-patient-access]
   workflow_dispatch:
 
 permissions:
