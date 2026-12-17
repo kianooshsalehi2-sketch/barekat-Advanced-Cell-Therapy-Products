@@ -32,7 +32,11 @@ def test_staging_model_is_loaded_only_when_sha256_matches_registry(tmp_path, mon
         }]},
     )
     loaded = []
-    monkeypatch.setattr(predictor.joblib, "load", lambda path: loaded.append(path) or {"ok": True})
+    def load_verified_stream(stream):
+        assert stream.read() == model_bytes
+        loaded.append(stream)
+        return {"ok": True}
+    monkeypatch.setattr(predictor.joblib, "load", load_verified_stream)
     predictor.load_response_model.cache_clear()
     try:
         assert predictor.load_response_model() == {"ok": True}
