@@ -164,4 +164,19 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+
+        settings = get_settings()
+        protected_path = request.url.path.startswith(settings.api_prefix.rstrip("/") + "/")
+        if protected_path or request.url.path == "/metrics":
+            # Never allow browsers or intermediary caches to retain patient/research API payloads.
+            response.headers["Cache-Control"] = "no-store, private"
+            response.headers["Pragma"] = "no-cache"
+            vary_values = [
+                value.strip()
+                for value in response.headers.get("Vary", "").split(",")
+                if value.strip()
+            ]
+            if not any(value.lower() == "authorization" for value in vary_values):
+                vary_values.append("Authorization")
+            response.headers["Vary"] = ", ".join(vary_values)
         return response
