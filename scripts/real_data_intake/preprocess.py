@@ -364,7 +364,7 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
         raise ValueError(f"GSE267097 metadata lacks fields: {sorted(required_fields - set(metadata_headers))}")
     if "response_1m_or_3m" not in metadata_headers:
         raise ValueError("GSE267097 primary response field response_1m_or_3m is missing")
-    unexpected_statuses = sorted({row["status"].strip() for row in metadata_rows} - {"Patient", "Healthy"})
+    unexpected_statuses = sorted({row["status"].strip() for row in all_metadata_rows} - {"Patient", "Healthy"})
     if unexpected_statuses:
         raise ValueError(f"GSE267097 contains unsupported cell status values: {unexpected_statuses}")
 
@@ -413,9 +413,10 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
                 # a pretreatment predictor. Keep it in the provenance/QC record,
                 # count its barcodes, and exclude both its matrix and its cell
                 # annotations from the supervised baseline.
-                if barcode_name not in inventory or barcode_name not in members:
+                excluded_members = (matrix_name, barcode_name, feature_name)
+                if any(name not in inventory or name not in members for name in excluded_members):
                     raise ValueError(
-                        f"Cannot audit excluded sample {geo_accession}: missing {barcode_name}"
+                        f"Cannot audit excluded sample {geo_accession}: one or more 10x files are missing"
                     ) from exc
                 excluded_barcodes = _read_tar_gzip_rows(archive, members[barcode_name])
                 excluded_raw_cells += len(excluded_barcodes)
