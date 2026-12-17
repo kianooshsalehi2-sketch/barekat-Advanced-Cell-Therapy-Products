@@ -87,6 +87,42 @@ def test_proteomics_preprint_candidate_is_separate_and_not_acquired() -> None:
     assert any("serum" in gate.lower() and "plasma" in gate.lower() for gate in cohort["quality_gates"])
 
 
+def test_rejeski_ticaht_development_and_external_cohorts_are_kept_separate() -> None:
+    client = TestClient(create_app())
+
+    response = client.get(
+        "/api/v1/ml/research/cohorts/REJESKI_T_ICAHT_744_AND_599_2025"
+    )
+
+    assert response.status_code == 200
+    cohort = response.json()["cohort"]
+    assert cohort["data_in_repository"] is False
+    assert cohort["patient_count"] == 744
+    assert cohort["development_center_count"] == 4
+    assert cohort["external_validation_patient_count"] == 599
+    assert cohort["external_validation_cohort_count"] == 3
+    assert sum(item["patient_count"] for item in cohort["external_validation_cohorts"]) == 599
+    assert "reasonable request" in cohort["data_access"].lower()
+    assert "not an independent holdout" in " ".join(cohort["quality_gates"]).lower()
+    assert cohort["source_code_url"].endswith("T-ICAHT-Grading")
+
+
+def test_rennes_icaht_cohort_requires_platelet_series_confirmation() -> None:
+    client = TestClient(create_app())
+
+    response = client.get(
+        "/api/v1/ml/research/cohorts/CHU_RENNES_ICAHT_169_2026"
+    )
+
+    assert response.status_code == 200
+    cohort = response.json()["cohort"]
+    assert cohort["patient_count"] == 169
+    assert cohort["data_in_repository"] is False
+    assert "platelet" in cohort["permitted_use"].lower()
+    assert any("unconfirmed" in gate.lower() for gate in cohort["quality_gates"])
+    assert "not public" in cohort["data_access"].lower()
+
+
 def test_research_cohort_catalog_returns_404_for_unknown_accession() -> None:
     client = TestClient(create_app())
 
