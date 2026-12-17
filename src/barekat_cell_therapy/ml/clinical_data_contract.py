@@ -208,3 +208,217 @@ def validate_independent_cd19_cohorts(
             "prespecified analysis plan, metrics and clinical review are still required."
         ),
     }
+
+
+# Exact, legacy-v2 clinical intake contract. This is deliberately separate from
+# the CD19 successor contract above. Passing it proves field/assay completeness,
+# not the biological validity of the legacy model's feature semantics.
+V2_ANTIGEN_COLUMNS = (
+    "HER2_Expression",
+    "EGFR_Expression",
+    "PD-L1_Expression",
+    "CD19_Expression",
+    "CD20_Expression",
+    "BCMA_Expression",
+    "MUC1_Expression",
+    "CEA_Expression",
+)
+V2_HLA_COLUMNS = ("HLA_A0201", "HLA_DRB10101")
+V2_REQUIRED_METADATA = {
+    "Patient_ID", "Sample_ID", "Study_ID", "Center_ID", "Disease_Indication",
+    "Specimen_Type", "Collection_Timepoint", "Days_From_Infusion",
+    "Antigen_Assay_Method", "Antigen_Assay_Units", "Antigen_Assay_Protocol",
+    "HLA_Assay_Method", "HLA_Assay_Protocol", "CAR_Product",
+    "CAR_Construct_ID", "CAR_Targets", "CAR_Model_Class",
+    "CAR_Class_Mapping_Status", "CAR_Class_Mapping_Reference",
+    "Response_Definition", "Response_Assessment_Day", "Treatment_Response",
+}
+V2_ALLOWED_CAR_CLASSES = {"CARv1", "CARv2", "CARv3"}
+V2_ALLOWED_ANTIGEN_UNITS = {"percent_positive_tumor_cells", "percent_positive_cells"}
+V2_ALLOWED_HLA_METHODS = {"sequence_based_genotyping", "ngs_hla_typing", "validated_hla_typing"}
+
+
+def validate_legacy_v2_clinical_cohort(
+    frame: pd.DataFrame, *, cohort_role: str = "development"
+) -> dict:
+    """Fail-closed intake check for the exact legacy v2 feature and metadata contract.
+
+    This checks whether all required measurements can be supplied without conversion
+    or imputation. It does NOT establish that v2's maximum-across-antigens feature is
+    biologically appropriate, retrain the synthetic artifact, or prove clinical validity.
+    """
+    if not isinstance(frame, pd.DataFrame) or frame.empty:
+        raise ValueError("v2 clinical cohort must be a non-empty pandas DataFrame")
+    if frame.columns.duplicated().any():
+        raise ValueError("v2 clinical cohort contains duplicate column names")
+
+    required = set(V2_ANTIGEN_COLUMNS) | set(V2_HLA_COLUMNS) | V2_REQUIRED_METADATA
+    missing = sorted(required.difference(frame.columns))
+    if missing:
+        raise ValueError(f"v2 clinical cohort is missing required columns: {missing}")
+
+    data = frame.copy()
+    text_columns = sorted(
+        V2_REQUIRED_METADATA
+        - {"Days_From_Infusion", "Response_Assessment_Day", "Treatment_Response"}
+    )
+    for column in text_columns:
+        values = data[column].astype("string").str.strip()
+        if values.isna().any() or values.eq("").any():
+            raise ValueError(f"{column} must be present and non-empty for every patient")
+        data[column] = values
+
+    if data["Patient_ID"].str.contains("@", regex=False).any():
+        raise ValueError("Patient_ID must be pseudonymous; direct identifiers are not accepted")
+    if data["Patient_ID"].duplicated().any():
+        raise ValueError("Exactly one prespecified pre-treatment sample per patient is required")
+    if data["Sample_ID"].duplicated().any():
+        raise ValueError("Sample_ID values must be unique within the cohort")
+    for field in ("Study_ID", "Disease_Indication", "CAR_Product", "CAR_Construct_ID",
+                  "CAR_Targets", "CAR_Model_Class", "CAR_Class_Mapping_Reference",
+                  "Antigen_Assay_Method", "Antigen_Assay_Units", "Antigen_Assay_Protocol",
+                  "HLA_Assay_Method", "HLA_Assay_Protocol", "Response_Definition",
+                  "Response_Assessment_Day", "Collection_Timepoint"):
+        if data[field].nunique(dropna=False) != 1:
+            raise ValueError(f"Each v2 cohort must use one consistent {field}")
+
+    if not data["Specimen_Type"].isin({"tumor_biopsy", "tumor_tissue"}).all():
+        raise ValueError("All eight antigen measurements must come from pretreatment tumor tissue")
+    if not data["Collection_Timepoint"].isin({"pre_lymphodepletion", "pre_infusion"}).all():
+        raise ValueError("v2 intake accepts only pre-lymphodepletion or pre-infusion samples")
+    if not data["Antigen_Assay_Method"].eq("flow_cytometry").all():
+        raise ValueError("v2 antigen inputs require direct flow-cytometry surface measurements")
+    if not data["Antigen_Assay_Units"].isin(V2_ALLOWED_ANTIGEN_UNITS).all():
+        raise ValueError(
+            "v2 currently expects percentage-positive surface values; molecules/cell, MFI, "
+            "IHC scores and RNA counts are not interchangeable with this scale"
+        )
+    targets = set(str(data["CAR_Targets"].iloc[0]).split(";"))
+    targets = {target.strip() for target in targets if target.strip()}
+    if not targets or not targets.issubset({name.removesuffix("_Expression") for name in V2_ANTIGEN_COLUMNS}):
+        raise ValueError("CAR_Targets must identify one or more targets represented in the v2 antigen panel")
+    if not data["CAR_Model_Class"].isin(V2_ALLOWED_CAR_CLASSES).all():
+        raise ValueError("CAR_Model_Class must be one of the legacy v2 simulator categories")
+    if not data["CAR_Class_Mapping_Status"].eq("verified").all():
+        raise ValueError("Actual CAR product-to-v2-class mapping must be source-verified")
+    if not data["HLA_Assay_Method"].isin(V2_ALLOWED_HLA_METHODS).all():
+        raise ValueError("HLA fields require sequence-based genotype typing, never RNA expression")
+
+    numeric_columns = list(V2_ANTIGEN_COLUMNS) + list(V2_HLA_COLUMNS) + [
+        "Days_From_Infusion", "Response_Assessment_Day", "Treatment_Response"
+    ]
+    numeric = data[numeric_columns].apply(pd.to_numeric, errors="coerce")
+    if not np.isfinite(numeric.to_numpy(dtype=float)).all():
+        raise ValueError("All v2 antigen, HLA, timing and outcome values must be finite numeric values")
+    for column in V2_ANTIGEN_COLUMNS:
+        values = numeric[column]
+        if ((values < 0) | (values > 100)).any():
+            raise ValueError(f"{column} must be a measured percentage in the 0-100 range")
+    for column in V2_HLA_COLUMNS:
+        if not set(numeric[column].unique()).issubset({0.0, 1.0, 2.0}):
+            raise ValueError(f"{column} must be a sequence-based genotype dosage of 0, 1 or 2")
+    if (numeric["Days_From_Infusion"] > 0).any():
+        raise ValueError("All v2 tumor samples must be collected before CAR-T infusion")
+    if (numeric["Response_Assessment_Day"] <= 0).any():
+        raise ValueError("Response_Assessment_Day must be a positive post-infusion day")
+    if not set(numeric["Treatment_Response"].unique()).issubset({0.0, 1.0}) or numeric["Treatment_Response"].nunique() != 2:
+        raise ValueError("Treatment_Response must contain both binary classes 0 and 1")
+
+    return {
+        "cohort_role": cohort_role,
+        "rows": int(len(data)),
+        "unique_patients": int(data["Patient_ID"].nunique()),
+        "study_id": str(data["Study_ID"].iloc[0]),
+        "centers": sorted(data["Center_ID"].unique().tolist()),
+        "disease_indication": str(data["Disease_Indication"].iloc[0]),
+        "car_product": str(data["CAR_Product"].iloc[0]),
+        "car_construct_id": str(data["CAR_Construct_ID"].iloc[0]),
+        "car_targets": sorted(targets),
+        "car_model_class": str(data["CAR_Model_Class"].iloc[0]),
+        "antigen_assay_method": "flow_cytometry",
+        "antigen_assay_units": str(data["Antigen_Assay_Units"].iloc[0]),
+        "antigen_assay_protocol": str(data["Antigen_Assay_Protocol"].iloc[0]),
+        "hla_assay_method": str(data["HLA_Assay_Method"].iloc[0]),
+        "hla_assay_protocol": str(data["HLA_Assay_Protocol"].iloc[0]),
+        "response_definition": str(data["Response_Definition"].iloc[0]),
+        "response_assessment_day": int(numeric["Response_Assessment_Day"].iloc[0]),
+        "antigen_fields_complete": True,
+        "hla_genotype_fields_complete": True,
+        "actual_product_mapping_attested": True,
+        "legacy_v2_schema_complete": True,
+        "legacy_v2_biological_semantics_validated": False,
+        "independent_clinical_validation_performed": False,
+        "clinical_use_allowed": False,
+        "research_only": True,
+        "blocking_semantic_issue": (
+            "Legacy v2 aggregates the maximum of eight unrelated antigens and does not "
+            "condition that value on the cognate target/construct. A schema-complete cohort "
+            "would still not validate that feature design for conventional single-target CARs."
+        ),
+        "note": (
+            "Schema-completeness check only. No model fitting, external performance metric, "
+            "independence claim, clinical validity or clinical-use authorization is implied."
+        ),
+    }
+
+
+def validate_independent_v2_cohorts(
+    development: pd.DataFrame,
+    external: pd.DataFrame,
+    *,
+    identity_attestation_reference: str | None = None,
+    identity_attestation_issuer: str | None = None,
+) -> dict:
+    """Check cohort structure for a locked v2 evaluation; identity proof remains external."""
+    dev = validate_legacy_v2_clinical_cohort(development, cohort_role="development")
+    ext = validate_legacy_v2_clinical_cohort(external, cohort_role="external_validation")
+
+    overlap = set(development["Patient_ID"].astype(str)).intersection(
+        set(external["Patient_ID"].astype(str))
+    )
+    if overlap:
+        raise ValueError(f"Patient leakage across v2 cohorts: {len(overlap)} shared identifiers")
+    if dev["study_id"] == ext["study_id"]:
+        raise ValueError("v2 external validation must use a different source study")
+    if set(dev["centers"]).intersection(ext["centers"]):
+        raise ValueError("v2 external validation centers must be disjoint")
+    compare_fields = (
+        "disease_indication", "car_product", "car_construct_id", "car_targets",
+        "car_model_class", "antigen_assay_method", "antigen_assay_units",
+        "antigen_assay_protocol", "hla_assay_method", "hla_assay_protocol",
+        "response_definition", "response_assessment_day",
+    )
+    for field in compare_fields:
+        if dev[field] != ext[field]:
+            raise ValueError(f"Development and external v2 cohorts differ on {field}")
+
+    attested = bool(
+        identity_attestation_reference
+        and identity_attestation_reference.strip()
+        and identity_attestation_issuer
+        and identity_attestation_issuer.strip()
+    )
+    return {
+        "structural_compatibility_passed": True,
+        "patient_identifier_overlap": 0,
+        "study_overlap": False,
+        "center_overlap": False,
+        "cross_study_identity_attestation_required": True,
+        "cross_study_identity_attestation_supplied": attested,
+        "identity_attestation_reference": identity_attestation_reference if attested else None,
+        "identity_attestation_issuer": identity_attestation_issuer if attested else None,
+        "identity_attestation_cryptographically_verified": False,
+        "eligible_for_locked_external_evaluation": False,
+        "legacy_v2_biological_semantics_validated": False,
+        "validation_metrics_calculated": False,
+        "clinical_validity_established": False,
+        "clinical_use_allowed": False,
+        "development": dev,
+        "external_validation": ext,
+        "note": (
+            "Schema and cohort-structure checks passed. This function never marks v2 "
+            "clinically validated. Identity-attestation metadata is recorded but not "
+            "authenticated here; an approved steward attestation and independent review "
+            "are required before the external dataset is unlocked."
+        ),
+    }
