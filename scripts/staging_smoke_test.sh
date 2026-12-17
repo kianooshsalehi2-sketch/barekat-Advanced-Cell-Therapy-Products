@@ -39,7 +39,7 @@ EOF
 
 "${COMPOSE[@]}" config --quiet
 "${COMPOSE[@]}" build api worker
-"${COMPOSE[@]}" up -d postgres redis minio minio-init
+"${COMPOSE[@]}" up -d postgres redis minio storage-init
 "${COMPOSE[@]}" run --rm --no-deps api alembic upgrade head
 "${COMPOSE[@]}" up -d api worker
 
