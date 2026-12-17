@@ -52,6 +52,36 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return secrets.compare_digest(check, expected_digest)
 
 
+def password_hash_iteration_count(hashed_password: str) -> int:
+    """Return the KDF work already spent by verify_password for this hash, or zero."""
+    try:
+        if not isinstance(hashed_password, str):
+            return 0
+        parts = hashed_password.split("$")
+        if len(parts) == 4 and parts[0] == PASSWORD_HASH_ALGORITHM:
+            iterations = int(parts[1])
+            if (
+                LEGACY_PASSWORD_HASH_ITERATIONS <= iterations <= MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS
+                and parts[2]
+                and len(parts[3]) == 64
+            ):
+                return iterations
+            return 0
+        if len(parts) == 2 and parts[0] and len(parts[1]) == 64:
+            return LEGACY_PASSWORD_HASH_ITERATIONS
+        return 0
+    except (AttributeError, TypeError, ValueError):
+        return 0
+
+
+def burn_password_work(password: str, iterations: int) -> None:
+    """Spend the requested PBKDF2 work to normalize login failure timing."""
+    if iterations <= 0:
+        return
+    hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), b"cellforge-login-timing-padding", iterations
+    )
+
 def password_hash_is_well_formed(hashed_password: str) -> bool:
     """Check stored hash syntax and work factor before a timing-padding decision."""
     try:
