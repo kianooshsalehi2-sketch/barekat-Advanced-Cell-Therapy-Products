@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
 import json
 import re
 import tempfile
@@ -33,6 +34,23 @@ EXPECTED = {
     "Cohort 3": (35, 25, 10, "PRE"),
 }
 C_GRID = np.logspace(-2, 2, 15)
+_LOGISTIC_PARAMS = inspect.signature(LogisticRegression).parameters
+if "alpha" in _LOGISTIC_PARAMS:
+    # scikit-learn >= 1.10: C is deprecated; alpha is its reciprocal and
+    # newton-cd supports L1 without the deprecated liblinear solver.
+    REGULARIZATION_PARAMETER = "alpha"
+    REGULARIZATION_GRID = np.sort(1.0 / C_GRID)
+    LOGISTIC_OPTIONS = {"alpha": 1.0, "l1_ratio": 1.0, "solver": "newton-cd"}
+elif "l1_ratio" in _LOGISTIC_PARAMS:
+    # scikit-learn 1.8–1.9: use l1_ratio rather than the deprecated penalty arg.
+    REGULARIZATION_PARAMETER = "C"
+    REGULARIZATION_GRID = C_GRID
+    LOGISTIC_OPTIONS = {"C": 1.0, "l1_ratio": 1.0, "solver": "liblinear"}
+else:
+    # Compatibility with older supported scikit-learn releases.
+    REGULARIZATION_PARAMETER = "C"
+    REGULARIZATION_GRID = C_GRID
+    LOGISTIC_OPTIONS = {"C": 1.0, "penalty": "l1", "solver": "liblinear"}
 
 
 def download(url: str, dest: Path) -> dict:
@@ -134,12 +152,19 @@ def evaluate(X: pd.DataFrame, meta: pd.DataFrame, genes: list[str], train_cohort
         raise ValueError("Not enough training members per class for inner validation")
     model = make_pipeline(
         StandardScaler(),
-        LogisticRegression(l1_ratio=1.0, solver="liblinear", class_weight="balanced",
-                           max_iter=10000, random_state=42),
+        LogisticRegression(
+            **LOGISTIC_OPTIONS,
+            class_weight="balanced",
+            max_iter=10000,
+            random_state=42,
+        ),
     )
     cv = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42)
-    search = GridSearchCV(model, {"logisticregression__C": C_GRID}, scoring="roc_auc",
-                          cv=cv, n_jobs=1, refit=True)
+    parameter_key = "logisticregression__" + REGULARIZATION_PARAMETER
+    search = GridSearchCV(
+        model, {parameter_key: REGULARIZATION_GRID}, scoring="roc_auc",
+        cv=cv, n_jobs=1, refit=True,
+    )
     search.fit(X.loc[train_meta.sample_id.astype(str), genes], y_train)
     probabilities = search.predict_proba(X.loc[test_meta.sample_id.astype(str), genes])[:, 1]
     pred = (probabilities >= 0.5).astype(int)
@@ -155,7 +180,9 @@ def evaluate(X: pd.DataFrame, meta: pd.DataFrame, genes: list[str], train_cohort
         "train_n": len(y_train), "test_n": len(y_test),
         "train_counts": {"R": int(y_train.sum()), "NR": int(len(y_train) - y_train.sum())},
         "test_counts": {"R": int(y_test.sum()), "NR": int(len(y_test) - y_test.sum())},
-        "inner_cv_folds": n_splits, "best_C": float(search.best_params_["logisticregression__C"]),
+        "inner_cv_folds": n_splits,
+        "regularization_parameter": REGULARIZATION_PARAMETER,
+        "best_regularization_value": float(search.best_params_[parameter_key]),
         "best_inner_cv_auc": round(float(search.best_score_), 4),
         "roc_auc": round(auc, 4), "roc_auc_bootstrap_95_ci": bootstrap_auc(y_test, probabilities),
         "accuracy_at_0_5": round(float(accuracy_score(y_test, pred)), 4),
