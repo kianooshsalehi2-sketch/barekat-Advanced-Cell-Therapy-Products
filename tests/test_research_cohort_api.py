@@ -50,6 +50,37 @@ def test_deboer_dutch_icaht_candidate_is_visible_as_not_acquired() -> None:
     assert any("day-relative" in gate for gate in cohort["quality_gates"])
 
 
+def test_cell_therapy_consortium_late_cytopenia_candidate_is_not_ticaht_validation() -> None:
+    client = TestClient(create_app())
+
+    response = client.get(
+        "/api/v1/ml/research/cohorts/CELL_THERAPY_CONSORTIUM_LATE_CYTOPENIA_444_2026"
+    )
+
+    assert response.status_code == 200
+    cohort = response.json()["cohort"]
+    assert cohort["data_in_repository"] is False
+    assert cohort["metadata_in_repository"] is False
+    assert "not a t-icaht validation cohort" in cohort["permitted_use"].lower()
+    assert any("granular platelet" in gate.lower() for gate in cohort["quality_gates"])
+
+
+def test_proteomics_preprint_candidate_is_separate_and_not_acquired() -> None:
+    client = TestClient(create_app())
+
+    response = client.get(
+        "/api/v1/ml/research/cohorts/IRAJIZAD_PREINFUSION_PROTEOMICS_CRS_ICANS_98_2026"
+    )
+
+    assert response.status_code == 200
+    cohort = response.json()["cohort"]
+    assert cohort["data_in_repository"] is False
+    assert cohort["metadata_in_repository"] is False
+    assert "preprint" in cohort["source_type"].lower()
+    assert cohort["reported_external_auc"] == {"CRS": 0.76, "ICANS": 0.67}
+    assert any("serum" in gate.lower() and "plasma" in gate.lower() for gate in cohort["quality_gates"])
+
+
 def test_research_cohort_catalog_returns_404_for_unknown_accession() -> None:
     client = TestClient(create_app())
 

@@ -1899,6 +1899,66 @@
       "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12848356/",
       "doi": "10.1182/bloodadvances.2025016689",
       "geo_url": "https://pubmed.ncbi.nlm.nih.gov/40668622/"
+    },
+    {
+      "accession": "CELL_THERAPY_CONSORTIUM_LATE_CYTOPENIA_444_2026",
+      "role": "independent_external_late_neutropenic_icaht_cohort_candidate",
+      "source_type": "Peer-reviewed multicenter retrospective Cell Therapy Consortium study, Blood Advances 2026",
+      "study_title": "Late cytopenia after CD19 chimeric antigen receptor T-cell therapy in large B-cell lymphoma: a Cell Therapy Consortium analysis",
+      "population": "444 adults with R/R LBCL receiving commercial CD19 CAR-T across eight academic centers; 307 had complete hematologic data",
+      "assay": "Retrospective clinical laboratory CBC and toxicity records captured at discrete follow-up landmarks",
+      "endpoint": "CTCAE grade >=3 late cytopenia and EHA/EBMT late neutropenic ICAHT; thrombocytopenic ICAHT was not assessable",
+      "timepoint": "Approximately day 30, 2, 3, 6, 9 and 12 months with defined time windows",
+      "patient_count": 444,
+      "complete_hematology_count": 307,
+      "late_neutropenic_icaht_count": 103,
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "status": "publication_only_patient_level_access_unverified_intermitten_landmark_labs",
+      "permitted_use": "Candidate for a separate late neutropenia/overall cytopenia research track only after approved patient-level access. Not a T-ICAHT validation cohort: the article explicitly states granular platelet counts were insufficient to assess thrombocytopenic ICAHT.",
+      "quality_gates": [
+        "The study includes 444 patients across eight centers; 307 had complete hematologic data and 103 met the authors' EHA/EBMT late neutropenic ICAHT definition.",
+        "Laboratory assessments were evaluated at discrete landmarks around day 30, 2, 3, 6, 9 and 12 months; they do not establish dense daily measurements from day 31 to 100.",
+        "The authors explicitly state that granular platelet count data were unavailable and thrombocytopenic ICAHT could not be assessed. Do not use this dataset to validate the T-ICAHT platelet algorithm.",
+        "The paper reports informative missingness and inability to distinguish intermittent recovery from persistent aplasia; all missingness and event censoring must be preserved.",
+        "No row-level CellForge data transfer or access permission has been confirmed. Contact the Cell Therapy Consortium through an authorized PI and obtain institutional approvals.",
+        "Keep this CD19/LBCL late-neutropenia cohort separate from BCMA/multiple-myeloma ICAHT data, platelet-specific T-ICAHT and plasma cfRNA/proteomics tracks."
+      ],
+      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13584100/",
+      "publication_doi": "10.1182/bloodadvances.2026019953",
+      "geo_url": "https://pubmed.ncbi.nlm.nih.gov/42341321/"
+    },
+    {
+      "accession": "IRAJIZAD_PREINFUSION_PROTEOMICS_CRS_ICANS_98_2026",
+      "role": "independent_external_preinfusion_proteomics_toxicity_candidate",
+      "source_type": "medRxiv preprint, two-center prospective cohort, 2026",
+      "study_title": "Pre-infusion plasma proteomics identifies an endothelial-immune priming signature predictive of severe cytokine release syndrome and neurotoxicity following CAR T-cell therapy in relapsed/refractory lymphoma",
+      "population": "98 adults with R/R lymphoma: MD Anderson discovery cohort n=39 (plasma) and Moffitt test cohort n=59 (serum); includes LBCL and other lymphoma subtypes",
+      "assay": "Mass-spectrometry proteomics; different biofluid matrices by center (plasma at MD Anderson, serum at Moffitt)",
+      "endpoint": "ASTCT grade >=2 CRS and grade >=2 ICANS",
+      "timepoint": "Immediately pre-infusion",
+      "patient_count": 98,
+      "discovery_cohort_count": 39,
+      "test_cohort_count": 59,
+      "reported_external_auc": {
+        "CRS": 0.76,
+        "ICANS": 0.67
+      },
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "status": "preprint_patient_level_proteomic_data_available_on_reasonable_request_not_acquired",
+      "permitted_use": "Separate proteomics-methodology and toxicity-transfer candidate only after author-approved access, assay/matrix harmonization and independent replication. This preprint is not CellForge evidence and is not a cfRNA or ICAHT validation cohort.",
+      "quality_gates": [
+        "The manuscript is a medRxiv preprint (posted 2 May 2026), not a peer-reviewed clinical validation report.",
+        "The discovery cohort used 39 pre-infusion plasma samples at MD Anderson; the independent Moffitt test cohort used 59 serum samples, creating a site and biofluid-matrix shift.",
+        "The reported locked-model Moffitt AUCs are 0.76 for grade >=2 CRS and 0.67 for grade >=2 ICANS; these are the source authors' results and not CellForge results.",
+        "The paper states proteomic data are available from the corresponding author on reasonable request and planned for PRIDE deposition at publication; raw protein matrices have not been obtained by CellForge.",
+        "The published cohort includes lymphoma subtypes beyond LBCL. Obtain row-level product, histology, ASTCT grade, center, matrix, batch, missingness and assay QC before any transfer analysis.",
+        "Do not merge with cfRNA, PBMC, WRS or ICAHT cohorts. Do not treat AUC results in the preprint as clinical authorization or model promotion."
+      ],
+      "publication_url": "https://www.medrxiv.org/content/10.64898/2026.03.29.26349664v2.full",
+      "publication_doi": "10.64898/2026.03.29.26349664",
+      "geo_url": "https://pubmed.ncbi.nlm.nih.gov/41959837/"
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",

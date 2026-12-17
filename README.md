@@ -152,3 +152,9 @@ The independent validation report contract is documented in [the JSON Schema](da
 ## Haradhvala/GSE197268 label guard (2026-12-17)
 
 CellForge audits the exact-name PBMC feature overlap (14 columns) with GSE267097 but does not train or score against the 20-row derived export. The source study has three clinical categories (long-term response, relapse, non-response); the derived export reduces them to R/NR without a verified row-level mapping. A follow-up paper defines R as relapsed, while the public binary-test notebook maps R=1 without stating its clinical meaning. Until the patient-level crosswalk is reconciled, no Haradhvala AUC or validation claim is permitted.
+
+
+## Additional external toxicity-cohort candidates (2026-12-17)
+
+- The 444-patient, eight-center Cell Therapy Consortium study is listed as a candidate for late neutropenic ICAHT and overall cytopenia only. It explicitly lacked granular platelet counts and cannot validate the T-ICAHT platelet algorithm.
+- A 98-patient two-center pre-infusion proteomics preprint is listed for a separate CRS/ICANS proteomics track. The reported external-test AUCs were 0.76 for CRS and 0.67 for ICANS; raw proteomics data remain request-only and have not been acquired. This is not a CellForge validation result.
