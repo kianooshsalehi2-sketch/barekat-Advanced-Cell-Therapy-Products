@@ -134,11 +134,16 @@ def test_inactive_accounts_cannot_login(api_client):
         )
         db.commit()
 
-    response = api_client.post(
-        f"{P}/auth/login",
-        json={"email": email, "password": "password-123"},
-    )
-    assert response.status_code == 401
+    try:
+        response = api_client.post(
+            f"{P}/auth/login",
+            json={"email": email, "password": "password-123"},
+        )
+        assert response.status_code == 401
+    finally:
+        with SessionLocal() as db:
+            db.query(User).filter(User.email == email).delete(synchronize_session=False)
+            db.commit()
 
 
 def test_staging_rejects_development_security_defaults():
