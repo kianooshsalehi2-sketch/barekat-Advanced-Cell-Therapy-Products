@@ -154,8 +154,10 @@ def get_job(
     job = db.query(BatchJob).filter(BatchJob.job_id == job_id).first()
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
-    if user is not None and job.owner_user_id != user.user_id:
+    if user is not None:
         patient_ids = json.loads(job.patient_ids_json or "[]")
+        if not patient_ids:
+            raise HTTPException(status_code=403, detail="Legacy batch job has no verifiable patient scope")
         for patient_id in patient_ids:
             require_patient_access(db, user, patient_id)
     results = []
