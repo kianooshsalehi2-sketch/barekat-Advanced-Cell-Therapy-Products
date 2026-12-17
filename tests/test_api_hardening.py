@@ -196,12 +196,12 @@ def test_staging_rejects_development_security_defaults():
     with pytest.raises(ValueError, match="SECRET_KEY"):
         Settings(app_env="staging", auth_required=True)
     with pytest.raises(ValueError, match="AUTH_REQUIRED"):
-        Settings(app_env="staging", secret_key="CellForgeAppKey2026_7qM9xT4pR2v", auth_required=False)
+        Settings(app_env="staging", secret_key="CellForgeAppKey2026_7qM9xT4pR2vA", auth_required=False)
     with pytest.raises(ValueError, match="BOOTSTRAP_ADMIN_TOKEN"):
-        Settings(app_env="staging", secret_key="CellForgeAppKey2026_7qM9xT4pR2v", auth_required=True)
+        Settings(app_env="staging", secret_key="CellForgeAppKey2026_7qM9xT4pR2vA", auth_required=True)
     assert Settings(
         app_env="staging",
-        secret_key="CellForgeAppKey2026_7qM9xT4pR2v",
+        secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
         auth_required=True,
         bootstrap_admin_token="CellForgeBootstrap2026_8nQ4zY7pK3",
         storage_backend="s3",
