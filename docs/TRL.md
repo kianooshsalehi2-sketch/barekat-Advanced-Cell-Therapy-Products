@@ -4,7 +4,7 @@
 **Assessment date:** 2026-12-17  
 **Scope:** software decision-support platform only. This is not a TRL assessment of a CAR-T therapeutic product, nor clinical validation of response, CRS, ICANS or ICAHT models.
 
-**Current assessment:** the automated numerical M/R/S acceptance suite passes on synthetic cohorts. The software image has passed a model-load/inference smoke test in Docker. The full multi-service Compose staging smoke test is being run in CI and must pass before operational integration evidence is considered complete. Clinical and biological validity remain unestablished.
+**Current assessment:** the software platform's automated TRL-5 acceptance suite and full multi-service Compose staging smoke test passed in GitHub Actions run 49987210587. The simulated stack validated model loading/inference in Docker, PostgreSQL migrations, Redis, the S3-compatible object store, API readiness, an authenticated end-to-end therapy plan, persisted object keys, and a live Celery worker. This is CI-based simulated operational evidence, not a persistent deployment at a partner site. Clinical and biological validity remain unestablished.
 
 ## 1. Level definitions and current evidence
 
@@ -13,7 +13,7 @@
 | 1-2 | Concept and application formulated | Done |
 | 3 | Proof of concept: pipeline and model work in isolation | Done |
 | 4 | Components validated in a controlled environment: API, model, auth, audit and tests | Demonstrated |
-| 5 | Integrated system validated in a relevant or simulated operational environment | **Provisional; final Compose staging gate pending** |
+| 5 | Integrated system validated in a relevant or simulated operational environment | **Software-level criteria met in CI simulated staging** |
 | 6 | Prototype demonstrated in a relevant real operational setting with representative data and users | Not demonstrated |
 | 7-9 | Operational/clinical validation and relevant regulatory or deployment evidence | Not demonstrated |
 
@@ -21,7 +21,7 @@ This assessment deliberately separates the software platform's integration matur
 
 ## 2. Numerical acceptance criteria
 
-The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest completed run with the strict CAR subgroup presence check is GitHub Actions run 49986161557.
+The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest complete strict M/R/S and Docker Compose staging run is GitHub Actions run 49987210587.
 
 ### Model metrics (M1-M6)
 
@@ -69,7 +69,7 @@ The strict M6 calculation includes every declared CAR type. An absent or single-
 - CI includes a Docker image smoke test that loads model v2 inside a running container and performs inference.
 - The Compose stack uses the maintained SILO S3-compatible server image in place of the withdrawn minio/minio Docker Hub image. A boto3-based one-shot initializer creates the configured bucket.
 
-The full Compose acceptance test must confirm PostgreSQL migrations, Redis connectivity, S3 bucket initialization, API readiness, authenticated patient registration, an end-to-end therapy plan served by model v2, and a live Celery worker. Until its CI job reports success, this assessment does not mark the operational integration gate complete.
+The full Compose acceptance test confirmed PostgreSQL migrations, Redis connectivity, S3 bucket initialization, API readiness, authenticated patient registration, an end-to-end therapy plan served by model v2, persistence of profile/design/simulation/protocol objects in S3, and a live Celery worker. The full Compose run is an ephemeral GitHub Actions environment and must not be described as a permanent staging deployment.
 
 ## 4. Real-cohort research evidence and its limits
 
@@ -92,7 +92,7 @@ These datasets contain immune-cell abundance and pathway-score features, not the
 
 ## 6. Remaining evidence required
 
-1. Complete and pass the full Compose staging smoke test; retain logs and artifacts.
+1. Repeat the Compose staging test against the intended long-lived deployment environment; the CI environment is ephemeral.
 2. Identify a patient-level dataset with compatible pre-treatment HLA and tumor-antigen features, CAR product information and reconciled response labels, then perform a prespecified independent evaluation of model v2.
 3. Independently validate CRS, ICANS and ICAHT endpoints; do not treat simulator outputs as clinical outcomes.
 4. Conduct threat modelling, PHI encryption and retention/deletion testing, backup/restore verification and an independent penetration test.
@@ -100,6 +100,7 @@ These datasets contain immune-cell abundance and pathway-score features, not the
 
 ## 7. Reproduction
 
-Commands: make test; make validate-trl5; python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence; bash scripts/staging_smoke_test.sh.
+Commands: make test; make validate-trl5; python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence; bash scripts/staging_smoke_test.sh.  
+CI evidence: [run 49987210587](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49987210587); TRL evidence artifact: [trl5-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49987210587/artifacts/17084683935); real-cohort research artifact: [real-cohort-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49987210587/artifacts/17084753361).
 
 The staging command requires Docker Engine and Compose, and writes temporary CI-style credentials to .env; the script restores a pre-existing .env when it exits.
