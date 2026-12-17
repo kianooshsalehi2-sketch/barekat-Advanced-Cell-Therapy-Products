@@ -162,6 +162,16 @@ jobs:
             data/real/candidate_studies.json
           retention-days: 90
 
+      - name: Acquire checksum-verified Rade BCMA public QC metadata only
+        run: python scripts/download_rade_bcma_metadata.py --output-dir data/real/RADE_BCMA
+
+      - name: Upload Rade BCMA metadata-only intake report and public QC files
+        uses: actions/upload-artifact@v6
+        with:
+          name: rade-bcma-single-cell-metadata-qc
+          path: data/real/RADE_BCMA/
+          retention-days: 7
+
       - name: Audit Haradhvala PBMC feature compatibility without scoring ambiguous labels
         run: >-
           python scripts/validate_haradhvala_external_baseline.py

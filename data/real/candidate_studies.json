@@ -2080,36 +2080,57 @@
         "GSE234261 is a linked subset from the source research program, not a new independent cohort. GEO records include multiple assay types; 2026 secondary analysis describes 25 gene-expression specimens from 10 patients.",
         "BCMA-targeted multiple myeloma, cellular blood assays and longitudinal post-infusion measurements differ from pretreatment plasma cfRNA in LBCL. Do not merge or claim direct external validation.",
         "Preserve patient-level clustering and repeated measures; never treat 135 specimens or GEO assay records as independent patients.",
-        "The package is large (25.9 GB); ingestion requires checksum verification, sample manifest review, modality-specific QC and storage-capacity assessment before download."
+        "The package is large (25.9 GB); ingestion requires checksum verification, sample manifest review, modality-specific QC and storage-capacity assessment before download.",
+        "The CI intake step downloads only the three small QC/multiplexing/ADT-reference files (about 95 KB total), verifies the Zenodo MD5 values and writes a metadata-only report. It does not download the 25.9 GB package or expression matrices."
       ],
       "related_accessions": [
         "GSE234261"
       ],
       "public_files_inventory": [
         {
+          "file": "Table_cellranger_multi_omics.xlsx",
+          "role": "cellranger_library_qc",
+          "size_kb": 33.9,
+          "md5": "f94e2c63238209199b2b765301d6c4e6"
+        },
+        {
+          "file": "Table_multiplexing_info.xlsx",
+          "role": "library_multiplexing_and_filtered_cell_counts",
+          "size_kb": 35,
+          "md5": "8e7be4397b0bfd764944659e1bb3d2e4"
+        },
+        {
+          "file": "featurer_reference_ADT_10x.tar",
+          "role": "antibody_derived_tag_feature_reference",
+          "size_kb": 26.1,
+          "md5": "adc58148bdd04180020a7273d91f23a3"
+        },
+        {
+          "file": "souporcell.tar.gz",
+          "role": "demultiplexing_output_deferred",
+          "size_mb": 24.7,
+          "md5": "3d2c302641a3d864c6ebea8b0473f59c"
+        },
+        {
           "file": "seurat_objects.tar.gz",
-          "role": "processed_Seurat_objects",
+          "role": "processed_Seurat_objects_deferred",
           "size_gb": 10.8,
           "md5": "44b5342c9c2783549a6969a3a526dd55"
         },
         {
           "file": "cellranger_gex_adt.tar.gz",
-          "role": "CellRanger_GEX_ADT_outputs",
+          "role": "CellRanger_GEX_ADT_outputs_deferred",
           "size_gb": 6,
           "md5": "94c5724f45e5be5ac34b7fee3a5e4dd3"
-        },
-        {
-          "file": "Table_multiplexing_info.xlsx",
-          "role": "multiplexing_sample_cell_counts",
-          "size_kb": 35
-        },
-        {
-          "file": "Table_cellranger_multi_omics.xlsx",
-          "role": "CellRanger_QC",
-          "size_kb": 33.9
         }
       ],
-      "publication_date_source": "Cancer Cell publication dated 9 March 2026; DOI 10.1016/j.ccell.2025.10.014."
+      "publication_date_source": "Cancer Cell publication dated 9 March 2026; DOI 10.1016/j.ccell.2025.10.014.",
+      "metadata_files": [
+        "Table_cellranger_multi_omics.xlsx",
+        "Table_multiplexing_info.xlsx",
+        "featurer_reference_ADT_10x.tar"
+      ],
+      "metadata_sample_mapping_review": "PENDING"
     },
     {
       "accession": "MAURA_BCMA_IDENTITY_ESCAPE_102_2026",
