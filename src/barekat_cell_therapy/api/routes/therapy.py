@@ -40,7 +40,7 @@ def create_simulation(
 def get_simulation(
     simulation_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("viewer")),
+    _: User | None = Depends(require_role("scientist")),
 ) -> SimulationResponse:
     row = db.query(Simulation).filter(Simulation.simulation_id == simulation_id).first()
     if row is None:
@@ -117,7 +117,7 @@ def batch_simulate(
 def get_job(
     job_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("viewer")),
+    _: User | None = Depends(require_role("scientist")),
 ) -> BatchJobResponse:
     import json
 
@@ -127,7 +127,7 @@ def get_job(
     results = []
     if job.results_json:
         try:
-            results = [SimulationResponse(**r) for r in json.loads(job.results_json)]
+            results = [therapy.research_only_simulation_response(r) for r in json.loads(job.results_json)]
         except Exception:
             results = []
     return BatchJobResponse(
