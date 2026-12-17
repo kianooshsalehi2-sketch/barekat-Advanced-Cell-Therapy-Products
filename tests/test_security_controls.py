@@ -23,8 +23,8 @@ def _valid_staging_settings(**overrides):
         "storage_backend": "s3",
         "s3_access_key": "cellforge-minio",
         "s3_secret_key": "CellForgeMinioSecret2026_6rW2xP9kN4",
-        "database_url": "postgresql+psycopg2://cellforge:pppppppppppppppppppppppppppppppppppppppppppppppp@postgres:5432/cellforge",
-        "redis_url": "redis://:rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr@redis:6379/0",
+        "database_url": "postgresql+psycopg2://cellforge:DbSecretCellForge2026_8Kq3mT5vX9@postgres:5432/cellforge",
+        "redis_url": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/0",
     }
     values.update(overrides)
     return Settings(**values)
