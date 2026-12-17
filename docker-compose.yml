@@ -41,6 +41,7 @@ services:
 
   worker:
     build: .
+    user: "${CONTAINER_UID:-1000}:${CONTAINER_GID:-1000}"
     env_file: .env
     environment:
       PIPELINE_MODE: simulated
