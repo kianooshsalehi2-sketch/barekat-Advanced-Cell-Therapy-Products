@@ -17,6 +17,7 @@ PLATFORM = "GPL33963"
 SERIES_MATRIX_URL = "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/matrix/GSE248835_series_matrix.txt.gz"
 PLATFORM_SOFT_URL = "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPL33nnn/GPL33963/soft/GPL33963_family.soft.gz"
 EXPECTED_SAMPLES, EXPECTED_FEATURES = 256, 817
+MAX_PLATFORM_UNCOMPRESSED_BYTES = 50_000_000
 EXPECTED_AXI_CEL, EXPECTED_SOC = 134, 122
 
 def _sha256(data: bytes) -> str:
@@ -195,7 +196,11 @@ def run(data_dir: Path, out_dir: Path) -> dict:
         _download(PLATFORM_SOFT_URL, platform_gzip_path),
     ]
     try:
-        platform_path.write_bytes(gzip.decompress(platform_gzip_path.read_bytes()))
+        with gzip.open(platform_gzip_path, "rb") as archive:
+            platform_payload = archive.read(MAX_PLATFORM_UNCOMPRESSED_BYTES + 1)
+        if len(platform_payload) > MAX_PLATFORM_UNCOMPRESSED_BYTES:
+            raise ValueError("Official GPL33963 platform archive exceeds the decompressed size limit")
+        platform_path.write_bytes(platform_payload)
     except (OSError, EOFError) as exc:
         raise ValueError("Official GPL33963 platform archive is not a valid gzip file") from exc
     samples, features = parse_series_matrix(matrix_path)
