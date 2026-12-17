@@ -128,7 +128,7 @@ python scripts/security_e2e_check.py
 
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/patients/ \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"patient_id":"STAGING_E2E_1","hla_profile":[{"allele":"HLA-A*02:01","copies":1}],"antigen_expression":[{"antigen":"CD19","expression_pct":80.0},{"antigen":"HER2","expression_pct":20.0}]}' >/tmp/cellforge-patient.json
+  -d '{"patient_id":"STAGING_E2E_1","hla_profile":[{"allele":"HLA-A*02:01","copies":1},{"allele":"HLA-DRB1*01:01","copies":1}],"antigen_expression":[{"antigen":"HER2","expression_pct":20.0},{"antigen":"EGFR","expression_pct":15.0},{"antigen":"PD-L1","expression_pct":10.0},{"antigen":"CD19","expression_pct":80.0},{"antigen":"CD20","expression_pct":12.0},{"antigen":"BCMA","expression_pct":8.0},{"antigen":"MUC1","expression_pct":16.0},{"antigen":"CEA","expression_pct":5.0}]}' >/tmp/cellforge-patient.json
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/therapy/plan \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"patient_id":"STAGING_E2E_1","car_version":"CARv2"}' >/tmp/cellforge-plan.json
