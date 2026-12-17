@@ -45,7 +45,8 @@ def _rewrite_bytes(raw: bytes, bucket: str, object_key: str, apply: bool) -> tup
 def migrate_local(root: Path, bucket: str, apply: bool) -> tuple[int, int, int]:
     plain_count = encrypted_count = skipped_count = 0
     for path in root.rglob("*.json"):
-        if not path.is_file():
+        if not path.is_file() or path.is_symlink():
+            skipped_count += 1
             continue
         relative_key = path.relative_to(root).as_posix()
         if not _is_supported_object_key(relative_key):
@@ -114,9 +115,18 @@ def migrate_s3(bucket: str, apply: bool) -> tuple[int, int, int]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="rewrite plaintext objects in place")
+    parser.add_argument(
+        "--confirm-recoverable-backup",
+        action="store_true",
+        help="confirm a recoverable DB/object snapshot or bucket versioning exists",
+    )
     parser.add_argument("--local-root", type=Path, help="migrate a local storage directory instead of S3")
     args = parser.parse_args()
 
+    if args.apply and not args.confirm_recoverable_backup:
+        raise SystemExit("--apply requires --confirm-recoverable-backup after verifying a recoverable snapshot")
+    if args.local_root and (not args.local_root.exists() or not args.local_root.is_dir()):
+        raise SystemExit("--local-root must be an existing directory")
     settings = get_settings()
     if not settings.phi_encryption_enabled:
         raise SystemExit("PHI_ENCRYPTION_ENABLED must be true and a valid keyring must be configured")
