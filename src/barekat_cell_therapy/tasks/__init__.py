@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from barekat_cell_therapy.core.database import SessionLocal
+from barekat_cell_therapy.core.phi import decrypt_value
 from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
 from barekat_cell_therapy.ml.trainer import train_response_model
 from barekat_cell_therapy.models.patient import BatchJob
@@ -48,8 +49,17 @@ def train_model_task(csv_path: str = "data/raw/synthetic_patients.csv") -> dict:
 
 @celery_app.task(name="barekat_cell_therapy.batch_simulate")
 def batch_simulate_task(
-    job_id: str, patient_ids: list[str], project_id: str | None = None
+    job_id: str, patient_ids_envelope: str, project_id: str | None = None
 ) -> dict:
+    """Process a batch whose patient identifiers are encrypted in the Celery message."""
+    context = f"celery:batch:{job_id}"
+    patient_ids = json.loads(decrypt_value(patient_ids_envelope, context))
+    if (
+        not isinstance(patient_ids, list)
+        or not patient_ids
+        or any(not isinstance(patient_id, str) or not patient_id for patient_id in patient_ids)
+    ):
+        raise ValueError("Encrypted batch patient identifier payload is invalid.")
     db = SessionLocal()
     job = None
     try:
