@@ -19,7 +19,7 @@ CD19_REQUIRED_COLUMNS = {
     "Days_From_Infusion",
     "CAR_Target",
     "CAR_Product",
-    "CD19_Surface_Expression_Pct",
+    "CD19_Surface_Expression_Value",
     "CD19_Assay_Method",
     "CD19_Assay_Units",
     "Response_Definition",
@@ -90,7 +90,7 @@ def validate_cd19_surface_expression_cohort(
         raise ValueError("Each CD19 cohort must use one explicit source-defined flow-cytometry unit")
 
     days = pd.to_numeric(data["Days_From_Infusion"], errors="coerce")
-    expression = pd.to_numeric(data["CD19_Surface_Expression_Pct"], errors="coerce")
+    expression = pd.to_numeric(data["CD19_Surface_Expression_Value"], errors="coerce")
     assessment_day = pd.to_numeric(data["Response_Assessment_Day"], errors="coerce")
     labels = pd.to_numeric(data["Treatment_Response"], errors="coerce")
     numeric = np.column_stack(
