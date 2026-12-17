@@ -1959,6 +1959,86 @@
       "publication_url": "https://www.medrxiv.org/content/10.64898/2026.03.29.26349664v2.full",
       "publication_doi": "10.64898/2026.03.29.26349664",
       "data_access": "Preprint states raw proteomics data are available from the corresponding author on reasonable request and planned for PRIDE deposition at publication. CellForge has not obtained the files."
+    },
+    {
+      "accession": "REJESKI_T_ICAHT_744_AND_599_2025",
+      "role": "priority_source_concordance_and_external_T_ICAHT_validation_candidate",
+      "source_type": "Peer-reviewed multicenter observational study, Blood 2025",
+      "study_title": "T-ICAHT: grading and prognostic impact of thrombocytopenia after CAR T-cell therapy",
+      "population": "Core development cohort: 744 adults with mature B-cell malignancies across four centers, treated with commercial CD19 CAR-T. Three separate external-validation cohorts: 135 NHL academic CAR-T, 191 BCMA-treated multiple myeloma, and 273 adult/pediatric B-ALL.",
+      "assay": "Longitudinal platelet counts with daily T-ICAHT computation; patient-level dynamic lab data available on reasonable request",
+      "endpoint": "Early T-ICAHT (days 0-30) and late T-ICAHT (days 31-100), platelet transfusion burden, bleeding, OS and PFS",
+      "timepoint": "Longitudinal platelets from infusion through day 100; exact raw sampling density, transfusion records and censoring fields require source data dictionary",
+      "patient_count": 744,
+      "development_center_count": 4,
+      "external_validation_patient_count": 599,
+      "external_validation_cohort_count": 3,
+      "external_validation_cohorts": [
+        {
+          "name": "Sheba academic CD28z NHL",
+          "patient_count": 135,
+          "disease": "R/R NHL",
+          "product": "Academic point-of-care CD28z CAR-T",
+          "role": "external_validation"
+        },
+        {
+          "name": "BCMA CAR-T multiple myeloma",
+          "patient_count": 191,
+          "disease": "R/R multiple myeloma",
+          "product": "ide-cel, cilta-cel, orva-cel",
+          "role": "external_validation"
+        },
+        {
+          "name": "Adult and pediatric B-ALL",
+          "patient_count": 273,
+          "disease": "B-cell acute lymphoblastic leukemia",
+          "product": "CD19 CAR-T commercial and investigational",
+          "role": "external_validation"
+        }
+      ],
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "status": "priority_controlled_access_candidate_reasonable_request_IRB_and_institutional_approval_required_not_acquired",
+      "permitted_use": "Priority candidate for source-code concordance and external T-ICAHT validation only after author-approved, de-identified patient-level data access and ethics/institutional approvals. Keep the 744-patient development cohort separate from the three independent external cohorts (n=599). No CellForge validation result is claimed.",
+      "data_access": "The article states that supporting datasets are available upon reasonable request from corresponding author Roni Shouval (shouvalr@mskcc.org), subject to institutional and ethical approvals. CellForge has not requested or received the patient-level files.",
+      "quality_gates": [
+        "The 744-patient core cohort was used to develop T-ICAHT; it is not an independent holdout for an implementation trained or calibrated on those data.",
+        "The paper reports three independent validation cohorts totaling 599 patients: Sheba academic NHL n=135, BCMA multiple myeloma n=191, and adult/pediatric B-ALL n=273.",
+        "The study excluded patients without longitudinal platelet counts, supporting a direct source-concordance request. Obtain raw platelet measurements with infusion-relative day offsets, not only published grades.",
+        "Request exact day-relative platelet sampling, units, transfusion/support events, progression/new-therapy/death censoring, repeated same-day measurements, missingness and the author code/version used for the published grades.",
+        "Request cohort role, center/site, disease, CAR product, age category, baseline variables, HEMATOTOX components, performance status, CRS/ICANS grades, bleeding, transfusions, OS/PFS and follow-up definitions.",
+        "Do not pool the main 744-patient development cohort with the 599 external-validation patients. Preserve disease/product-specific external groups and assess transportability separately.",
+        "The paper's grading table, footnote and public R implementation show interpretive differences in windows, thresholds and gap handling. Obtain the exact production analysis specification and reconcile it with the GitHub implementation before scoring.",
+        "Data access is controlled and conditional on reasonable request, ethics and institutional approvals; no raw patient-level data are in the CellForge repository."
+      ],
+      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12783514/",
+      "publication_doi": "10.1182/blood.2025028833",
+      "source_code_url": "https://github.com/Shouval-Lab/T-ICAHT-Grading"
+    },
+    {
+      "accession": "CHU_RENNES_ICAHT_169_2026",
+      "role": "single_center_external_longitudinal_ICAHT_CRS_ICANS_candidate",
+      "source_type": "Peer-reviewed retrospective cohort letter, British Journal of Haematology 2026",
+      "study_title": "Temporal dynamics of immune effector cell-associated haematotoxicity: Linking early and late cytopenias after chimeric antigen receptor T cells",
+      "population": "169 adults treated at CHU Rennes for B-cell lymphoma or multiple myeloma; 330 screened; at least two blood tests per month for at least 90 days",
+      "assay": "Serial routine hematology/blood counts; published analysis focuses on ANC. Availability of day-level platelet values for T-ICAHT is unconfirmed.",
+      "endpoint": "Early and late ICAHT by ANC, ASTCT-graded CRS and ICANS, infection and clinical outcomes; platelet T-ICAHT only if full CBC series are released",
+      "timepoint": "Infusion-relative follow-up for at least 90 days; at least two blood tests per month in the included cohort",
+      "patient_count": 169,
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "status": "controlled_access_candidate_corresponding_author_request_platelet_series_unverified_not_acquired",
+      "permitted_use": "Candidate for an independent single-center longitudinal ICAHT/CRS/ICANS research track. Not yet a T-ICAHT validation cohort because the publication's grading focuses on ANC and does not establish that patient-level platelet series are available.",
+      "data_access": "The article states that supporting data are available on request from the corresponding author and are not public because of privacy or ethical restrictions.",
+      "quality_gates": [
+        "Single-center CHU Rennes retrospective cohort; 169 included of 330 screened patients.",
+        "Included patients had complete biological follow-up with at least two blood tests per month for at least 90 days, making it a plausible request candidate for longitudinal CBC records.",
+        "Published analyses focus on ANC-based early and late ICAHT; do not infer availability of platelets from the phrase blood tests. Confirm raw platelet values, units and exact infusion-relative sampling dates directly.",
+        "The cohort includes B-cell lymphoma and multiple myeloma with multiple CAR products; preserve disease/product strata and avoid mixing with CD19-only datasets.",
+        "CRS and ICANS were ASTCT graded; obtain time origin, grading records, product, disease, infection, transfusion and progression/death censoring data.",
+        "Single center and request-only; no individual-level data or approvals are held by CellForge."
+      ],
+      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13570221/"
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
