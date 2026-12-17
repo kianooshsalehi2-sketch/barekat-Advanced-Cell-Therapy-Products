@@ -148,6 +148,28 @@
           }
         ],
         "biological_design_blocker": "Current v2 creates max_expression across unrelated antigens without conditioning on the CAR construct's cognate target. A schema-complete dataset would not by itself validate that feature design."
+      },
+      "artifact_reproducibility": {
+        "historical_model_artifact_restored": true,
+        "artifact_path_base64": "data/models/archive/response_predictor_v2.pkl.b64",
+        "restore_command": "python scripts/restore_legacy_v2_artifact.py",
+        "expected_model_sha256": "e33e18fdf7fe6405516a9f7cc100a069f464263d946f20aea7140cdec0894a60",
+        "dataset_sha256": "9aa8db405ad53901626568c4abc43d90bfa612910341706ab40258531b1fb3e2",
+        "historical_training_runtime": {
+          "python": "3.12.16",
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "scikit_learn": "1.10.0",
+          "joblib": "1.6.0",
+          "scipy": "1.18.1",
+          "threadpoolctl": "3.8.0"
+        },
+        "reconstructed_in_github_actions": true,
+        "model_sha256_verified_against_registry": true,
+        "training_provenance": "synthetic_simulator",
+        "model_status": "research_only",
+        "clinical_validation_status": "not_established",
+        "independent_external_validation_status": "not_established"
       }
     },
     {
