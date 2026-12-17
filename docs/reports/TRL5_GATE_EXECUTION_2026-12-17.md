@@ -2,56 +2,67 @@
 
 ## Decision
 
-**Whole-product TRL 4 remains accepted. TRL 5 is not accepted.** This report distinguishes implementation and CI evidence from biological validation, real-user demonstrations and target-environment security evidence. No synthetic data or publication-level aggregate counts are treated as patient-level clinical validation.
+**Whole-product TRL 4 remains accepted. TRL 5 is not accepted.** The current feature branch has strong software integration evidence, but five TRL-5 gates require more than a passing CI run: an independent assay-matched response cohort, adequately powered separate toxicity cohorts, real research users, independent security/operational review and verified production-grade key management.
 
 ## Gate-by-gate result
 
 | Gate | Status | Verified position |
 |---|---|---|
-| Independent multicenter, assay-matched response validation | BLOCKED | GSE325315 is a same-center 91-patient study; the 35-patient Cohort-3 result is weak (ROC-AUC 0.616, 95% CI 0.404–0.808; specificity 0.20) and non-promotable. No second patient-level, pre-infusion plasma cfRNA CAR-T response cohort with verified access was staged. |
-| Independent clinical CRS, ICANS and ICAHT cohorts | BLOCKED | The available sources are small, imbalanced, modality-incompatible, metadata-only or lack outcome crosswalks. CRS, ICANS and ICAHT are separate endpoints and cannot be pooled. |
-| Relevant research-environment demonstration with real users | NOT STARTED | No verified sessions with three real research users or recorded task/feedback evidence exists. A protocol is prepared; actual participation must be performed by real users. |
-| Operations, recovery, security and independent penetration testing | PARTIAL | Exact-head CI (two trigger paths) passed 9/9 jobs, including 206 passing unit tests (1 skipped), Docker, ZAP API scan and Compose integration. The ZAP scan is automated/OpenAPI-driven, not an independent authenticated penetration test. No production recovery drill or signed independent pen-test report exists. |
-| Application-layer PHI encryption and key management | BLOCKED | Existing database/object payloads are currently plaintext; PHI/staging/production remain fail-closed. No live PHI is authorized. Key management, ciphertext migration and target-environment verification must be completed before enabling the capability. |
+| Independent multicenter, assay-matched response validation | BLOCKED | GSE325315 remains a single-center 91-patient plasma cfRNA cohort; the 35-patient Cohort-3 holdout is not a multicenter external cohort (ROC-AUC 0.616, 95% CI 0.404–0.808; specificity 0.20). No second patient-level pre-infusion plasma cfRNA cohort has been staged. |
+| Independent clinical CRS, ICANS and ICAHT cohorts | PARTIAL | JCI207142 provides 41 anonymous post-infusion WRS/CRS/ICANS supporting-value rows from a three-center study and a reproducible exploratory analysis. It is not independent validation, has only seven ICANS-positive observations and lacks patient/site/product crosswalk. The 245-patient BCMA-ICAHT dataset remains a protected data request. CIBMTR's 927-patient publication is aggregate-only; its individual patient-level data are explicitly unavailable. |
+| Relevant research-environment demonstration with real users | NOT STARTED | No verified sessions with three real researchers or recorded user feedback exist. The pilot protocol is ready, but real user participation has not occurred. |
+| Operations, recovery, security and independent penetration testing | PARTIAL | Exact-head CI run 49943480707 passed all 9 jobs; Full Compose, backup/restore, Celery/MinIO, non-root services, dashboard E2E and API performance smoke all passed. ZAP had no Medium/High alert entries, but one Low timestamp alert remains. Independent authenticated penetration testing and target-environment DR evidence are still missing. |
+| Application-layer PHI encryption and key management | PARTIAL | AES-256-GCM field/object encryption, HMAC blind indexes, key-version envelopes, encrypted Celery batch IDs, migration 007 and object migration tooling are implemented and covered by tests. No real AWS KMS/Secrets Manager key hierarchy, historical data migration or key recovery drill has been executed in the target environment. |
 
 ## Biological data evidence and constraints
 
 ### Response
 - GSE325315 contains 91 axi-cel patients in three study cohorts (28, 28, 35) from one institution. Cohort 3 is a same-institution holdout, not multicenter external validation.
 - The CellForge Cohort-3 holdout is n=35, ROC-AUC 0.616 (95% patient-bootstrap CI 0.404–0.808), balanced accuracy 0.52, sensitivity 0.84 and specificity 0.20. It remains research-only and blocked from promotion.
-- The peer-reviewed 2026 cfRNA article uses the same 91-patient Dana-Farber study; it does not create an independent second validation cohort.
-- GSE290722 is baseline PBMC single-cell RNA/TCR, not plasma cfRNA. Intake mapped 32/32 baseline sample aliases to 156,548 cell IDs with 100% metadata coverage. Published labels are LtR=13, R=8 (Relapsed), NR=8 and Unknown=3. Cross-study overlap and feature/cell-type harmonization remain pending.
-- GSE273170 lists 81 GEO samples but only 10 public subject aliases versus 50 patients in the publication. The 40-patient discrepancy is a blocker.
-- GSE248835 and the Moffitt GSE153437/GSE153438 series are tumor-tissue expression, not direct cfRNA validation.
-- GSE241783 is registered as an infusion-product single-cell candidate only. Sample-level patient/outcome mapping and data-use approval are pending; its modality is not plasma cfRNA.
+- The peer-reviewed cfRNA article uses the same Dana-Farber cohort; it is not a second independent response cohort.
+- GSE290722 is baseline PBMC single-cell RNA/TCR, not plasma cfRNA. Intake mapped 32 baseline aliases to 156,548 cells; cross-study patient overlap and feature/endpoint harmonization remain pending.
+- GSE273170 lists 81 GEO samples but only 10 public subject aliases versus 50 patients described in the publication. The 40-patient discrepancy remains a blocker.
+- GSE307358 contains four paired PBMC RNA-seq samples from two patients and belongs to the same JCI207142 paper. It is mechanistic context, not an independent response or toxicity cohort.
+- GSE248835 and Moffitt GSE153437/GSE153438 are tumor-tissue expression, not direct pre-infusion plasma cfRNA validation.
 
-### Toxicity
+### CRS, ICANS and ICAHT
 
-Two additional multicenter clinical sources have been identified, but neither has been acquired at patient level:
-- **CIBMTR CD19 cohort:** a 2026 registry publication describes 927 patients across 87 US centers, with ASTCT-graded CRS and ICANS outcomes. It is a strong candidate for external clinical endpoint evaluation after patient-level access is approved; it is not a biomarker assay dataset and is not currently staged in CellForge. [Publication](https://pubmed.ncbi.nlm.nih.gov/42537846/).
-- **BCMA ICAHT cohort:** a 2026 multi-institutional retrospective study includes 245 multiple-myeloma patients and reports cytopenia/ICAHT at D+21, month 3 and month 6. The underlying data are protected and are only available by reasonable request, subject to IRB approval, DUA and institutional policies. [Publication and data statement](https://pmc.ncbi.nlm.nih.gov/articles/PMC13781861/).
-- **ImmunoCAR Atlas:** the public-facing portal lists 43 individual studies, 16 integrated AnnData objects and 59 total h5ad files across PBMC, bone marrow and infusion-product tissues. Its download page currently says downloads will be available soon; no h5ad files are staged. This is a cellular single-cell resource, not direct plasma cfRNA validation. [Download page](https://car-t-atlas.igib.res.in/download).
+**JCI207142 WRS supporting values**
+- The JCI article describes a 41-patient plasma WRS cohort recruited across three centers. The CI downloader pins the publisher workbook by byte-size and SHA-256 and emits 41 source-ordered anonymous observations. The workbook does not supply publisher patient IDs or row-level center/product/indication mapping.
+- CellForge now contains `scripts/analyze_jci207142_wrs.py` and runs it in CI after the downloader. A 5,000-replicate deterministic row-level bootstrap of the 41 source rows gives post-infusion WRS vs CRS grade Spearman rho=0.663 (95% CI 0.460–0.797; 5,000 valid replicates) and vs ICANS grade rho=0.563 (95% CI 0.349–0.717; 4,999 valid replicates).
+- Exploratory apparent AUCs are CRS grade≥2: 0.818 (22 positive/19 negative; 5,000 valid bootstrap replicates); CRS grade≥3: 0.905 (9/32; 5,000); any ICANS: 0.931 (7/34; 4,996 valid). These are apparent discrimination estimates from the same supporting values underpinning the source publication, not an independent replication or prospective validation. Only seven ICANS-positive observations are present.
+- WRS is measured after infusion; post-infusion discrimination cannot establish a pre-infusion predictor. The anonymous row keys cannot support center-held-out validation or cross-study patient de-duplication. The report is explicitly prohibited from model training/promotion and clinical use.
 
-- GSE200296 includes 43 pre-infusion CD22 CAR-T product samples, with 40 CRS and only 3 no-CRS observations; unsuitable for stand-alone clinical event prediction.
-- Haematologica's plasma-miRNA study describes 53 single-center patients (CRS grade ≥2: 16; any ICANS: 18; 49 evaluable for 12-month response). The staged NCBI BioSample audit has 61 unique patient codes, an unresolved 8-code discrepancy, and no patient-level miRNA expression matrix. The assay is miRNA, not mRNA cfRNA.
-- JCI207142 reports 41 patients across three centers with serial post-infusion plasma WRS values. This is an early-monitoring candidate, not a pre-infusion predictor; the available supplemental rows have no verified patient identity crosswalk.
-- GSE269379 is ICANS-enriched without adequate CAR-T-treated no-ICANS controls. GSE216005 has 22 metadata sample records, but patient/timepoint/grade/product attribution is unresolved.
-- The 245-patient BCMA ICAHT study is a multi-institutional data-request candidate; its data availability statement requires IRB, DUA and institutional approval. CIBMTR 927/87 is a separate multicenter published CRS/ICANS candidate but patient-level access has not been verified. Neither cohort is currently acquired into CellForge.
+**Other toxicity sources**
+- **CIBMTR CD19 cohort:** 927 patients across 87 US centers provide useful aggregate ASTCT-graded CRS/ICANS incidence context. However, the publication's data-availability statement explicitly says individual patient-level data are not available. This is not a requestable patient-level validation dataset.
+- **BCMA ICAHT cohort:** a 2026 multicenter retrospective study includes 245 multiple-myeloma patients (early-line n=69; late-line n=176) with cytopenia/ICAHT outcomes at D+21, month 3 and month 6. De-identified data may be available by reasonable request subject to IRB, DUA and institutional approval; no individual-level file has been received.
+- **GSE200296** has 43 CD22 CAR-T product samples with 40 CRS vs 3 no-CRS observations, too imbalanced for stand-alone event prediction.
+- **Haematologica plasma-miRNA** describes 53 single-center patients, but the staged BioSample audit has 61 unique sample codes and no patient-level expression matrix; the 8-code discrepancy is unresolved.
+- **ImmunoCAR Atlas** provides interactive browse/search and study-level analyses across 43 datasets and 16 integrated atlases, with approximately 5.7M cells. The download page lists 59 h5ad objects with MD5 labels but still displays "Downloads will be available soon"; no bulk h5ad binary has been acquired/checksum-verified by CellForge. It is cellular single-cell RNA (PBMC, marrow and infusion product), not plasma cfRNA.
 
-## Operational and security evidence
+## Exact-head engineering evidence
 
-The exact source revision `8839f39a317da79988b32b00a9866f3735a9bbc4` passed Push CI #781 and Pull Request CI #782 with all nine jobs on both trigger paths. The verified Compose workflow exercised PostgreSQL migrations, Redis/MinIO, API/worker, aggregate-only response evidence, non-root containers, Celery and object-storage round trips, and an 80-request/8-client aggregate API smoke test (0 failed requests; p95 12.108 ms / 12.789 ms on the two runs).
+GitHub Actions run [49943480707](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49943480707) on commit `ab0d1b9bbf514de1f5f9ff0c732b85b5f39cec7d` completed **9/9 jobs successfully**:
+- Unit tests: 220 passed, 1 skipped.
+- Lint, static security/dependency audit, OpenAPI-driven ZAP, Docker build, dashboard browser/accessibility, TRL-5 simulation validation and real-data cohort audit: PASS.
+- Full Compose: PASS. It exercised PostgreSQL migration, backup/restore into a separate database, API readiness, aggregate-only research response, non-root API/worker, worker liveness, Celery and MinIO round trips.
+- Database restore: 39,694-byte backup; SHA-256 `373c8cdace4f63b52b66aa2551b7113a82eba1c3c77ee2d2b0181e992da9d0d1`; Alembic revision and patient-row count matched after restore.
+- Performance smoke: 80/80 successful requests, 8 concurrent clients, 0 failures, median 17.150 ms, p95 22.131 ms, max 24.525 ms and 433.826 requests/s on the ephemeral CI stack.
+- ZAP found no Medium/High alert entries. One Low timestamp-disclosure alert remains on the cohort-list endpoint; most other entries were informational 401/404 responses from unauthenticated route probing. This is an automated OpenAPI-driven scan, not an independent authenticated penetration test.
+- pip-audit found no known vulnerabilities in the scanned installed dependency set at scan time. Bandit reported two Low notes (B404/B603) in the subprocess-based validation runner; no Medium/High findings.
 
-These tests do not establish an independent security certification, production availability, a production backup policy, a target-environment restore drill, or authenticated penetration testing. Those remain open.
+The above run validates commit `ab0d1b9`. The branch subsequently added the JCI exploratory analysis script and CI step; tests on predecessor commit `18736f7` reported 225 passed and 1 skipped, while the full CI run on the analysis-enabled head is pending. The exact branch head at report preparation is tracked in the readiness register. These checks do not prove production availability, off-site immutable backup, target-environment RPO/RTO, a signed independent penetration test or regulatory certification.
 
 ## PHI boundary
 
-New writes through the current feature-branch ORM and patient-object APIs use AES-256-GCM authenticated encryption with context-bound AAD; HMAC-SHA-256 blind indexes support exact-match patient lookups, and batch identifiers are encrypted before Celery publication. Alembic revision 007 and the object-store migration utility are implemented, and staging/production startup fails closed until database and object migration checkpoints are present and a Secrets Manager key ring is retrievable. However, any legacy rows or objects remain plaintext until those migrations are executed against the actual environment. No AWS target key hierarchy, real staging/production migration, key rotation/recovery drill or independent security review has been verified. Do not process live PHI or enable a PHI-bearing deployment.
+New writes through the feature-branch ORM and patient-object APIs use AES-256-GCM with context-bound AAD; HMAC-SHA-256 blind indexes support equality lookups without plaintext patient IDs, and batch IDs are encrypted before Celery publication. Alembic revision 007 and the object-store migration utility are implemented. Staging/production startup fails closed until database and object migration checkpoints exist and the Secrets Manager key ring is retrievable.
+
+However, no target AWS KMS/Secrets Manager secret, policy separation, real staging/production data migration, key rotation/recovery drill or independent security review has been verified. Legacy records remain unencrypted until the migration is executed against the actual environment. Do not process live PHI or enable a PHI-bearing deployment.
 
 ## What must happen before TRL-5 acceptance
 
-1. Obtain a licensed, patient-level, independent multicenter pre-infusion plasma cfRNA CAR-T response dataset; pre-register the analysis; verify patient overlap and endpoint/assay compatibility; score once on a locked cohort.
-2. Obtain adequately powered, separate cohorts for CRS, ICANS and ICAHT with harmonized definitions, time origin, grading, product, timepoint and controls. Resolve the specific source crosswalks before any model fitting.
+1. Obtain a licensed, patient-level, independent multicenter pre-infusion plasma cfRNA response dataset; pre-register the endpoint and feature contract; verify subject overlap and score once on a locked cohort.
+2. Obtain adequately powered, separate CRS, ICANS and ICAHT clinical cohorts with harmonized definitions, time origin, grading, product, timepoint and controls. The 245-patient BCMA ICAHT source requires a formal data request plus IRB/DUA approvals.
 3. Conduct a frozen-build research-user pilot with at least three real users and two sessions per user; archive anonymized task results and feedback.
-4. Perform independent authenticated penetration testing, an incident-response tabletop, backup restoration and target-environment RPO/RTO evidence.
-5. Implement field/object encryption, blind indexes, controlled key storage and rotation, migrate all existing database/object-store values, verify restoration with rotated keys, and complete an independent deployment review before enabling PHI.
+4. Commission an independent authenticated penetration test, conduct an incident-response tabletop, and perform a target-environment backup restore with measured RPO/RTO.
+5. Provision managed KMS/Secrets Manager key hierarchy, run database/object migrations in a controlled staging copy, test key rotation/recovery and obtain independent security sign-off before enabling PHI.

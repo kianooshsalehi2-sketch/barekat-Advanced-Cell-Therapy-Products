@@ -17,9 +17,15 @@ The extraction uses Figure 1H, 1K, 2B, 3A and 3C. Post-infusion WRS values align
 - JCI207142.sdval.xlsx — original publisher-provided supporting values workbook.
 - JCI207142_WRS_patient_level.csv — curated 41-row table.
 - validation_report.json — SHA-256, record count, row alignment checks, grade counts and limitations.
+- exploratory_analysis.json — deterministic 5,000-replicate row-bootstrap reproduction of post-infusion WRS/CRS/ICANS associations. This is a source-paper reanalysis, not independent validation or clinical-use evidence.
 
 ## Identity and assay boundaries
 
 The workbook does not expose publisher-issued patient IDs or a row-level identity crosswalk. cellforge_row_key is an internal technical key based only on workbook row order; it is not a patient identifier. Do not join these rows to other clinical cohorts or assume a center, diagnosis or CAR product for a given row.
 
 The numeric workbook cells do not explicitly state WRS or IL-6 concentration units. Values are preserved as reported, with no unit conversion. This is an early post-infusion biomarker/toxicity cohort, not a pretreatment response cohort. It does not contain HLA or tumor-antigen expression. Do not insert synthetic values or impute missing clinical variables into these real records.
+
+
+## Exploratory analysis boundary
+
+`scripts/analyze_jci207142_wrs.py` is run by CI after the pinned supporting workbook has been downloaded and validated. It reports Spearman associations and exploratory apparent AUCs for explicitly labelled CRS/ICANS cutoffs. The bootstrap resamples source-ordered anonymous rows because no publisher patient IDs or center/product crosswalk are present. Only seven ICANS-positive observations are available. These estimates reproduce associations in the source paper's own supporting values and must not be used to train, tune, promote or operationalize a clinical alert.

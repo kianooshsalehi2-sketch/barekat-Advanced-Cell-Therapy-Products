@@ -8,7 +8,7 @@
   "scope": "research_only",
   "clinical_use": false,
   "patient_level_data_returned": false,
-  "summary": "CellForge's integrated research software remains at TRL 4. AES-256-GCM field/object encryption, blind indexes and fail-closed deployment guards are implemented in code and have passed the predecessor revision's automated tests; TRL 5 remains unaccepted because independent assay-matched biological cohorts, real-user demonstration, independent security/operational evidence and target-environment key/migration verification are outstanding.",
+  "summary": "CellForge's integrated research software remains at TRL 4. The feature branch has an evidence-driven five-gate dashboard, AES-256-GCM field/object encryption, blind indexes and fail-closed deployment guards. Exact-head CI run 49943480707 passed all 9 jobs. TRL 5 remains unaccepted because independent assay-matched response data, adequately powered separate toxicity cohorts, real-user demonstration, independent penetration testing and target-environment key/migration evidence remain outstanding.",
   "gates": [
     {
       "id": "response_external_validation",
@@ -16,63 +16,66 @@
       "status": "BLOCKED",
       "progress": "GSE325315 has a same-institution Cohort-3 holdout only. The current CellForge result is weak and non-promotable: n=35, ROC-AUC 0.616, 95% patient-bootstrap CI 0.404–0.808, specificity 0.20.",
       "evidence": [
-        "GSE325315 contains 91 axi-cel patients across three cohorts (28/28/35), but all are from one center; Cohort 3 is a locked same-institution holdout, not multicenter external validation.",
-        "The 2026 peer-reviewed cfRNA publication describes the same 91-patient Dana-Farber cohort; it is not a second independent cohort.",
-        "GSE290722 (32 baseline PBMC scRNA patients) and GSE273170 (10 GEO aliases versus 50 published patients) are not assay-matched plasma cfRNA validation datasets.",
-        "GSE248835 and Moffitt datasets are tumor-tissue assays; these cannot directly validate a plasma cfRNA classifier.",
-        "ImmunoCAR Atlas provides a candidate pool of 43 study-level single-cell data sets and 16 integrated objects, but its download page currently says the h5ad files will be available soon. Its PBMC/BMMC/infusion-product modality is not a substitute for a second plasma cfRNA cohort."
+        "GSE325315 contains 91 axi-cel patients in three internal cohorts (28/28/35) from one institution; Cohort 3 is a same-center holdout, not multicenter external validation.",
+        "The Cohort-3 CellForge holdout is weak and non-promotable: n=35, ROC-AUC 0.616, 95% patient-bootstrap CI 0.404–0.808, specificity 0.20.",
+        "GSE290722 is baseline PBMC single-cell RNA/TCR, not plasma cfRNA; intake mapped 32 baseline aliases to 156,548 cells, but cross-study patient overlap and feature/endpoint harmonization remain pending.",
+        "GSE273170 has 81 GEO samples but only 10 public subject aliases compared with 50 patients in the publication; the 40-patient discrepancy remains unresolved.",
+        "GSE307358 has four paired PBMC RNA-seq samples from two patients in the same JCI207142 paper; it is mechanistic context, not an independent clinical response cohort or plasma cfRNA validation.",
+        "ImmunoCAR Atlas provides interactive cellular single-cell discovery across 43 datasets/16 atlases, but it is not plasma cfRNA and the dedicated bulk-download page still displays a downloads-pending banner."
       ],
       "blocking_gaps": [
-        "No second independent, patient-level, pre-infusion plasma cfRNA CAR-T response cohort with harmonized endpoint and verified access was staged.",
-        "Patient-level overlap, assay compatibility, product, sample timepoint, endpoint definition and missingness must be reviewed before a locked evaluation."
+        "No second independent, patient-level, pre-infusion plasma cfRNA CAR-T response cohort with harmonized endpoint and verified access has been staged.",
+        "The same-center holdout has already been inspected; do not retune against it or claim multicenter generalization.",
+        "Cellular PBMC/infusion-product and tumor-tissue assays are not interchangeable with pre-infusion plasma cfRNA without a prespecified transportability study."
       ],
       "next_actions": [
-        "Request the CAR-T cfRNA validation cohort and data-use terms from the authors or a qualified multicenter biobank.",
-        "Pre-register the response endpoint, feature contract, analysis plan and patient-overlap procedure before opening the external cohort.",
-        "Keep GSE325315 Cohort 3 frozen; do not retune on its already inspected results.",
-        "Audit relevant atlas studies as cellular-response signature transfer candidates only; continue the search for an independent pre-infusion plasma cfRNA cohort."
+        "Obtain a licensed, patient-level, independent multicenter pre-infusion plasma cfRNA response dataset; verify assay, timepoint, endpoint and subject overlap.",
+        "Pre-register the feature contract, endpoint, analysis and external-validation plan before opening the independent cohort.",
+        "Treat ImmunoCAR Atlas and GSE307358 only as exploratory cellular-signature sources; do not substitute them for matched cfRNA validation."
       ],
       "references": [
-        "https://pubmed.ncbi.nlm.nih.gov/43051164/",
         "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
         "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290722",
-        "https://car-t-atlas.igib.res.in/",
-        "https://car-t-atlas.igib.res.in/download"
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE273170",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
+        "https://car-t-atlas.igib.res.in/"
       ]
     },
     {
       "id": "toxicity_cohorts",
       "title": "مجموعه‌های بالینی مستقل برای CRS، ICANS و ICAHT",
-      "status": "BLOCKED",
-      "progress": "Cohort discovery and metadata intake are underway; none of the currently staged datasets qualifies as a validated, adequately powered predictor for all three endpoints.",
+      "status": "PARTIAL",
+      "progress": "A 41-row anonymous WRS/CRS/ICANS supporting-value cohort from a three-center JCI207142 study is acquired by the CI workflow and has a reproducible exploratory analysis. It is useful for source-reproduction and post-infusion association discovery only; seven ICANS-positive observations, no patient/site/product crosswalk and post-infusion timing prevent model validation. The 245-patient BCMA-ICAHT cohort remains a protected data request; CIBMTR's 927-patient publication is aggregate-only because individual-level access is explicitly unavailable.",
       "evidence": [
-        "GSE200296 contains 43 product samples with 40 CRS and only 3 non-CRS observations; this is too imbalanced for a stand-alone event predictor.",
-        "Haematologica plasma-miRNA reports 53 single-center patients (CRS grade ≥2: 16; any ICANS: 18), but 61 SRA/BioSample patient codes are not reconciled to the 53-patient clinical analysis and no patient-level expression matrix is staged.",
-        "JCI207142-WRS reports 41 patients across three centers, but WRS is a post-infusion monitoring marker and the supplemental rows lack a verified patient identity crosswalk; it is not a pre-infusion predictor.",
-        "GSE269379 has five CAR-T-associated ICANS cases without an adequate CAR-T-treated no-ICANS control group. GSE216005 has 22 metadata sample records but patient/timepoint/grade/product attribution is unresolved.",
-        "CAR-Tography reports a 705-patient multicenter toxicity resource, but a patient-level, reusable data package and access approval were not verified in this run.",
-        "New published candidate: CIBMTR reports 927 patients across 87 US centers, with ASTCT-graded CRS and ICANS outcomes. It is a multicenter clinical registry source, but CellForge has not obtained patient-level records or permission for re-analysis.",
-        "New published ICAHT candidate: a 245-patient multi-institutional BCMA CAR-T/MM study evaluates day-21, 3-month and 6-month cytopenias. De-identified data are not public and require a reasonable request, IRB approval, DUA and institutional approval.",
-        "The ImmunoCAR Atlas advertises 43 individual studies, 16 integrated h5ad objects and approximately 5.7M cells across PBMC, bone marrow and infusion-product tissues; the download page currently says the files will be available soon. These are cellular RNA datasets, not plasma cfRNA."
+        "JCI207142: a 41-patient plasma WRS cohort recruited across three clinical centers. The CI downloader pins the supplemental XLSX by exact byte-size/SHA-256 and emits 41 anonymous ordered observations; no publisher patient ID or row-level center/product/indication crosswalk is supplied.",
+        "Reproducible analysis in scripts/analyze_jci207142_wrs.py (5,000 deterministic row bootstrap): post-infusion WRS vs CRS grade Spearman rho=0.663 (95% CI 0.460–0.797); vs ICANS grade rho=0.563 (95% CI 0.349–0.717).",
+        "Exploratory apparent AUCs from the same source cohort: CRS grade≥2 0.818 (22/41 positive), CRS grade≥3 0.905 (9/41 positive), any ICANS 0.931 (7/41 positive). These are not independent validation or prospective clinical performance and are prohibited from model training/promotion.",
+        "JCI source grade counts: CRS grade 0=6, 1=13, 2=13, 3=8, 4=1; ICANS grade 0=34, grade 3=3, grade 4=4. Only seven ICANS-positive observations are available.",
+        "GSE307358 is a separate mechanistic PBMC RNA-seq series of four paired samples from two patients in the same JCI207142 paper; it is not the 41-person plasma WRS cohort and is not independent.",
+        "The 245-patient multi-institutional BCMA-ICAHT study is a genuine data-request candidate; de-identified values may be considered upon reasonable request subject to IRB approval, DUA and institutional policies. No individual-level file has been received.",
+        "CIBMTR's 927-patient/87-center CRS/ICANS study is aggregate-only; its own data-availability statement says individual patient-level data are not available.",
+        "Other candidate cohorts remain insufficient: GSE200296 has 40 CRS vs 3 no-CRS samples; Haematologica has a 61-to-53 sample/subject discrepancy and no staged patient-level expression matrix; GSE269379 is ICANS-enriched without adequate controls."
       ],
       "blocking_gaps": [
-        "CRS, ICANS and ICAHT require separate endpoints, time origins, grading rules, assay types and adequate case/control cohorts.",
-        "Published cohort counts or aggregate summaries are not a substitute for auditable patient-level data and permission to re-analyze."
+        "The JCI207142 source is a small post-infusion monitoring cohort; its anonymous row keys cannot support center-held-out validation, cross-study patient de-duplication or product-stratified assessment.",
+        "Only seven ICANS-positive observations are present in the JCI supporting-value set; separate ICANS model validation remains underpowered.",
+        "No patient-level ICAHT dataset has been received. The 245-patient BCMA-ICAHT data are protected and require request/IRB/DUA.",
+        "CIBMTR's 927-patient publication does not provide individual patient-level data; only aggregate context is usable.",
+        "CRS, ICANS and ICAHT require distinct endpoints, time origins, grading rules, assay types and adequately powered cohorts."
       ],
       "next_actions": [
-        "Request patient-level data and a data-use agreement for CAR-Tography and the multi-institutional ICAHT cohort.",
-        "Resolve the Haematologica 61-to-53 crosswalk and obtain the patient-level miRNA matrix before any model training.",
-        "Do not train from imbalanced or mechanistic-only cohorts; retain separate endpoint-specific evaluation tracks.",
-        "Prioritize a formal de-identified data request for the BCMA-ICAHT 245-patient cohort and CIBMTR clinical outcome data; document the DUA/IRB decision before ingestion.",
-        "Re-check the ImmunoCAR Atlas download endpoint after processed h5ad files are released; first audit study-level sample manifests and data use terms, then download only manageable, relevant subsets."
+        "Submit a formal de-identified data request for the 245-patient BCMA-ICAHT cohort and obtain IRB/DUA and institutional data-transfer approvals before ingestion.",
+        "Find a second adequately powered independent patient-level CRS/ICANS cohort with outcome grades, timing, product and center labels; do not use CIBMTR aggregate counts as row-level data.",
+        "Keep JCI WRS analysis as post-infusion descriptive evidence only; do not train, tune, promote or build clinical alert thresholds from it.",
+        "Harmonize ASTCT/ICAHT grades, time origin, sample timing, product, disease and missingness before any cross-cohort analysis."
       ],
       "references": [
-        "https://haematologica.org/article/view/14143",
         "https://www.jci.org/articles/view/207142",
-        "https://pubmed.ncbi.nlm.nih.gov/39241199/",
-        "https://pubmed.ncbi.nlm.nih.gov/42537846/",
-        "https://pubmed.ncbi.nlm.nih.gov/43052243/",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC13781861/",
+        "https://www.sciencedirect.com/science/article/abs/pii/S2666636726005919",
+        "https://haematologica.org/article/view/14143",
+        "https://car-t-atlas.igib.res.in/help",
         "https://car-t-atlas.igib.res.in/download"
       ]
     },
@@ -103,55 +106,57 @@
       "id": "operations_security",
       "title": "شواهد عملیاتی، بازیابی، امنیت و آزمون نفوذ مستقل",
       "status": "PARTIAL",
-      "progress": "On predecessor revision b6033f15, lint, SAST/dependency audit, OpenAPI-driven ZAP, 218 unit tests (1 skipped), Docker build, dashboard browser/accessibility, simulation validation and the full real-data cohort audit passed. The Full Compose job then reached the backup/restore stage; one PostgreSQL backup/restore and its evidence upload succeeded, but a duplicated second evidence upload failed before API/worker smoke checks. The duplicate CI step was removed in commit 92c20ede; the corrected run is pending. This is not an independent penetration test or production DR evidence.",
+      "progress": "Exact-head CI run 49943480707 on ab0d1b9 completed all 9/9 jobs successfully: 220 tests passed (1 skipped), lint, SAST/dependency audit, OpenAPI-driven ZAP, Docker, dashboard E2E/accessibility, simulation validation, real-data cohort audit and Full Compose. Full Compose verified migrations, PostgreSQL backup/restore, non-root API/worker, Celery/MinIO round-trips and 80-request API performance (8 concurrent, zero failures, p95 22.131 ms). Independent authenticated penetration testing and target-environment DR evidence remain outstanding.",
       "evidence": [
-        "Push run 49941591993 on predecessor commit b6033f15: 218 unit tests passed, 1 skipped; lint, static security/dependency audit, ZAP API scan, Docker build, dashboard browser/accessibility, TRL-5 simulation validation and real-data cohort audit all passed.",
-        "The real-data audit completed its 36-step workflow and uploaded artifacts for GSE325315, GSE273170, GSE290722, JCI207142, Haematologica plasma-miRNA metadata, GSE200296 NanoString CRS QC, GSE248835 and Moffitt tumor expression, plus the separate synthetic engineering cohort.",
-        "The PR Compose run completed PostgreSQL migrations and a PostgreSQL dump/restore into a separate database; revision and patient-row counts matched. A duplicate restore-evidence upload then failed because the same artifact name was used twice, before API/worker checks ran.",
-        "The duplicate CI backup/restore block and artifact upload were removed in commit 92c20ede; the corrected full Compose run is not yet verified.",
-        "The ZAP run is OpenAPI-driven against an isolated test stack; it is not an independent authenticated penetration test."
+        "Exact-head GitHub Actions run 49943480707 (commit ab0d1b9bbf514de1f5f9ff0c732b85b5f39cec7d) completed 9/9 jobs successfully.",
+        "Unit tests: 220 passed, 1 skipped. Lint, static security/dependency audit, OpenAPI-driven ZAP, Docker build, dashboard browser/accessibility, TRL-5 simulation validation and real-data cohort audit all passed.",
+        "Full Compose passed PostgreSQL migrations, dump/restore into a separate database, matching Alembic revision and patient-row counts, object-store initialization, API readiness, aggregate-only response evidence, non-root API/worker, worker liveness, Celery task round-trip and MinIO object round-trip.",
+        "Database restore evidence: PASS; backup 39,694 bytes; SHA-256 373c8cdace4f63b52b66aa2551b7113a82eba1c3c77ee2d2b0181e992da9d0d1; Alembic revision and patient-row count matched after restore.",
+        "Performance smoke: 80/80 successful requests, 8 concurrent clients, zero failures, median 17.150 ms, p95 22.131 ms, max 24.525 ms and 433.826 requests/second on the ephemeral CI stack.",
+        "ZAP active scan: no Medium/High alert entries; one Low Timestamp Disclosure - Unix alert on the cohort-list route remains for review. Other alerts are informational 401/404 responses from unauthenticated route probing, authentication-discovery and non-storable-content notes.",
+        "pip-audit found no known vulnerabilities in the scanned installed dependency set at scan time. Bandit reported two Low notes (B404/B603) in the subprocess-based validation runner; no Medium/High findings."
       ],
       "blocking_gaps": [
-        "Independent authenticated penetration test and signed remediation report are not available.",
-        "The corrected Full Compose pipeline has not yet passed all API/worker, Celery, MinIO and aggregate API reliability checks.",
-        "Production backup policy, off-site immutable backup, measured RPO/RTO and restore drill on the target environment are not evidenced.",
-        "Incident-response tabletop, operational monitoring/alerting validation and target-environment review remain outstanding."
+        "No independent authenticated penetration test and signed external remediation report are available; automated OpenAPI-driven ZAP is not an independent certification.",
+        "No target production/staging backup policy, off-site immutable backup, measured RPO/RTO or target-environment restore drill is evidenced.",
+        "No incident-response tabletop, operational monitoring/alerting validation or target-environment security review is evidenced."
       ],
       "next_actions": [
-        "Verify the corrected Full Compose CI after the duplicate backup-artifact step removal.",
-        "Conduct a target-environment restore drill with off-site immutable backup and measured RPO/RTO.",
-        "Commission an independent authenticated penetration test with written scope, severity and closure criteria.",
-        "Conduct incident-response tabletop and operational monitoring/alert validation."
+        "Commission an independent authenticated penetration test with written scope, severity, remediation and closure criteria.",
+        "Conduct a target-environment recovery exercise from off-site immutable backup and record measured RPO/RTO.",
+        "Complete an incident-response tabletop and verify alert delivery, escalation and audit-trace retention.",
+        "Review the single Low ZAP timestamp disclosure; confirm whether it is a benign epoch-like metadata value or remove unnecessary timestamp precision."
       ],
       "references": [
         "../security/THREAT_MODEL.md",
         "../security/INCIDENT_RESPONSE.md",
-        "../SECURITY.md"
+        "../SECURITY.md",
+        "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49943480707"
       ]
     },
     {
       "id": "phi_encryption",
       "title": "رمزنگاری PHI و مدیریت کلید قابل‌راستی‌آزمایی",
       "status": "PARTIAL",
-      "progress": "Application-layer AES-256-GCM encryption with context-bound AAD, HMAC-SHA-256 blind indexes, encrypted ORM fields, encrypted patient JSON objects, encrypted batch identifiers in Celery, Secrets Manager key retrieval, S3 SSE-KMS and TLS configuration guards are implemented in the feature branch. Migration 007, object-store migration and fail-closed startup checks are implemented. Automated tests passed on predecessor revision b6033f15; no real staging/production key hierarchy or historical-data migration has been executed.",
+      "progress": "Application-layer AES-256-GCM, context-bound AAD, HMAC blind indexes, encrypted ORM fields and patient objects, encrypted batch identifiers in Celery, key retrieval through Secrets Manager, KMS/TLS guards, Alembic migration 007 and object-store migration are implemented. Exact-head tests (220 passed, 1 skipped) include encryption/tamper/context/rotation/migration checks. No target AWS key hierarchy or historical data migration has been executed.",
       "evidence": [
-        "AES-256-GCM authenticated encryption uses 96-bit random nonces and context-bound additional authenticated data; plaintext fallback is rejected by encrypted ORM types.",
-        "HMAC-SHA-256 blind indexes support patient equality lookup without querying plaintext patient identifiers. Patient identifiers in batch Celery messages are encrypted before publishing.",
-        "Patient-bearing profile, CAR-design, simulation and protocol JSON is written through the encrypted object-storage helper; S3 upload uses SSE-KMS when configured.",
+        "AES-256-GCM uses random 96-bit nonces and context-bound AAD; plaintext fallback is rejected by encrypted ORM types.",
+        "HMAC-SHA-256 blind indexes support patient equality lookup without querying plaintext patient identifiers. Batch patient identifiers are encrypted before publishing to Celery.",
+        "Patient-bearing profile, CAR-design, simulation and protocol JSON is written through encrypted object-storage helpers; S3 upload uses SSE-KMS when configured. Patient-derived object-key components use keyed HMAC.",
         "Alembic revision 007 encrypts declared patient, therapy, toxicity, batch-result and audit-detail fields and creates table-specific blind indexes.",
-        "scripts/migrate_phi_object_storage.py supports dry-run, encryption, authenticated read-back verification and a migration checkpoint. Staging/production startup checks require both database and object migration markers and a retrievable Secrets Manager key ring.",
-        "Automated tests on predecessor revision b6033f15 reported 218 passed and 1 skipped, including encryption/decryption, context binding, tamper rejection, blind-index separation, key rotation compatibility, object migration idempotency and fail-closed startup checks."
+        "scripts/migrate_phi_object_storage.py supports dry-run, encryption, authenticated read-back verification and a migration checkpoint. Staging/production startup checks require database and object migration markers and a retrievable Secrets Manager key ring.",
+        "Exact-head CI reports 220 passed and 1 skipped, including AES-GCM round-trip, AAD separation, tamper rejection, blind-index separation, key rotation compatibility, object migration idempotency and fail-closed startup checks."
       ],
       "blocking_gaps": [
         "No AWS Secrets Manager/KMS secret or key policy has been provisioned and tested in the target staging/production account.",
-        "Alembic revision 007 and the object-store migration have not been executed against a real staging/production database and bucket with an immutable backup.",
-        "Live key rotation, key recovery, historical ciphertext re-encryption/retention and restore-with-recovered-keys have not been demonstrated in the target environment.",
-        "Independent security and data-protection review of the final field inventory, blind-index metadata, IAM separation of duties and operational procedures remains outstanding."
+        "Alembic revision 007 and object-store migration have not been executed against a real staging/production database and bucket with an immutable backup.",
+        "Live key rotation, key recovery, historical ciphertext migration/retention and restore-with-recovered-keys have not been demonstrated in the target environment.",
+        "Independent security and data-protection review of the field inventory, blind-index metadata, IAM separation of duties and operating procedures remains outstanding."
       ],
       "next_actions": [
-        "Provision a production-grade key ring in AWS Secrets Manager protected by KMS, with separate application-read and key-administration roles; keep the HMAC key stable until a dedicated index-rotation plan is executed.",
-        "Run database backup/restore, Alembic revision 007, then the object migration dry-run and verified migration in an isolated staging copy; compare row/object counts and checksums.",
-        "Test active-key rotation, old-key decryption, new writes under the new key and recovery from a restored database/object backup before retiring any prior key.",
+        "Provision a production-grade key ring in AWS Secrets Manager protected by KMS, with separate application-read and key-administration roles; preserve the HMAC key or create a planned object/index migration before rotation.",
+        "Run database backup/restore, Alembic revision 007, then object migration dry-run and verified migration in an isolated staging copy; compare row/object counts and checksums.",
+        "Test active-key rotation, old-key decryption, new writes under the new key and recovery from a restored database/object backup before retiring any old key.",
         "Obtain independent security review and signed deployment approval before enabling PHI-bearing staging or production."
       ],
       "references": [
@@ -162,14 +167,49 @@
     }
   ],
   "recent_ci": {
-    "last_completed_unit_test_revision": "b6033f15a61bacfa4bdd44e92cbf27bbb7bb9aa2",
-    "unit_tests_passed": 218,
+    "validated_commit": "ab0d1b9bbf514de1f5f9ff0c732b85b5f39cec7d",
+    "workflow_run_id": 49943480707,
+    "workflow_run_url": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49943480707",
+    "workflow_status": "success",
+    "jobs_passed": 9,
+    "jobs_total": 9,
+    "unit_tests_passed": 220,
     "unit_tests_skipped": 1,
-    "predecessor_push_run": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49941591993",
-    "predecessor_push_run_status": "Full Compose still running; all eight jobs before Compose passed; the Full Compose job was in progress.",
-    "latest_workflow_correction_commit": "92c20ede4ba1cfb36f4750152b51cc262b30b77f",
-    "latest_branch_head": "6f58b65ea7075d52ec823aa49973536a2064766a",
-    "latest_branch_ci": "pending/not yet verified"
+    "lint": "PASS",
+    "static_security_dependency_audit": "PASS",
+    "dependency_vulnerabilities_found": 0,
+    "bandit_low_findings": 2,
+    "bandit_medium_high_findings": 0,
+    "zap": "PASS",
+    "zap_medium_high_alerts": 0,
+    "zap_low_alerts": 1,
+    "zap_low_alert_summary": "Timestamp Disclosure - Unix on GET /api/v1/ml/research/cohorts; review whether timestamp value is required.",
+    "docker_build": "PASS",
+    "dashboard_browser_accessibility": "PASS",
+    "trl5_simulation_validation": "PASS",
+    "real_data_cohort_audit": "PASS",
+    "full_compose": "PASS",
+    "database_backup_restore": {
+      "status": "PASS",
+      "bytes": 39694,
+      "sha256": "373c8cdace4f63b52b66aa2551b7113a82eba1c3c77ee2d2b0181e992da9d0d1",
+      "alembic_revision_restored": true,
+      "patient_row_count_matched": true
+    },
+    "api_performance": {
+      "requests": 80,
+      "successful_requests": 80,
+      "failed_requests": 0,
+      "concurrency": 8,
+      "median_ms": 17.15,
+      "p95_ms": 22.131,
+      "max_ms": 24.525,
+      "throughput_requests_per_second": 433.826,
+      "wall_time_seconds": 0.184
+    },
+    "note": "Evidence from an ephemeral GitHub Actions test environment; not a production availability, independent penetration-test or target disaster-recovery certification.",
+    "latest_candidate_branch_head": "a8eaeb0b0e8cfee860d6d465d2b2be60b7f6593d",
+    "ci_with_jci_analysis_step": "pending"
   },
   "safety": {
     "live_phi_allowed": false,

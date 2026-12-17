@@ -1561,22 +1561,21 @@
       "data_in_repository": false,
       "endpoint": "Post-infusion high-grade CRS and ICANS severity; reported associations use peak plasma WRS levels",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
-      "permitted_use": "Available as a pinned, 41-row anonymous supporting-values extract in CI artifacts. Use only as a separate post-infusion toxicity-monitoring research dataset; not a pre-infusion predictor or clinical alert model.",
+      "permitted_use": "Research-only reproduction of post-infusion WRS associations in the source publication's own 41-row supporting-values workbook. No model training, clinical alert, patient-level decision or promotion. This is not an independent validation cohort.",
       "population": "41 CAR-T-treated patients across three clinical centers; lymphoma and myeloma products include CD19/CD20 and BCMA",
       "publication_url": "https://www.jci.org/articles/view/207142",
       "quality_gates": [
-        "The paper reports a 41-patient plasma WRS cohort with CRS grades 0 (n=6), 1-2 (n=26), and 3-4 (n=9); ICANS occurred in 7 and was absent in 34. These are cohort-level counts, not a validated CellForge dataset.",
-        "WRS is measured serially after infusion and the reported signal uses peak levels. It is a dynamic early-monitoring candidate, not a pre-infusion risk predictor.",
-        "The cohort spans three centers and includes lymphoma CD19/CD20 and myeloma BCMA products. Reconcile product, indication, assay timing, CRS/ICANS grading, missingness and repeated measures at the patient level.",
-        "The linked GSE307358 RNA-seq series contains four PBMC samples from two patients (pre/post infusion) and is mechanistic only; it is not the 41-patient biomarker cohort and cannot serve as a validation set.",
-        "Require a distinct independent patient cohort and prespecified validation plan before any predictive claim; keep clinical_use=false.",
-        "The official supporting-values workbook is acquired in CI with pinned byte-size and SHA-256; the 41-row curated CSV and original XLSX are uploaded as research-only workflow artifacts with 90-day retention.",
-        "The curated workbook rows have no publisher patient IDs or crosswalk. CellForge row keys are technical ordering keys only and must not be used for cross-study joins.",
-        "WRS/IL-6 numerical units are not explicit in the workbook cells; retain source values without unit conversion."
+        "The source article reports a 41-patient plasma WRS cohort recruited through three clinical centers. The supporting-values workbook supplies 41 ordered observations but no publisher-issued patient IDs or row-level site/product/indication crosswalk.",
+        "Source counts: CRS grade 0=6, 1=13, 2=13, 3=8, 4=1; ICANS grade 0=34, grade 3=3, grade 4=4 (seven ICANS-positive observations).",
+        "A reproducible 5,000-replicate row-bootstrap analysis is run by scripts/analyze_jci207142_wrs.py: post-infusion WRS vs CRS grade Spearman rho=0.663 (95% CI 0.460–0.797); vs ICANS grade rho=0.563 (95% CI 0.349–0.717).",
+        "Exploratory apparent AUCs from the same source cohort: CRS grade>=2 0.818 (22/41 positive), CRS grade>=3 0.905 (9/41 positive), any ICANS 0.931 (7/41 positive). These are not independent validation or prospective clinical performance and are prohibited from model training/promotion.",
+        "Rows are anonymous ordered records. Row-level resampling cannot verify subject independence or site-wise generalization without publisher IDs, center labels or repeated-measure crosswalk.",
+        "WRS is measured after infusion and supports a post-infusion monitoring hypothesis only; it is not a pre-infusion predictor or validated clinical alert.",
+        "The linked GEO GSE307358 series contains four PBMC RNA-seq samples from two patients; it is separate mechanistic context, not the 41-person plasma WRS cohort."
       ],
       "role": "early_post_infusion_toxicity_monitoring_candidate",
       "source_type": "Published multi-center clinical biomarker cohort with supplemental data; linked mechanistic GEO accession GSE307358",
-      "status": "curated_41_anonymous_ordered_records_in_ci_artifact",
+      "status": "curated_41_anonymous_rows_with_exploratory_reanalysis_in_ci",
       "supplement_url": "https://www.jci.org/articles/view/207142/sd/3",
       "timepoint": "Serial post-infusion monitoring; not a pre-infusion risk marker",
       "data_in_ci_artifact": true,
@@ -1584,7 +1583,90 @@
       "curated_csv_sha256": "104c9c84700a74faabf4f7900c7c91d431d955f4c10997de9e220472c9349295",
       "curated_record_count": 41,
       "raw_source_workbook_sha256": "e4e3890fd885dce8f1a5480018f13027b6844f3605ee735a45966f1a01e5cd58",
-      "raw_source_workbook_bytes": 1194594
+      "raw_source_workbook_bytes": 1194594,
+      "analysis_report_in_ci_artifact": true,
+      "analysis_report_path": "data/real/JCI207142_WRS/exploratory_analysis.json",
+      "analysis_script": "scripts/analyze_jci207142_wrs.py",
+      "reproduced_analysis": {
+        "schema_version": 1,
+        "study_id": "JCI207142",
+        "dataset_id": "JCI207142-WRS",
+        "status": "PASS_EXPLORATORY_ASSOCIATION_ONLY",
+        "source_record_count": 41,
+        "assay": "Serial post-infusion plasma WRS; no unit conversion",
+        "timepoint_boundary": "Post-infusion monitoring, not a pre-infusion predictor",
+        "clinical_use": false,
+        "independent_validation": false,
+        "correlations": {
+          "CRS_grade": {
+            "spearman_rho": 0.6626143089296649,
+            "p_value_two_sided_unadjusted": 0.0000023638157458630965,
+            "ci_95_percentile": [
+              0.46007027968157016,
+              0.7974165894662784
+            ],
+            "bootstrap_replicates_valid": 5000
+          },
+          "ICANS_grade": {
+            "spearman_rho": 0.5628098076163752,
+            "p_value_two_sided_unadjusted": 0.00012793401744685617,
+            "ci_95_percentile": [
+              0.3486614608585392,
+              0.7174259356758697
+            ],
+            "bootstrap_replicates_valid": 4999
+          }
+        },
+        "discrimination": {
+          "CRS_grade_ge_2_exploratory": {
+            "apparent_roc_auc": 0.8181818181818182,
+            "positive_observations": 22,
+            "negative_observations": 19,
+            "ci_95_percentile": [
+              0.6770194202082748,
+              0.930952380952381
+            ],
+            "bootstrap_replicates_valid": 5000
+          },
+          "CRS_grade_ge_3_exploratory": {
+            "apparent_roc_auc": 0.9045138888888888,
+            "positive_observations": 9,
+            "negative_observations": 32,
+            "ci_95_percentile": [
+              0.7861079545454546,
+              0.9833333333333333
+            ],
+            "bootstrap_replicates_valid": 5000
+          },
+          "any_ICANS_exploratory": {
+            "apparent_roc_auc": 0.930672268907563,
+            "positive_observations": 7,
+            "negative_observations": 34,
+            "ci_95_percentile": [
+              0.8295454545454546,
+              1
+            ],
+            "bootstrap_replicates_valid": 4996
+          }
+        },
+        "bootstrap": {
+          "method": "Row-level bootstrap with replacement",
+          "replicates_requested": 5000,
+          "seed": 20261217,
+          "interval": "95% percentile"
+        },
+        "limitations": [
+          "This is a reanalysis of the same supporting values used in the original publication; it is not an independent replication.",
+          "Source rows are anonymous, order-based technical records without publisher patient IDs, center labels or product/indication crosswalk.",
+          "Only seven ICANS-positive observations are present.",
+          "WRS is measured after infusion; post-infusion discrimination does not establish pre-infusion prediction or prospective clinical utility.",
+          "CRS cutoffs are exploratory and p-values are unadjusted for multiple comparisons.",
+          "This is not a validated toxicity model, clinical alert, treatment recommendation or evidence of clinical utility."
+        ],
+        "source_file_sha256": "104c9c84700a74faabf4f7900c7c91d431d955f4c10997de9e220472c9349295",
+        "analysis_script": "scripts/analyze_jci207142_wrs.py",
+        "analysis_report_path": "data/real/JCI207142_WRS/exploratory_analysis.json"
+      }
     },
     {
       "accession": "GSE241783",
@@ -1639,19 +1721,19 @@
       "data_in_repository": false,
       "metadata_in_repository": false,
       "metadata_sample_mapping_review": "NOT_STARTED",
-      "status": "published_multicenter_patient_level_access_unverified",
-      "permitted_use": "Potential external clinical endpoint cohort for separately qualified CRS/ICANS research after lawful patient-level data access, exact endpoint/timepoint mapping, covariate availability and overlap review. Publication aggregates are not individual-level validation data and must not be used to train/score a patient-level model.",
+      "status": "published_multicenter_aggregate_reference_only_patient_level_access_unavailable",
+      "permitted_use": "Aggregate published reference only (927 patients across 87 US centers; ASTCT-graded CRS/ICANS incidence and management). The article's data availability statement says individual patient-level data are not available; do not treat this publication as a requestable patient-level dataset or use its aggregates for row-level model training/validation.",
       "quality_gates": [
-        "The publication reports 927 patients from 87 US centers: 707 axi-cel and 220 brexu-cel.",
-        "CRS was recorded for 766 patients; ICANS was reported in 424 of 876 evaluable patients. ASTCT grading is used.",
-        "This is a multicenter clinical registry outcome source, not a plasma cfRNA or molecular assay cohort; it cannot directly validate the GSE325315 cfRNA response model.",
-        "No patient-level reusable export, data-use agreement or approved transfer to CellForge has been verified. Obtain registry access and institutional permission before any patient-level analysis.",
-        "CRS and ICANS must remain separate model endpoints with separate denominators and missingness."
+        "The publication reports 927 patients across 87 US centers, including axi-cel n=707 and brexu-cel n=220; use only as aggregate clinical context.",
+        "The publication's data-availability statement explicitly says individual patient-level data are not available for this study.",
+        "It is a CD19 clinical registry study with ASTCT-graded CRS/ICANS outcomes, not a plasma cfRNA or other molecular biomarker cohort.",
+        "Do not create a request task for patient-level data on the basis of this paper and do not use aggregate counts as a model validation dataset."
       ],
       "references": [
         "https://pubmed.ncbi.nlm.nih.gov/42537846/",
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC13692771/"
-      ]
+      ],
+      "data_availability_statement": "The publication explicitly states that access to individual patient-level data is not available for this study."
     },
     {
       "accession": "BCMA-ICAHT-245-2026",
@@ -1715,7 +1797,7 @@
         "individual_dataset_files": 43,
         "integrated_objects": 16,
         "total_h5ad_files": 59,
-        "reported_cells_approx": 5300000,
+        "reported_cells_approx": 5700000,
         "reported_responders": 319,
         "reported_nonresponders": 265,
         "tissue_types": [
@@ -1733,19 +1815,59 @@
       "data_in_repository": false,
       "metadata_in_repository": true,
       "metadata_sample_mapping_review": "PORTAL_METADATA_ONLY_DOWNLOAD_PENDING",
-      "status": "interactive_portal_available_bulk_h5ad_download_not_yet_enabled",
-      "permitted_use": "The interactive portal supports browsing/search and study-level exploration. The offline bulk h5ad download catalogue lists files and checksums, but the live download page still displays 'Downloads will be available soon'; no direct processed-file download or checksum verification has been completed by CellForge. Use its interactive metadata/signature exploration for discovery only, and do not claim that offline h5ad files have been acquired.",
+      "status": "interactive_portal_available; bulk_h5ad_download_banner_pending",
+      "permitted_use": "The live Atlas portal and Help documentation support interactive study browsing, filtering, online analysis and export of selected tables/signature scores. The dedicated .h5ad download page lists 43 individual and 16 integrated files (59 total) with sizes/MD5 labels but still displays 'Downloads will be available soon'. No .h5ad binary download or checksum verification has been completed by CellForge; use interactive exploration for discovery only.",
       "quality_gates": [
-        "The public portal describes more than 5.3 million cells across 43 individual CAR-T studies and 16 integrated objects. The download catalogue lists 59 h5ad objects and their approximate sizes/checksums.",
-        "The live Help page describes interactive browsing, dataset-level exploration and online analyses; the dedicated Download page still explicitly displays 'Downloads will be available soon'. Treat interactive metadata access as available but bulk local file access as not yet verified.",
-        "The dedicated catalogue lists GSE241783 (approximately 3.92 GB), GSE273170 (0.72 GB) and GSE290722 (3.36 GB), among other studies. No direct file URL or successful checksum verification was obtained by CellForge.",
-        "The atlas contains PBMC, bone-marrow mononuclear-cell and CAR-T infusion-product single-cell assays. It is not plasma cfRNA and cannot directly validate GSE325315.",
-        "Before local download/analysis, obtain working data URLs, verify MD5 against the catalogue, and audit per-study patient IDs, response labels, product, timepoint, cross-study overlap and permitted-use terms."
+        "The live Atlas describes 43 datasets, approximately 5.7 million cells and 16 integrated atlases across PBMC, bone-marrow mononuclear-cell and CAR-T infusion-product tissue types.",
+        "The Help page describes interactive browse/search, study-level analysis and exportable result tables; the Download page lists 43 individual and 16 integrated .h5ad objects (59 total) with sizes and MD5 labels.",
+        "The same Download page currently displays 'Downloads will be available soon'; no direct processed-file URL or successful local MD5 verification was obtained by CellForge.",
+        "The Atlas is cellular single-cell RNA, not plasma cfRNA; it may support exploratory signature transfer only and cannot directly validate GSE325315.",
+        "Before local download/analysis, obtain working .h5ad URLs and verify listed MD5 values, patient identifiers, response labels, product, timepoint, cross-study overlap and permitted-use terms."
       ],
       "references": [
         "https://car-t-atlas.igib.res.in/",
         "https://car-t-atlas.igib.res.in/help",
         "https://car-t-atlas.igib.res.in/download"
+      ]
+    },
+    {
+      "accession": "GSE307358",
+      "study_title": "JCI207142 CAR-T patient PBMC RNA-seq (paired pre/post infusion)",
+      "source_type": "Public GEO mechanistic paired PBMC bulk RNA-seq series from the same JCI207142 publication; not the 41-person plasma WRS cohort.",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
+      "publication_url": "https://www.jci.org/articles/view/207142",
+      "platform": "GPL29480 DNBSEQ-T7",
+      "assay": "Bulk PBMC RNA-seq",
+      "cohort_design": {
+        "sample_count": 4,
+        "distinct_patients": 2,
+        "samples": [
+          "GSM9222720 Patient_3_pre_infusion",
+          "GSM9222721 Patient_3_post_infusion",
+          "GSM9222722 Patient_4_pre_infusion",
+          "GSM9222723 Patient_4_post_infusion"
+        ],
+        "collection": "paired pre-infusion and post-infusion PBMC samples",
+        "source_article": "JCI207142",
+        "patient_level_clinical_outcome_labels_in_series": false
+      },
+      "endpoint": "Mechanistic transcriptional response in PBMCs in two patients; not a powered CRS/ICANS outcome cohort.",
+      "timepoint": "Pre-infusion and post-infusion paired PBMC samples",
+      "population": "Two CAR-T patients with four PBMC RNA-seq samples in GEO.",
+      "role": "mechanistic_paired_pbmc_rnaseq_context_only",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "status": "public_metadata_available_two_patient_mechanistic_series",
+      "permitted_use": "Exploratory biological context only. This series comes from the same JCI207142 article as the 41-observation plasma WRS supporting-values cohort; it is not an independent clinical cohort, not plasma cfRNA, and cannot validate a response/toxicity predictor.",
+      "quality_gates": [
+        "GEO reports four samples from two patients, paired pre-infusion/post-infusion PBMC samples.",
+        "Samples are patient PBMC RNA-seq, not plasma cfRNA or the 41-person WRS biomarker observations.",
+        "The series originates from the same JCI207142 publication and cannot be treated as an independent cohort.",
+        "Do not infer per-sample CRS/ICANS labels beyond what the source publication explicitly provides."
+      ],
+      "references": [
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
+        "https://www.jci.org/articles/view/207142"
       ]
     }
   ],
