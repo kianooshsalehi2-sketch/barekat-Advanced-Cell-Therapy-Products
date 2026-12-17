@@ -1,0 +1,77 @@
+name: Reprocess archived real-data intake
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/reprocess-intake-artifact.yml"
+  workflow_dispatch:
+    inputs:
+      intake_run_id:
+        description: "Completed Real CAR-T cohort data intake run ID"
+        required: true
+        type: string
+        default: "50094653728"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: cellforge-reprocess-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preprocess:
+    name: Reprocess a completed and reconciled GEO intake artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install sparse-matrix preprocessing dependencies
+        run: python -m pip install --upgrade pip "numpy>=2.1.0" "scipy>=1.14.0"
+
+      - name: Download the completed intake artifact from the source run
+        uses: actions/download-artifact@v4
+        with:
+          name: cellforge-real-data-intake-${{ inputs.intake_run_id || '50094653728' }}
+          run-id: ${{ inputs.intake_run_id || '50094653728' }}
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: real-data-intake-output
+
+      - name: Preprocess both assays and freeze patient-level splits
+        run: python scripts/real_data_intake/preprocess.py --root real-data-intake-output
+
+      - name: Verify the two cohort reports
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("real-data-intake-output/data/processed/model_ready/PREPROCESSING_REPORT.json").read_text()
+          )
+          assert report["overall"]["status"] == "PASS", report["overall"]
+          assert set(report["cohorts"]) == {"GSE325315", "GSE267097"}
+          for name, cohort in report["cohorts"].items():
+              assert cohort["status"] == "PASS", (name, cohort)
+              assert cohort["split_report"]["all_patients_assigned_once"] is True
+          print(json.dumps(report["overall"], indent=2))
+          PY
+
+      - name: Upload model-ready cohort matrices, patient splits, and preprocessing report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellforge-model-ready-${{ github.run_id }}
+          path: real-data-intake-output/data/processed/model_ready/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
