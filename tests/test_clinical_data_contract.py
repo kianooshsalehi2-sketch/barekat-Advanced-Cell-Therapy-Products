@@ -151,3 +151,144 @@ def test_mixed_preinfusion_timepoints_within_cohort_are_rejected():
     frame.loc[1, "Collection_Timepoint"] = "pre_infusion"
     with pytest.raises(ValueError, match="one pre-treatment collection timepoint"):
         validate_cd19_surface_expression_cohort(frame)
+
+
+from barekat_cell_therapy.ml.clinical_data_contract import (
+    V2_ANTIGEN_COLUMNS,
+    V2_HLA_COLUMNS,
+    validate_independent_v2_cohorts,
+    validate_legacy_v2_clinical_cohort,
+)
+
+
+def _legacy_v2_cohort(study: str, center: str, prefix: str) -> pd.DataFrame:
+    data = {
+        "Patient_ID": [f"{prefix}-001", f"{prefix}-002"],
+        "Sample_ID": [f"{prefix}-S001", f"{prefix}-S002"],
+        "Study_ID": [study, study],
+        "Center_ID": [center, center],
+        "Disease_Indication": ["LBCL", "LBCL"],
+        "Specimen_Type": ["tumor_biopsy", "tumor_biopsy"],
+        "Collection_Timepoint": ["pre_lymphodepletion", "pre_lymphodepletion"],
+        "Days_From_Infusion": [-14, -10],
+        "Antigen_Assay_Method": ["flow_cytometry", "flow_cytometry"],
+        "Antigen_Assay_Units": [
+            "percent_positive_tumor_cells", "percent_positive_tumor_cells"
+        ],
+        "Antigen_Assay_Protocol": ["validated_panel_01", "validated_panel_01"],
+        "HLA_Assay_Method": ["sequence_based_genotyping", "sequence_based_genotyping"],
+        "HLA_Assay_Protocol": ["validated_hla_typing_01", "validated_hla_typing_01"],
+        "CAR_Product": ["axi-cel", "axi-cel"],
+        "CAR_Construct_ID": ["axi-cel-construct", "axi-cel-construct"],
+        "CAR_Targets": ["CD19", "CD19"],
+        "CAR_Model_Class": ["CARv2", "CARv2"],
+        "CAR_Class_Mapping_Status": ["verified", "verified"],
+        "CAR_Class_Mapping_Reference": ["source-map-01", "source-map-01"],
+        "Response_Definition": ["Lugano_ORR_day_90", "Lugano_ORR_day_90"],
+        "Response_Assessment_Day": [90, 90],
+        "Treatment_Response": [1, 0],
+    }
+    for column in V2_ANTIGEN_COLUMNS:
+        data[column] = [70.0, 40.0]
+    for column in V2_HLA_COLUMNS:
+        data[column] = [1, 2]
+    return pd.DataFrame(data)
+
+
+def test_complete_legacy_v2_schema_passes_without_clinical_validity_claim():
+    result = validate_legacy_v2_clinical_cohort(
+        _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV")
+    )
+    assert result["legacy_v2_schema_complete"] is True
+    assert result["antigen_fields_complete"] is True
+    assert result["hla_genotype_fields_complete"] is True
+    assert result["actual_product_mapping_attested"] is True
+    assert result["legacy_v2_biological_semantics_validated"] is False
+    assert result["independent_clinical_validation_performed"] is False
+    assert result["clinical_use_allowed"] is False
+
+
+@pytest.mark.parametrize("column", list(V2_ANTIGEN_COLUMNS) + list(V2_HLA_COLUMNS))
+def test_legacy_v2_rejects_each_missing_required_biological_input(column):
+    frame = _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV").drop(columns=[column])
+    with pytest.raises(ValueError, match="missing required columns"):
+        validate_legacy_v2_clinical_cohort(frame)
+
+
+def test_legacy_v2_rejects_molecules_per_cell_without_calibrated_conversion():
+    frame = _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV")
+    frame["Antigen_Assay_Units"] = "molecules_per_cell"
+    with pytest.raises(ValueError, match="percentage-positive surface"):
+        validate_legacy_v2_clinical_cohort(frame)
+
+
+def test_legacy_v2_rejects_rna_as_surface_antigen_assay():
+    frame = _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV")
+    frame["Antigen_Assay_Method"] = "rna_seq"
+    with pytest.raises(ValueError, match="direct flow-cytometry"):
+        validate_legacy_v2_clinical_cohort(frame)
+
+
+def test_legacy_v2_rejects_hla_expression_instead_of_genotype():
+    frame = _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV")
+    frame["HLA_Assay_Method"] = "rna_seq"
+    with pytest.raises(ValueError, match="sequence-based genotype"):
+        validate_legacy_v2_clinical_cohort(frame)
+
+
+def test_legacy_v2_rejects_unverified_actual_product_mapping():
+    frame = _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV")
+    frame["CAR_Class_Mapping_Status"] = "assumed"
+    with pytest.raises(ValueError, match="source-verified"):
+        validate_legacy_v2_clinical_cohort(frame)
+
+
+def test_legacy_v2_rejects_patient_duplicates_and_invalid_hla_dosage():
+    frame = _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV")
+    frame.loc[1, "Patient_ID"] = frame.loc[0, "Patient_ID"]
+    with pytest.raises(ValueError, match="one prespecified"):
+        validate_legacy_v2_clinical_cohort(frame)
+
+    frame = _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV")
+    frame.loc[0, "HLA_A0201"] = 0.5
+    with pytest.raises(ValueError, match="genotype dosage"):
+        validate_legacy_v2_clinical_cohort(frame)
+
+
+def test_v2_external_gate_does_not_claim_independence_without_identity_attestation():
+    development = _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV")
+    external = _legacy_v2_cohort("STUDY-B", "CENTER-B", "EXT")
+    result = validate_independent_v2_cohorts(development, external)
+    assert result["structural_compatibility_passed"] is True
+    assert result["patient_identifier_overlap"] == 0
+    assert result["cross_study_identity_attestation_required"] is True
+    assert result["cross_study_identity_attestation_supplied"] is False
+    assert result["eligible_for_locked_external_evaluation"] is False
+    assert result["validation_metrics_calculated"] is False
+
+
+def test_v2_external_gate_records_but_does_not_authenticate_steward_attestation():
+    development = _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV")
+    external = _legacy_v2_cohort("STUDY-B", "CENTER-B", "EXT")
+    result = validate_independent_v2_cohorts(
+        development,
+        external,
+        identity_attestation_reference="DPO-ATTESTATION-2026-001",
+        identity_attestation_issuer="authorized_data_steward",
+    )
+    assert result["cross_study_identity_attestation_supplied"] is True
+    assert result["identity_attestation_cryptographically_verified"] is False
+    assert result["eligible_for_locked_external_evaluation"] is False
+    assert result["clinical_validity_established"] is False
+
+
+def test_v2_external_gate_rejects_shared_patient_ids_even_with_attestation():
+    development = _legacy_v2_cohort("STUDY-A", "CENTER-A", "SHARED")
+    external = _legacy_v2_cohort("STUDY-B", "CENTER-B", "SHARED")
+    with pytest.raises(ValueError, match="Patient leakage"):
+        validate_independent_v2_cohorts(
+            development,
+            external,
+            identity_attestation_reference="DPO-ATTESTATION-001",
+            identity_attestation_issuer="authorized_data_steward",
+        )
