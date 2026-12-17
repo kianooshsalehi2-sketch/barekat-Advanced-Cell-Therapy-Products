@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.storage import get_storage
+from barekat_cell_therapy.core.phi import blind_index
 from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.models.patient import CarDesign, Patient, ProductionProtocol, Simulation
 from barekat_cell_therapy.pipeline.car_design import design_car
@@ -74,10 +75,11 @@ def create_patient(
     }
     storage = get_storage()
     object_key = storage.profile_key(payload.patient_id, project_id)
-    storage.upload_json(profile, object_key)
+    storage.upload_phi_json(profile, object_key)
 
     patient = Patient(
         patient_id=payload.patient_id,
+        patient_id_hash=blind_index(payload.patient_id, "patients.patient_id"),
         project_id=project_id,
         status="profiled" if antigens else "registered",
         hla_profile_json=json.dumps([a.model_dump() for a in payload.hla_profile]),
@@ -111,7 +113,9 @@ def create_patient(
 def get_patient(
     db: Session, patient_id: str, project_id: str | None = None
 ) -> Patient | None:
-    query = db.query(Patient).filter(Patient.patient_id == patient_id)
+    query = db.query(Patient).filter(
+        Patient.patient_id_hash == blind_index(patient_id, "patients.patient_id")
+    )
     if project_id is not None:
         query = query.filter(Patient.project_id == project_id)
     return query.first()
@@ -152,12 +156,13 @@ def create_car_design(
 
     storage = get_storage()
     object_key = storage.car_design_key(design["design_id"], project_id)
-    storage.upload_json(design, object_key)
+    storage.upload_phi_json(design, object_key)
 
     row = CarDesign(
         design_id=design["design_id"],
         project_id=project_id,
         patient_id=payload.patient_id,
+        patient_id_hash=blind_index(payload.patient_id, "patients.patient_id"),
         target_antigen=design["target_antigen"],
         car_version=design["car_version"],
         scfv_affinity=design["scfv_affinity"],
@@ -229,12 +234,13 @@ def run_simulation(
 
     storage = get_storage()
     object_key = storage.simulation_key(result["simulation_id"], project_id)
-    storage.upload_json(result, object_key)
+    storage.upload_phi_json(result, object_key)
 
     row = Simulation(
         simulation_id=result["simulation_id"],
         project_id=project_id,
         patient_id=payload.patient_id,
+        patient_id_hash=blind_index(payload.patient_id, "patients.patient_id"),
         design_id=payload.design_id,
         status=result["status"],
         response_probability=result["response_probability"],
@@ -401,12 +407,13 @@ def create_protocol(
 
     storage = get_storage()
     object_key = storage.protocol_key(payload.patient_id, payload.design_id, project_id)
-    storage.upload_json(protocol, object_key)
+    storage.upload_phi_json(protocol, object_key)
 
     row = ProductionProtocol(
         protocol_id=protocol["protocol_id"],
         project_id=project_id,
         patient_id=payload.patient_id,
+        patient_id_hash=blind_index(payload.patient_id, "patients.patient_id"),
         design_id=payload.design_id,
         vector_type=protocol["vector_type"],
         transduction_efficiency=protocol["transduction_efficiency"],
