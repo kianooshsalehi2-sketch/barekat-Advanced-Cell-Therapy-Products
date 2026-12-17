@@ -160,6 +160,8 @@ def test_production_refuses_dev_security_defaults():
         s3_secret_key="CellForgeMinioSecret2026_6rW2xP9kN4",
         database_url="postgresql+psycopg2://cellforge:DbSecretCellForge2026_8Kq3mT5vX9@postgres:5432/cellforge",
         redis_url="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/0",
+        celery_broker_url="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/1",
+        celery_result_backend="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/2",
     )
 
 
