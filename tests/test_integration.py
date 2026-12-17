@@ -142,7 +142,7 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.delete(
         f"{P}/patients/RB_2/access/{evil['user_id']}", headers=admin_headers
     ).status_code == 204
-    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 403
+    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 404
     assert client.get(f"{P}/audit/", headers=hs).status_code == 403
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
@@ -195,19 +195,35 @@ def test_production_refuses_dev_security_defaults():
             "postgresql+psycopg2://cellforge:"
             f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge"
         ),
-        redis_url=f"redis://:{redis_password}@redis:6379/0",
-        celery_broker_url=f"redis://:{redis_password}@redis:6379/1",
-        celery_result_backend=f"redis://:{redis_password}@redis:6379/2",
+        redis_url=f"rediss://:{redis_password}@redis.example.test:6380/0",
+        celery_broker_url=f"rediss://:{redis_password}@redis.example.test:6380/1",
+        celery_result_backend=f"rediss://:{redis_password}@redis.example.test:6380/2",
+        s3_endpoint="https://s3.example.test",
+        database_url=(
+            "postgresql+psycopg2://cellforge:"
+            f"{secrets.token_urlsafe(40)}@db.example.test:5432/cellforge?sslmode=verify-full"
+        ),
         phi_encryption_enabled=True,
+        phi_encryption_key_provider="aws_kms",
+        phi_encryption_kms_key_id="alias/cellforge-test",
+        aws_region="eu-central-1",
         phi_encryption_active_key_id="test-1",
         phi_encryption_keys_json=json.dumps({
-            "test-1": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+            "test-1": base64.b64encode(secrets.token_bytes(64)).decode("ascii")
         }),
     )
     assert valid.app_env == "production"
 
 def test_production_startup_blocks_unvalidated_v2(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "app_env", "production")
+    monkeypatch.setattr(
+        "barekat_cell_therapy.core.encryption.validate_keyring",
+        lambda: {"test-1": bytes(range(32))},
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.ml.predictor.load_response_model",
+        lambda: {"metrics": {"model_version": "v2"}},
+    )
     with pytest.raises(RuntimeError, match="Production startup blocked"):
         with TestClient(create_app()):
             pass
