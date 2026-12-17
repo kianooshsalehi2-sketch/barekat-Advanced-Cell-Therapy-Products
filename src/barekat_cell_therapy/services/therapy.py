@@ -212,7 +212,7 @@ def run_simulation(
     project_id = project_id if project_id is not None else payload.project_id
     patient = get_patient(db, payload.patient_id, project_id)
     if patient is None:
-        raise ValueError(f"Patient not found: {payload.patient_id}")
+        raise ValueError("Patient not found in the requested project.")
 
     design_query = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id)
     if project_id is not None:
@@ -394,7 +394,7 @@ def create_protocol(
         raise ValueError(f"CAR design not found for patient in this project: {payload.design_id}")
     patient = get_patient(db, payload.patient_id, project_id)
     if patient is None:
-        raise ValueError(f"Patient not found: {payload.patient_id}")
+        raise ValueError("Patient not found in the requested project.")
 
     protocol = generate_protocol(
         patient_id=payload.patient_id,
