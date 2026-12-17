@@ -31,6 +31,7 @@ def test_staging_object_storage_fails_closed(monkeypatch, tmp_path):
         app_env="staging",
         secret_key="s" * 40,
         auth_required=True,
+        bootstrap_admin_token="b" * 40,
         storage_backend="s3",
         local_storage_dir=str(tmp_path),
     )
