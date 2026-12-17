@@ -100,8 +100,10 @@ def create_therapy_plan(
 def batch_simulate(
     payload: BatchSimulateRequest,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("scientist")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> BatchJobResponse:
+    for patient_id in payload.patient_ids:
+        require_patient_access(db, user, patient_id)
     job_id = str(uuid.uuid4())
     job = BatchJob(
         job_id=job_id,
@@ -109,6 +111,8 @@ def batch_simulate(
         status="pending",
         total_items=len(payload.patient_ids),
         completed_items=0,
+        owner_user_id=user.user_id if user else None,
+        patient_ids_json=json.dumps(payload.patient_ids),
     )
     db.add(job)
     db.commit()
@@ -116,13 +120,13 @@ def batch_simulate(
     from barekat_cell_therapy.tasks import batch_simulate_task
 
     try:
-        async_result = batch_simulate_task.delay(job_id, payload.patient_ids)
+        async_result = batch_simulate_task.delay(job_id, payload.patient_ids, user.user_id if user else None)
         if async_result is None:
             raise RuntimeError("Task queue did not return a job handle")
     except Exception as queue_error:
         logger.warning("batch_queue_unavailable", job_id=job_id, error_type=type(queue_error).__name__)
         try:
-            batch_simulate_task(job_id, payload.patient_ids)
+            batch_simulate_task(job_id, payload.patient_ids, user.user_id if user else None)
         except Exception as task_error:
             db.refresh(job)
             logger.error("batch_fallback_failed", job_id=job_id, error_type=type(task_error).__name__)
@@ -145,11 +149,15 @@ def batch_simulate(
 def get_job(
     job_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("scientist")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> BatchJobResponse:
     job = db.query(BatchJob).filter(BatchJob.job_id == job_id).first()
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
+    if user is not None and job.owner_user_id != user.user_id:
+        patient_ids = json.loads(job.patient_ids_json or "[]")
+        for patient_id in patient_ids:
+            require_patient_access(db, user, patient_id)
     results = []
     if job.results_json:
         try:
