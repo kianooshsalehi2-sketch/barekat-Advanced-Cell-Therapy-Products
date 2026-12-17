@@ -13,6 +13,7 @@ from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
 from barekat_cell_therapy.core.security import (
     create_access_token,
     hash_password,
+    password_hash_is_well_formed,
     password_hash_needs_upgrade,
     verify_password,
 )
@@ -83,8 +84,8 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
     user = db.query(User).filter(User.email == email).first()
     candidate_hash = user.hashed_password if user is not None else _DUMMY_PASSWORD_HASH
     password_valid = verify_password(payload.password, candidate_hash)
-    if not password_valid and candidate_hash != _DUMMY_PASSWORD_HASH:
-        # Pad invalid/malformed stored hashes so account existence is harder to infer by timing.
+    if user is not None and not password_hash_is_well_formed(candidate_hash):
+        # Pad only malformed stored hashes; never double-hash ordinary wrong-password attempts.
         verify_password(payload.password, _DUMMY_PASSWORD_HASH)
     if user is None or not user.is_active or not password_valid:
         # Record failed authentication without persisting the submitted email/password or IP.
