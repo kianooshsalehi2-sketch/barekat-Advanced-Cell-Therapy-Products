@@ -119,3 +119,26 @@ def test_gse290722_catalog_preserves_response_code_semantics() -> None:
     assert cohort["cohort_design"]["response_code_map"]["R"] == "Relapsed"
     assert "R means Relapsed, not Responder" in cohort["permitted_use"]
     assert "downloaded_files" not in cohort
+
+
+
+def test_trl5_readiness_endpoint_exposes_five_aggregate_gates_only() -> None:
+    client = TestClient(create_app())
+
+    response = client.get("/api/v1/ml/research/trl5/readiness")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["product"] == "CellForge"
+    assert payload["whole_product_trl"] == "TRL 4"
+    assert payload["target_trl"] == "TRL 5"
+    assert payload["acceptance_decision"] == "NOT_ACCEPTED"
+    assert payload["clinical_use"] is False
+    assert payload["patient_level_data_returned"] is False
+    assert len(payload["gates"]) == 5
+    assert {item["id"] for item in payload["gates"]} == {
+        "response_external_validation", "toxicity_cohorts",
+        "research_user_demonstration", "operations_security", "phi_encryption",
+    }
+    assert all(item["status"] in {"BLOCKED", "PARTIAL", "NOT_STARTED"} for item in payload["gates"])
+    assert "patient_ids" not in str(payload).lower()
