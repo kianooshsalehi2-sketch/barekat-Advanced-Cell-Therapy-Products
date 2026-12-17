@@ -331,16 +331,31 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
 
     metadata_by_cell: dict[str, dict[str, str]] = {}
     metadata_keys: set[str] = set()
+    source_patient_barcode_aliases: set[str] = set()
+    source_patient_barcode_prefix_counts: Counter[str] = Counter()
     for row in metadata_rows:
         library = row["Library"].strip()
         barcode = row["BARCODE"].strip()
-        key = row["patient_barcode"].strip() or f"{library}_{barcode}"
+        source_alias = row["patient_barcode"].strip()
+        key = f"{library}_{barcode}"
         if not library or not barcode or not key:
             raise ValueError("GSE267097 metadata contains a blank library/barcode key")
+        if source_alias:
+            # GEO's processed metadata uses a second naming convention for some
+            # libraries (e.g. Sample_0_<barcode> while Library is Library_0).
+            # Validate the barcode portion, record the source alias, and use the
+            # exact 10x matrix library + barcode as the canonical join key.
+            if source_alias.rsplit("_", 1)[-1] != barcode:
+                raise ValueError(
+                    f"patient_barcode suffix disagrees with BARCODE for {library}: {source_alias}"
+                )
+            if source_alias in source_patient_barcode_aliases:
+                raise ValueError(f"GSE267097 metadata has duplicate patient_barcode alias: {source_alias}")
+            source_patient_barcode_aliases.add(source_alias)
+            alias_prefix = source_alias.rsplit("_", 1)[0] if "_" in source_alias else source_alias
+            source_patient_barcode_prefix_counts[alias_prefix] += 1
         if key in metadata_by_cell:
-            raise ValueError(f"GSE267097 metadata has duplicate patient_barcode: {key}")
-        if key != f"{library}_{barcode}":
-            raise ValueError(f"patient_barcode is inconsistent with Library + BARCODE: {key}")
+            raise ValueError(f"GSE267097 metadata has duplicate Library + BARCODE key: {key}")
         metadata_by_cell[key] = row
         metadata_keys.add(key)
         if row["status"].strip() == "Patient":
@@ -564,6 +579,9 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
         "annotated_cell_rows": len(metadata_rows),
         "matched_annotation_cells": len(observed_cell_keys),
         "annotated_metadata_cell_coverage_fraction": len(observed_cell_keys) / len(metadata_keys),
+        "metadata_cell_join_key": "Library + BARCODE",
+        "source_patient_barcode_alias_count": len(source_patient_barcode_aliases),
+        "source_patient_barcode_alias_prefix_counts": dict(source_patient_barcode_prefix_counts),
         "patient_cells_aggregated": int(sum(patient_cell_counts.values())),
         "healthy_control_cells_excluded": healthy_cell_count,
         "unannotated_raw_cells_excluded": int(sum(unannotated_raw_cells_by_library.values())),
