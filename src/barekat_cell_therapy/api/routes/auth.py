@@ -84,12 +84,19 @@ def register(
     )
     try:
         db.add(user)
+        write_audit(
+            db,
+            "user.register",
+            "user",
+            user.user_id,
+            actor_id=user.user_id,
+            commit=False,
+        )
         db.commit()
         db.refresh(user)
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail="Email or user identifier already registered") from exc
-    write_audit(db, "user.register", "user", user.user_id, actor_id=user.user_id)
     return UserResponse(
         user_id=user.user_id,
         email=user.email,
