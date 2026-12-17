@@ -2,6 +2,9 @@
 
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
+
+from sqlalchemy.engine import make_url
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -109,13 +112,27 @@ class Settings(BaseSettings):
                     "S3_ACCESS_KEY and S3_SECRET_KEY must be non-default credentials "
                     "in staging and production"
                 )
+            try:
+                database_url = make_url(self.database_url)
+            except Exception as exc:
+                raise ValueError("DATABASE_URL must be a valid authenticated database URL") from exc
+            database_password = database_url.password or ""
             if (
-                "localhost" in self.database_url.lower()
-                or "127.0.0.1" in self.database_url
-                or "barekat:barekat@" in self.database_url.lower()
+                database_url.host in {"localhost", "127.0.0.1", "::1"}
+                or database_url.username in {"barekat", "postgres", "root"}
+                or len(database_password) < 32
+                or database_password.strip().lower() in {"password", "changeme", "barekat"}
             ):
                 raise ValueError(
-                    "DATABASE_URL must use non-default remote credentials in staging/production"
+                    "DATABASE_URL must use remote, non-default credentials with a 32+ character password"
+                )
+            try:
+                redis_password = urlsplit(self.redis_url).password or ""
+            except ValueError as exc:
+                raise ValueError("REDIS_URL must be a valid authenticated Redis URL") from exc
+            if len(redis_password) < 32:
+                raise ValueError(
+                    "REDIS_URL must contain an authenticated 32+ character password in staging/production"
                 )
         return self
 
