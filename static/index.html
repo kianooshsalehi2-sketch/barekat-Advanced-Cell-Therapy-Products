@@ -472,21 +472,87 @@
 
           const counts = [];
           for (const [field, label] of [
-            ["patient_count", "Reported cohort n"],
-            ["complete_hematology_count", "Complete hematology n"],
-            ["late_neutropenic_icaht_count", "Late neutropenic ICAHT n"],
+            ["patient_count", "Patients"],
+            ["specimen_count", "Specimens"],
+            ["sample_count", "Study samples"],
+            ["repository_sample_count", "Repository sample records (not patients)"],
+            ["linked_geo_sample_record_count", "Linked GEO records (subset)"],
+            ["complete_hematology_count", "Complete hematology records"],
+            ["late_neutropenic_icaht_count", "Late neutropenic ICAHT"],
             ["development_center_count", "Development centers"],
-            ["external_validation_patient_count", "Separate external validation n"],
+            ["external_validation_patient_count", "Separate external validation patients"],
             ["external_validation_cohort_count", "External cohorts"],
-            ["discovery_cohort_count", "Discovery n"],
-            ["test_cohort_count", "Test n"]
+            ["discovery_cohort_count", "Discovery patients"],
+            ["test_cohort_count", "Test patients"],
+            ["car_t_patient_count", "CAR-T patients"],
+            ["tce_patient_count", "T-cell engager patients"],
+            ["bcma_car_t_patient_count", "BCMA CAR-T patients"],
+            ["wgs_sample_count", "WGS sample records"],
+            ["wes_sample_count", "WES sample records"],
+            ["scRNA_patient_count", "scRNA-seq patients"],
+            ["ide_cel_count", "ide-cel patients"],
+            ["cilta_cel_count", "cilta-cel patients"]
           ]) {
             if (Number.isFinite(item[field])) counts.push(label + ": " + item[field]);
+          }
+          if (Number.isFinite(item.public_package_size_gb)) {
+            counts.push("Public package: " + item.public_package_size_gb + " GB");
           }
           if (counts.length) {
             const countLine = document.createElement("p");
             countLine.textContent = counts.join(" · ");
             card.append(countLine);
+          }
+
+          if (item.publication_date) {
+            const publicationDate = document.createElement("p");
+            publicationDate.textContent = "Publication date: " + item.publication_date;
+            card.append(publicationDate);
+          }
+
+          if (Array.isArray(item.linked_geo_accessions) && item.linked_geo_accessions.length) {
+            const linkedGeo = document.createElement("p");
+            linkedGeo.textContent = "Linked GEO series (related subset, not extra patients): " +
+              item.linked_geo_accessions.join(", ");
+            card.append(linkedGeo);
+          }
+
+          if (Array.isArray(item.related_accessions) && item.related_accessions.length) {
+            const related = document.createElement("p");
+            related.textContent = "Related repository accessions (overlap must be reconciled): " +
+              item.related_accessions.join(", ");
+            card.append(related);
+          }
+
+          if (Array.isArray(item.related_dataset_details) && item.related_dataset_details.length) {
+            const relatedDetails = document.createElement("details");
+            const relatedSummary = document.createElement("summary");
+            relatedSummary.textContent = "Related dataset access and overlap details";
+            const relatedList = document.createElement("ul");
+            for (const detail of item.related_dataset_details) {
+              const entry = document.createElement("li");
+              entry.textContent = [
+                detail.accession,
+                detail.sample_records === undefined ? null : "sample records=" + detail.sample_records,
+                detail.assay,
+                detail.dac ? "DAC=" + detail.dac : null,
+                detail.role
+              ].filter(Boolean).join(" · ");
+              relatedList.append(entry);
+            }
+            relatedDetails.append(relatedSummary, relatedList);
+            card.append(relatedDetails);
+          }
+
+          if (item.publication_model_result && typeof item.publication_model_result === "object") {
+            const publicationResult = document.createElement("p");
+            publicationResult.textContent = "Author-reported study metric (not a CellForge result): " +
+              Object.entries(item.publication_model_result)
+                .filter(([key, value]) => key !== "note" && typeof value !== "object")
+                .map(([key, value]) => key + " " + value)
+                .join(" · ") +
+              (item.publication_model_result.note ? " · " + item.publication_model_result.note : "");
+            card.append(publicationResult);
           }
 
           if (Array.isArray(item.external_validation_cohorts) && item.external_validation_cohorts.length) {
@@ -526,7 +592,7 @@
             card.append(details);
           }
 
-          const sourceUrl = [item.publication_url, item.geo_url, item.source_code_url]
+          const sourceUrl = [item.publication_url, item.dataset_url, item.geo_url, item.source_code_url]
             .find(value => typeof value === "string" && /^https:\/\//i.test(value));
           if (sourceUrl) {
             const source = document.createElement("a");
