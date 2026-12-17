@@ -244,3 +244,162 @@ def test_phi_object_migration_is_scoped_and_idempotent(tmp_path, monkeypatch):
     assert other_file.read_text(encoding="utf-8") == '{"not":"a CellForge storage object"}'
 
     assert migrate_local(tmp_path, "cellforge-test", apply=False) == (0, 1, 1)
+
+
+def test_phi_database_migration_encrypts_existing_plaintext_rows(tmp_path, monkeypatch):
+    """Exercise the real Alembic revisions against pre-existing plaintext records."""
+    import importlib.util
+
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from sqlalchemy import create_engine, text
+
+    from barekat_cell_therapy.core import config as config_module
+    from barekat_cell_therapy.core import encryption as encryption_module
+
+    versions_dir = Path(__file__).resolve().parents[1] / "alembic" / "versions"
+
+    def load_revision(filename: str, module_name: str):
+        spec = importlib.util.spec_from_file_location(module_name, versions_dir / filename)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    initial = load_revision("001_initial_schema.py", "cellforge_migration_001")
+    auth_audit = load_revision("002_phase2_auth_audit.py", "cellforge_migration_002")
+    phi = load_revision("003_phi_encryption.py", "cellforge_migration_003")
+
+    cfg = _settings({"migration-key": bytes(range(32))}, "migration-key")
+    monkeypatch.setattr(config_module, "get_settings", lambda: SimpleNamespace(
+        **{
+            "phi_encryption_enabled": True,
+            "phi_encryption_active_key_id": "migration-key",
+            "phi_encryption_keys_json": json.dumps({
+                "migration-key": base64.b64encode(bytes(range(32))).decode("ascii")
+            }),
+            "app_env": "staging",
+        }
+    ))
+    monkeypatch.setattr(encryption_module, "get_settings", config_module.get_settings)
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-phi.db'}")
+    with engine.begin() as connection:
+        context = MigrationContext.configure(connection)
+        with Operations.context(context):
+            initial.upgrade()
+            auth_audit.upgrade()
+
+        # Seed the exact plaintext shape produced by the pre-encryption schema.
+        connection.execute(
+            text(
+                "INSERT INTO patients "
+                "(patient_id, status, hla_profile_json, antigen_expression_json, "
+                "best_target_antigen, profile_object_key) "
+                "VALUES (:id, 'profiled', :hla, :antigens, 'CD19', :object_key)"
+            ),
+            {
+                "id": "LEGACY_MIGRATION_PATIENT",
+                "hla": '[{"allele":"HLA-A*02:01","copies":1}]',
+                "antigens": '[{"antigen":"CD19","expression_pct":80.0}]',
+                "object_key": "profiles/LEGACY_MIGRATION_PATIENT.json",
+            },
+        )
+        connection.execute(
+            text(
+                "INSERT INTO car_designs "
+                "(design_id, patient_id, target_antigen, car_version, scfv_affinity, "
+                "costimulatory_domains, design_json, design_object_key) "
+                "VALUES ('LEGACY_MIGRATION_DESIGN', 'LEGACY_MIGRATION_PATIENT', "
+                "'CD19', 'CARv2', 0.77, 'CD28+4-1BB', '{\"target_antigen\":\"CD19\"}', "
+                "'car-designs/LEGACY_MIGRATION_DESIGN.json')"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO simulations "
+                "(simulation_id, patient_id, design_id, status, response_probability, "
+                "predicted_response, crs_grade, neurotoxicity_risk, efficacy_score, "
+                "safety_score, longitudinal_json, explanation_json) "
+                "VALUES ('LEGACY_MIGRATION_SIM', 'LEGACY_MIGRATION_PATIENT', "
+                "'LEGACY_MIGRATION_DESIGN', 'completed', 0.71, 1, 1, 0.12, 0.7, 0.8, "
+                "'[{\"day\":1,\"response\":true}]', '{\"method\":\"legacy\"}')"
+            )
+        )
+        # Omit vector_type to exercise the old PostgreSQL/SQLite server-side default.
+        connection.execute(
+            text(
+                "INSERT INTO production_protocols "
+                "(protocol_id, patient_id, design_id, transduction_efficiency, "
+                "target_cell_dose, protocol_json) "
+                "VALUES ('LEGACY_MIGRATION_PROTOCOL', 'LEGACY_MIGRATION_PATIENT', "
+                "'LEGACY_MIGRATION_DESIGN', 0.5, 100000000.0, '{\"step\":\"transduction\"}')"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO batch_jobs (job_id, job_type, status, total_items, "
+                "completed_items, results_json) "
+                "VALUES ('LEGACY-MIGRATION-JOB-00000000001', 'simulate', 'completed', "
+                "1, 1, '[{\"simulation_id\":\"LEGACY_MIGRATION_SIM\"}]')"
+            )
+        )
+
+        with Operations.context(context):
+            phi.upgrade()
+
+        table_columns = {
+            "patients": [
+                ("hla_profile_json", "patients.hla_profile_json"),
+                ("antigen_expression_json", "patients.antigen_expression_json"),
+                ("best_target_antigen", "patients.best_target_antigen"),
+            ],
+            "car_designs": [
+                ("target_antigen", "car_designs.target_antigen"),
+                ("scfv_affinity", "car_designs.scfv_affinity"),
+                ("costimulatory_domains", "car_designs.costimulatory_domains"),
+                ("design_json", "car_designs.design_json"),
+            ],
+            "simulations": [
+                ("response_probability", "simulations.response_probability"),
+                ("predicted_response", "simulations.predicted_response"),
+                ("crs_grade", "simulations.crs_grade"),
+                ("neurotoxicity_risk", "simulations.neurotoxicity_risk"),
+                ("efficacy_score", "simulations.efficacy_score"),
+                ("safety_score", "simulations.safety_score"),
+                ("longitudinal_json", "simulations.longitudinal_json"),
+                ("explanation_json", "simulations.explanation_json"),
+            ],
+            "production_protocols": [
+                ("vector_type", "production_protocols.vector_type"),
+                ("transduction_efficiency", "production_protocols.transduction_efficiency"),
+                ("target_cell_dose", "production_protocols.target_cell_dose"),
+                ("protocol_json", "production_protocols.protocol_json"),
+            ],
+            "batch_jobs": [("results_json", "batch_jobs.results_json")],
+        }
+
+        for table, columns in table_columns.items():
+            row = connection.execute(
+                text(f"SELECT {', '.join(column for column, _ in columns)} "
+                     f"FROM {table} WHERE id=1")
+            ).one()
+            for value, (column, context_name) in zip(row, columns, strict=True):
+                assert isinstance(value, str) and value.startswith("cfenc:v1:migration-key:"), (
+                    table, column, value
+                )
+                assert decrypt_text(value, context_name)
+
+        migrated_vector = connection.execute(
+            text(
+                "SELECT vector_type FROM production_protocols "
+                "WHERE protocol_id='LEGACY_MIGRATION_PROTOCOL'"
+            )
+        ).scalar_one()
+        assert decrypt_text(migrated_vector, "production_protocols.vector_type") == "lentiviral"
+
+        pragma = connection.execute(text("PRAGMA table_info(production_protocols)")).all()
+        vector_column = next(column for column in pragma if column[1] == "vector_type")
+        assert vector_column[4] is None, "plaintext server default must be removed after encryption"
+
+    engine.dispose()
