@@ -151,7 +151,41 @@ def test_staging_rejects_development_security_defaults():
         Settings(app_env="staging", auth_required=True)
     with pytest.raises(ValueError, match="AUTH_REQUIRED"):
         Settings(app_env="staging", secret_key="s" * 40, auth_required=False)
-    assert Settings(app_env="staging", secret_key="s" * 40, auth_required=True)
+    with pytest.raises(ValueError, match="BOOTSTRAP_ADMIN_TOKEN"):
+        Settings(app_env="staging", secret_key="s" * 40, auth_required=True)
+    assert Settings(
+        app_env="staging",
+        secret_key="s" * 40,
+        auth_required=True,
+        bootstrap_admin_token="b" * 40,
+    )
+
+
+def test_staging_first_admin_requires_bootstrap_header(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "staging")
+    monkeypatch.setattr(settings, "auth_required", True)
+    monkeypatch.setattr(settings, "bootstrap_admin_token", "bootstrap-secret-1234567890-abcdefgh")
+    email = f"bootstrap-{uuid.uuid4().hex[:8]}@example.test"
+    payload = {"email": email, "password": "password-123", "role": "admin"}
+    try:
+        assert api_client.post(f"{P}/auth/register", json=payload).status_code == 403
+        assert api_client.post(
+            f"{P}/auth/register",
+            json=payload,
+            headers={"X-Bootstrap-Token": "wrong-token"},
+        ).status_code == 403
+        registered = api_client.post(
+            f"{P}/auth/register",
+            json=payload,
+            headers={"X-Bootstrap-Token": "bootstrap-secret-1234567890-abcdefgh"},
+        )
+        assert registered.status_code == 201
+        assert registered.json()["role"] == "admin"
+    finally:
+        with SessionLocal() as db:
+            db.query(User).filter(User.email == email).delete(synchronize_session=False)
+            db.commit()
 
 
 def test_jwt_requires_subject_and_expiration():
