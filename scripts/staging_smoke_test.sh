@@ -9,6 +9,8 @@ if [[ -f .env ]]; then
   HAD_ENV=1
 fi
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
+export CONTAINER_UID="$(id -u)"
+export CONTAINER_GID="$(id -g)"
 STAGING_RUN_ID="${BASHPID}-$(date +%s)"
 STAGING_DATA_DIR="data/staging-smoke-test-${STAGING_RUN_ID}"
 export STAGING_MODEL_PATH="/data/${STAGING_DATA_DIR#data/}/models"
