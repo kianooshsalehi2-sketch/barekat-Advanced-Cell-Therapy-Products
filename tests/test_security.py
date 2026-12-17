@@ -34,7 +34,7 @@ def test_legacy_password_hash_verifies_and_requires_upgrade():
     digest = hashlib.pbkdf2_hmac(
         "sha256", b"legacy-password", salt.encode(), 120_000
     ).hex()
-    legacy_hash = f"${salt}${digest}"
+    legacy_hash = f"{salt}${digest}"
     assert verify_password("legacy-password", legacy_hash)
     assert not verify_password("wrong-password", legacy_hash)
     assert password_hash_needs_upgrade(legacy_hash)
