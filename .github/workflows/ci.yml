@@ -211,3 +211,23 @@ jobs:
         with:
           name: gse325315-cfrna-research-evidence
           path: gse325315-cfrna-evidence/
+
+  gse248835-tumor-research:
+    name: GSE248835 pretreatment tumor NanoString intake
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download, hash and audit GEO GSE248835 and GPL33963
+        run: python scripts/ingest_gse248835_tumor_nano.py --data-dir data/real/GSE248835 --out-dir gse248835-evidence
+      - name: Upload cohort intake manifest and structural audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gse248835-tumor-intake-evidence
+          path: gse248835-evidence/
+          if-no-files-found: warn
