@@ -32,7 +32,10 @@ def grade(observations, *, pfs=120, unit="k/mcL"):
     ],
 )
 def test_early_threshold_duration_grades(values, expected):
-    assert grade(values).max_early_ticaht == expected
+    # Anchor immediately after the streak so interpolation cannot extend it.
+    last_day = max(day for day, _ in values)
+    anchored = [*values, (last_day + 1, 200)]
+    assert grade(anchored).max_early_ticaht == expected
 
 
 def test_six_day_internal_gap_is_bridged():
