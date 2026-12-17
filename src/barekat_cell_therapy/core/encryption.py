@@ -33,12 +33,22 @@ class EncryptedValueError(RuntimeError):
 
 
 @lru_cache(maxsize=32)
-def _kms_unwrap_data_key(encrypted_key_b64: str, kms_key_id: str, region: str) -> bytes:
+def _kms_unwrap_data_key(
+    encrypted_key_b64: str, kms_key_id: str, region: str, key_id: str
+) -> bytes:
     """Unwrap one AES-256 data key using the deployment's AWS KMS identity."""
     try:
         ciphertext_blob = base64.b64decode(encrypted_key_b64, validate=True)
         client = boto3.client("kms", region_name=region)
-        response = client.decrypt(CiphertextBlob=ciphertext_blob, KeyId=kms_key_id)
+        response = client.decrypt(
+            CiphertextBlob=ciphertext_blob,
+            KeyId=kms_key_id,
+            EncryptionContext={
+                "application": "barekat-cell-therapy",
+                "purpose": "phi-encryption",
+                "key_id": key_id,
+            },
+        )
         plaintext_key = bytes(response["Plaintext"])
     except Exception as exc:
         raise EncryptionConfigurationError(
@@ -75,6 +85,7 @@ def _decode_keyring() -> dict[str, bytes]:
                 encoded_key,
                 settings.phi_encryption_kms_key_id,
                 settings.aws_region,
+                key_id,
             )
         elif provider == "env":
             key = key_bytes
