@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
+from barekat_cell_therapy.core.phi import blind_index
 from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.models.patient import BatchJob, Patient, Simulation
 from barekat_cell_therapy.models.user import User
@@ -109,12 +110,18 @@ def batch_simulate(
     project = require_project_access(db, payload.project_id, user, write=True)
     project_id = project.project_id if project else None
     if project_id is not None:
-        scoped_ids = {
-            row[0] for row in db.query(Patient.patient_id)
-            .filter(Patient.project_id == project_id, Patient.patient_id.in_(payload.patient_ids))
-            .all()
+        requested_hashes = {
+            blind_index(patient_id, "patients.patient_id")
+            for patient_id in payload.patient_ids
         }
-        if scoped_ids != set(payload.patient_ids):
+        scoped_hashes = {
+            row[0]
+            for row in db.query(Patient.patient_id_hash).filter(
+                Patient.project_id == project_id,
+                Patient.patient_id_hash.in_(requested_hashes),
+            ).all()
+        }
+        if scoped_hashes != requested_hashes:
             raise HTTPException(status_code=404, detail="One or more patients were not found in this project")
     job_id = str(uuid.uuid4())
     job = BatchJob(
