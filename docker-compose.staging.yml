@@ -8,7 +8,7 @@ services:
       STORAGE_BACKEND: s3
       MODEL_PATH: /data/models
       RESPONSE_MODEL: response_predictor_v2.pkl
-      DATABASE_URL: postgresql://${POSTGRES_USER:-barekat}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-barekat_cell_therapy}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-barekat}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-barekat_cell_therapy}
       S3_ENDPOINT: http://minio:9000
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
@@ -33,7 +33,7 @@ services:
       STORAGE_BACKEND: s3
       MODEL_PATH: /data/models
       RESPONSE_MODEL: response_predictor_v2.pkl
-      DATABASE_URL: postgresql://${POSTGRES_USER:-barekat}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-barekat_cell_therapy}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-barekat}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-barekat_cell_therapy}
       S3_ENDPOINT: http://minio:9000
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
