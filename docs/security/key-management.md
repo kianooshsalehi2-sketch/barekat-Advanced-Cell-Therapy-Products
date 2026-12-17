@@ -15,7 +15,7 @@ python scripts/generate_kms_data_key.py \
   --label phi-2026-01
 ```
 
-The script prints a ciphertext-only keyring entry. It discards the plaintext data key and never prints it. Store the generated configuration in the protected deployment secret store, not in Git.
+The script calls `GenerateDataKeyWithoutPlaintext`, so plaintext key material is never returned to the provisioning script. It prints only the ciphertext-only keyring entry. Store the generated configuration in the protected deployment secret store, not in Git.
 
 ## Runtime configuration
 
@@ -31,7 +31,7 @@ PHI_ENCRYPTION_ACTIVE_KEY_ID=phi-2026-01
 PHI_ENCRYPTION_KEYS_JSON={...ciphertext-only keyring JSON from the generator...}
 ```
 
-The API and worker runtime identities need `kms:Decrypt` for the configured key. The provisioning identity needs `kms:GenerateDataKey`. Prefer workload IAM roles or short-lived identity federation; do not place AWS access keys in the repository or container image.
+The API and worker runtime identities need `kms:Decrypt` for the configured key. The provisioning identity needs `kms:GenerateDataKeyWithoutPlaintext`. Prefer workload IAM roles or short-lived identity federation; do not place AWS access keys in the repository or container image.
 
 At startup, the application calls KMS to unwrap every configured data key. Startup fails closed if KMS is unavailable, the IAM policy is insufficient, a ciphertext blob is invalid, or the active key is missing.
 
