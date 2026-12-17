@@ -6,6 +6,10 @@ on:
     paths:
       - ".github/workflows/train-real-cohort-models.yml"
       - "scripts/train_real_cohort_models.py"
+  workflow_run:
+    workflows: ["Reprocess archived real-data intake"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       preprocessing_run_id:
@@ -24,6 +28,7 @@ concurrency:
 
 jobs:
   train:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: Train and evaluate separate real-cohort candidates
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -44,8 +49,8 @@ jobs:
       - name: Download the completed model-ready preprocessing artifact
         uses: actions/download-artifact@v4
         with:
-          name: cellforge-model-ready-${{ inputs.preprocessing_run_id || '50096393055' }}
-          run-id: ${{ inputs.preprocessing_run_id || '50096393055' }}
+          name: cellforge-model-ready-${{ github.event.workflow_run.id || inputs.preprocessing_run_id || '50096393055' }}
+          run-id: ${{ github.event.workflow_run.id || inputs.preprocessing_run_id || '50096393055' }}
           repository: ${{ github.repository }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: model-ready-input
