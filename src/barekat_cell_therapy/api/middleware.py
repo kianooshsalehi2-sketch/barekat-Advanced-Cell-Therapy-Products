@@ -278,7 +278,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 
         settings = get_settings()
-        if settings.app_env == "production":
+        if getattr(settings, "app_env", "development") == "production":
             response.headers.setdefault(
                 "Strict-Transport-Security", "max-age=31536000"
             )
