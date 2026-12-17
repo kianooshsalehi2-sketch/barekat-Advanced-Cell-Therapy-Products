@@ -215,8 +215,8 @@ def run(data_dir: Path, out_dir: Path) -> dict:
     raw_dir = data_dir / "raw"
     matrix_path = raw_dir / "GSE248835_family.soft.gz"
     platform_path = raw_dir / "GPL33963_family.soft.gz"
-    downloads = [_download(SERIES_MATRIX_URL, matrix_path), _download(PLATFORM_SOFT_URL, platform_path)]
-    samples, features = parse_series_matrix(matrix_path)
+    downloads = [_download(SERIES_SOFT_URL, matrix_path), _download(PLATFORM_SOFT_URL, platform_path)]
+    samples, features = parse_series_soft(matrix_path)
     platform_rows = parse_platform_soft(platform_path)
     matrix_ids = [feature_id for feature_id, _ in features]
     platform_by_id = {row.get("ID", ""): row for row in platform_rows}
