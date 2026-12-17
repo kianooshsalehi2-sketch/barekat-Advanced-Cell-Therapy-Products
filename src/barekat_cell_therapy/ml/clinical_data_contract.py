@@ -100,8 +100,20 @@ def validate_cd19_surface_expression_cohort(
         raise ValueError("Clinical time, antigen and outcome fields must be finite numeric values")
     if (days > 0).any():
         raise ValueError("CD19 tumor measurements must be collected before CAR-T infusion")
-    if ((expression < 0) | (expression > 100)).any():
-        raise ValueError("CD19 surface expression must be within 0-100 percent")
+    units = str(data["CD19_Assay_Units"].iloc[0]).casefold()
+    if "percent" in units or units in {"%", "percentage"}:
+        if ((expression < 0) | (expression > 100)).any():
+            raise ValueError("CD19 percent-based flow values must be within 0-100")
+    elif units in {"mfi", "normalized_mfi", "fluorescence_intensity", "molecules_per_cell"}:
+        # Keep source-defined intensity/density scales in their original units.
+        # Do not impose a percentage range or convert between assay scales.
+        if (expression < 0).any():
+            raise ValueError("CD19 intensity/density values must be non-negative")
+    else:
+        # Unknown source units are retained as an explicit scale; only finite
+        # numeric values are required. The exact same units must be used in both
+        # development and external cohorts.
+        pass
     if (assessment_day <= 0).any():
         raise ValueError("Response_Assessment_Day must be a positive post-infusion day")
     if assessment_day.nunique() != 1:
