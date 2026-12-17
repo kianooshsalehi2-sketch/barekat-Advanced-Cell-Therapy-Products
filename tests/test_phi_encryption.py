@@ -321,8 +321,12 @@ def test_phi_database_migration_encrypts_existing_plaintext_rows(tmp_path, monke
                 "safety_score, longitudinal_json, explanation_json) "
                 "VALUES ('LEGACY_MIGRATION_SIM', 'LEGACY_MIGRATION_PATIENT', "
                 "'LEGACY_MIGRATION_DESIGN', 'completed', 0.71, 1, 1, 0.12, 0.7, 0.8, "
-                "'[{\"day\":1,\"response\":true}]', '{\"method\":\"legacy\"}')"
-            )
+                ":longitudinal, :explanation)"
+            ),
+            {
+                "longitudinal": '[{"day":1,"response":true}]',
+                "explanation": '{"method":"legacy"}',
+            },
         )
         # Omit vector_type to exercise the old PostgreSQL/SQLite server-side default.
         connection.execute(
