@@ -395,3 +395,70 @@ def test_unknown_login_uses_dummy_password_verifier(monkeypatch):
 
     assert exc.value.status_code == 401
     assert checked_hashes == [auth._DUMMY_PASSWORD_HASH]
+
+
+def test_wrong_password_for_existing_account_is_not_double_hashed(monkeypatch):
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api.routes import auth
+    from barekat_cell_therapy.schemas import UserLogin
+
+    stored_hash = "pbkdf2_sha256$600000$stored-salt$" + "a" * 64
+    account = SimpleNamespace(
+        hashed_password=stored_hash, is_active=True, user_id="USR_TEST", role="viewer"
+    )
+    checked_hashes = []
+
+    class Query:
+        def filter(self, *args, **kwargs):
+            return self
+
+        def first(self):
+            return account
+
+    class FakeDB:
+        def query(self, model):
+            return Query()
+
+    monkeypatch.setattr(auth, "verify_password",
+                        lambda password, value: checked_hashes.append(value) or False)
+    monkeypatch.setattr(auth, "password_hash_is_well_formed", lambda value: True)
+    monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
+
+    with pytest.raises(HTTPException) as exc:
+        auth.login(UserLogin(email="existing@example.test", password="wrong-password"), FakeDB())
+
+    assert exc.value.status_code == 401
+    assert checked_hashes == [stored_hash]
+
+
+def test_malformed_stored_hash_uses_dummy_timing_padding(monkeypatch):
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api.routes import auth
+    from barekat_cell_therapy.schemas import UserLogin
+
+    account = SimpleNamespace(
+        hashed_password="corrupted-hash", is_active=True, user_id="USR_TEST", role="viewer"
+    )
+    checked_hashes = []
+
+    class Query:
+        def filter(self, *args, **kwargs):
+            return self
+
+        def first(self):
+            return account
+
+    class FakeDB:
+        def query(self, model):
+            return Query()
+
+    monkeypatch.setattr(auth, "verify_password",
+                        lambda password, value: checked_hashes.append(value) or False)
+    monkeypatch.setattr(auth, "password_hash_is_well_formed", lambda value: False)
+    monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
+
+    with pytest.raises(HTTPException) as exc:
+        auth.login(UserLogin(email="broken@example.test", password="wrong-password"), FakeDB())
+
+    assert exc.value.status_code == 401
+    assert checked_hashes == ["corrupted-hash", auth._DUMMY_PASSWORD_HASH]
