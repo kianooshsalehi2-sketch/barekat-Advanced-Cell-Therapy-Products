@@ -58,7 +58,9 @@
         "Check duplicate biopsies, biopsy timing (initial diagnosis versus pre-lymphodepletion), missingness, censoring, endpoint cutoffs, and the availability of individual-level event/time data in the supplement."
       ],
       "role": "external_tumor_TME_signature_validation_candidate",
-      "status": "public_expression_candidate_arm_endpoint_mapping_pending"
+      "status": "intake_pipeline_added_current_head_ci_pending",
+      "intake_script": "scripts/ingest_gse248835_tumor_nano.py",
+      "runtime_storage_path": "data/real/GSE248835/{raw,processed}"
     },
     {
       "accession": "GSE153437",
