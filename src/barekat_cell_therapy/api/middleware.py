@@ -278,6 +278,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 
         settings = get_settings()
+        if settings.app_env == "production":
+            response.headers.setdefault(
+                "Strict-Transport-Security", "max-age=31536000"
+            )
         protected_path = request.url.path.startswith(settings.api_prefix.rstrip("/") + "/")
         if protected_path or request.url.path == "/metrics":
             # Never allow browsers or intermediary caches to retain patient/research API payloads.
