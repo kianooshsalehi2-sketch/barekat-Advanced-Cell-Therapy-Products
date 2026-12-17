@@ -157,8 +157,8 @@ def test_production_refuses_dev_security_defaults():
         storage_backend="s3",
         s3_access_key="cellforge-test",
         s3_secret_key="m" * 48,
-        database_url="postgresql+psycopg2://cellforge:pass@postgres:5432/cellforge",
-        redis_url="redis://redis:6379/0",
+        database_url="postgresql+psycopg2://cellforge:pppppppppppppppppppppppppppppppppppppppppppppppp@postgres:5432/cellforge",
+        redis_url="redis://:rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr@redis:6379/0",
     )
 
 
