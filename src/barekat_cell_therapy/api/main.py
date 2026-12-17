@@ -119,7 +119,8 @@ def create_app() -> FastAPI:
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
         """Log technical context server-side; never expose exception details to API callers."""
-        logger.exception(
+        # Avoid serializing exception text and traceback locals into application logs.
+        logger.error(
             "unhandled_api_exception",
             route=getattr(request.scope.get("route"), "path", "unmatched"),
             method=request.method,
