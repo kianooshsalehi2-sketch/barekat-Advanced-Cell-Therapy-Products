@@ -193,16 +193,12 @@ def test_production_refuses_dev_security_defaults():
         s3_secret_key=secrets.token_urlsafe(48),
         database_url=(
             "postgresql+psycopg2://cellforge:"
-            f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge"
+            f"{secrets.token_urlsafe(40)}@db.example.test:5432/cellforge?sslmode=verify-full"
         ),
         redis_url=f"rediss://:{redis_password}@redis.example.test:6380/0",
         celery_broker_url=f"rediss://:{redis_password}@redis.example.test:6380/1",
         celery_result_backend=f"rediss://:{redis_password}@redis.example.test:6380/2",
         s3_endpoint="https://s3.example.test",
-        database_url=(
-            "postgresql+psycopg2://cellforge:"
-            f"{secrets.token_urlsafe(40)}@db.example.test:5432/cellforge?sslmode=verify-full"
-        ),
         phi_encryption_enabled=True,
         phi_encryption_key_provider="aws_kms",
         phi_encryption_kms_key_id="alias/cellforge-test",
