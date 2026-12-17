@@ -1,6 +1,6 @@
 # Real-cohort research validation (research-only)
 
-**Generated evidence:** GitHub Actions run 49985938285  
+**Generated evidence:** GitHub Actions run 49987210587  
 **Script:** `scripts/validate_real_immune_cohort.py`  
 **Scope:** separate PBMC immune-cell-composition response baseline. This is not a validation of CellForge v2.
 
@@ -59,6 +59,17 @@ Re-run:
 python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence
 ```
 
-The CI artifact for run 49985938285 is available at:
+## Additional public CAR-T response cohort identified for follow-up
 
-https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49985938285/artifacts/17083794848
+GEO GSE153670 contains 27 pre-infusion bone-marrow bulk RNA-seq samples from relapsed/refractory B-ALL patients treated with CD19 CAR-T. The sample titles provide 19 CR and 8 NR labels. GEO provides a normalized expression matrix (approximately 2.9 MB); the submitter does not provide raw reads because of patient-privacy restrictions. This is a separate B-ALL/tumor-bone-marrow cohort and is not pooled with the DLBCL PBMC cohorts above.
+
+This cohort is registered in `data/real/candidate_studies.json` as `public_processed_matrix_identified_download_and_gene_sample_audit_pending`. It is not yet a completed model evaluation: the workbook's gene/sample layout, normalization, gene identifiers, patient uniqueness and feature availability must be audited before analysis. Its gene expression measurements cannot be treated as direct HLA genotype or surface CD19 antigen density, and therefore cannot directly validate CellForge v2.
+
+Sources:
+- GEO record: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153670
+- BioProject: https://www.ncbi.nlm.nih.gov/bioproject/PRJNA643584
+- Publication: https://doi.org/10.1038/s41598-022-06830-3
+
+The research artifact for run 49987210587 is available at:
+
+https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49987210587/artifacts/17084753361
