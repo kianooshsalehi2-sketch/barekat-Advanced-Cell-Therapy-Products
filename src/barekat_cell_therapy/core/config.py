@@ -1,9 +1,9 @@
 """Central settings of the cell therapy platform."""
 
+import math
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
-import math
 
 from sqlalchemy.engine import make_url
 
@@ -22,6 +22,7 @@ def _has_secret_entropy(value: str, minimum_length: int = 32) -> bool:
     frequencies = [value.count(char) / len(value) for char in set(value)]
     entropy = -sum(freq * math.log2(freq) for freq in frequencies)
     return entropy >= 3.0
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -130,8 +131,11 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_URL must be a valid authenticated database URL") from exc
             database_password = database_url.password or ""
             if (
-                database_url.host in {"localhost", "127.0.0.1", "::1"}
+                not database_url.host
+                or database_url.host in {"localhost", "127.0.0.1", "::1"}
+                or not database_url.username
                 or database_url.username in {"barekat", "postgres", "root"}
+                or not database_url.database
                 or not _has_secret_entropy(database_password)
                 or database_password.strip().lower() in {"password", "changeme", "barekat"}
             ):
