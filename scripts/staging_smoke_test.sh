@@ -67,7 +67,7 @@ EOF
 "${COMPOSE[@]}" build api worker
 mkdir -p "$STAGING_DATA_DIR/raw" "$STAGING_DATA_DIR/models"
 "${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv
-"${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv --output-dir ${STAGING_MODEL_PATH}
+"${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv --output-dir ${STAGING_MODEL_PATH} --data-provenance synthetic_simulator
 "${COMPOSE[@]}" up -d postgres redis minio
 ready_infra=0
 for _ in $(seq 1 60); do
