@@ -23,6 +23,12 @@ def _context(bucket: str, object_key: str) -> str:
     return f"s3-json:{bucket}:{object_key}"
 
 
+def _is_supported_object_key(object_key: str) -> bool:
+    """Only migrate JSON objects written by CellForge domain storage services."""
+    allowed_prefixes = ("profiles/", "car-designs/", "simulations/", "protocols/")
+    return object_key.endswith(".json") and object_key.startswith(allowed_prefixes)
+
+
 def _rewrite_bytes(raw: bytes, bucket: str, object_key: str, apply: bool) -> tuple[bytes, str]:
     text_value = raw.decode("utf-8")
     context = _context(bucket, object_key)
@@ -36,10 +42,15 @@ def _rewrite_bytes(raw: bytes, bucket: str, object_key: str, apply: bool) -> tup
     return envelope.encode("utf-8"), "plaintext"
 
 
-def migrate_local(root: Path, bucket: str, apply: bool) -> tuple[int, int]:
-    plain_count = encrypted_count = 0
+def migrate_local(root: Path, bucket: str, apply: bool) -> tuple[int, int, int]:
+    plain_count = encrypted_count = skipped_count = 0
     for path in root.rglob("*.json"):
+        if not path.is_file():
+            continue
         relative_key = path.relative_to(root).as_posix()
+        if not _is_supported_object_key(relative_key):
+            skipped_count += 1
+            continue
         raw = path.read_bytes()
         rewritten, state = _rewrite_bytes(raw, bucket, relative_key, apply)
         if state == "encrypted":
@@ -57,10 +68,10 @@ def migrate_local(root: Path, bucket: str, apply: bool) -> tuple[int, int]:
             finally:
                 if os.path.exists(temp_name):
                     os.unlink(temp_name)
-    return plain_count, encrypted_count
+    return plain_count, encrypted_count, skipped_count
 
 
-def migrate_s3(bucket: str, apply: bool) -> tuple[int, int]:
+def migrate_s3(bucket: str, apply: bool) -> tuple[int, int, int]:
     settings = get_settings()
     client = boto3.client(
         "s3",
@@ -70,11 +81,14 @@ def migrate_s3(bucket: str, apply: bool) -> tuple[int, int]:
         region_name=settings.s3_region,
         config=Config(signature_version="s3v4"),
     )
-    plain_count = encrypted_count = 0
+    plain_count = encrypted_count = skipped_count = 0
     paginator = client.get_paginator("list_objects_v2")
     for page in paginator.paginate(Bucket=bucket):
         for item in page.get("Contents", []):
             key = item["Key"]
+            if not _is_supported_object_key(key):
+                skipped_count += 1
+                continue
             response = client.get_object(Bucket=bucket, Key=key)
             raw = response["Body"].read()
             rewritten, state = _rewrite_bytes(raw, bucket, key, apply)
@@ -94,7 +108,7 @@ def migrate_s3(bucket: str, apply: bool) -> tuple[int, int]:
                         "cellforge-key-id": settings.phi_encryption_active_key_id,
                     },
                 )
-    return plain_count, encrypted_count
+    return plain_count, encrypted_count, skipped_count
 
 
 def main() -> None:
@@ -112,9 +126,11 @@ def main() -> None:
         print("DRY-RUN mode: no data will be changed. Use --apply after taking a recoverable snapshot.")
 
     if args.local_root:
-        plain, encrypted = migrate_local(args.local_root, settings.s3_bucket, args.apply)
+        plain, encrypted, skipped = migrate_local(
+            args.local_root, settings.s3_bucket, args.apply
+        )
     else:
-        plain, encrypted = migrate_s3(settings.s3_bucket, args.apply)
+        plain, encrypted, skipped = migrate_s3(settings.s3_bucket, args.apply)
 
     print(
         json.dumps(
@@ -123,6 +139,7 @@ def main() -> None:
                 "plaintext_objects": plain,
                 "encrypted_objects_seen": encrypted,
                 "total_objects": plain + encrypted,
+                "skipped_non_cellforge_objects": skipped,
             },
             sort_keys=True,
         )
