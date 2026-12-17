@@ -48,3 +48,27 @@ def test_real_data_labels_are_not_silently_cast_into_v2_target():
     })
     with pytest.raises(ValueError, match="binary labels"):
         audit_response_training_frame(frame)
+
+
+def test_gse325315_cfrna_expression_cannot_be_renamed_into_v2_antigen_or_hla_inputs():
+    """cfRNA gene counts are a separate feature family; never coerce them into v2."""
+    frame = pd.DataFrame({
+        "Patient_ID": ["CF-001", "CF-002"],
+        "CAR_Type": ["CARv2", "CARv2"],
+        "Treatment_Response": [1, 0],
+        "ENSG00000004059.14": [125.0, 98.0],  # example gene-count feature, not CD19 surface density
+        "ENSG00000196735.13": [72.0, 101.0],  # another transcript-count feature, not HLA genotype
+    })
+    with pytest.raises(ValueError, match="missing required pre-treatment columns"):
+        audit_response_training_frame(frame)
+
+
+def test_single_cd19_transcript_value_does_not_satisfy_eight_antigen_surface_panel():
+    frame = pd.DataFrame({
+        "Patient_ID": ["CD19-001", "CD19-002"],
+        "CAR_Type": ["CARv1", "CARv1"],
+        "Treatment_Response": [1, 0],
+        "CD19_Expression": [75.0, 25.0],
+    })
+    with pytest.raises(ValueError, match="missing required pre-treatment columns"):
+        audit_response_training_frame(frame)
