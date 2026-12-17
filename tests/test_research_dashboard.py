@@ -45,6 +45,30 @@ def test_dashboard_shows_safe_aggregate_cohort_evidence_and_access_restrictions(
     assert "innerHTML" not in html
 
 
+def test_dashboard_displays_patients_specimens_and_repository_records_separately():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert '["patient_count", "Patients"]' in html
+    assert '["specimen_count", "Specimens"]' in html
+    assert '["repository_sample_count", "Repository sample records (not patients)"]' in html
+    assert '["linked_geo_sample_record_count", "Linked GEO records (subset)"]' in html
+    assert '["wgs_sample_count", "WGS sample records"]' in html
+    assert "Linked GEO series (related subset, not extra patients)" in html
+    assert "Related repository accessions (overlap must be reconciled)" in html
+    assert "Related dataset access and overlap details" in html
+
+
+def test_dashboard_labels_published_model_results_separately_from_cellforge_results():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "Author-reported study metric (not a CellForge result)" in html
+    assert "item.publication_model_result" in html
+    assert "item.publication_date" in html
+    assert "item.dataset_url" in html
+
+
 def test_dashboard_authenticates_and_keeps_bearer_token_in_memory():
     html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
         encoding="utf-8"
