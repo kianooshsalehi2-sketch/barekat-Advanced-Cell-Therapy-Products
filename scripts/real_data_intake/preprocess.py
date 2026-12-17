@@ -358,13 +358,13 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
 
     metadata = read_gzip_csv(metadata_path, "\t")
     metadata_headers, metadata_rows_raw = metadata
-    metadata_rows = [dict(zip(metadata_headers, row)) for row in metadata_rows_raw]
+    all_metadata_rows = [dict(zip(metadata_headers, row)) for row in metadata_rows_raw]
     required_fields = {"BARCODE", "Library", "Patient_ID", "patient_barcode", "status"}
     if not required_fields.issubset(metadata_headers):
         raise ValueError(f"GSE267097 metadata lacks fields: {sorted(required_fields - set(metadata_headers))}")
     if "response_1m_or_3m" not in metadata_headers:
         raise ValueError("GSE267097 primary response field response_1m_or_3m is missing")
-    unexpected_statuses = sorted({row["status"].strip() for row in metadata_rows} - {"Patient", "Healthy"})
+    unexpected_statuses = sorted({row["status"].strip() for row in all_metadata_rows} - {"Patient", "Healthy"})
     if unexpected_statuses:
         raise ValueError(f"GSE267097 contains unsupported cell status values: {unexpected_statuses}")
 
@@ -374,42 +374,6 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
     if len(patient_by_id) != len(patients):
         raise ValueError("GSE267097 patient crosswalk contains duplicate patient IDs")
 
-    metadata_by_cell: dict[str, dict[str, str]] = {}
-    metadata_keys: set[str] = set()
-    source_patient_barcode_aliases: set[str] = set()
-    source_patient_barcode_prefix_counts: Counter[str] = Counter()
-    for row in metadata_rows:
-        library = row["Library"].strip()
-        barcode = row["BARCODE"].strip()
-        source_alias = row["patient_barcode"].strip()
-        key = f"{library}_{barcode}"
-        if not library or not barcode or not key:
-            raise ValueError("GSE267097 metadata contains a blank library/barcode key")
-        if source_alias:
-            # GEO's processed metadata uses a second naming convention for some
-            # libraries (e.g. Sample_0_<barcode> while Library is Library_0).
-            # Validate the barcode portion, record the source alias, and use the
-            # exact 10x matrix library + barcode as the canonical join key.
-            if source_alias.rsplit("_", 1)[-1] != barcode:
-                raise ValueError(
-                    f"patient_barcode suffix disagrees with BARCODE for {library}: {source_alias}"
-                )
-            if source_alias in source_patient_barcode_aliases:
-                raise ValueError(f"GSE267097 metadata has duplicate patient_barcode alias: {source_alias}")
-            source_patient_barcode_aliases.add(source_alias)
-            alias_prefix = source_alias.rsplit("_", 1)[0] if "_" in source_alias else source_alias
-            source_patient_barcode_prefix_counts[alias_prefix] += 1
-        if key in metadata_by_cell:
-            raise ValueError(f"GSE267097 metadata has duplicate Library + BARCODE key: {key}")
-        metadata_by_cell[key] = row
-        metadata_keys.add(key)
-        if row["status"].strip() == "Patient":
-            patient_id = row["Patient_ID"].strip()
-            if patient_id not in patient_by_id:
-                raise ValueError(f"Patient_ID missing from reconciled crosswalk: {patient_id}")
-            if row["response_1m_or_3m"].strip() != patient_by_id[patient_id]["response_label"].strip():
-                raise ValueError(f"Cell-level response conflicts with patient crosswalk for {patient_id}")
-
     with inventory_path.open("r", encoding="utf-8") as handle:
         inventory = {line.strip() for line in handle if line.strip()}
     sample_manifest = read_csv(sample_manifest_path, delimiter="\t")
@@ -417,8 +381,6 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
     if len(sample_by_accession) != len(sample_manifest):
         raise ValueError("GSE267097 GEO sample manifest contains duplicate accessions")
 
-    patient_ids = sorted(patient_by_id)
-    patient_index = {patient_id: index for index, patient_id in enumerate(patient_ids)}
     with tarfile.open(archive_path, "r:") as archive:
         members = {PurePosixPath(member.name).name: member for member in archive.getmembers() if member.isfile()}
         matrix_names = sorted(name for name in inventory if name.endswith("_matrix.mtx.gz"))
@@ -426,6 +388,8 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
             raise ValueError("GEO file inventory contains no 10x matrix files")
         feature_specs: dict[str, dict[str, Any]] = {}
         matrix_sample_evidence: list[dict[str, str]] = []
+        excluded_sample_evidence: list[dict[str, Any]] = []
+        excluded_raw_cells = 0
         gene_ids: list[str] = []
         gene_names: dict[str, str] = {}
 
@@ -440,7 +404,32 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
             sample_record = sample_by_accession.get(geo_accession)
             if sample_record is None:
                 raise ValueError(f"10x matrix has no GEO SOFT sample record: {geo_accession}")
-            validate_gse267097_pretreatment_sample(sample_record, geo_accession)
+            barcode_name = f"{prefix}_barcodes.tsv.gz"
+            feature_name = f"{prefix}_features.tsv.gz"
+            try:
+                validate_gse267097_pretreatment_sample(sample_record, geo_accession)
+            except ValueError as exc:
+                # A GEO sample without explicit baseline evidence must not enter
+                # a pretreatment predictor. Keep it in the provenance/QC record,
+                # count its barcodes, and exclude both its matrix and its cell
+                # annotations from the supervised baseline.
+                excluded_members = (matrix_name, barcode_name, feature_name)
+                if any(name not in inventory or name not in members for name in excluded_members):
+                    raise ValueError(
+                        f"Cannot audit excluded sample {geo_accession}: one or more 10x files are missing"
+                    ) from exc
+                excluded_barcodes = _read_tar_gzip_rows(archive, members[barcode_name])
+                excluded_raw_cells += len(excluded_barcodes)
+                excluded_sample_evidence.append({
+                    "geo_accession": geo_accession,
+                    "library": library,
+                    "title": sample_record.get("title", ""),
+                    "source_name": sample_record.get("source_name_ch1", ""),
+                    "timepoint_gate": "EXCLUDED: not explicitly verified as pretreatment/baseline PBMC",
+                    "exclusion_reason": str(exc),
+                    "raw_cell_count": len(excluded_barcodes),
+                })
+                continue
             matrix_sample_evidence.append({
                 "geo_accession": geo_accession,
                 "library": library,
@@ -448,8 +437,6 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
                 "source_name": sample_record.get("source_name_ch1", ""),
                 "timepoint_gate": "pre-treatment/baseline PASS",
             })
-            barcode_name = f"{prefix}_barcodes.tsv.gz"
-            feature_name = f"{prefix}_features.tsv.gz"
             for needed in (matrix_name, barcode_name, feature_name):
                 if needed not in inventory or needed not in members:
                     raise ValueError(f"Missing expected 10x member {needed}")
@@ -479,8 +466,71 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
                 "selected_features": selected_features,
             }
 
-        if len(feature_specs) != len(matrix_names):
-            raise ValueError("Library names inferred from the 10x matrices are not unique")
+        if not feature_specs:
+            raise ValueError("No GEO 10x libraries passed the pre-treatment/baseline PBMC gate")
+        if len(feature_specs) + len(excluded_sample_evidence) != len(matrix_names):
+            raise ValueError("Some GEO 10x matrix libraries were neither selected nor explicitly excluded")
+        if len(feature_specs) != len(set(feature_specs)):
+            raise ValueError("Library names inferred from the eligible 10x matrices are not unique")
+
+        eligible_libraries = set(feature_specs)
+        metadata_rows = [
+            row for row in all_metadata_rows if row["Library"].strip() in eligible_libraries
+        ]
+        excluded_metadata_rows_by_library = Counter(
+            row["Library"].strip()
+            for row in all_metadata_rows
+            if row["Library"].strip() not in eligible_libraries
+        )
+        if not metadata_rows:
+            raise ValueError("No annotated cell metadata rows belong to eligible baseline libraries")
+
+        metadata_by_cell: dict[str, dict[str, str]] = {}
+        metadata_keys: set[str] = set()
+        source_patient_barcode_aliases: set[str] = set()
+        source_patient_barcode_prefix_counts: Counter[str] = Counter()
+        baseline_patient_ids: set[str] = set()
+        for row in metadata_rows:
+            library = row["Library"].strip()
+            barcode = row["BARCODE"].strip()
+            source_alias = row["patient_barcode"].strip()
+            key = f"{library}_{barcode}"
+            if not library or not barcode or not key:
+                raise ValueError("GSE267097 baseline metadata contains a blank library/barcode key")
+            if source_alias:
+                # GEO's processed metadata may use an alias prefix different from
+                # the 10x library name. Validate the barcode suffix and preserve
+                # the source alias, while joining through Library + BARCODE.
+                if source_alias.rsplit("_", 1)[-1] != barcode:
+                    raise ValueError(
+                        f"patient_barcode suffix disagrees with BARCODE for {library}: {source_alias}"
+                    )
+                if source_alias in source_patient_barcode_aliases:
+                    raise ValueError(
+                        f"GSE267097 baseline metadata has duplicate patient_barcode alias: {source_alias}"
+                    )
+                source_patient_barcode_aliases.add(source_alias)
+                alias_prefix = source_alias.rsplit("_", 1)[0] if "_" in source_alias else source_alias
+                source_patient_barcode_prefix_counts[alias_prefix] += 1
+            if key in metadata_by_cell:
+                raise ValueError(f"GSE267097 baseline metadata has duplicate Library + BARCODE key: {key}")
+            metadata_by_cell[key] = row
+            metadata_keys.add(key)
+            if row["status"].strip() == "Patient":
+                patient_id = row["Patient_ID"].strip()
+                if patient_id not in patient_by_id:
+                    raise ValueError(f"Patient_ID missing from reconciled crosswalk: {patient_id}")
+                if row["response_1m_or_3m"].strip() != patient_by_id[patient_id]["response_label"].strip():
+                    raise ValueError(f"Cell-level response conflicts with patient crosswalk for {patient_id}")
+                baseline_patient_ids.add(patient_id)
+
+        patients_baseline = [
+            row for row in patients if row["patient_id_pseudonym"] in baseline_patient_ids
+        ]
+        patient_ids = sorted(baseline_patient_ids)
+        if not patient_ids:
+            raise ValueError("No treated patients have annotated cells in eligible baseline libraries")
+        patient_index = {patient_id: index for index, patient_id in enumerate(patient_ids)}
         gene_index = {gene_id: index for index, gene_id in enumerate(gene_ids)}
         pseudobulk = np.zeros((len(gene_ids), len(patient_ids)), dtype=np.int64)
         patient_cell_counts: Counter[str] = Counter()
@@ -588,13 +638,13 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
     write_gzip_csv(normalized_path, matrix_header, normalized_rows())
 
     split_splits = stratified_patient_splits(
-        patients,
+        patients_baseline,
         roles=["train", "internal_validation", "held_out_test"],
         proportions=[0.7, 0.15, 0.15],
         seed=SEED + 1,
     )
     split_rows = []
-    for row in patients:
+    for row in patients_baseline:
         output = dict(row)
         output["cell_count"] = str(patient_cell_counts[row["patient_id_pseudonym"]])
         split_rows.append(output)
@@ -613,13 +663,19 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
         "source_archive": str(archive_path.relative_to(root)),
         "source_archive_bytes": archive_path.stat().st_size,
         "source_archive_sha256": sha256_file(archive_path),
-        "matrix_libraries_processed": len(matrix_names),
+        "matrix_libraries_available": len(matrix_names),
+        "matrix_libraries_processed": len(feature_specs),
+        "matrix_libraries_excluded_nonbaseline_or_ambiguous": len(excluded_sample_evidence),
         "matrix_sample_evidence": matrix_sample_evidence,
-        "sample_type_validation": "all processed 10x samples cross-checked against GEO SOFT as peripheral-blood PBMCs",
-        "sample_timepoint_validation": "all processed GEO sample titles explicitly passed the pre-treatment/baseline gate; infusion-product and post-treatment titles are rejected",
+        "matrix_sample_exclusion_evidence": excluded_sample_evidence,
+        "sample_type_validation": "every included 10x matrix was cross-checked against GEO SOFT as peripheral-blood PBMCs",
+        "sample_timepoint_validation": "only GEO sample titles explicitly identifying pre-treatment/baseline PBMCs entered the supervised matrix; ambiguous and nonbaseline titles were excluded",
         "matrix_sample_timepoint": "pre-treatment/baseline only",
         "matrix_cells_processed": matrix_cell_count,
-        "annotated_cell_rows": len(metadata_rows),
+        "raw_cells_in_excluded_nonbaseline_or_ambiguous_libraries": excluded_raw_cells,
+        "annotated_cell_rows_all_libraries": len(all_metadata_rows),
+        "annotated_cell_rows_baseline_eligible": len(metadata_rows),
+        "annotated_metadata_rows_excluded_by_library": dict(excluded_metadata_rows_by_library),
         "matched_annotation_cells": len(observed_cell_keys),
         "annotated_metadata_cell_coverage_fraction": len(observed_cell_keys) / len(metadata_keys),
         "metadata_cell_join_key": "Library + BARCODE",
@@ -630,9 +686,11 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
         "unannotated_raw_cells_excluded": int(sum(unannotated_raw_cells_by_library.values())),
         "unannotated_raw_cells_excluded_by_library": dict(unannotated_raw_cells_by_library),
         "unmatched_metadata_cells": len(missing_annotation_cells),
+        "patient_count_crosswalk": len(patients),
         "patient_count": len(patient_ids),
-        "patient_level_response_counts": dict(Counter(row["response_label"] for row in patients)),
-        "product_patient_counts": dict(Counter(row["product"] for row in patients)),
+        "patients_excluded_without_verified_baseline_cells": len(patients) - len(patients_baseline),
+        "patient_level_response_counts": dict(Counter(row["response_label"] for row in patients_baseline)),
+        "product_patient_counts": dict(Counter(row["product"] for row in patients_baseline)),
         "feature_count_gene_expression": len(gene_ids),
         "normalization": "sum raw 10x counts across all cells per patient, then per-patient CPM and natural log1p",
         "pseudobulk_counts_matrix": str(counts_path.relative_to(output_root)),

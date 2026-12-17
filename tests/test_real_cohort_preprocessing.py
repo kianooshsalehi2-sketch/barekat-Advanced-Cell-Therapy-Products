@@ -127,12 +127,15 @@ def test_scrna_is_pseudobulked_before_patient_split_and_excludes_controls(tmp_pa
         {"": "2", "BARCODE": "C2", "Library": "libA", "Patient_ID": "P1", "patient_barcode": "Sample_A_C2", "status": "Patient", "response_1m_or_3m": "R"},
         {"": "3", "BARCODE": "C3", "Library": "libA", "Patient_ID": "P2", "patient_barcode": "Sample_A_C3", "status": "Patient", "response_1m_or_3m": "NR"},
         {"": "4", "BARCODE": "C4", "Library": "libA", "Patient_ID": "H1", "patient_barcode": "Sample_A_C4", "status": "Healthy", "response_1m_or_3m": "Healthy"},
+        {"": "5", "BARCODE": "X1", "Library": "libB", "Patient_ID": "P1", "patient_barcode": "Alias_B_X1", "status": "Patient", "response_1m_or_3m": "R"},
+        {"": "6", "BARCODE": "X2", "Library": "libB", "Patient_ID": "P3", "patient_barcode": "Alias_B_X2", "status": "Patient", "response_1m_or_3m": "NR"},
     ]
     write_gzip_csv(metadata_path, metadata_fields, metadata_rows, delimiter="\t")
 
     crosswalk = [
         {"patient_id_pseudonym": "P1", "source_patient_alias": "A", "response_label": "R", "product": "NOV", "car_costimulation": "41BB"},
         {"patient_id_pseudonym": "P2", "source_patient_alias": "B", "response_label": "NR", "product": "GIL", "car_costimulation": "CD28"},
+        {"patient_id_pseudonym": "P3", "source_patient_alias": "C", "response_label": "NR", "product": "POC", "car_costimulation": "CD28"},
     ]
     write_csv(
         tmp_path / "data/processed/GSE267097/patient_outcome_crosswalk.csv",
@@ -143,6 +146,9 @@ def test_scrna_is_pseudobulked_before_patient_split_and_excludes_controls(tmp_pa
         "GSM0001_libA_matrix.mtx.gz",
         "GSM0001_libA_barcodes.tsv.gz",
         "GSM0001_libA_features.tsv.gz",
+        "GSM0002_libB_matrix.mtx.gz",
+        "GSM0002_libB_barcodes.tsv.gz",
+        "GSM0002_libB_features.tsv.gz",
     ]
     inventory = tmp_path / "data/interim/GSE267097/file_inventory.txt"
     inventory.parent.mkdir(parents=True)
@@ -150,12 +156,20 @@ def test_scrna_is_pseudobulked_before_patient_split_and_excludes_controls(tmp_pa
     write_csv(
         tmp_path / "data/interim/GSE267097/geo_sample_manifest.tsv",
         ["geo_sample_id", "title", "source_name_ch1", "characteristics"],
-        [{
-            "geo_sample_id": "GSM0001",
-            "title": "pre-treatment PBMCs, libA_gene_expression",
-            "source_name_ch1": "Peripheral Blood",
-            "characteristics": "tissue: Peripheral Blood | cell type: PBMCs | library type: GEX",
-        }],
+        [
+            {
+                "geo_sample_id": "GSM0001",
+                "title": "pre-treatment PBMCs, libA_gene_expression",
+                "source_name_ch1": "Peripheral Blood",
+                "characteristics": "tissue: Peripheral Blood | cell type: PBMCs | library type: GEX",
+            },
+            {
+                "geo_sample_id": "GSM0002",
+                "title": "Anna_CART_6_gene_expression",
+                "source_name_ch1": "Peripheral Blood",
+                "characteristics": "tissue: Peripheral Blood | cell type: PBMCs | library type: GEX",
+            },
+        ],
         delimiter="\t",
     )
 
@@ -169,6 +183,13 @@ def test_scrna_is_pseudobulked_before_patient_split_and_excludes_controls(tmp_pa
     payloads = [
         _gzip_bytes(matrix_buffer.getvalue()),
         _gzip_bytes(b"C1\nC2\nC3\nC4\nC5_UNANNOTATED\n"),
+        _gzip_bytes(
+            b"ENSG1\tGene1\tGene Expression\n"
+            b"ENSG2\tGene2\tGene Expression\n"
+            b"ADT1\tCD3\tAntibody Capture\n"
+        ),
+        _gzip_bytes(matrix_buffer.getvalue()),
+        _gzip_bytes(b"X1\nX2\n"),
         _gzip_bytes(
             b"ENSG1\tGene1\tGene Expression\n"
             b"ENSG2\tGene2\tGene Expression\n"
@@ -189,8 +210,18 @@ def test_scrna_is_pseudobulked_before_patient_split_and_excludes_controls(tmp_pa
     assert result["unannotated_raw_cells_excluded"] == 1
     assert result["annotated_metadata_cell_coverage_fraction"] == 1.0
     assert result["matrix_cells_processed"] == 5
+    assert result["matrix_libraries_available"] == 2
     assert result["matrix_libraries_processed"] == 1
+    assert result["matrix_libraries_excluded_nonbaseline_or_ambiguous"] == 1
+    assert result["raw_cells_in_excluded_nonbaseline_or_ambiguous_libraries"] == 2
+    assert result["annotated_cell_rows_all_libraries"] == 6
+    assert result["annotated_cell_rows_baseline_eligible"] == 4
+    assert result["annotated_metadata_rows_excluded_by_library"] == {"libB": 2}
+    assert result["patient_count_crosswalk"] == 3
+    assert result["patient_count"] == 2
+    assert result["patients_excluded_without_verified_baseline_cells"] == 1
     assert result["matrix_sample_evidence"][0]["geo_accession"] == "GSM0001"
+    assert result["matrix_sample_exclusion_evidence"][0]["geo_accession"] == "GSM0002"
     assert result["feature_count_gene_expression"] == 2
     assert result["split_report"]["all_patients_assigned_once"] is True
     with gzip.open(tmp_path / "processed/GSE267097/patient_pseudobulk_counts.csv.gz", "rt") as handle:

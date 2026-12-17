@@ -41,6 +41,15 @@ never concatenated or treated as a shared feature space.
   across the source fields (for example, `Library_0` versus `Sample_0`).
   Cell-level response labels are checked against the patient-level crosswalk
   using `response_1m_or_3m`.
+The GSE267097 GEO series contains 16 GEX matrix libraries, but only libraries whose
+GEO SOFT sample titles explicitly identify pre-treatment/baseline PBMCs enter
+the pretreatment response matrix. Ambiguous titles such as pooled Anna_CART
+libraries are not automatically accepted: their raw 10x cells and their
+annotated metadata rows are excluded and counted in the QC report. Patients
+without any cells in the verified baseline libraries are excluded from the
+model-ready matrix and patient split manifest; the report records this count.
+This avoids assuming that an ambiguous library is pretreatment based only on
+patient identity or outcome availability.
 - Only Gene Expression features are used. Antibody Capture and other feature
   types are excluded from the RNA expression matrix.
 - Counts from all annotated cells belonging to the same treated patient are
