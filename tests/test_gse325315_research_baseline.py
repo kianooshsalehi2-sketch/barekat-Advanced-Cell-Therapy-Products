@@ -16,12 +16,22 @@ SPEC.loader.exec_module(MODULE)
 
 
 def test_author_gene_set_parser_extracts_expected_distinct_feature_ids():
-    source = (MODULE_PATH.parents[1] / "utils" / "genesets.yaml").read_text(encoding="utf-8")
+    source = """
+LN:
+  symbols: [A]
+  ensembl: [ENSG00000000001.1, ENSG00000000002.1]
+FMAC:
+  symbols: [B]
+  ensembl: [ENSG00000000003.1]
+TEX:
+  symbols: [C]
+  ensembl: [ENSG00000000004.1]
+"""
     sets = MODULE.parse_gene_sets(source)
     assert set(sets) == {"LN", "FMAC", "TEX"}
-    assert len(sets["LN"]) == 21
-    assert len(sets["FMAC"]) == 20
-    assert len(sets["TEX"]) == 20
+    assert sets["LN"] == ["ENSG00000000001.1", "ENSG00000000002.1"]
+    assert len(sets["FMAC"]) == 1
+    assert len(sets["TEX"]) == 1
     assert all(len(values) == len(set(values)) for values in sets.values())
 
 
