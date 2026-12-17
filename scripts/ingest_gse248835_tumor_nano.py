@@ -148,7 +148,7 @@ def parse_series_matrix(path: Path, expected_features: int | None = EXPECTED_FEA
                     sample[re.sub(r"[^a-z0-9]", "", characteristic.lower())] = characteristic_value.strip()
                 else:
                     sample[re.sub(r"[^a-z0-9]", "", normalized_key.lower())] = val
-    table = list(_rows_from_tsv_text("\\n".join(table_lines)))
+    table = list(_rows_from_tsv_text("\n".join(table_lines)))
     if len(table) < 2:
         raise ValueError("Series matrix expression table is empty")
     header = table[0]
