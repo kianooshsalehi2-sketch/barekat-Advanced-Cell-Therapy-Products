@@ -280,21 +280,38 @@ def parse_soft(path: Path, dataset: str, out_path: Path) -> dict[str, Any]:
 
 
 def parse_filelist(path: Path, out_path: Path) -> dict[str, Any]:
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    members = []
-    for line in lines:
-        if line.startswith("File "):
-            parts = line.split()
-            if len(parts) >= 2:
-                members.append(parts[1])
+    """Parse GEO's tab-delimited filelist.txt (including the 'File' type column)."""
+    members: list[str] = []
+    archive_rows: list[dict[str, str]] = []
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle, delimiter="\t")
+        for row in reader:
+            if len(row) < 2:
+                continue
+            record_type = row[0].strip().lower()
+            filename = row[1].strip()
+            if record_type == "file":
+                members.append(filename)
+            elif record_type == "archive":
+                archive_rows.append({
+                    "filename": filename,
+                    "date": row[2].strip() if len(row) > 2 else "",
+                    "reported_bytes": row[3].strip() if len(row) > 3 else "",
+                    "format": row[4].strip() if len(row) > 4 else "",
+                })
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(members) + ("\n" if members else ""), encoding="utf-8")
     return {
         "listed_members": len(members),
+        "distinct_gsm_ids": len({name.split("_", 1)[0] for name in members}),
         "filelist_output": str(out_path),
         "cell_to_patient_files_listed": sum("cell2patient" in name.lower() for name in members),
         "matrix_files_listed": sum("matrix.mtx" in name.lower() for name in members),
-        "note": "The file inventory is not proof that its listed files were downloaded or reconciled."
+        "barcodes_files_listed": sum("barcodes.tsv" in name.lower() for name in members),
+        "features_files_listed": sum("features.tsv" in name.lower() for name in members),
+        "feature_reference_files_listed": sum("feature_ref" in name.lower() for name in members),
+        "archive_rows": archive_rows,
+        "note": "This inventories files advertised by GEO; archive-member checksum verification is reported separately."
     }
 
 
