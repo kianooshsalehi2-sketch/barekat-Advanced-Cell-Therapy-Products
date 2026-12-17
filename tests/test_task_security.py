@@ -23,8 +23,7 @@ def test_training_task_rejects_relative_path_traversal(tmp_path, monkeypatch):
 
 
 def test_training_task_enforces_file_size_and_row_limits(tmp_path, monkeypatch):
-    from barekat_cell_therapy.tasks import MAX_TRAINING_DATASET_BYTES, MAX_TRAINING_DATASET_ROWS
-    from barekat_cell_therapy import tasks
+    import barekat_cell_therapy.tasks as tasks
 
     monkeypatch.chdir(tmp_path)
     raw = tmp_path / "data" / "raw"
