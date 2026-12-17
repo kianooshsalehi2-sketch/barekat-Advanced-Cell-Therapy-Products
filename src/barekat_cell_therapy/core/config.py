@@ -172,15 +172,22 @@ class Settings(BaseSettings):
                 ("CELERY_RESULT_BACKEND", self.celery_result_backend),
             ):
                 try:
-                    redis_password = urlsplit(redis_url).password or ""
+                    parsed_redis_url = urlsplit(redis_url)
+                    redis_password = parsed_redis_url.password or ""
+                    redis_host = parsed_redis_url.hostname
                 except ValueError as exc:
                     raise ValueError(
                         f"{setting_name} must be a valid authenticated Redis URL"
                     ) from exc
-                if not _has_secret_entropy(redis_password):
+                if (
+                    parsed_redis_url.scheme not in {"redis", "rediss"}
+                    or not redis_host
+                    or redis_host.lower() in {"localhost", "127.0.0.1", "::1"}
+                    or not _has_secret_entropy(redis_password)
+                ):
                     raise ValueError(
-                        f"{setting_name} must contain a high-entropy password of at least "
-                        "32 characters in staging/production"
+                        f"{setting_name} must use a remote Redis host and a high-entropy "
+                        "password of at least 32 characters in staging/production"
                     )
         return self
 
