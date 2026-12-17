@@ -83,23 +83,25 @@
       "id": "research_user_demonstration",
       "title": "نمایش محصول در محیط تحقیقاتی با کاربران واقعی",
       "status": "NOT_STARTED",
-      "progress": "A reproducible demonstration protocol is documented, but no real researcher sessions or signed user feedback records are present in the repository.",
+      "progress": "The frozen research-user pilot protocol and a 42-task/session evidence CSV template are prepared. The gate remains NOT_STARTED because no real researcher sessions, consent, task observations or feedback have been recorded.",
       "evidence": [
-        "The controlled Compose path and dashboard E2E/accessibility suite passed on the current validated source revision.",
-        "The protocol requires at least three research users and at least two independent sessions on the frozen build."
+        "docs/trl/TRL5_RESEARCH_USER_PILOT_PROTOCOL.md defines a minimum of three real users (bioinformatician, research scientist, operator/research engineer), two sessions per user, seven observed tasks, anonymized evidence and no PHI.",
+        "data/trl/TRL5_RESEARCH_USER_SESSION_TEMPLATE.csv contains blank placeholders for the required 6 sessions × 7 tasks. Placeholder codes/roles are scaffolding only, not real participants or test results.",
+        "No user participation, consent, observed task outcomes, task times, feedback, or external stakeholder review is claimed."
       ],
       "blocking_gaps": [
         "No verified participation from three real researchers (bioinformatics, research scientist and operator roles).",
         "No observed task-completion, timing, error, usability or qualitative-feedback records."
       ],
       "next_actions": [
-        "Run six sessions (three researchers × two sessions) on a frozen build using public/de-identified and synthetic data only.",
-        "Capture cohort provenance review, analysis run/retrieval, aggregate report inspection, evidence export and audit-trace tasks.",
-        "Record completion, time, errors, blocked unsafe actions and feedback without collecting PHI."
+        "Secure institutional approval and informed consent for the research usability demonstration.",
+        "Recruit three real research users spanning the protocol's roles; complete two sessions per participant on the same frozen build.",
+        "Record task completion, duration, observed errors/severity and unsafe-action blocking in the supplied CSV without names, emails, patient identifiers or PHI.",
+        "Have the product owner and an independent research stakeholder review anonymized evidence; hash the final evidence bundle and add its ID to this readiness register."
       ],
       "references": [
-        "../trl/TRL5_EXECUTION_PROTOCOL.md",
-        "../trl/TRL5_RESEARCH_USER_PILOT_PROTOCOL.md"
+        "docs/trl/TRL5_RESEARCH_USER_PILOT_PROTOCOL.md",
+        "data/trl/TRL5_RESEARCH_USER_SESSION_TEMPLATE.csv"
       ]
     },
     {

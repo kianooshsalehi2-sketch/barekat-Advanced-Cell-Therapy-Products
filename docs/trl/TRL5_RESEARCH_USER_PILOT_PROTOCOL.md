@@ -23,6 +23,10 @@ Record the Git commit SHA, Docker image digest, environment configuration versio
 6. Find and explain one audit event.
 7. Identify a blocked action (clinical-use, model promotion, PHI or GMP) and explain why it is blocked.
 
+## Session record template
+
+Use the repository CSV template at `data/trl/TRL5_RESEARCH_USER_SESSION_TEMPLATE.csv`. It is a blank, 42-row scaffold (six sessions × seven protocol tasks) with placeholder pseudonymous codes and role categories only. Placeholder rows are not participant records. Replace placeholders only after institutional approval and consent; enter no names, emails, patient identifiers, clinical records or PHI. Keep the approved anonymized session evidence in the institution-approved location and link only its evidence ID/hash in the readiness register.
+
 ## Session record
 
 For each session record:

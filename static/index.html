@@ -520,7 +520,7 @@
         const ci = result.recent_ci && typeof result.recent_ci === "object" ? result.recent_ci : {};
         const ciSummary = byId("trl5CISummary");
         ciSummary.replaceChildren();
-        addMetric(ciSummary, "Latest CI", String(ci.workflow_status || "UNKNOWN").toUpperCase());
+        addMetric(ciSummary, "Last successful CI", String(ci.workflow_status || "UNKNOWN").toUpperCase());
         addMetric(ciSummary, "Jobs", String(ci.jobs_passed ?? "—") + "/" + String(ci.jobs_total ?? "—"));
         addMetric(ciSummary, "Unit tests", String(ci.unit_tests_passed ?? "—") + " passed · " + String(ci.unit_tests_skipped ?? "—") + " skipped");
         addMetric(ciSummary, "API p95", ci.api_performance && Number.isFinite(Number(ci.api_performance.p95_ms)) ? Number(ci.api_performance.p95_ms).toFixed(3) + " ms" : "—");

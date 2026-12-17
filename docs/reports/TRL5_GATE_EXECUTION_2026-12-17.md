@@ -10,7 +10,7 @@
 |---|---|---|
 | Independent multicenter, assay-matched response validation | BLOCKED | GSE325315 remains a single-center 91-patient plasma cfRNA cohort; the 35-patient Cohort-3 holdout is not a multicenter external cohort (ROC-AUC 0.616, 95% CI 0.404–0.808; specificity 0.20). No second patient-level pre-infusion plasma cfRNA cohort has been staged. |
 | Independent clinical CRS, ICANS and ICAHT cohorts | PARTIAL | JCI207142 provides 41 anonymous post-infusion WRS/CRS/ICANS supporting-value rows from a three-center study and a reproducible exploratory analysis. It is not independent validation, has only seven ICANS-positive observations and lacks patient/site/product crosswalk. The 245-patient BCMA-ICAHT dataset remains a protected data request. CIBMTR's 927-patient publication is aggregate-only; its individual patient-level data are explicitly unavailable. |
-| Relevant research-environment demonstration with real users | NOT STARTED | No verified sessions with three real researchers or recorded user feedback exist. The pilot protocol is ready, but real user participation has not occurred. |
+| Relevant research-environment demonstration with real users | NOT STARTED | Pilot protocol and blank 6-session × 7-task CSV template are prepared. No verified sessions with three real researchers, consent, task observations or user feedback exist. |
 | Operations, recovery, security and independent penetration testing | PARTIAL | Exact-head CI run 49943480707 passed all 9 jobs; Full Compose, backup/restore, Celery/MinIO, non-root services, dashboard E2E and API performance smoke all passed. ZAP had no Medium/High alert entries, but one Low timestamp alert remains. Independent authenticated penetration testing and target-environment DR evidence are still missing. |
 | Application-layer PHI encryption and key management | PARTIAL | AES-256-GCM field/object encryption, HMAC blind indexes, key-version envelopes, encrypted Celery batch IDs, migration 007 and object migration tooling are implemented and covered by tests. No real AWS KMS/Secrets Manager key hierarchy, historical data migration or key recovery drill has been executed in the target environment. |
 
@@ -58,6 +58,10 @@ This exact-head run includes the JCI207142 WRS analysis step in the real-data au
 New writes through the feature-branch ORM and patient-object APIs use AES-256-GCM with context-bound AAD; HMAC-SHA-256 blind indexes support equality lookups without plaintext patient IDs, and batch IDs are encrypted before Celery publication. Alembic revision 007 and the object-store migration utility are implemented. Staging/production startup fails closed until database and object migration checkpoints exist and the Secrets Manager key ring is retrievable.
 
 However, no target AWS KMS/Secrets Manager secret, policy separation, real staging/production data migration, key rotation/recovery drill or independent security review has been verified. Legacy records remain unencrypted until the migration is executed against the actual environment. Do not process live PHI or enable a PHI-bearing deployment.
+
+## Research-user pilot preparation
+
+The protocol and blank CSV scaffold at `data/trl/TRL5_RESEARCH_USER_SESSION_TEMPLATE.csv` are committed. The rows contain placeholders only and are not user-study evidence. Real recruitment, institutional approval, participant consent, session execution, anonymized review and evidence hashing remain required.
 
 ## What must happen before TRL-5 acceptance
 
