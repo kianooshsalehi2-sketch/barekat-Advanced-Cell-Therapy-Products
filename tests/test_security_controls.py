@@ -25,6 +25,8 @@ def _valid_staging_settings(**overrides):
         "s3_secret_key": "CellForgeMinioSecret2026_6rW2xP9kN4",
         "database_url": "postgresql+psycopg2://cellforge:DbSecretCellForge2026_8Kq3mT5vX9@postgres:5432/cellforge",
         "redis_url": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/0",
+        "celery_broker_url": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/1",
+        "celery_result_backend": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/2",
     }
     values.update(overrides)
     return Settings(**values)
@@ -246,6 +248,10 @@ def test_deployment_rejects_default_s3_and_database_credentials():
         )
     with pytest.raises(ValueError, match="REDIS_URL"):
         _valid_staging_settings(redis_url="redis://redis:6379/0")
+    with pytest.raises(ValueError, match="CELERY_BROKER_URL"):
+        _valid_staging_settings(celery_broker_url="redis://redis:6379/1")
+    with pytest.raises(ValueError, match="CELERY_RESULT_BACKEND"):
+        _valid_staging_settings(celery_result_backend="redis://redis:6379/2")
     with pytest.raises(ValueError, match="STORAGE_BACKEND"):
         _valid_staging_settings(storage_backend="local")
 
