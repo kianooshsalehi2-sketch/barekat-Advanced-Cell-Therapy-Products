@@ -64,7 +64,7 @@ class Settings(BaseSettings):
 
     # ML Models
     model_path: str = "data/models"
-    response_model: str = "response_predictor_v1.pkl"
+    response_model: str = "response_predictor_v2.pkl"
 
     # Observability
     metrics_enabled: bool = True
