@@ -16,6 +16,7 @@ _ALLOWED_REASONS = {
     "missing_patient_grant",
 }
 _MODEL_VERSION = re.compile(r"^[A-Za-z0-9._-]{1,48}$")
+_USER_ID = re.compile(r"^USR_[A-Fa-f0-9]{10}$")
 
 
 def _safe_detail(detail: dict | None) -> dict:
@@ -35,6 +36,9 @@ def _safe_detail(detail: dict | None) -> dict:
     permission = detail.get("permission")
     if isinstance(permission, str) and permission in {"read", "manage"}:
         safe["permission"] = permission
+    target_user_id = detail.get("target_user_id")
+    if isinstance(target_user_id, str) and _USER_ID.fullmatch(target_user_id):
+        safe["target_user_id"] = target_user_id
     status = detail.get("status")
     if isinstance(status, int) and 100 <= status <= 599:
         safe["status"] = status
