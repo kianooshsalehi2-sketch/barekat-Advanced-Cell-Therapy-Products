@@ -5,6 +5,9 @@ services:
       DEBUG: "false"
       AUTH_REQUIRED: "true"
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the staging environment}
+      PHI_ENCRYPTION_ENABLED: "true"
+      PHI_ENCRYPTION_ACTIVE_KEY_ID: ${PHI_ENCRYPTION_ACTIVE_KEY_ID:?Set active PHI key ID}
+      PHI_ENCRYPTION_KEYS_JSON: '${PHI_ENCRYPTION_KEYS_JSON:?Set PHI encryption keyring}'
       STORAGE_BACKEND: s3
       MODEL_PATH: ${STAGING_MODEL_PATH:-/data/staging/models}
       RESPONSE_MODEL: response_predictor_v2.pkl
@@ -30,6 +33,9 @@ services:
       DEBUG: "false"
       AUTH_REQUIRED: "true"
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the staging environment}
+      PHI_ENCRYPTION_ENABLED: "true"
+      PHI_ENCRYPTION_ACTIVE_KEY_ID: ${PHI_ENCRYPTION_ACTIVE_KEY_ID:?Set active PHI key ID}
+      PHI_ENCRYPTION_KEYS_JSON: '${PHI_ENCRYPTION_KEYS_JSON:?Set PHI encryption keyring}'
       STORAGE_BACKEND: s3
       MODEL_PATH: ${STAGING_MODEL_PATH:-/data/staging/models}
       RESPONSE_MODEL: response_predictor_v2.pkl
