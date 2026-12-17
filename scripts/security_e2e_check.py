@@ -93,7 +93,7 @@ status, headers, body = request(
     payload={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
 )
 assert status == 429, ("rate-limit response", status, body.decode("utf-8", "replace"))
-assert "Retry-After" in headers, "429 response omitted Retry-After"
+assert any(name.lower() == "retry-after" for name in headers), "429 response omitted Retry-After"
 
 print(
     "STAGING SECURITY E2E PASS: admin/viewer RBAC, metrics protection, "
