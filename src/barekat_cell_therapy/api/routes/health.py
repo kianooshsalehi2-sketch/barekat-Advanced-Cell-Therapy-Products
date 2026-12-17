@@ -5,10 +5,25 @@ from sqlalchemy import text
 
 from barekat_cell_therapy import __version__
 from barekat_cell_therapy.core.database import engine
+from barekat_cell_therapy.core.config import get_settings
+from barekat_cell_therapy.ml.predictor import load_response_model
 from barekat_cell_therapy.schemas import HealthResponse
 
 router = APIRouter()
 
+
+
+def _check_model() -> str:
+    settings = get_settings()
+    try:
+        bundle = load_response_model()
+        if bundle is None:
+            return "unavailable"
+        actual_version = bundle.get("metrics", {}).get("model_version")
+        expected_version = settings.response_model.rsplit("_", 1)[-1].removesuffix(".pkl")
+        return "healthy" if actual_version == expected_version else "version_mismatch"
+    except Exception:
+        return "unhealthy"
 
 def _check_database() -> str:
     try:
@@ -26,26 +41,33 @@ def liveness() -> dict:
 
 @router.get("/health/ready")
 def readiness(response: Response) -> dict:
+    settings = get_settings()
     db_status = _check_database()
-    overall = "healthy" if db_status == "healthy" else "degraded"
-    if db_status == "unhealthy":
+    model_status = _check_model()
+    strict_model = settings.app_env in {"staging", "production"}
+    healthy = db_status == "healthy" and (model_status == "healthy" or not strict_model)
+    overall = "healthy" if healthy else "unhealthy"
+    if not healthy:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        overall = "unhealthy"
     return {
         "status": overall,
         "version": __version__,
-        "services": {"database": db_status},
+        "services": {"database": db_status, "response_model": model_status},
     }
 
 
 @router.get("/health", response_model=HealthResponse)
 def health_check(response: Response) -> HealthResponse:
+    settings = get_settings()
     db_status = _check_database()
-    overall = "healthy" if db_status == "healthy" else "unhealthy"
-    if overall == "unhealthy":
+    model_status = _check_model()
+    strict_model = settings.app_env in {"staging", "production"}
+    healthy = db_status == "healthy" and (model_status == "healthy" or not strict_model)
+    overall = "healthy" if healthy else "unhealthy"
+    if not healthy:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return HealthResponse(
         status=overall,
         version=__version__,
-        services={"database": db_status},
+        services={"database": db_status, "response_model": model_status},
     )
