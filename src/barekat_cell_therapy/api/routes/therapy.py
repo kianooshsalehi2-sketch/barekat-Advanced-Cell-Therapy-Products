@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
-from barekat_cell_therapy.core.phi import blind_index
+from barekat_cell_therapy.core.phi import blind_index, encrypt_value
 from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.models.patient import BatchJob, Patient, Simulation
 from barekat_cell_therapy.models.user import User
@@ -124,6 +124,10 @@ def batch_simulate(
         if scoped_hashes != requested_hashes:
             raise HTTPException(status_code=404, detail="One or more patients were not found in this project")
     job_id = str(uuid.uuid4())
+    patient_ids_envelope = encrypt_value(
+        json.dumps(payload.patient_ids, ensure_ascii=False, separators=(",", ":")),
+        f"celery:batch:{job_id}",
+    )
     job = BatchJob(
         job_id=job_id,
         project_id=project_id,
@@ -139,7 +143,7 @@ def batch_simulate(
     try:
         from barekat_cell_therapy.tasks import batch_simulate_task
 
-        async_result = batch_simulate_task.delay(job_id, payload.patient_ids, project_id)
+        async_result = batch_simulate_task.delay(job_id, patient_ids_envelope, project_id)
         queued = async_result is not None
     except Exception:
         queued = False
@@ -148,7 +152,7 @@ def batch_simulate(
         from barekat_cell_therapy.tasks import batch_simulate_task
 
         try:
-            batch_simulate_task(job_id, payload.patient_ids, project_id)
+            batch_simulate_task(job_id, patient_ids_envelope, project_id)
         except ModelNotApprovedError:
             # The task persists a failed job with the explicit missing-model reason.
             pass
