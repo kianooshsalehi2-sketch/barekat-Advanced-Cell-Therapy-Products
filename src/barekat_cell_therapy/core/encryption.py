@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import re
 import secrets
 from functools import lru_cache
 
 import boto3
+from botocore.exceptions import ClientError
 from typing import Any
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -22,6 +24,7 @@ _ENVELOPE_PREFIX = "cfenc:v1:"
 _KEY_ID = re.compile(r"^[A-Za-z0-9._-]{1,32}$")
 _NONCE_BYTES = 12
 _KEY_BYTES = 32
+logger = logging.getLogger(__name__)
 
 
 class EncryptionConfigurationError(RuntimeError):
@@ -40,15 +43,27 @@ def _kms_unwrap_data_key(
     try:
         ciphertext_blob = base64.b64decode(encrypted_key_b64, validate=True)
         client = boto3.client("kms", region_name=region)
-        response = client.decrypt(
-            CiphertextBlob=ciphertext_blob,
-            KeyId=kms_key_id,
-            EncryptionContext={
-                "application": "barekat-cell-therapy",
-                "purpose": "phi-encryption",
-                "key_id": key_id,
-            },
-        )
+        try:
+            response = client.decrypt(
+                CiphertextBlob=ciphertext_blob,
+                KeyId=kms_key_id,
+                EncryptionContext={
+                    "application": "barekat-cell-therapy",
+                    "purpose": "phi-encryption",
+                    "key_id": key_id,
+                },
+            )
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code")
+            if code != "InvalidCiphertextException":
+                raise
+            # Backward compatibility only for wrapped keys created before context
+            # binding was introduced. Rewrap these keys using the updated generator.
+            logger.warning(
+                "legacy_kms_wrapped_phi_key_without_encryption_context",
+                extra={"phi_key_id": key_id},
+            )
+            response = client.decrypt(CiphertextBlob=ciphertext_blob, KeyId=kms_key_id)
         plaintext_key = bytes(response["Plaintext"])
     except Exception as exc:
         raise EncryptionConfigurationError(
