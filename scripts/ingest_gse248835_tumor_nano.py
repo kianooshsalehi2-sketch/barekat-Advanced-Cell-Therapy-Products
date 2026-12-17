@@ -112,7 +112,8 @@ def parse_series_soft(path: Path, expected_features: int | None = EXPECTED_FEATU
     return samples, features
 
 def parse_platform_soft(path: Path) -> list[dict[str, str]]:
-    with gzip.open(path, "rt", encoding="utf-8", errors="replace") as stream:\n        text = stream.read()
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace") as stream:
+        text = stream.read()
     if "!platform_table_begin" not in text or "!platform_table_end" not in text:
         raise ValueError("GPL33963 SOFT file has no platform annotation table")
     table = text.split("!platform_table_begin", 1)[1].split("!platform_table_end", 1)[0].strip()
