@@ -25,6 +25,9 @@ def _valid_staging_settings(**overrides):
         "bootstrap_admin_token": secrets.token_urlsafe(48),
         "audit_log_enabled": True,
         "phi_encryption_enabled": True,
+        "phi_encryption_key_provider": "aws_kms",
+        "phi_encryption_kms_key_id": "alias/cellforge-test",
+        "aws_region": "eu-central-1",
         "phi_encryption_active_key_id": "test-1",
         "phi_encryption_keys_json": json.dumps({
             "test-1": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
@@ -923,6 +926,9 @@ def _valid_production_settings_values():
         "celery_broker_url": f"rediss://:{redis_password}@redis.example.test:6380/1",
         "celery_result_backend": f"rediss://:{redis_password}@redis.example.test:6380/2",
         "s3_endpoint": "https://s3.example.test",
+        "phi_encryption_key_provider": "aws_kms",
+        "phi_encryption_kms_key_id": "alias/cellforge-test",
+        "aws_region": "eu-central-1",
     })
     return base
 
