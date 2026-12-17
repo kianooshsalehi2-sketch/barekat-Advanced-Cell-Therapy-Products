@@ -7,10 +7,14 @@ from barekat_cell_therapy.core.storage import StorageService
 
 
 class FailingS3:
+    def __init__(self):
+        self.create_bucket_calls = 0
+
     def head_bucket(self, **kwargs):
         raise RuntimeError("S3 unavailable")
 
     def create_bucket(self, **kwargs):
+        self.create_bucket_calls += 1
         raise RuntimeError("S3 unavailable")
 
     def upload_fileobj(self, *args, **kwargs):
@@ -62,6 +66,15 @@ def _service(monkeypatch, tmp_path, app_env):
         lambda *args, **kwargs: FailingS3(),
     )
     return StorageService()
+
+
+def test_production_never_provisions_bucket_at_runtime(monkeypatch, tmp_path):
+    service = _service(monkeypatch, tmp_path, "production")
+
+    with pytest.raises(RuntimeError, match="S3 unavailable"):
+        service.ensure_bucket()
+
+    assert service.client.create_bucket_calls == 0
 
 
 def test_production_upload_fails_closed_without_local_fallback(monkeypatch, tmp_path):
