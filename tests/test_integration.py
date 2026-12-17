@@ -173,8 +173,13 @@ def test_production_refuses_development_security_defaults(monkeypatch):
         "s3_access_key": "cellforge-production",
         "s3_secret_key": "y" * 40,
         "phi_encryption_enabled": True,
+        "phi_secrets_manager_secret_id": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:cellforge-test",
+        "s3_sse_kms_key_id": "arn:aws:kms:eu-central-1:123456789012:key/test-key",
+        "redis_url": "rediss://redis.example.invalid:6380/0",
+        "celery_broker_url": "rediss://redis.example.invalid:6380/1",
+        "celery_result_backend": "rediss://redis.example.invalid:6380/2",
     }
-    with pytest.raises(ValueError, match="PHI encryption"):
+    with pytest.raises(ValueError, match="PHI_SECRETS_MANAGER_SECRET_ID"):
         Settings(**secure)
     with pytest.raises(ValueError, match="SECRET_KEY"):
         Settings(app_env="staging")
