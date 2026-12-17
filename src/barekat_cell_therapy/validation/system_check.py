@@ -162,11 +162,20 @@ def main() -> None:
             ml += sim["inference_source"] == "ml_model_research_only"
 
     def concurrent_plan(i):
-        r = client.post(f"{P}/therapy/plan", json={"patient_id": f"VAL_{i % n:03d}"}, headers=hs)
-        return r.status_code == 201
+        response = client.post(
+            f"{P}/therapy/plan",
+            json={"patient_id": f"VAL_{i % n:03d}"},
+            headers=hs,
+        )
+        return response.status_code
 
     with ThreadPoolExecutor(8) as ex:
-        conc = list(ex.map(concurrent_plan, range(24)))
+        concurrent_statuses = list(ex.map(concurrent_plan, range(24)))
+    concurrent_status_counts: dict[str, int] = {}
+    for status_code in concurrent_statuses:
+        key = str(status_code)
+        concurrent_status_counts[key] = concurrent_status_counts.get(key, 0) + 1
+    concurrent_success_rate = sum(code == 201 for code in concurrent_statuses) / len(concurrent_statuses)
 
     with SessionLocal() as db:
         by_action: dict[str, int] = {}
@@ -190,7 +199,8 @@ def main() -> None:
                 "ml_model_fraction": ml / n,
                 "latency_p50_s": round(float(np.percentile(lat, 50)), 4),
                 "latency_p95_s": round(float(np.percentile(lat, 95)), 4),
-                "concurrent_success_rate": sum(conc) / len(conc),
+                "concurrent_success_rate": concurrent_success_rate,
+                "concurrent_http_status_counts": concurrent_status_counts,
                 "audit_actions": by_action,
                 "audit_events_per_plan": round(audit_per_plan, 3),
             }
