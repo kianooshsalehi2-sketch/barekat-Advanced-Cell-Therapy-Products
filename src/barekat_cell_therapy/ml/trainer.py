@@ -6,7 +6,9 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 
@@ -25,15 +27,33 @@ FEATURE_COLUMNS = [
 
 
 def add_derived_features(X: pd.DataFrame) -> pd.DataFrame:
-    """Domain features: strongest targetable antigen and its CAR-efficacy-weighted level.
+    """Add domain features used by the response model.
 
-    Tree ensembles extrapolate poorly under covariate shift (different antigen density per
-    site); these monotone summaries keep the signal stable across sites.
+    The max-expression and CAR-weighted expression terms encode the dominant
+    monotone signal in the input schema without using outcome-derived columns.
     """
     ag = [f"{a}_Expression" for a in TUMOR_ANTIGENS]
     X["max_expression"] = X[ag].max(axis=1)
     X["efficacy_x_max_expr"] = X["car_efficacy"] * X["max_expression"] / 100.0
     return X
+
+
+def build_response_estimator():
+    """Create the versioned response estimator used in training and evaluation.
+
+    A standardized, regularized logistic model is preferred to the previous
+    random forest because it generalizes more consistently under the tested
+    antigen-density and CAR-mix shift, while retaining calibrated probabilities.
+    """
+    return make_pipeline(
+        StandardScaler(),
+        LogisticRegression(
+            C=1.0,
+            max_iter=2000,
+            solver="lbfgs",
+            random_state=42,
+        ),
+    )
 
 
 def prepare_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
@@ -60,12 +80,7 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
         X, y, test_size=0.25, random_state=42, stratify=y
     )
 
-    model = RandomForestClassifier(
-        n_estimators=100,
-        max_depth=8,
-        random_state=42,
-        class_weight="balanced",
-    )
+    model = build_response_estimator()
     model.fit(X_train, y_train)
     preds = model.predict(X_test)
     proba = model.predict_proba(X_test)[:, 1]
@@ -79,7 +94,8 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
         "feature_columns": FEATURE_COLUMNS,
     }
 
-    metrics["model_version"] = "v1"
+    metrics["model_version"] = "v2"
+    metrics["algorithm"] = "standardized_logistic_regression"
     model_path = out / settings.response_model
     joblib.dump({"model": model, "features": FEATURE_COLUMNS, "metrics": metrics}, model_path)
 
@@ -88,9 +104,10 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
     # The registry always lives next to the model file, so training into a scratch
     # directory (tests, validation runs) can never overwrite the production registry.
     register_model(
-        version="v1",
+        version="v2",
         file=settings.response_model,
         metrics={k: v for k, v in metrics.items() if k != "feature_columns"},
+        algorithm="standardized_logistic_regression",
         promote=True,
         model_dir=out,
     )
