@@ -104,6 +104,46 @@ def test_ml_evaluation_cannot_read_paths_outside_data_raw(api_client):
     assert response.json()["detail"] == "Dataset path must be inside data/raw"
 
 
+def test_ml_evaluation_accepts_default_and_filename_paths_inside_data_raw(
+    api_client, monkeypatch, tmp_path
+):
+    import pandas as pd
+
+    monkeypatch.chdir(tmp_path)
+    raw_dir = tmp_path / "data" / "raw"
+    raw_dir.mkdir(parents=True)
+    pd.DataFrame({"value": [1, 2, 3]}).to_csv(raw_dir / "synthetic_patients.csv", index=False)
+    pd.DataFrame({"value": [4, 5, 6]}).to_csv(raw_dir / "cohort.csv", index=False)
+    expected_metrics = {
+        "accuracy": 0.5,
+        "sensitivity": {},
+        "specificity": {},
+        "precision": 0.5,
+        "f1_score": 0.5,
+        "roc_auc": 0.5,
+        "confusion_matrix": {},
+        "n_samples": 3,
+    }
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.routes.ml.evaluate_response_model",
+        lambda frame: expected_metrics,
+    )
+
+    default_response = api_client.post(f"{P}/ml/evaluate")
+    filename_response = api_client.post(
+        f"{P}/ml/evaluate",
+        params={"csv_path": "cohort.csv"},
+    )
+    repository_relative_response = api_client.post(
+        f"{P}/ml/evaluate",
+        params={"csv_path": "data/raw/cohort.csv"},
+    )
+
+    assert default_response.status_code == 200
+    assert filename_response.status_code == 200
+    assert repository_relative_response.status_code == 200
+
+
 def test_api_query_bounds_and_batch_identifier_uniqueness(api_client):
     assert api_client.get(f"{P}/audit/", params={"limit": 0}).status_code == 422
     assert api_client.get(f"{P}/audit/", params={"limit": 201}).status_code == 422
