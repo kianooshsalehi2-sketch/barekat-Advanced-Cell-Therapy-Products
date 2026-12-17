@@ -11,6 +11,7 @@ fi
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
 export CONTAINER_UID="$(id -u)"
 export CONTAINER_GID="$(id -g)"
+export S3_ENDPOINT="http://127.0.0.1:9000"
 STAGING_RUN_ID="${BASHPID}-$(date +%s)"
 STAGING_DATA_DIR="data/staging-smoke-test-${STAGING_RUN_ID}"
 export STAGING_MODEL_PATH="/data/${STAGING_DATA_DIR#data/}/models"
