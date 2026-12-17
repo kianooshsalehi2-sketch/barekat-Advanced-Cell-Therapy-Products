@@ -78,6 +78,13 @@ EOF
 mkdir -p "$STAGING_DATA_DIR/raw" "$STAGING_DATA_DIR/models"
 "${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv
 "${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv --output-dir ${STAGING_MODEL_PATH} --data-provenance synthetic_simulator
+MODEL_ARTIFACT_SHA256="$(sha256sum "$STAGING_DATA_DIR/models/response_predictor_v2.pkl" | awk '{print $1}')"
+if [[ ! "$MODEL_ARTIFACT_SHA256" =~ ^[a-fA-F0-9]{64}$ ]]; then
+  echo "Could not calculate the model artifact SHA-256 deployment pin" >&2
+  exit 1
+fi
+printf 'MODEL_ARTIFACT_SHA256=%s\n' "$MODEL_ARTIFACT_SHA256" >> .env
+export MODEL_ARTIFACT_SHA256
 "${COMPOSE[@]}" up -d postgres redis minio
 ready_infra=0
 for _ in $(seq 1 60); do
