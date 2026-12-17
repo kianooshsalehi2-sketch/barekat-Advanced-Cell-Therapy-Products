@@ -114,6 +114,17 @@ def test_rbac_and_audit(client, monkeypatch):
     scientist = login("s@t.test", "scientist", admin_tok)
     scientist_token = scientist["access_token"]
     hs = {"Authorization": f"Bearer {scientist_token}"}
+    admin_headers = {"Authorization": f"Bearer {admin_tok}"}
+    assert client.post(
+        f"{P}/patients/RB_2/access",
+        json={"user_id": scientist["user_id"], "permission": "read"},
+        headers=admin_headers,
+    ).status_code == 201
+    assert client.post(
+        f"{P}/patients/RB_2/access",
+        json={"user_id": evil["user_id"], "permission": "read"},
+        headers=admin_headers,
+    ).status_code == 201
     research_plan = client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hs)
     assert research_plan.status_code == 201
     plan_body = research_plan.json()
@@ -127,6 +138,10 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hs).status_code == 200
     assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 200
+    assert client.delete(
+        f"{P}/patients/RB_2/access/{evil['user_id']}", headers=admin_headers
+    ).status_code == 204
+    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 403
     assert client.get(f"{P}/audit/", headers=hs).status_code == 403
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
