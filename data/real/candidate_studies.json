@@ -1914,7 +1914,7 @@
       "late_neutropenic_icaht_count": 103,
       "data_in_repository": false,
       "metadata_in_repository": false,
-      "status": "publication_only_patient_level_access_unverified_intermitttent_landmark_labs",
+      "status": "publication_only_patient_level_access_unverified_intermittent_landmark_labs",
       "permitted_use": "Candidate for a separate late neutropenia/overall cytopenia research track only after approved patient-level access. Not a T-ICAHT validation cohort: the article explicitly states granular platelet counts were insufficient to assess thrombocytopenic ICAHT.",
       "quality_gates": [
         "The study includes 444 patients across eight centers; 307 had complete hematologic data and 103 met the authors' EHA/EBMT late neutropenic ICAHT definition.",
