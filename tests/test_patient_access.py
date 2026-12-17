@@ -158,3 +158,26 @@ def test_revoke_and_audit_insert_roll_back_together_on_commit_failure(db, monkey
         patient_id="PATIENT_A", user_id="USR_OTHER"
     ).one()
     assert refreshed.revoked_at is None
+
+
+def test_denied_grant_and_revoke_attempts_are_audited(db, monkeypatch):
+    from barekat_cell_therapy.models.user import AuditLog
+
+    monkeypatch.setattr(get_settings(), "auth_required", True)
+    owner = db.query(User).filter_by(user_id="USR_OWNER").one()
+
+    with pytest.raises(HTTPException) as self_grant:
+        grant_patient_access(
+            db, "PATIENT_A", owner.user_id, owner.user_id, "manage"
+        )
+    assert self_grant.value.status_code == 403
+
+    with pytest.raises(HTTPException) as missing_revoke:
+        revoke_patient_access(
+            db, "PATIENT_A", "USR_0123456789", owner.user_id
+        )
+    assert missing_revoke.value.status_code == 404
+
+    actions = [row.action for row in db.query(AuditLog).all()]
+    assert "patient.access_grant_denied" in actions
+    assert "patient.access_revoke_denied" in actions
