@@ -77,6 +77,10 @@ def validate_cd19_surface_expression_cohort(
         raise ValueError("This intake contract accepts only CD19-targeted CAR-T cohorts")
     if data["CAR_Product"].isin(GENERIC_CAR_LABELS).any():
         raise ValueError("CAR_Product must be an actual clinical product, not CARv1/v2/v3")
+    if data["CAR_Product"].nunique() != 1:
+        raise ValueError("Each CD19 intake cohort must contain exactly one CAR product")
+    if data["Response_Definition"].nunique() != 1:
+        raise ValueError("Each CD19 intake cohort must use exactly one response definition")
     if not data["Specimen_Type"].isin(CD19_ALLOWED_SPECIMENS).all():
         raise ValueError("CD19 surface expression must come from a tumor specimen")
     if not data["Collection_Timepoint"].isin(CD19_ALLOWED_TIMEPOINTS).all():
@@ -101,6 +105,8 @@ def validate_cd19_surface_expression_cohort(
         raise ValueError("CD19 surface expression must be within 0-100 percent")
     if (assessment_day <= 0).any():
         raise ValueError("Response_Assessment_Day must be a positive post-infusion day")
+    if assessment_day.nunique() != 1:
+        raise ValueError("Each CD19 intake cohort must use one response assessment day")
     if not set(labels.unique()).issubset({0, 1}) or labels.nunique() != 2:
         raise ValueError("Treatment_Response must contain both binary classes 0 and 1")
 
