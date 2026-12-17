@@ -85,9 +85,13 @@ def main() -> None:
         "duplicate_patient_409": client.post(f"{P}/patients/", json=pl, headers=hc).status_code
         == 409,
         "unknown_patient_404": client.post(
-            f"{P}/therapy/plan", json={"patient_id": "NOPE"}, headers=hc
+            f"{P}/therapy/plan", json={"patient_id": "NOPE"}, headers=hs
         ).status_code
         == 404,
+        "clinician_blocked_from_research_workflow": client.post(
+            f"{P}/therapy/plan", json={"patient_id": "RBAC_1"}, headers=hc
+        ).status_code
+        == 403,
         "invalid_payload_422": client.post(
             f"{P}/patients/", json=bad_antigen, headers=hc
         ).status_code
@@ -100,17 +104,17 @@ def main() -> None:
         pid = f"VAL_{i:03d}"
         client.post(f"{P}/patients/", json=_patient_payload(rng, pid), headers=hc)
         t = time.perf_counter()
-        r = client.post(f"{P}/therapy/plan", json={"patient_id": pid}, headers=hc)
+        r = client.post(f"{P}/therapy/plan", json={"patient_id": pid}, headers=hs)
         lat.append(time.perf_counter() - t)
         if r.status_code == 201:
             sim = r.json()["simulation"]
             got = client.get(f"{P}/simulations/{sim['simulation_id']}", headers=hc)
             if got.status_code == 200:
                 ok += 1
-            ml += sim["inference_source"] == "ml_model"
+            ml += sim["inference_source"] == "ml_model_research_only"
 
     def concurrent_plan(i):
-        r = client.post(f"{P}/therapy/plan", json={"patient_id": f"VAL_{i % n:03d}"}, headers=hc)
+        r = client.post(f"{P}/therapy/plan", json={"patient_id": f"VAL_{i % n:03d}"}, headers=hs)
         return r.status_code == 201
 
     with ThreadPoolExecutor(8) as ex:
