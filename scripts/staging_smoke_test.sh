@@ -111,6 +111,12 @@ curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/regi
 LOGIN_PAYLOAD=$(printf '{"email":"%s","password":"%s"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
 LOGIN=$(curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/login -H 'Content-Type: application/json' -d "$LOGIN_PAYLOAD")
 TOKEN=$(python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])' <<< "$LOGIN")
+export CELLFORGE_BASE_URL="http://127.0.0.1:8000"
+export CELLFORGE_ADMIN_TOKEN="$TOKEN"
+export CELLFORGE_ADMIN_EMAIL="$USER_EMAIL"
+export CELLFORGE_ADMIN_PASSWORD="$AUTH_TEST_PASSWORD"
+export CELLFORGE_SMOKE_ID="$STAGING_RUN_ID"
+python scripts/security_e2e_check.py
 
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/patients/ \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
