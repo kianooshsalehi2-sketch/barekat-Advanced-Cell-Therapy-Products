@@ -30,6 +30,9 @@ REPOSITORY_VALIDATION_REPORT_PATH = (
 CONTAINER_VALIDATION_REPORT_PATH = Path(
     "/data/real/GSE325315/GSE325315_cfRNA_baseline_report.json"
 )
+REPOSITORY_TRL5_READINESS_PATH = (
+    Path(__file__).resolve().parents[4] / "data" / "trl" / "TRL5_READINESS.json"
+)
 
 
 def _catalog_path() -> Path:
@@ -215,4 +218,51 @@ def get_research_cohort_validation(
         "methodological_limits": report.get("methodological_limits", []),
         "provenance": report.get("provenance", {}),
         "production_promotion": "blocked",
+    }
+
+
+
+def _read_trl5_readiness() -> dict[str, Any]:
+    """Read the public, aggregate TRL-5 gate register without user or patient records."""
+    configured = os.getenv("CELLFORGE_TRL5_READINESS")
+    path = Path(configured) if configured else REPOSITORY_TRL5_READINESS_PATH
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="TRL-5 readiness register is unavailable or invalid.",
+        ) from exc
+    if (
+        not isinstance(payload, dict)
+        or payload.get("schema_version") != 1
+        or not isinstance(payload.get("gates"), list)
+        or len(payload["gates"]) != 5
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="TRL-5 readiness register has an invalid structure.",
+        )
+    return payload
+
+
+@router.get("/ml/research/trl5/readiness")
+def get_trl5_readiness(
+    _: User | None = Depends(require_role("viewer")),
+) -> dict[str, Any]:
+    """Expose the five maturity gates and aggregate engineering evidence only."""
+    readiness = _read_trl5_readiness()
+    return {
+        "product": "CellForge",
+        "scope": "research_only",
+        "whole_product_trl": readiness["whole_product_trl"],
+        "target_trl": readiness["target_trl"],
+        "acceptance_decision": readiness["acceptance_decision"],
+        "reviewed_on": readiness["reviewed_on"],
+        "summary": readiness["summary"],
+        "gates": readiness["gates"],
+        "recent_ci": readiness.get("recent_ci", {}),
+        "safety": readiness.get("safety", {}),
+        "clinical_use": False,
+        "patient_level_data_returned": False,
     }
