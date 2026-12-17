@@ -204,6 +204,11 @@ def test_staging_rejects_development_security_defaults():
         secret_key="s" * 40,
         auth_required=True,
         bootstrap_admin_token="b" * 40,
+        storage_backend="s3",
+        s3_access_key="cellforge-test",
+        s3_secret_key="m" * 48,
+        database_url="postgresql+psycopg2://cellforge:pass@postgres:5432/cellforge",
+        redis_url="redis://redis:6379/0",
     )
 
 
@@ -212,6 +217,16 @@ def test_staging_first_admin_requires_bootstrap_header(api_client, monkeypatch):
     monkeypatch.setattr(settings, "app_env", "staging")
     monkeypatch.setattr(settings, "auth_required", True)
     monkeypatch.setattr(settings, "bootstrap_admin_token", "bootstrap-secret-1234567890-abcdefgh")
+
+    class FakeRedis:
+        def __init__(self):
+            self.counts = {}
+
+        async def eval(self, script, key_count, key, window):
+            self.counts[key] = self.counts.get(key, 0) + 1
+            return [self.counts[key], window]
+
+    api_client.app.state.auth_rate_limit_redis = FakeRedis()
     email = f"bootstrap-{uuid.uuid4().hex[:8]}@example.test"
     payload = {"email": email, "password": "password-123", "role": "admin"}
     try:
