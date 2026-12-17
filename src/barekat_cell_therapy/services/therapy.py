@@ -293,7 +293,6 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
 
     explanation = data.get("explanation")
     # Historical rows may contain legacy clinical prose; never re-expose it.
-    narrative = None
     inference_source = data.get("inference_source")
 
     if row.explanation_json and explanation is None:
