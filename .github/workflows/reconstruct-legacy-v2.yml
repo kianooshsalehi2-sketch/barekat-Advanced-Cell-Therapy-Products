@@ -1,0 +1,88 @@
+name: Reconstruct historical CellForge v2 artifact
+
+on:
+  push:
+    branches: [security/stage-9-hardening]
+    paths:
+      - ".github/workflows/reconstruct-legacy-v2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reconstruct:
+    name: Rebuild and hash-verify historical v2
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact historical source commit
+        uses: actions/checkout@v4
+        with:
+          ref: e3a8e50326f43bf73a46f1cae67a384f4b40ea78
+          path: legacy-v2
+
+      - name: Set up historical Python runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.16"
+
+      - name: Install historical project and recorded model runtime
+        working-directory: legacy-v2
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install --force-reinstall \
+            numpy==2.3.5 \
+            pandas==3.1.2 \
+            scikit-learn==1.10.0 \
+            joblib==1.5.3
+
+      - name: Regenerate exact historical synthetic development CSV and model
+        working-directory: legacy-v2
+        run: |
+          python scripts/generate_data.py --patients 1000 --seed 42 --output data/raw/synthetic_patients.csv
+          MODEL_PATH=data/models RESPONSE_MODEL=response_predictor_v2.pkl \
+            python scripts/train_model.py \
+              --input data/raw/synthetic_patients.csv \
+              --output-dir data/models \
+              --data-provenance synthetic_simulator
+
+      - name: Verify dataset and historical artifact SHA-256
+        working-directory: legacy-v2
+        run: |
+          DATASET_SHA=$(sha256sum data/raw/synthetic_patients.csv | awk '{print $1}')
+          MODEL_SHA=$(sha256sum data/models/response_predictor_v2.pkl | awk '{print $1}')
+          printf "dataset_sha256=%s\nmodel_sha256=%s\n" "$DATASET_SHA" "$MODEL_SHA" | tee data/models/reconstruction_sha256.txt
+          python - <<'PY'
+          import json
+          import platform
+          import numpy
+          import pandas
+          import sklearn
+          import joblib
+
+          report = {
+              "python": platform.python_version(),
+              "numpy": numpy.__version__,
+              "pandas": pandas.__version__,
+              "scikit_learn": sklearn.__version__,
+              "joblib": joblib.__version__,
+          }
+          print("reconstruction_runtime=" + json.dumps(report, sort_keys=True))
+          PY
+          test "$DATASET_SHA" = "9aa8db405ad53901626568c4abc43d90bfa612910341706ab40258531b1fb3e2"
+          test "$MODEL_SHA" = "e33e18fdf7fe6405516a9f7cc100a069f464263d946f20aea7140cdec0894a60"
+
+      - name: Upload exact historical model only after both hashes match
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellforge-v2-historical-model-exact
+          path: |
+            legacy-v2/data/models/response_predictor_v2.pkl
+            legacy-v2/data/models/registry.json
+            legacy-v2/data/models/dataset_manifest_v2.json
+            legacy-v2/data/models/training_validation_report_v2.json
+            legacy-v2/data/models/reconstruction_sha256.txt
+          if-no-files-found: error
+          retention-days: 90
