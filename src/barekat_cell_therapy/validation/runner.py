@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
+import subprocess  # nosec B404 - isolated validation harness invokes a fixed Python module only.
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -32,6 +32,7 @@ def run_system_check(model_dir: str, workdir: str) -> dict:
         "METRICS_ENABLED": "true",
         "LOG_LEVEL": "WARNING",
     }
+    # nosec B603 - fixed interpreter/module arguments, no shell, and no caller-controlled command.
     proc = subprocess.run(
         [sys.executable, "-m", "barekat_cell_therapy.validation.system_check"],
         env=env,
