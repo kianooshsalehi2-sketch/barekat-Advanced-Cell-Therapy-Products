@@ -97,13 +97,13 @@ def main() -> None:
 
     database_fields = rotate_database(args.apply)
     if args.local_root:
-        plaintext, encrypted = migrate_local(
+        plaintext, encrypted, skipped = migrate_local(
             Path(args.local_root),
             settings.s3_bucket,
             args.apply,
         )
     else:
-        plaintext, encrypted = migrate_s3(settings.s3_bucket, args.apply)
+        plaintext, encrypted, skipped = migrate_s3(settings.s3_bucket, args.apply)
 
     print(
         json.dumps(
@@ -112,6 +112,7 @@ def main() -> None:
                 "object_plaintext_seen": plaintext,
                 "object_encrypted_seen": encrypted,
                 "object_mode": "apply" if args.apply else "dry-run",
+                "skipped_non_cellforge_objects": skipped,
             },
             sort_keys=True,
         )
