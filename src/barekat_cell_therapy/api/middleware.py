@@ -53,7 +53,7 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
             return peer
 
         trusted_networks = []
-        for value in settings.trusted_proxy_ips.split(","):
+        for value in getattr(settings, "trusted_proxy_ips", "").split(","):
             if value.strip():
                 try:
                     trusted_networks.append(ipaddress.ip_network(value.strip(), strict=False))
