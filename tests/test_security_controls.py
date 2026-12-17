@@ -879,3 +879,21 @@ def test_invalid_forwarded_ip_is_ignored_for_trusted_proxy(monkeypatch):
         headers={"x-forwarded-for": "malformed-client-ip"},
     )
     assert middleware.AuthRateLimitMiddleware._client_ip(request) == "10.0.0.10"
+
+
+def test_metrics_endpoint_has_independent_request_limit():
+    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+
+    app = FastAPI()
+    app.add_middleware(AuthRateLimitMiddleware)
+
+    @app.get("/metrics")
+    def metrics():
+        return {"ok": True}
+
+    client = TestClient(app)
+    for _ in range(60):
+        assert client.get("/metrics").status_code == 200
+    limited = client.get("/metrics")
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "60"
