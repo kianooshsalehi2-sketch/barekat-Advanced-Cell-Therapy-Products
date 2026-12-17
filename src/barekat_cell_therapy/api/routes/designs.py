@@ -10,6 +10,7 @@ from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import CarDesignRequest, CarDesignResponse
 from barekat_cell_therapy.services import therapy
 from barekat_cell_therapy.services.patient_access import require_patient_access
+from barekat_cell_therapy.services.audit import write_audit
 
 router = APIRouter()
 
@@ -40,4 +41,8 @@ def get_design(
     if row is None:
         raise HTTPException(status_code=404, detail="Design not found")
     require_patient_access(db, user, row.patient_id)
+    write_audit(
+        db, "design.read", "car_design", design_id,
+        actor_id=user.user_id if user else None,
+    )
     return therapy.design_to_response(row)
