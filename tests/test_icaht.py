@@ -97,8 +97,13 @@ def test_late_grade_requires_two_observations_in_public_readme_variant():
     assert pd.isna(result.max_late_ticaht)
     assert result.late_status == "INSUFFICIENT_DATA_NEED_TWO_OBSERVATIONS_BY_PFS"
     assert result.late_rule_variant == (
-        "shouval_public_readme_two_observation_inclusive_thresholds"
+        "shouval_public_readme_r_code_replication_not_article_adjudicated"
     )
+    assert result.early_rule_variant == (
+        "shouval_public_readme_days_0_37_inclusive_thresholds_gap_bridge_le_6"
+    )
+    assert bool(result.article_definition_adjudicated) is False
+    assert len(result.article_code_discrepancies) >= 5
     assert bool(result.requires_hematology_adjudication)
 
 
