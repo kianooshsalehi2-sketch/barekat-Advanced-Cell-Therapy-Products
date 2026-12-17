@@ -108,6 +108,11 @@ class Settings(BaseSettings):
     def _deployment_security_guards(self) -> "Settings":
         """Fail closed when staging or production use development security defaults."""
         if self.app_env in {"staging", "production"}:
+            if "secret_key" not in self.model_fields_set:
+                raise ValueError(
+                    "SECRET_KEY must be explicitly configured from a protected secret source "
+                    "in staging and production"
+                )
             if "change-me" in self.secret_key or not _has_secret_entropy(self.secret_key):
                 raise ValueError(
                     "SECRET_KEY must be a high-entropy non-default value of at least 32 characters"
