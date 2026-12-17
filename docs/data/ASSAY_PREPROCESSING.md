@@ -27,8 +27,13 @@ never concatenated or treated as a shared feature space.
 
 - Input: the GEO 10x Matrix Market archive, the annotated GEO cell metadata and
   the reconciled patient-outcome crosswalk.
-- Each 10x matrix accession is checked against its GEO SOFT sample record. The
-  processed matrices must be documented as peripheral-blood PBMC samples.
+- Each 10x matrix accession is checked against its GEO SOFT sample record.
+  It must be documented as peripheral-blood PBMCs **and** its GEO sample title
+  must explicitly identify a pre-treatment/baseline or apheresis timepoint.
+  Infusion-product, post-infusion, day-7/day-14, and ambiguous-timepoint titles
+  are rejected even when the cells belong to a patient in the response crosswalk.
+  This prevents post-treatment information from entering a pretreatment
+  prediction baseline.
 - Cell barcodes are reconciled as the canonical `Library + BARCODE`
   composite key. GEO's `patient_barcode` is retained as a distinct source alias;
   its barcode suffix is checked against `BARCODE`, and aliases are checked for
