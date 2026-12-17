@@ -641,12 +641,13 @@ def test_audit_read_redacts_legacy_details_and_records_audit_access():
 def test_redis_rate_limit_is_shared_between_two_api_instances(monkeypatch):
     from barekat_cell_therapy.api import middleware
 
+    rate_limit_secret = secrets.token_urlsafe(48)
     monkeypatch.setattr(
         middleware,
         "get_settings",
         lambda: SimpleNamespace(
             app_env="staging",
-            secret_key=secrets.token_urlsafe(48),
+            secret_key=rate_limit_secret,
             api_prefix="/api/v1",
         ),
     )
