@@ -147,6 +147,10 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "STORAGE_BACKEND must use managed S3-compatible storage in staging/production"
                 )
+            if self.app_env == "production":
+                s3_scheme = urlsplit(self.s3_endpoint).scheme.lower()
+                if s3_scheme != "https":
+                    raise ValueError("S3_ENDPOINT must use HTTPS in production")
             if (
                 not self.s3_access_key
                 or self.s3_access_key.strip().lower() in {"barekat", "minioadmin"}
@@ -162,6 +166,13 @@ class Settings(BaseSettings):
             except Exception as exc:
                 raise ValueError("DATABASE_URL must be a valid authenticated database URL") from exc
             database_password = database_url.password or ""
+            if (
+                self.app_env == "production"
+                and database_url.query.get("sslmode") != "verify-full"
+            ):
+                raise ValueError(
+                    "DATABASE_URL must use sslmode=verify-full in production"
+                )
             if (
                 not database_url.host
                 or database_url.host in {"localhost", "127.0.0.1", "::1"}
@@ -187,6 +198,11 @@ class Settings(BaseSettings):
                     raise ValueError(
                         f"{setting_name} must be a valid authenticated Redis URL"
                     ) from exc
+                if (
+                    self.app_env == "production"
+                    and parsed_redis_url.scheme != "rediss"
+                ):
+                    raise ValueError(f"{setting_name} must use rediss:// TLS in production")
                 if (
                     parsed_redis_url.scheme not in {"redis", "rediss"}
                     or not redis_host
