@@ -59,15 +59,33 @@ def grant_patient_access(
     db: Session, patient_id: str, user_id: str, granted_by: str, permission: str = "read"
 ) -> PatientAccess:
     if permission not in {"read", "manage"}:
+        write_audit(
+            db, "patient.access_grant_denied", "patient", patient_id,
+            actor_id=granted_by, detail={"reason": "invalid_patient_permission"},
+        )
         raise HTTPException(status_code=422, detail="Invalid patient permission")
     if user_id == granted_by:
+        write_audit(
+            db, "patient.access_grant_denied", "patient", patient_id,
+            actor_id=granted_by,
+            detail={"reason": "self_grant_attempt", "target_user_id": user_id},
+        )
         raise HTTPException(
             status_code=403, detail="Self-granting patient access is not permitted"
         )
     if db.query(Patient).filter(Patient.patient_id == patient_id).first() is None:
+        write_audit(
+            db, "patient.access_grant_denied", "patient", patient_id,
+            actor_id=granted_by, detail={"reason": "patient_not_found"},
+        )
         raise HTTPException(status_code=404, detail="Patient not found")
     target = db.query(User).filter(User.user_id == user_id, User.is_active.is_(True)).first()
     if target is None:
+        write_audit(
+            db, "patient.access_grant_denied", "patient", patient_id,
+            actor_id=granted_by,
+            detail={"reason": "inactive_target_user", "target_user_id": user_id},
+        )
         raise HTTPException(status_code=404, detail="Active user not found")
 
     grant = (
@@ -114,6 +132,11 @@ def revoke_patient_access(db: Session, patient_id: str, user_id: str, revoked_by
         .first()
     )
     if grant is None:
+        write_audit(
+            db, "patient.access_revoke_denied", "patient", patient_id,
+            actor_id=revoked_by,
+            detail={"reason": "no_active_patient_grant", "target_user_id": user_id},
+        )
         raise HTTPException(status_code=404, detail="Active patient grant not found")
     grant.revoked_at = datetime.now(timezone.utc)
     write_audit(
