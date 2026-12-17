@@ -1585,10 +1585,34 @@
       "curated_record_count": 41,
       "raw_source_workbook_sha256": "e4e3890fd885dce8f1a5480018f13027b6844f3605ee735a45966f1a01e5cd58",
       "raw_source_workbook_bytes": 1194594
+    },
+    {
+      "accession": "GSE241783",
+      "study_title": "Single-cell profiling of CAR T-cell infusion products and clinical outcomes in large B-cell lymphoma",
+      "source_type": "Public GEO sample-level metadata; infusion-product single-cell profiling",
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE241783",
+      "publication_url": "https://pubmed.ncbi.nlm.nih.gov/",
+      "assay": "Infusion-product single-cell RNA sequencing with TCR profiling; modality differs from pre-infusion plasma cfRNA and plasma miRNA.",
+      "population": "59 reported axi-cel-treated LBCL patients; GEO sample-level mapping and outcome labels require source verification.",
+      "role": "independent_infusion_product_response_and_icans_research_candidate",
+      "endpoint": "Published exploratory response and ICANS associations; exact per-GSM patient-level outcome labels have not been verified as openly available.",
+      "timepoint": "CAR-T infusion product; pre-infusion collection",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "metadata_sample_mapping_review": "NOT_STARTED",
+      "status": "discovered_public_geo_candidate_outcome_mapping_pending",
+      "permitted_use": "Metadata and source audit only until per-sample patient aliases, outcome labels, access rights and cross-study overlap are verified. This is not plasma cfRNA and cannot directly validate GSE325315.",
+      "quality_gates": [
+        "The public series is reported as an infusion-product single-cell RNA/TCR cohort of 59 LBCL patients treated with axi-cel; confirm the exact current GEO sample count and sample title mapping before analysis.",
+        "A 2026 conference abstract reports exploratory associations with severe ICANS, but the publication summary is not a substitute for a patient-level label matrix.",
+        "Do not download the approximately 6 GB raw archive until a metadata-only intake confirms sample count, source files, privacy constraints and access terms.",
+        "This is infusion-product cellular RNA, not pre-infusion plasma cfRNA; it is not a direct validation set for GSE325315.",
+        "Do not train or score a model until patient-level endpoint labels, timepoints, product and cross-study overlap are reconciled."
+      ]
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
   "product": "CellForge",
-  "reviewed_on": "2026-12-15",
+  "reviewed_on": "2026-12-17",
   "schema_version": 1
 }
