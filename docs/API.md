@@ -21,7 +21,7 @@ Base: `/api/v1` — Docs: `/docs` — Dashboard: `/dashboard/` — Metrics: `/me
 | GET | `/auth/me` | Current profile |
 
 Roles: `viewer` < `clinician` < `scientist` < `admin`  
-`AUTH_REQUIRED=false` allows access without a token during development.
+`AUTH_REQUIRED=false` allows access without a token only in development. Staging and production reject startup unless `AUTH_REQUIRED=true`, `DEBUG=false`, `SECRET_KEY` is a non-default secret of at least 32 characters, and `BOOTSTRAP_ADMIN_TOKEN` is configured with at least 32 characters. The first staging/production administrator must present the `X-Bootstrap-Token` header during registration; subsequent self-registration is forced to the `viewer` role unless an authenticated admin creates the account. Inactive users cannot log in, and invalid supplied bearer tokens are rejected.
 
 ## Patients / Designs / Therapy
 
@@ -44,7 +44,7 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 |--------|------|-------------|
 | GET | `/ml/governance` | Public model-use restrictions; no patient data |
 | GET | `/ml/registry` | Model versions and metrics (scientist+) |
-| POST | `/ml/evaluate` | CV evaluation on a dataset |
+| POST | `/ml/evaluate` | CV evaluation on a CSV stored under `data/raw` only (scientist+); paths outside that directory are rejected |
 
 ## Audit
 
@@ -58,3 +58,11 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 - Production startup fails closed unless a non-v2 model has real-research provenance, compatible independent external validation, validation of relevant clinical endpoints and adverse events, clinical safety review, human-factors validation, regulatory review, and a recorded governance approval reference.
 - The simulation response retains legacy numeric fields for research reproducibility but suppresses clinical_narrative and adds research_only, clinical_use_allowed, treatment_decision_support_allowed, validation_status and use_notice. Historical records and stored batch results are sanitized before being returned.
 - GET /ml/governance is public so the restriction remains visible even before authentication; it does not expose patient-specific information.
+
+## Request validation and error contract
+
+- Request bodies reject unknown fields, non-finite numeric values, unsupported CAR/HLA/antigen values, invalid identifiers, duplicate patient features, and out-of-range values. Invalid request data returns HTTP 422 without reflecting submitted values in the error body.
+- Audit pagination is limited to 1–200 records. Batch requests accept 1–200 unique, valid patient identifiers.
+- A CAR design cannot be reused with a different patient's profile; simulation/protocol requests return HTTP 409 for a mismatched patient-design relationship.
+- Unknown resources return HTTP 404. Unexpected server errors return a generic HTTP 500 response; technical details are written to server logs and are not exposed to the caller.
+- Model connection is exercised by the integration workflow and staging smoke test: model artifact loading, response inference, research-only governance fields, readiness, and end-to-end therapy-plan serialization are asserted. Staging must report the v2 model as `research_only`; this does not establish biological or clinical validation.
