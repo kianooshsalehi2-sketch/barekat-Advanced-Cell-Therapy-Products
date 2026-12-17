@@ -1,7 +1,7 @@
 # CellForge Security and Data-Protection Boundary
 
-**Assessment date:** 2026-12-16  
-**Current disposition:** research/development use only; staging and production startup are intentionally blocked until application-layer PHI encryption and key management are implemented and verified.
+**Assessment date:** 2026-12-17  
+**Current disposition:** research/development use only; AES-256-GCM field/object encryption, HMAC blind indexes and managed-key loading are implemented in code. Staging and production remain intentionally blocked until legacy database and object-store migration, key rotation/recovery, target KMS/TLS configuration and independent security review are verified.
 
 ## 1. Data classification and permitted use
 
@@ -14,23 +14,21 @@ CellForge currently stores patient-like records containing an identifier, HLA pr
 
 ## 2. Deployment fail-closed control
 
-The configuration contains a code-level capability flag, `PHI_ENCRYPTION_IMPLEMENTED = False`. It is deliberately not an environment-variable toggle.
+The code-level capability flag is `PHI_ENCRYPTION_IMPLEMENTED = True`, but it is not sufficient to authorize a deployment. For both `staging` and `production`, startup is rejected unless all of the following hold: `PHI_ENCRYPTION_ENABLED=true`, a key ring is retrieved from AWS Secrets Manager, `S3_SSE_KMS_KEY_ID` is set, Redis and Celery use `rediss://`, S3 uses HTTPS, and Alembic revision 007 plus the patient-object migration script have verified every database/object record in `phi_encryption_migration_state`. The API lifespan checks both database and object verification timestamps and fails closed if either is absent. Inline `PHI_KEYRING_JSON` is development/test only and rejected outside development.
 
-For both `staging` and `production`, startup is rejected unless:
-1. The code-level implementation capability is enabled after the encryption work is complete and reviewed; and
-2. `PHI_ENCRYPTION_ENABLED=true` is explicitly configured.
+The encryption code is implemented; end-to-end migration of an existing deployed environment and a real KMS key lifecycle have not yet been executed. Changing only the environment variable cannot bypass these checks.
 
-The gate currently rejects both environments because application-layer encryption, key management and migration tests are not implemented and verified. Changing only the environment variable cannot bypass the code-level gate.
-
-Production additionally requires:
+Staging and production additionally require:
 - A non-default secret key of at least 32 characters;
 - `AUTH_REQUIRED=true`;
 - `DEBUG=false`;
 - Audit logging enabled;
 - S3-compatible object storage over HTTPS;
 - Non-default object-storage credentials.
+- S3 SSE-KMS with the configured KMS key ID.
+- Redis and Celery broker/result TLS (`rediss://`).
 
-This gate prevents the current application from being represented as ready for a PHI-bearing deployment. Development mode remains available for synthetic and research software testing and does not make plaintext patient-like storage safe for real data.
+This gate prevents the current application from being represented as ready for a PHI-bearing deployment. The ORM uses AES-256-GCM envelopes with context-bound AAD; HMAC-SHA-256 blind indexes support exact-match patient lookup without plaintext database identifiers. Patient-bearing JSON objects are encrypted with object-key AAD and are written with SSE-KMS when configured. Development mode uses a derived test key only for synthetic/demo fixtures and does not make real patient data safe.
 
 ## 3. Implemented controls
 
