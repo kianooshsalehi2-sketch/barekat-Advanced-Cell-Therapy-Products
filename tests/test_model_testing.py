@@ -7,10 +7,20 @@ import joblib
 import numpy as np
 import pytest
 
-from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, generate_cell_therapy_data
-from barekat_cell_therapy.ml.predictor import features_from_patient, predict_response
+from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, TUMOR_ANTIGENS, generate_cell_therapy_data
+from barekat_cell_therapy.ml.predictor import (
+    IncompleteV2FeatureSetError,
+    features_from_patient,
+    predict_response,
+)
 from barekat_cell_therapy.ml.trainer import prepare_features, train_response_model
 from barekat_cell_therapy.validation.model_validation import _ece, _metrics
+
+
+def _complete_inputs():
+    antigens = {name: 40.0 for name in TUMOR_ANTIGENS}
+    hla = {"HLA-A*02:01": 1, "HLA-DRB1*01:01": 1}
+    return antigens, hla
 
 
 def _fit_in_temp_dir(df):
@@ -21,27 +31,49 @@ def _fit_in_temp_dir(df):
 
 
 def test_invalid_antigen_inputs_are_rejected():
+    antigens, hla = _complete_inputs()
+    antigens["CD19"] = float("nan")
     with pytest.raises(ValueError, match="finite numeric"):
-        features_from_patient({"CD19": float("nan")}, {}, "CARv1")
+        features_from_patient(antigens, hla, "CARv1")
+    antigens["CD19"] = 101.0
     with pytest.raises(ValueError, match="range"):
-        features_from_patient({"CD19": 101.0}, {}, "CARv1")
-    with pytest.raises(ValueError, match="known CAR"):
-        features_from_patient({}, {}, "CARv9")
+        features_from_patient(antigens, hla, "CARv1")
+    antigens["CD19"] = 45.0
+    with pytest.raises(ValueError, match="known legacy simulator"):
+        features_from_patient(antigens, hla, "CARv9")
 
 
 def test_invalid_hla_dosage_is_rejected():
+    antigens, hla = _complete_inputs()
+    hla["HLA-A*02:01"] = 3
     with pytest.raises(ValueError, match="dosage"):
-        features_from_patient({}, {"HLA-A*02:01": 3}, "CARv2")
+        features_from_patient(antigens, hla, "CARv2")
+    hla["HLA-A*02:01"] = 0.5
     with pytest.raises(ValueError, match="dosage"):
-        features_from_patient({}, {"HLA-A*02:01": 0.5}, "CARv2")
+        features_from_patient(antigens, hla, "CARv2")
 
 
-def test_incomplete_feature_maps_are_zero_filled_and_finite():
-    # Missing optional antigen and HLA fields follow the explicit zero-fill contract.
-    features = features_from_patient({"CD19": 45.0}, {}, "CARv3")
-    assert features["CD19_Expression"] == 45.0
-    assert features["HER2_Expression"] == 0.0
-    assert features["HLA_A0201"] == 0.0
+def test_incomplete_feature_maps_fail_closed_instead_of_zero_filling():
+    with pytest.raises(IncompleteV2FeatureSetError, match="missing measured feature"):
+        features_from_patient({"CD19": 45.0}, {}, "CARv3")
+    antigens, hla = _complete_inputs()
+    del antigens["HER2"]
+    with pytest.raises(IncompleteV2FeatureSetError, match="HER2"):
+        features_from_patient(antigens, hla, "CARv3")
+    antigens, hla = _complete_inputs()
+    del hla["HLA-DRB1*01:01"]
+    with pytest.raises(IncompleteV2FeatureSetError, match="HLA-DRB1"):
+        features_from_patient(antigens, hla, "CARv3")
+
+
+def test_exact_v2_feature_vector_has_all_expected_finite_values():
+    antigens, hla = _complete_inputs()
+    features = features_from_patient(antigens, hla, "CARv3")
+    assert set(features) == {
+        *[f"{a}_Expression" for a in TUMOR_ANTIGENS],
+        "car_efficacy", "HLA_A0201", "HLA_DRB10101",
+        "max_expression", "efficacy_x_max_expr",
+    }
     assert all(np.isfinite(value) for value in features.values())
 
 
@@ -57,7 +89,11 @@ class _FixedProbabilityModel:
 def test_prediction_contract_and_research_only_flags(monkeypatch):
     bundle = {
         "model": _FixedProbabilityModel(),
-        "features": ["CD19_Expression", "car_efficacy"],
+        "features": [
+            *[f"{a}_Expression" for a in TUMOR_ANTIGENS],
+            "car_efficacy", "HLA_A0201", "HLA_DRB10101",
+            "max_expression", "efficacy_x_max_expr",
+        ],
         "metrics": {"model_version": "v2"},
     }
     governance = {
@@ -71,8 +107,9 @@ def test_prediction_contract_and_research_only_flags(monkeypatch):
     monkeypatch.setattr("barekat_cell_therapy.ml.predictor.model_governance", lambda *a, **k: governance)
     settings = type("Settings", (), {"app_env": "staging"})()
     monkeypatch.setattr("barekat_cell_therapy.ml.predictor.get_settings", lambda: settings)
+    antigens, hla = _complete_inputs()
 
-    result = predict_response({"CD19": 55.0}, {}, "CARv2")
+    result = predict_response(antigens, hla, "CARv2")
     assert result is not None
     assert result["response_probability"] == pytest.approx(0.73)
     assert result["predicted_response"] is True
