@@ -246,6 +246,7 @@ def test_legacy_v2_rejects_patient_duplicates_and_invalid_hla_dosage():
         validate_legacy_v2_clinical_cohort(frame)
 
     frame = _legacy_v2_cohort("STUDY-A", "CENTER-A", "DEV")
+    frame["HLA_A0201"] = frame["HLA_A0201"].astype(float)
     frame.loc[0, "HLA_A0201"] = 0.5
     with pytest.raises(ValueError, match="genotype dosage"):
         validate_legacy_v2_clinical_cohort(frame)
