@@ -19,8 +19,7 @@ def _collect_data_paths(value: Any) -> set[str]:
     elif isinstance(value, str) and value.startswith("data/"):
         candidate = PurePosixPath(value)
         if candidate.parts and candidate.parts[0] == "data" and candidate.suffix:
-            if ".." not in candidate.parts:
-                paths.add(candidate.as_posix())
+            paths.add(candidate.as_posix())
     return paths
 
 
