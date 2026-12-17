@@ -37,6 +37,11 @@ def _settings(tmp_path, app_env):
                 "s3_access_key": "cellforge-prod",
                 "s3_secret_key": "p" * 48,
                 "phi_encryption_enabled": True,
+                "phi_secrets_manager_secret_id": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:cellforge-test",
+                "s3_sse_kms_key_id": "arn:aws:kms:eu-central-1:123456789012:key/test-key",
+                "redis_url": "rediss://redis.example.invalid:6380/0",
+                "celery_broker_url": "rediss://redis.example.invalid:6380/1",
+                "celery_result_backend": "rediss://redis.example.invalid:6380/2",
             }
         )
     return Settings(**values)
@@ -124,3 +129,41 @@ def test_storage_rejects_symlink_escape_from_local_root(monkeypatch, tmp_path):
     with pytest.raises(ValueError, match="outside the local storage directory"):
         service.download_bytes("linked/escape.bin")
     assert not (outside / "escape.bin").exists()
+
+
+
+def test_staging_upload_fails_closed_without_local_fallback(monkeypatch, tmp_path):
+    service = _service(monkeypatch, tmp_path, "staging")
+    with pytest.raises(RuntimeError, match="S3 unavailable"):
+        service.upload_bytes(b"research-artifact", "test/object.bin")
+    assert not (tmp_path / "test/object.bin").exists()
+
+
+def test_patient_object_json_is_encrypted_at_rest_and_round_trips(monkeypatch, tmp_path):
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("SECRET_KEY", "phi-storage-test-secret-key-at-least-32-bytes")
+    monkeypatch.delenv("PHI_KEYRING_JSON", raising=False)
+    from barekat_cell_therapy.core.config import get_settings
+    from barekat_cell_therapy.core.phi import _load_keyring
+
+    get_settings.cache_clear()
+    _load_keyring.cache_clear()
+    service = _service(monkeypatch, tmp_path, "development")
+    key = "projects/PRJ_TEST/profiles/opaque-patient-key.json"
+    payload = {"patient_id": "DEMO_PATIENT_01", "hla": [{"allele": "HLA-A*02:01"}]}
+
+    service.upload_phi_json(payload, key)
+    stored = (tmp_path / key).read_text(encoding="utf-8")
+
+    assert stored.startswith("CFPHI1:")
+    assert "DEMO_PATIENT_01" not in stored
+    assert service.download_phi_json(key) == payload
+
+
+def test_patient_object_phi_read_rejects_plaintext_fallback(monkeypatch, tmp_path):
+    service = _service(monkeypatch, tmp_path, "development")
+    key = "projects/PRJ_TEST/profiles/legacy.json"
+    service.upload_json({"patient_id": "PLAINTEXT"}, key)
+
+    with pytest.raises(ValueError, match="Plaintext or unsupported"):
+        service.download_phi_json(key)
