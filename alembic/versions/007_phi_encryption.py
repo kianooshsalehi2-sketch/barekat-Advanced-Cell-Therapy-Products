@@ -165,7 +165,7 @@ def upgrade() -> None:
 
     # Encrypt identifier fields and build keyed equality indexes from the same raw IDs.
     for table in _ID_TABLES:
-        context = "patients.patient_id"
+        context = f"{table}.patient_id"
         rows = bind.execute(
             sa.text(f'SELECT id, patient_id FROM "{table}"')
         ).mappings()
