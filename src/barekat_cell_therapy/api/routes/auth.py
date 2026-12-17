@@ -65,6 +65,15 @@ def register(
         if payload.role != "admin":
             raise HTTPException(status_code=403, detail="Initial account must be an administrator")
     caller_is_admin = caller is not None and caller.role == "admin"
+    if (
+        settings.app_env in {"staging", "production"}
+        and not bootstrap
+        and not caller_is_admin
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="New accounts require an administrator invitation",
+        )
     role = payload.role if (bootstrap or caller_is_admin) else "viewer"
     user = User(
         user_id=f"USR_{uuid.uuid4().hex[:10].upper()}",
