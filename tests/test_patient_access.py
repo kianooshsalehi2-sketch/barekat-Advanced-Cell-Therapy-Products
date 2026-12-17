@@ -51,7 +51,7 @@ def test_patient_isolation_and_explicit_grant_revoke(db, monkeypatch):
     require_patient_access(db, owner, "PATIENT_A")
     with pytest.raises(HTTPException) as denied:
         require_patient_access(db, other, "PATIENT_A")
-    assert denied.value.status_code == 403
+    assert denied.value.status_code == 404
 
     grant_patient_access(db, "PATIENT_A", other.user_id, owner.user_id, "read")
     require_patient_access(db, other, "PATIENT_A")
@@ -59,7 +59,7 @@ def test_patient_isolation_and_explicit_grant_revoke(db, monkeypatch):
     revoke_patient_access(db, "PATIENT_A", other.user_id, owner.user_id)
     with pytest.raises(HTTPException) as revoked:
         require_patient_access(db, other, "PATIENT_A")
-    assert revoked.value.status_code == 403
+    assert revoked.value.status_code == 404
 
 
 def test_legacy_patient_without_grant_is_denied(db, monkeypatch):
@@ -106,3 +106,9 @@ def test_patient_grant_audit_keeps_only_safe_target_identity_and_permission():
         "target_user_id": "USR_0123456789",
         "permission": "manage",
     }
+
+
+def test_admin_cannot_grant_patient_access_to_self(db):
+    with pytest.raises(HTTPException) as denied:
+        grant_patient_access(db, "PATIENT_A", "USR_OWNER", "USR_OWNER", "manage")
+    assert denied.value.status_code == 403
