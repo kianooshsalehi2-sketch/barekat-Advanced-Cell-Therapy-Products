@@ -20,6 +20,7 @@ def test_staging_model_is_loaded_only_when_sha256_matches_registry(tmp_path, mon
             app_env="staging",
             model_path=str(tmp_path),
             response_model="response_predictor_v2.pkl",
+            model_artifact_sha256=digest,
         ),
     )
     monkeypatch.setattr(
@@ -49,6 +50,7 @@ def test_staging_model_hash_mismatch_blocks_joblib_deserialization(tmp_path, mon
             app_env="staging",
             model_path=str(tmp_path),
             response_model="response_predictor_v2.pkl",
+            model_artifact_sha256="0" * 64,
         ),
     )
     monkeypatch.setattr(
@@ -71,13 +73,16 @@ def test_staging_model_hash_mismatch_blocks_joblib_deserialization(tmp_path, mon
 
 
 def test_staging_model_without_registry_digest_is_rejected(tmp_path, monkeypatch):
-    (tmp_path / "response_predictor_v2.pkl").write_bytes(b"unverified")
+    model_path = tmp_path / "response_predictor_v2.pkl"
+    model_path.write_bytes(b"unverified")
+    pin = hashlib.sha256(model_path.read_bytes()).hexdigest()
     monkeypatch.setattr(
         predictor, "get_settings",
         lambda: SimpleNamespace(
             app_env="staging",
             model_path=str(tmp_path),
             response_model="response_predictor_v2.pkl",
+            model_artifact_sha256=pin,
         ),
     )
     monkeypatch.setattr(predictor, "load_registry", lambda: {"versions": [{
