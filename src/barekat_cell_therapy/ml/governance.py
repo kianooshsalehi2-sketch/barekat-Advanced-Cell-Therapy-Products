@@ -39,7 +39,7 @@ def model_governance(registry: dict[str, Any] | None = None, version: str | None
     entry = next((item for item in entries if item.get("version") == selected), {})
     metrics = entry.get("metrics", {})
     released = (
-        selected != "v2"
+        selected.strip().lower() != "v2"
         and registry.get("production_version") == selected
         and entry.get("status") == "production"
         and all(metrics.get(field) is True for field in PRODUCTION_APPROVAL_FIELDS)
