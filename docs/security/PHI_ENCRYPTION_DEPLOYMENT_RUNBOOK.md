@@ -18,8 +18,8 @@ CellForge currently stores patient-like identifiers and HLA/antigen values in da
 
 1. Take a verified, immutable database and object-store backup. Record the backup hashes and restore test.
 2. Provision a Secrets Manager key ring with an active 256-bit data key, retained prior keys for decryption, and an independent 256-bit HMAC key. Restrict key read to the application/migration role; restrict key administration/rotation to a separate operator role.
-3. Run Alembic migrations during a maintenance window. The migration must encrypt every legacy database field, create blind indexes and store an immutable migration status.
-4. Run the object-store migration utility against every patient-bearing object prefix. It must decrypt/verify the source, encrypt with object-key AAD, write SSE-KMS, read back and verify the checksum and decrypted JSON.
+3. Run `alembic upgrade head` during a maintenance window. Revision 007 encrypts the declared patient, CAR-design, simulation, protocol, batch-result and audit-detail fields and creates blind indexes. It records the database migration checkpoint; no object-storage checkpoint is set yet.
+4. Run `python scripts/migrate_phi_object_storage.py --dry-run` to count the eligible object families, then run `python scripts/migrate_phi_object_storage.py`. The utility encrypts profile, CAR-design, protocol and simulation JSON with object-key AAD, writes SSE-KMS, reads each object back, verifies authenticated decryption and canonical JSON equality, then records the object migration checkpoint.
 5. Verify counts, encrypted envelope coverage, blind-index uniqueness, no legacy plaintext fields/objects, and cross-project isolation.
 6. Rotate the active key. Verify new writes use the new key and old records remain decryptable using retained key IDs.
 7. Restore the database and object store into an isolated recovery environment using the approved key-recovery process; verify authenticated decryption and sample checksums.
@@ -37,4 +37,4 @@ CellForge currently stores patient-like identifiers and HLA/antigen values in da
 - [ ] Independent authenticated penetration test and deployment review completed.
 - [ ] All migration evidence is signed and bound to the exact code, data and key versions.
 
-Never switch the production guard on only because tests pass in an isolated CI environment.
+The staging/production API startup guard requires both the database and object-store checkpoints. It also checks that the Secrets Manager key ring is readable. Never switch the production guard on only because tests pass in an isolated CI environment.
