@@ -141,7 +141,7 @@ def create_car_design(
     project_id = project_id if project_id is not None else payload.project_id
     patient = get_patient(db, payload.patient_id, project_id)
     if patient is None:
-        raise ValueError(f"Patient not found: {payload.patient_id}")
+        raise ValueError("Patient not found in the requested project.")
 
     target = payload.target_antigen or patient.best_target_antigen
     if not target:
@@ -219,7 +219,7 @@ def run_simulation(
         design_query = design_query.filter(CarDesign.project_id == project_id)
     design_row = design_query.first()
     if design_row is None or design_row.patient_id != payload.patient_id:
-        raise ValueError(f"CAR design not found for patient in this project: {payload.design_id}")
+        raise ValueError("CAR design not found for the patient in this project.")
 
     result = simulate_therapy(
         patient_id=payload.patient_id,
