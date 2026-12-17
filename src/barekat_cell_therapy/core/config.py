@@ -16,12 +16,12 @@ def _has_secret_entropy(value: str, minimum_length: int = 32) -> bool:
     if not isinstance(value, str) or len(value) < minimum_length or len(set(value)) < 12:
         return False
     # Reject exact repetition of a short pattern such as abcabc or one repeated character.
-    for width in range(1, min(9, len(value) // 2 + 1)):
+    for width in range(1, len(value) // 2 + 1):
         if len(value) % width == 0 and value == value[:width] * (len(value) // width):
             return False
     frequencies = [value.count(char) / len(value) for char in set(value)]
     entropy = -sum(freq * math.log2(freq) for freq in frequencies)
-    return entropy >= 3.0
+    return entropy >= 3.5
 
 
 class Settings(BaseSettings):
