@@ -58,6 +58,96 @@
         "stored_model_feature_mismatch_rejected": true,
         "model_status": "research_only",
         "validation_status": "not_established"
+      },
+      "compatibility_audit": {
+        "status": "no_exact_patient_level_real_cohort_identified",
+        "exact_full_schema_cohort_identified": false,
+        "required_antigen_features": [
+          "HER2_Expression",
+          "EGFR_Expression",
+          "PD-L1_Expression",
+          "CD19_Expression",
+          "CD20_Expression",
+          "BCMA_Expression",
+          "MUC1_Expression",
+          "CEA_Expression"
+        ],
+        "exact_assay_requirement": "all eight quantitative surface measurements by flow cytometry on the same pretreatment tumor specimen, same calibrated percent-positive scale and documented gating/protocol",
+        "required_hla_features": [
+          "HLA_A0201",
+          "HLA_DRB10101"
+        ],
+        "exact_hla_requirement": "sequence-based allele-specific genotype dosage 0/1/2; no RNA expression or generic HLA class-I loss substitution",
+        "car_mapping_requirement": "actual clinical product and construct to legacy CARv1/v2/v3 simulator class mapping, independently source-verified",
+        "outcome_requirement": "same patient-level sample linked to prespecified post-infusion binary outcome and assessment day",
+        "closest_candidates": [
+          {
+            "source_track": "cd19_cd20_cd22_calibrated_flow_multiantigen",
+            "usable_matching_target_antigens": [
+              "CD19",
+              "CD20"
+            ],
+            "additional_target_antigen_not_in_v2": "CD22",
+            "assay_scale": "molecules_per_cell",
+            "missing_v2_antigens": [
+              "HER2",
+              "EGFR",
+              "PD-L1",
+              "BCMA",
+              "MUC1",
+              "CEA"
+            ],
+            "hla_genotype_dosage_available": false,
+            "complete_patient_level_data_acquired": false,
+            "decision": "not v2 compatible; candidate for separate three-antigen model only"
+          },
+          {
+            "source_track": "cd19_tumor_antigen",
+            "usable_matching_target_antigens": [
+              "CD19"
+            ],
+            "assay_modalities": [
+              "flow_cytometry",
+              "IHC",
+              "RNA-seq"
+            ],
+            "missing_v2_antigens": [
+              "HER2",
+              "EGFR",
+              "PD-L1",
+              "CD20",
+              "BCMA",
+              "MUC1",
+              "CEA"
+            ],
+            "hla_genotype_dosage_available": false,
+            "complete_patient_level_data_acquired": false,
+            "decision": "not v2 compatible; candidate for CD19-specific model only"
+          },
+          {
+            "source_track": "bcma_surface_flow_rrmm_candidate",
+            "usable_matching_target_antigens": [
+              "BCMA"
+            ],
+            "assay_modalities": [
+              "flow_cytometry",
+              "IHC"
+            ],
+            "missing_v2_antigens": [
+              "HER2",
+              "EGFR",
+              "PD-L1",
+              "CD19",
+              "CD20",
+              "MUC1",
+              "CEA"
+            ],
+            "hla_genotype_dosage_available": false,
+            "complete_patient_level_data_acquired": false,
+            "decision": "not v2 compatible; separate RRMM/BCMA model only"
+          }
+        ],
+        "biological_design_blocker": "Current v2 creates max_expression across unrelated antigens without conditioning on the CAR construct's cognate target. A schema-complete dataset would not by itself validate that feature design."
       }
     },
     {
@@ -388,6 +478,52 @@
         "Only 74 patients in reported pre-treatment outcome analysis",
         "Single-center source",
         "Potential participant overlap with the 2026 n=301 CD19 cohort is unknown; identity crosswalk is required before use as an independent cohort"
+      ],
+      "data_acquired": false,
+      "data_permission_obtained": false,
+      "model_trained": false,
+      "independent_external_validation_performed": false,
+      "compatible_with_v2": false,
+      "clinical_validity_established": false
+    },
+    {
+      "track_id": "hla_class_i_loss_cd19_car_t_immunogenicity",
+      "version": "hla_loss_car19_v1_candidate",
+      "status": "conference_abstract_identified_underlying_patient_level_wgs_access_not_confirmed",
+      "source": {
+        "publication": "Blood 142, Supplement 1, 4362 (2023)",
+        "title": "Clinical Impact of Neoantigen Burden and HLA Loss in Aggressive B-Cell Lymphomas Treated with CD19 CAR T-Cell",
+        "url": "https://ashpublications.org/blood/article/142/Supplement%201/4362/500377/Clinical-Impact-of-Neoantigen-Burden-and-HLA-Loss",
+        "patients": 54,
+        "wgs_samples": 61,
+        "rna_seq_samples": 54,
+        "baseline_samples": 39,
+        "relapse_samples": 15,
+        "paired_baseline_relapse_patients": 7,
+        "hlaloss_method": "LOHHLA using WGS copy-number, structural variant, SNV and indel information",
+        "reported_hla_class_i_loss_fraction": 0.389,
+        "outcome": "progression-free survival",
+        "evidence_level": "ASH conference abstract"
+      },
+      "input_schema": {
+        "grain": "patient-level tumor WGS and RNA-seq samples",
+        "features": [
+          "HLA_class_I_mono_or_biallelic_loss",
+          "neoantigen_burden",
+          "B2M_loss"
+        ],
+        "not_available": [
+          "HLA_A0201_genotype_dosage",
+          "HLA_DRB10101_genotype_dosage",
+          "eight_antigen_surface_flow_panel"
+        ]
+      },
+      "relevance": "Separate host immunogenicity and tumor antigen-presentation research track; HLA class-I loss is not equivalent to HLA-A*02:01 or HLA-DRB1*01:01 genotype dosage.",
+      "blockers": [
+        "No v2 HLA dosage feature values",
+        "No calibrated eight-antigen surface-protein panel",
+        "Conference abstract does not establish public individual-level raw WGS access",
+        "HLA class-I loss is a different biological variable and endpoint context"
       ],
       "data_acquired": false,
       "data_permission_obtained": false,
