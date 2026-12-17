@@ -162,18 +162,17 @@ jobs:
             data/real/candidate_studies.json
           retention-days: 90
 
-      - name: Evaluate locked Haradhvala PBMC shared-feature transfer baseline
+      - name: Audit Haradhvala PBMC feature compatibility without scoring ambiguous labels
         run: >-
           python scripts/validate_haradhvala_external_baseline.py
           --training-data data/real/GSE267097/250126_Features_for_model.csv
           --validation-data data/real/Haradhvala/haradvala_cell_type_abundance_by_response.csv
-          --output data/real/Haradhvala/derived/haradhvala_pbmc_transfer_report.json
-          --bootstrap-iterations 5000
+          --output data/real/Haradhvala/derived/haradhvala_feature_compatibility_audit.json
 
-      - name: Upload Haradhvala research-only external transfer evidence
+      - name: Upload Haradhvala research-only feature compatibility audit
         uses: actions/upload-artifact@v6
         with:
-          name: haradhvala-pbmc-transfer-evaluation
+          name: haradhvala-pbmc-feature-compatibility-audit
           path: data/real/Haradhvala/derived/
           retention-days: 90
 

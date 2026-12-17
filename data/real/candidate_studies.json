@@ -222,21 +222,25 @@
       "data_in_repository": true,
       "derived_feature_file": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/haradvala_cell_type_abundance_by_response_complete_renamed_NEW.csv",
       "derived_records_in_repository": 20,
-      "endpoint": "The source study and subsequent analyses distinguish durable response, relapse, and non-response categories.",
+      "endpoint": "The source study has three distinct clinical outcome groups: long-term responder (LtR), relapsed (R), and non-responder (NR). The 20-row derived binary export uses only R/NR; the reduction is not patient-level reconciled.",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE197268",
-      "permitted_use": "Quarantined from model fitting and external performance reporting until every label and patient mapping gate passes.",
+      "permitted_use": "Schema/feature-compatibility audit only. Excluded from model fitting, prediction and external performance reporting until every row is mapped to the original clinical outcome and subject identifiers.",
       "population": "32 patients with large B-cell lymphoma; GEO reports 109 sample records",
       "publication_doi": "10.1038/s41591-022-01959-0",
       "publication_url": "https://www.nature.com/articles/s41591-022-01959-0",
       "quality_gates": [
         "The staged derived table contains 20 baseline rows, not all 32 donors or 109 GEO sample records.",
-        "Do not interpret the binary R label until each derived patient ID is mapped to the source outcome categories; the source literature distinguishes long-term responders, relapsed patients, and non-responders.",
-        "Verify the binary reduction and the Product 0/1 coding from the supplementary patient-level metadata.",
-        "Use only after feature definitions, units, and cell annotations are harmonized with GSE267097."
+        "The source 2022 analysis cohort is later described as three groups: LtR (long-term response >1 year), R (relapse within 6 months), and NR (stable/progressive disease at 1 month). The derived binary table contains only R and NR.",
+        "The AmitLab external-test notebook maps R=1 and NR=0 but does not define the clinical semantics of R; this cannot resolve the three-to-two group reduction.",
+        "The 2025 follow-up article explicitly defines R as relapsed. No patient-level crosswalk links the 20 derived sample aliases to the source outcome groups; do not map R to responder.",
+        "The public model notebook records Product codebook GIL=0 and NOV=1. The patient-to-product mapping still requires source-supplement reconciliation.",
+        "An exact-name overlap of 14 PBMC cell-frequency columns with GSE267097 is only a schema signal; feature definitions, units and normalization still require expert review. The pDC/pDCs alias remains excluded.",
+        "Cross-study patient overlap with GSE267097 has not been checked."
       ],
-      "role": "external_response_validation_candidate",
-      "status": "external_validation_blocked_until_patient_label_mapping",
-      "study_title": "Distinct cellular dynamics associated with response to CAR-T therapy for refractory B-cell lymphoma"
+      "role": "orthogonal_pbmc_feature_compatibility_candidate_not_validated",
+      "status": "feature_compatibility_audit_only_response_label_semantics_blocked",
+      "study_title": "Distinct cellular dynamics associated with response to CAR-T therapy for refractory B-cell lymphoma",
+      "product_code_mapping": "Public notebook codebook states GIL=0 and NOV=1; per-patient mapping still requires supplement reconciliation."
     },
     {
       "accession": "GSE200296",

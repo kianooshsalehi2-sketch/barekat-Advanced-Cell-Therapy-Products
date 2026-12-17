@@ -21,14 +21,17 @@
         "GSE290722 is baseline PBMC single-cell RNA/TCR, not plasma cfRNA; intake mapped 32 baseline aliases to 156,548 cells, but cross-study patient overlap and feature/endpoint harmonization remain pending.",
         "GSE273170 has 81 GEO samples but only 10 public subject aliases compared with 50 patients in the publication; the 40-patient discrepancy remains unresolved.",
         "GSE307358 has four paired PBMC RNA-seq samples from two patients in the same JCI207142 paper; it is mechanistic context, not an independent clinical response cohort or plasma cfRNA validation.",
-        "ImmunoCAR Atlas provides interactive cellular single-cell discovery across 43 datasets/16 atlases, but it is not plasma cfRNA and the dedicated bulk-download page still displays a downloads-pending banner."
+        "ImmunoCAR Atlas provides interactive cellular single-cell discovery across 43 datasets/16 atlases, but it is not plasma cfRNA and the dedicated bulk-download page still displays a downloads-pending banner.",
+        "Haradhvala/GSE197268 has 14 exact-name PBMC feature columns in common with GSE267097, but the 20-row derived export's R/NR reduction is not reconciled to the original three groups (LtR, relapsed R, NR). The follow-up article defines R as relapsed; the binary model notebook maps R=1 without defining its meaning. This cohort is now restricted to feature-compatibility audit only; no score is computed."
       ],
       "blocking_gaps": [
         "No second independent, patient-level, pre-infusion plasma cfRNA CAR-T response cohort with harmonized endpoint and verified access has been staged.",
         "The same-center holdout has already been inspected; do not retune against it or claim multicenter generalization.",
-        "Cellular PBMC/infusion-product and tumor-tissue assays are not interchangeable with pre-infusion plasma cfRNA without a prespecified transportability study."
+        "Cellular PBMC/infusion-product and tumor-tissue assays are not interchangeable with pre-infusion plasma cfRNA without a prespecified transportability study.",
+        "The Haradhvala derived outcome labels cannot be safely scored: the 20-row R/NR file has no patient-level mapping to the source cohort's LtR/R/NR clinical categories, and cross-study identity overlap is unresolved."
       ],
       "next_actions": [
+        "Reconcile all 20 Haradhvala sample aliases with Supplementary Tables 1-2 and the 2025 follow-up's three clinical outcome groups; document any binary reduction and check overlap with GSE267097 before any frozen external scoring.",
         "Obtain a licensed, patient-level, independent multicenter pre-infusion plasma cfRNA response dataset; verify assay, timepoint, endpoint and subject overlap.",
         "Pre-register the feature contract, endpoint, analysis and external-validation plan before opening the independent cohort.",
         "Treat ImmunoCAR Atlas and GSE307358 only as exploratory cellular-signature sources; do not substitute them for matched cfRNA validation."
@@ -38,7 +41,10 @@
         "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290722",
         "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE273170",
         "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
-        "https://car-t-atlas.igib.res.in/"
+        "https://car-t-atlas.igib.res.in/",
+        "https://www.nature.com/articles/s41591-022-01959-0",
+        "https://www.nature.com/articles/s41467-025-59904-x",
+        "https://github.com/AmitLab/CAR_T/blob/main/fig4/prediction_notebooks/CAR_T_experiment_rev.ipynb"
       ]
     },
     {

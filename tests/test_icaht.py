@@ -38,9 +38,9 @@ def test_early_threshold_duration_grades(values, expected):
 def test_six_day_internal_gap_is_bridged():
     values = (
         [(day, 40) for day in range(3)]
-        + [(day, 80) for day in range(3, 6)]
-        + [(day, 40) for day in range(6, 11)]
-        + [(11, 80)]
+        + [(day, 80) for day in range(3, 9)]
+        + [(day, 40) for day in range(9, 15)]
+        + [(15, 80)]
     )
     assert grade(values).max_early_ticaht == 2
 
@@ -67,6 +67,16 @@ def test_seven_day_internal_gap_is_not_bridged():
 def test_late_window_grades(values, expected):
     assert grade(values).max_late_ticaht == expected
 
+
+
+def test_exact_early_threshold_values_follow_inclusive_public_r_code():
+    assert grade([(0, 50), (1, 50)]).max_early_ticaht == 1
+    assert grade([(0, 20), (1, 20)]).max_early_ticaht == 3
+
+
+def test_exact_late_threshold_values_follow_inclusive_public_r_code():
+    assert grade([(31, 50), (50, 50)]).max_late_ticaht == 2
+    assert grade([(31, 20), (50, 20)]).max_late_ticaht == 3
 
 def test_early_window_is_censored_at_progression():
     result = grade([(day, 40) for day in range(8)], pfs=5)

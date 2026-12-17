@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Evaluate a locked, shared-feature PBMC response baseline on Haradhvala.
+"""Audit Haradhvala PBMC feature compatibility without scoring ambiguous labels.
 
-This is an exploratory cross-study transfer analysis, not a clinical model and
-not a validation of the plasma cfRNA track. Only exact shared cell-frequency
-columns are used. The optional pDC/pDCs alias is deliberately excluded until
-its feature definition is source-verified.
-
-Haradhvala response semantics are R=Responder and NR=Non-responder, based on
-the original study's six-month clinical response definition. This differs
-from GSE290722, where R means Relapsed.
+The derived 20-row export has exact-name feature overlap with GSE267097, but
+its binary R/NR labels are not safely interpretable from the available
+crosswalk. The public model notebook maps R=1/NR=0 without defining R's
+clinical meaning. A later paper on the same 32-patient source cohort defines
+R as relapsed, with separate long-term responder (LtR) and non-responder (NR)
+groups. This script therefore audits schema and provenance only: no fitting,
+prediction, AUC, thresholding, or model promotion is allowed.
 """
 from __future__ import annotations
 
@@ -20,22 +19,14 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import (
-    accuracy_score,
-    average_precision_score,
-    balanced_accuracy_score,
-    brier_score_loss,
-    confusion_matrix,
-    roc_auc_score,
-)
 
-from train_real_response_baseline import build_model, load_gse267097
+from train_real_response_baseline import load_gse267097
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TRAIN = ROOT / "data/real/GSE267097/250126_Features_for_model.csv"
 DEFAULT_VALIDATION = ROOT / "data/real/Haradhvala/haradvala_cell_type_abundance_by_response.csv"
-DEFAULT_OUTPUT = ROOT / "data/real/Haradhvala/derived/haradhvala_pbmc_transfer_report.json"
-LABEL_MAP = {"NR": 0, "R": 1}
+DEFAULT_OUTPUT = ROOT / "data/real/Haradhvala/derived/haradhvala_feature_compatibility_audit.json"
+ALLOWED_RAW_LABEL_CODES = {"R", "NR"}
 
 
 def sha256_file(path: Path) -> str:
@@ -54,8 +45,10 @@ def exact_shared_features(
     return [name for name in training_columns if name in validation]
 
 
-def load_haradhvala(path: Path) -> tuple[pd.DataFrame, pd.Series, dict[str, Any]]:
-    """Load the 20-row baseline PBMC export with explicit response semantics."""
+def load_haradhvala(
+    path: Path,
+) -> tuple[pd.DataFrame, pd.Series, dict[str, Any]]:
+    """Load the available baseline PBMC export while preserving raw label codes."""
     if not path.is_file():
         raise FileNotFoundError(f"Haradhvala feature file not found: {path}")
 
@@ -69,11 +62,15 @@ def load_haradhvala(path: Path) -> tuple[pd.DataFrame, pd.Series, dict[str, Any]
     if not frame["sample_id"].astype(str).str.fullmatch(r"Patient[0-9]+-Baseline").all():
         raise ValueError("Haradhvala export must contain baseline patient samples only.")
 
-    labels_raw = frame["response"].astype(str).str.strip()
-    unknown = sorted(set(labels_raw).difference(LABEL_MAP))
-    if unknown:
-        raise ValueError(f"Unexpected Haradhvala response labels: {unknown}")
-    labels = labels_raw.map(LABEL_MAP).astype("int8")
+    labels = frame["response"].astype("string").str.strip()
+    unknown = sorted(set(labels.dropna()).difference(ALLOWED_RAW_LABEL_CODES))
+    if unknown or labels.isna().any():
+        raise ValueError(f"Unexpected or missing raw Haradhvala response labels: {unknown}")
+    product = pd.to_numeric(frame["Product"], errors="coerce")
+    if product.isna().any() or not set(product.astype(int)).issubset({0, 1}):
+        raise ValueError("Haradhvala Product codes must be 0/1 for this source export.")
+    if not (product.astype(float) == product.astype(int)).all():
+        raise ValueError("Haradhvala Product codes must be integers.")
 
     feature_columns = [
         column for column in frame.columns
@@ -89,10 +86,9 @@ def load_haradhvala(path: Path) -> tuple[pd.DataFrame, pd.Series, dict[str, Any]
         raise ValueError("Haradhvala features contain non-finite values.")
     if ((values < 0) | (values > 1)).any():
         raise ValueError("Haradhvala cell-frequency features must lie within [0, 1].")
-    if labels.nunique() != 2 or labels.value_counts().min() < 2:
-        raise ValueError("Haradhvala requires at least two records in each response class.")
 
-    product_codes = frame["Product"].astype(str).value_counts().sort_index().to_dict()
+    label_counts = labels.value_counts().sort_index().to_dict()
+    product_counts = product.astype(int).astype(str).value_counts().sort_index().to_dict()
     metadata = {
         "source_file": str(path),
         "source_file_bytes": int(path.stat().st_size),
@@ -100,189 +96,139 @@ def load_haradhvala(path: Path) -> tuple[pd.DataFrame, pd.Series, dict[str, Any]
         "patient_count": int(len(frame)),
         "unique_sample_count": int(frame["sample_id"].nunique()),
         "feature_count": int(len(feature_columns)),
-        "response_counts": {
-            "R_responder": int((labels == 1).sum()),
-            "NR_non_responder": int((labels == 0).sum()),
+        "raw_response_code_counts": {
+            str(key): int(value) for key, value in label_counts.items()
         },
-        "product_code_counts_unmapped": {
-            str(key): int(value) for key, value in product_codes.items()
+        "response_semantics": "UNRESOLVED_SOURCE_CONFLICT; raw codes preserved only",
+        "public_model_notebook_mapping": (
+            "AmitLab external-test notebook maps R=1 and NR=0, "
+            "but does not state the clinical definition of R."
+        ),
+        "later_source_cohort_definition": (
+            "The 2025 Nature Communications follow-up of the same 32-patient "
+            "ZUMA-1 cohort defines LtR as long-term response >1 year, R as "
+            "relapse within 6 months, and NR as stable/progressive disease at "
+            "1 month. The 20-row binary export does not provide a row-level "
+            "mapping between its R/NR codes and those three categories."
+        ),
+        "product_code_counts": {
+            str(key): int(value) for key, value in product_counts.items()
         },
-        "product_code_mapping": "UNRESOLVED; Product is not used as a model feature",
-        "response_semantics": {
-            "R": "Responder",
-            "NR": "Non-responder",
-            "definition": (
-                "Responders had no radiographic relapse by six months; "
-                "non-responders had no initial response at day 28 or progressed "
-                "before the six-month follow-up window."
-            ),
-            "source": "Haradhvala et al., Nature Medicine (2022), Methods"
-        },
+        "product_codebook_in_public_notebook": "GIL=0; NOV=1",
+        "product_identity_crosswalk": "NOT_VERIFIED_AGAINST_PATIENT_SUPPLEMENT",
         "features": feature_columns,
     }
     return features, labels, metadata
 
 
-def bootstrap_auc_interval(
-    labels: np.ndarray, probabilities: np.ndarray, iterations: int, seed: int
-) -> tuple[list[float] | None, int]:
-    """Patient-level bootstrap interval for the external-study AUC."""
-    rng = np.random.default_rng(seed)
-    scores: list[float] = []
-    n = len(labels)
-    for _ in range(iterations):
-        indexes = rng.integers(0, n, size=n)
-        sampled = labels[indexes]
-        if np.unique(sampled).size < 2:
-            continue
-        scores.append(float(roc_auc_score(sampled, probabilities[indexes])))
-    if len(scores) < max(20, iterations // 10):
-        return None, len(scores)
-    low, high = np.quantile(np.asarray(scores), [0.025, 0.975])
-    return [round(float(low), 4), round(float(high), 4)], len(scores)
-
-
-def run_analysis(
+def run_audit(
     training_path: Path = DEFAULT_TRAIN,
     validation_path: Path = DEFAULT_VALIDATION,
     output_path: Path = DEFAULT_OUTPUT,
-    bootstrap_iterations: int = 5000,
-    seed: int = 20261217,
 ) -> dict[str, Any]:
-    """Fit on GSE267097 only and score the locked Haradhvala baseline cohort."""
-    if bootstrap_iterations < 100:
-        raise ValueError("Use at least 100 bootstrap iterations for a report.")
-
-    train_frame, train_labels, train_metadata = load_gse267097(training_path)
-    validation_frame, validation_labels, validation_metadata = load_haradhvala(
-        validation_path
-    )
+    """Write a hash-bound feature-compatibility audit; never train or score."""
+    train_frame, _, train_metadata = load_gse267097(training_path)
+    validation_frame, _, validation_metadata = load_haradhvala(validation_path)
     shared = exact_shared_features(
         list(train_frame.columns), list(validation_frame.columns)
     )
     if len(shared) != 14:
         raise ValueError(
-            "Expected 14 exact-name shared cell-frequency features; "
+            "Expected 14 exact-name shared PBMC features; "
             f"observed {len(shared)}: {shared}"
         )
-
-    # No feature selection, normalization, imputation or threshold tuning is
-    # performed on the Haradhvala validation cohort.
-    model = build_model()
-    model.fit(train_frame[shared], train_labels)
-    probabilities = model.predict_proba(validation_frame[shared])[:, 1]
-    predictions = (probabilities >= 0.5).astype("int8")
-    truth = validation_labels.to_numpy(dtype="int8")
-    tn, fp, fn, tp = confusion_matrix(truth, predictions, labels=[0, 1]).ravel()
-    auc_ci, valid_bootstrap = bootstrap_auc_interval(
-        truth, probabilities, bootstrap_iterations, seed
-    )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     report = {
         "schema_version": 1,
-        "analysis_id": "HARADHVALA_GSE197268_PBMC_EXACT_FEATURE_TRANSFER",
-        "analysis_status": "COMPLETED_RESEARCH_ONLY",
+        "audit_id": "HARADHVALA_GSE197268_PBMC_FEATURE_COMPATIBILITY",
+        "audit_status": "BLOCKED_PENDING_PATIENT_AND_ENDPOINT_CROSSWALK",
+        "scope": "research_only",
         "clinical_use": False,
+        "model_training_performed": False,
+        "predictions_generated": False,
+        "performance_metrics_computed": False,
         "model_promotion": "BLOCKED",
-        "interpretation": (
-            "Exploratory cross-study PBMC feature-transfer evaluation. "
-            "This is not plasma cfRNA validation, not clinical validation, "
-            "and not sufficient by itself to pass the TRL-5 response gate."
+        "summary": (
+            "The public derived Haradhvala table has 14 exact-name feature "
+            "matches to GSE267097. It is not approved for model fitting or "
+            "performance reporting because raw R/NR codes cannot be reconciled "
+            "to the source cohort's three clinical outcome groups at patient level."
         ),
-        "training": {
+        "training_reference": {
             "accession": "GSE267097",
-            "patient_count": int(len(train_labels)),
-            "response_counts": {
-                "R_responder": int((train_labels == 1).sum()),
-                "NR_non_responder": int((train_labels == 0).sum()),
-            },
-            "endpoint": "response_1m_or_3m",
-            "evaluation_role": "training_cohort_only",
+            "patient_count_after_source_notebook_exclusions": int(train_metadata["analysis_records"]),
+            "feature_count": int(train_metadata["feature_count"]),
             "source_file_sha256": train_metadata["source_file_sha256"],
+            "permitted_role": "schema reference only; no model fit performed",
         },
-        "validation": {
+        "candidate": {
             "accession": "GSE197268",
             "study": "Haradhvala et al., Nature Medicine 2022",
-            "patient_count": int(len(validation_labels)),
-            "response_counts": validation_metadata["response_counts"],
-            "endpoint": "six_month radiographic relapse / initial response definition",
-            "evaluation_role": "independent_study_holdout",
-            "source_file_sha256": validation_metadata["source_file_sha256"],
-            "identity_overlap": (
-                "NOT_VERIFIED: the public pseudonymous identifiers are from "
-                "different namespaces; no direct cross-study patient crosswalk "
-                "is available in the staged files."
-            ),
-            "product_code_counts_unmapped": validation_metadata[
-                "product_code_counts_unmapped"
+            "available_baseline_rows": validation_metadata["patient_count"],
+            "published_donors": 32,
+            "geo_sample_records": 109,
+            "raw_response_code_counts": validation_metadata["raw_response_code_counts"],
+            "response_semantics": validation_metadata["response_semantics"],
+            "product_code_counts": validation_metadata["product_code_counts"],
+            "product_codebook_in_public_notebook": validation_metadata[
+                "product_codebook_in_public_notebook"
             ],
-            "product_code_mapping": "UNRESOLVED; no product-stratified claims",
+            "product_identity_crosswalk": validation_metadata[
+                "product_identity_crosswalk"
+            ],
+            "source_file_sha256": validation_metadata["source_file_sha256"],
         },
-        "feature_contract": {
-            "feature_count": len(shared),
+        "feature_compatibility": {
+            "exact_shared_feature_count": len(shared),
             "exact_shared_features": shared,
-            "pDC_alias_candidate_excluded": {
+            "pdc_alias_candidate_excluded": {
                 "training_name": "pDCs",
-                "validation_name": "pDC",
-                "reason": "Not included until feature definition equivalence is source-verified."
+                "candidate_name": "pDC",
+                "reason": "Feature equivalence and units have not been verified.",
             },
-            "unmatched_validation_features": [
+            "unmatched_candidate_features": [
                 name for name in validation_frame.columns if name not in train_frame.columns
             ],
             "unmatched_training_features": [
                 name for name in train_frame.columns if name not in validation_frame.columns
             ],
-            "harmonization": (
-                "Exact-name overlap of numeric baseline PBMC cell-frequency features; "
-                "assay processing and feature-unit equivalence still require expert review."
+            "interpretation": (
+                "Exact column-name overlap only; biological feature definition, "
+                "normalization, units and sample-level crosswalk still need review."
             ),
         },
-        "model": {
-            "estimator": "GSE267097 fixed LogisticRegression pipeline",
-            "preprocessing": "Training-fitted median imputation and StandardScaler",
-            "class_weight": "balanced",
-            "threshold": 0.5,
-            "feature_selection_on_validation": False,
-            "threshold_tuning_on_validation": False,
-        },
-        "metrics": {
-            "roc_auc": round(float(roc_auc_score(truth, probabilities)), 4),
-            "roc_auc_patient_bootstrap_95_ci": auc_ci,
-            "bootstrap_iterations": bootstrap_iterations,
-            "valid_bootstrap_iterations": valid_bootstrap,
-            "average_precision": round(float(average_precision_score(truth, probabilities)), 4),
-            "accuracy": round(float(accuracy_score(truth, predictions)), 4),
-            "balanced_accuracy": round(float(balanced_accuracy_score(truth, predictions)), 4),
-            "sensitivity": round(float(tp / (tp + fn)), 4) if (tp + fn) else None,
-            "specificity": round(float(tn / (tn + fp)), 4) if (tn + fp) else None,
-            "brier_score": round(float(brier_score_loss(truth, probabilities)), 4),
-            "confusion_matrix": {
-                "true_negative": int(tn),
-                "false_positive": int(fp),
-                "false_negative": int(fn),
-                "true_positive": int(tp),
-            },
-        },
-        "limitations": [
-            "The 20-row Haradhvala file is the available baseline feature subset, not all 32 study participants or all 109 GEO samples.",
-            "The Haradhvala six-month endpoint differs from GSE267097 response_1m_or_3m; this is endpoint-near transportability evidence, not an exact endpoint replication.",
-            "Patient identity overlap cannot be ruled out from pseudonymous IDs alone.",
-            "Product codes 0/1 are not mapped to axi-cel/tisa-cel in this analysis; no product-stratified performance is claimed.",
-            "Only 14 exact-name shared features are used; the pDC/pDCs candidate alias is excluded.",
-            "The 20-patient validation set is small and uncertainty is substantial.",
-            "The cohort is PBMC-derived and cannot validate the plasma cfRNA response model.",
-            "This result does not qualify CRS, ICANS or ICAHT predictors."
+        "blocking_reasons": [
+            "The source cohort has three outcome categories (LtR, R, NR), but the derived 20-row export contains only binary R/NR codes.",
+            "The public binary-test notebook maps R=1 and NR=0 but does not define R's clinical meaning.",
+            "A 2025 follow-up article on the same 32-patient source cohort explicitly defines R as relapsed, not responder.",
+            "No patient-level crosswalk maps the derived 20 sample aliases to the three published clinical outcome categories.",
+            "Cross-study patient overlap with the GSE267097 training set has not been checked.",
+            "Only 20 of the 32 published donors appear in the derived feature export.",
+        ],
+        "required_before_any_scoring": [
+            "Obtain the source patient-level supplement and an authorized subject-ID mapping.",
+            "Reconcile every one of the 20 derived sample IDs with the original 32-patient outcome categories.",
+            "Predefine the exact endpoint and binary reduction (e.g. durable responder vs relapse/non-responder) before scoring.",
+            "Check identity overlap with GSE267097 and verify assay, cell-frequency definitions and units.",
+            "Only then create a new locked analysis plan; do not reuse this cohort for feature or threshold tuning.",
         ],
         "provenance": {
             "training_source": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE267097",
-            "validation_source": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE197268",
+            "candidate_source": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE197268",
             "original_publication": "https://www.nature.com/articles/s41591-022-01959-0",
+            "follow_up_outcome_definition": "https://www.nature.com/articles/s41467-025-59904-x",
             "feature_export_source": "https://github.com/AmitLab/CAR_T",
-            "original_study_repository": "https://github.com/getzlab/Haradhvala_et_al_2022",
-            "analysis_code_sha256": sha256_file(Path(__file__)),
+            "binary_test_notebook": (
+                "https://github.com/AmitLab/CAR_T/blob/main/"
+                "fig4/prediction_notebooks/CAR_T_experiment_rev.ipynb"
+            ),
+            "source_analysis_repository": "https://github.com/getzlab/Haradhvala_et_al_2022",
+            "source_file_sha256": validation_metadata["source_file_sha256"],
+            "audit_script_sha256": sha256_file(Path(__file__)),
         },
     }
+    report["source_file_sha256"] = validation_metadata["source_file_sha256"]
     output_path.write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
@@ -297,15 +243,11 @@ def main() -> None:
     parser.add_argument("--training-data", type=Path, default=DEFAULT_TRAIN)
     parser.add_argument("--validation-data", type=Path, default=DEFAULT_VALIDATION)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--bootstrap-iterations", type=int, default=5000)
-    parser.add_argument("--seed", type=int, default=20261217)
     args = parser.parse_args()
-    run_analysis(
+    run_audit(
         training_path=args.training_data,
         validation_path=args.validation_data,
         output_path=args.output,
-        bootstrap_iterations=args.bootstrap_iterations,
-        seed=args.seed,
     )
 
 

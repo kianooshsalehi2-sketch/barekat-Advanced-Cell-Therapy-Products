@@ -147,3 +147,8 @@ The independent validation report contract is documented in [the JSON Schema](da
 - A non-API T-ICAHT computation utility is available at src/barekat_cell_therapy/research/icaht.py. It operates on de-identified longitudinal platelet data and is tested for thresholds, duration, interpolation, censoring, invalid inputs and incomplete windows.
 - The utility follows the public Shouval Lab README/R-code variant and exposes an unresolved discrepancy with the published table (late-window observation counts and strict versus inclusive thresholds). Hematology adjudication is required; the code is not clinical decision support.
 - A seven-center, 245-patient Dutch CD19/axi-cel hematotoxicity cohort is registered as a controlled-access candidate only. No patient-level data, permission or daily platelet-series availability is claimed.
+
+
+## Haradhvala/GSE197268 label guard (2026-12-17)
+
+CellForge audits the exact-name PBMC feature overlap (14 columns) with GSE267097 but does not train or score against the 20-row derived export. The source study has three clinical categories (long-term response, relapse, non-response); the derived export reduces them to R/NR without a verified row-level mapping. A follow-up paper defines R as relapsed, while the public binary-test notebook maps R=1 without stating its clinical meaning. Until the patient-level crosswalk is reconciled, no Haradhvala AUC or validation claim is permitted.
