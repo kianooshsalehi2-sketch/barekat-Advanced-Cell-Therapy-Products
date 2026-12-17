@@ -406,3 +406,50 @@ def test_phi_database_migration_encrypts_existing_plaintext_rows(tmp_path, monke
         assert vector_column[4] is None, "plaintext server default must be removed after encryption"
 
     engine.dispose()
+
+
+def test_storage_service_rejects_path_traversal_and_unapproved_namespaces(tmp_path, monkeypatch):
+    from barekat_cell_therapy.core import storage
+
+    cfg = SimpleNamespace(
+        phi_encryption_enabled=True,
+        phi_encryption_active_key_id="storage-key",
+        phi_encryption_keys_json=(
+            '{"storage-key":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}'
+        ),
+        storage_backend="local",
+        app_env="development",
+        local_storage_dir=str(tmp_path),
+        s3_bucket="cellforge-test",
+        s3_endpoint="http://unused",
+        s3_access_key="unused",
+        s3_secret_key="unused",
+        s3_region="us-east-1",
+    )
+    monkeypatch.setattr(storage, "get_settings", lambda: cfg)
+    service = storage.StorageService()
+
+    for valid_key in (
+        "profiles/PATIENT_1.json",
+        "car-designs/CAR_1.json",
+        "simulations/SIM_1.json",
+        "protocols/PATIENT_1/CAR_1.json",
+    ):
+        assert storage._validate_object_key(valid_key) == valid_key
+
+    for invalid_key in (
+        "../escape.json",
+        "/profiles/PATIENT_1.json",
+        "profiles/../../escape.json",
+        "profiles/..%2fescape.json",
+        "profiles\\\\PATIENT_1.json",
+        "exports/PATIENT_1.json",
+        "protocols/PATIENT_1/../../escape.json",
+        "profiles/PATIENT_1.txt",
+    ):
+        with pytest.raises(ValueError):
+            service.upload_bytes(b"must-not-be-written", invalid_key)
+        with pytest.raises(ValueError):
+            service.download_bytes(invalid_key)
+
+    assert not (tmp_path.parent / "escape.json").exists()
