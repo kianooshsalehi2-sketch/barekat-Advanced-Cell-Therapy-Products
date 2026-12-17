@@ -161,6 +161,21 @@ def process_gse325315(root: Path, output_root: Path) -> dict[str, Any]:
         raise FileNotFoundError("GSE325315 count matrix or reconciled patient crosswalk is missing")
 
     crosswalk = read_csv(crosswalk_path)
+    if not crosswalk:
+        raise ValueError("GSE325315 patient outcome crosswalk is empty")
+    patient_field = (
+        "patient_id_pseudonym"
+        if "patient_id_pseudonym" in crosswalk[0]
+        else "subject_id_pseudonym"
+    )
+    if any(not row.get(patient_field, "").strip() for row in crosswalk):
+        raise ValueError(f"GSE325315 crosswalk has blank {patient_field} values")
+    # GEO's reconciled GSE325315 file uses subject_id_pseudonym; normalize it
+    # to the pipeline's common patient_id_pseudonym key without losing source fields.
+    crosswalk = [
+        {**row, "patient_id_pseudonym": row[patient_field].strip()}
+        for row in crosswalk
+    ]
     crosswalk_by_sample = {row["matrix_column"].strip().lower(): row for row in crosswalk}
     if len(crosswalk_by_sample) != len(crosswalk):
         raise ValueError("GSE325315 crosswalk has duplicate matrix sample identifiers")
