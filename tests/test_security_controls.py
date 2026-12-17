@@ -964,3 +964,11 @@ def test_hsts_header_is_added_only_for_production(monkeypatch):
 
     response = TestClient(app).get("/api/v1/health")
     assert response.headers["Strict-Transport-Security"] == "max-age=31536000"
+
+
+def test_production_requires_aws_kms_for_phi_data_keys():
+    values = _valid_production_settings_values()
+    with pytest.raises(ValueError, match="PHI_ENCRYPTION_KEY_PROVIDER=aws_kms"):
+        Settings(**{**values, "phi_encryption_key_provider": "env"})
+    with pytest.raises(ValueError, match="PHI_ENCRYPTION_KMS_KEY_ID and AWS_REGION"):
+        Settings(**{**values, "aws_region": ""})
