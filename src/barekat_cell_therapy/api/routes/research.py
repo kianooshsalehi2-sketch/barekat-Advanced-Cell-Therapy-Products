@@ -82,6 +82,11 @@ PUBLIC_FIELDS = (
     "reported_external_auc",
     "product_code_mapping",
     "data_access",
+    "development_center_count",
+    "external_validation_patient_count",
+    "external_validation_cohort_count",
+    "external_validation_cohorts",
+    "source_code_url",
 )
 
 
