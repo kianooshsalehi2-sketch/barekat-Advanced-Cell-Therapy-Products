@@ -17,7 +17,7 @@ def get_model_governance() -> dict:
     return model_governance(load_registry())
 
 @router.get("/ml/registry", response_model=ModelRegistryResponse)
-def get_registry(_: User | None = Depends(require_role("viewer"))) -> ModelRegistryResponse:
+def get_registry(_: User | None = Depends(require_role("scientist"))) -> ModelRegistryResponse:
     reg = load_registry()
     selected = reg.get("production_version") or "v2"
     return ModelRegistryResponse(production_version=reg.get("production_version"), versions=reg.get("versions", []), governance=model_governance(reg, version=selected))
