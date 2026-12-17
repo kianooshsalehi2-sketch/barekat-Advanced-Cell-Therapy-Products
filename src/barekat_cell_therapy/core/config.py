@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     # Auth
     secret_key: str = "barekat-cell-therapy-dev-secret-change-me"
     bootstrap_admin_token: str = ""
-    access_token_expire_minutes: int = 480
+    access_token_expire_minutes: int = 60
     auth_required: bool = False
 
     # ML Models
@@ -88,6 +88,34 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "BOOTSTRAP_ADMIN_TOKEN must be configured with at least 32 characters "
                     "in staging and production"
+                )
+            if not self.audit_log_enabled:
+                raise ValueError("AUDIT_LOG_ENABLED must be true in staging and production")
+            if not 1 <= self.access_token_expire_minutes <= 60:
+                raise ValueError(
+                    "ACCESS_TOKEN_EXPIRE_MINUTES must be between 1 and 60 in staging/production"
+                )
+            if self.storage_backend != "s3":
+                raise ValueError(
+                    "STORAGE_BACKEND must use managed S3-compatible storage in staging/production"
+                )
+            if (
+                not self.s3_access_key
+                or self.s3_access_key.strip().lower() in {"barekat", "minioadmin"}
+                or len(self.s3_secret_key) < 32
+                or self.s3_secret_key.strip().lower() in {"barekatsecret", "minioadmin"}
+            ):
+                raise ValueError(
+                    "S3_ACCESS_KEY and S3_SECRET_KEY must be non-default credentials "
+                    "in staging and production"
+                )
+            if (
+                "localhost" in self.database_url.lower()
+                or "127.0.0.1" in self.database_url
+                or "barekat:barekat@" in self.database_url.lower()
+            ):
+                raise ValueError(
+                    "DATABASE_URL must use non-default remote credentials in staging/production"
                 )
         return self
 
