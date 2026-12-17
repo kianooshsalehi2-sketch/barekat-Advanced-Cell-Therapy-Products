@@ -46,10 +46,12 @@ A strict intake contract is added for a separate **CD19 surface-expression resea
 
 The validator rejects:
 - RNA-seq or IHC values used as flow-cytometry values;
-- post-infusion samples;
+- post-infusion samples and mixed pre-treatment collection timepoints;
 - generic CARv1/v2/v3 simulator labels;
-- missing measurements, repeated patient rows, inconsistent source-defined units or undefined endpoints;
-- external cohorts that share patients, source studies or centers with development data.
+- missing measurements, repeated patient rows, inconsistent source-defined units or assay protocols, and undefined endpoints;
+- external cohorts that share direct patient identifiers, source studies or centers with development data.
+
+The validator also requires the same source-defined unit and documented assay protocol across cohorts. A zero direct ID overlap is not proof of no shared participants when studies use local pseudonyms; an approved cross-study identity crosswalk is still required.
 
 The validator checks schema eligibility only. It does not fit a model, calculate validation metrics, grant data permission or establish clinical validity. Its tests use synthetic schema fixtures strictly to test rejection/acceptance logic; they are not clinical evidence.
 
@@ -81,6 +83,13 @@ Budka et al. report 580 axi-cel discovery patients and an independent 203-patien
 - DOI: 10.1038/s41591-026-04707-w
 - https://www.nature.com/articles/s41591-026-04707-w
 - This is a separate product-phenotype model track, not v2-compatible tumor-antigen/HLA data. Access to individual-level data is subject to the published researcher-request process.
+
+### BCMA antigen-density cohort — single-center candidate
+
+Rana et al., *Blood Cancer Journal* (2026), DOI 10.1038/s41408-026-01474-2, report a single-center Stanford cohort of 76 RRMM patients with BCMA measurements at baseline and/or relapse. Baseline BCMA was available in 70 patients using flow cytometry, IHC, or both; normalized flow MFI and IHC H-score were not concordant. Higher baseline flow BCMA was associated with deeper response and longer TTP in the source analysis. The data are available on reasonable request to the corresponding author.
+
+- https://www.nature.com/articles/s41408-026-01474-2
+- This is a strong candidate for a separate BCMA-specific RRMM research track, not a v2-compatible dataset and not independent external validation: it is single-center, and flow and IHC measurements must remain separate. No patient-level data or permission has been obtained.
 
 ## Required next external inputs
 
