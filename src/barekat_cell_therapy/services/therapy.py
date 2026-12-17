@@ -271,7 +271,11 @@ RESEARCH_USE_NOTICE = (
 
 
 def _research_inference_source(source: str | None) -> str:
-    if source in {"ml_model_research_only", "heuristic_research_only"}:
+    if source in {
+        "ml_model_research_only",
+        "heuristic_research_only",
+        "heuristic_incomplete_v2_inputs_research_only",
+    }:
         return source
     if source and source.startswith("ml_model"):
         return "ml_model_research_only"
