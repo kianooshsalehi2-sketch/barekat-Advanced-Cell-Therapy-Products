@@ -211,6 +211,8 @@ def test_production_rejects_loopback_redis_even_with_strong_password():
     ):
         with pytest.raises(ValueError):
             Settings(**{**base, field: url})
+    with pytest.raises(ValueError, match="TRUSTED_PROXY_IPS"):
+        Settings(**{**base, "trusted_proxy_ips": "not-a-valid-cidr"})
 
 
 def test_phi_object_migration_is_scoped_and_idempotent(tmp_path, monkeypatch):
