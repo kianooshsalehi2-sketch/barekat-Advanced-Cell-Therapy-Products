@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "product": "CellForge",
   "evidence_type": "ci_generated_research_only_evaluation",
   "source": {
@@ -9,16 +9,26 @@
     "doi": "10.1016/j.xcrm.2026.103176"
   },
   "execution": {
-    "workflow_run_id": 50064016026,
-    "workflow_run_url": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50064016026",
+    "workflow_run_id": 50064642711,
+    "workflow_run_url": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50064642711",
     "product_branch": "security/stage-9-hardening",
-    "product_commit": "7e1d19f38ce9472c83df00b9fdb644b07fe15890",
+    "product_commit_evaluated": "c94d8978c0b3c935892b4a2599957dac1579cd83",
+    "product_commit_containing_summary": "bc3696773836bbb08323d322cd08b7bd639ab289",
     "job": "GSE325315 cfRNA research baseline (separate from v2)",
-    "conclusion": "success",
+    "job_conclusion": "success",
     "lint": "success",
     "unit_tests": "success",
-    "docker_compose_staging_smoke": "success",
-    "security_workflow": "success"
+    "trl5_software_harness": "success",
+    "data_integrity_audit": "success",
+    "existing_pbmc_research_job": "success",
+    "security_workflow": "success",
+    "docker_compose_staging_job_at_snapshot": "in_progress"
+  },
+  "artifact": {
+    "name": "gse325315-cfrna-research-evidence",
+    "id": 17121263110,
+    "url": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50064642711/artifacts/17121263110",
+    "zip_sha256": "2061aa030e4203bb23ef24c52d416f702b687c2e17f4c7884b83dd1010852a6c"
   },
   "dataset_audit": {
     "patients": 91,
@@ -55,45 +65,50 @@
     "holdout_n": 35,
     "split_type": "locked_within_study_cohort_holdout",
     "not_multicenter_external_validation": true,
+    "algorithm": "L1 logistic regression with version-aware scikit-learn parameterization",
+    "preprocessing": "per-sample library-size log2(CPM + 0.5); StandardScaler fitted only in training folds",
+    "inner_cv": "5-fold stratified CV within discovery cohort",
     "results": {
       "LN_C1_C2_to_C3": {
         "train_n": 56,
         "test_n": 35,
-        "auc": 0.772,
+        "auc": 0.768,
         "auc_bootstrap_95_ci": [
-          0.6,
-          0.924
+          0.544,
+          0.952
         ],
-        "sensitivity_at_0_5": 0.84,
-        "specificity_at_0_5": 0.6,
-        "balanced_accuracy_at_0_5": 0.72,
-        "brier": 0.2064,
+        "accuracy": 0.8571,
+        "sensitivity": 0.92,
+        "specificity": 0.7,
+        "balanced_accuracy": 0.81,
+        "brier": 0.1608,
         "train_prevalence_brier_baseline": 0.2044,
         "confusion_matrix": {
-          "tn": 6,
-          "fp": 4,
-          "fn": 4,
-          "tp": 21
+          "tn": 7,
+          "fp": 3,
+          "fn": 2,
+          "tp": 23
         }
       },
       "LN_C2_PRE_only_to_C3": {
         "train_n": 28,
         "test_n": 35,
-        "auc": 0.732,
+        "auc": 0.748,
         "auc_bootstrap_95_ci": [
-          0.5319,
-          0.916
+          0.516,
+          0.952
         ],
-        "sensitivity_at_0_5": 0.64,
-        "specificity_at_0_5": 0.7,
-        "balanced_accuracy_at_0_5": 0.67,
-        "brier": 0.2288,
+        "accuracy": 0.7143,
+        "sensitivity": 0.8,
+        "specificity": 0.5,
+        "balanced_accuracy": 0.65,
+        "brier": 0.168,
         "train_prevalence_brier_baseline": 0.2092,
         "confusion_matrix": {
-          "tn": 7,
-          "fp": 3,
-          "fn": 9,
-          "tp": 16
+          "tn": 5,
+          "fp": 5,
+          "fn": 5,
+          "tp": 20
         }
       },
       "FMAC_C1_C2_to_C3": {
@@ -104,84 +119,88 @@
           0.544,
           0.9161
         ],
-        "sensitivity_at_0_5": 0.6,
-        "specificity_at_0_5": 0.8,
-        "balanced_accuracy_at_0_5": 0.7,
-        "brier": 0.2177,
+        "accuracy": 0.6571,
+        "sensitivity": 0.68,
+        "specificity": 0.6,
+        "balanced_accuracy": 0.64,
+        "brier": 0.2068,
         "train_prevalence_brier_baseline": 0.2044,
         "confusion_matrix": {
-          "tn": 8,
-          "fp": 2,
-          "fn": 10,
-          "tp": 15
+          "tn": 6,
+          "fp": 4,
+          "fn": 8,
+          "tp": 17
         }
       },
       "FMAC_C2_PRE_only_to_C3": {
         "train_n": 28,
         "test_n": 35,
-        "auc": 0.692,
+        "auc": 0.676,
         "auc_bootstrap_95_ci": [
-          0.5,
-          0.856
+          0.4799,
+          0.852
         ],
-        "sensitivity_at_0_5": 0.56,
-        "specificity_at_0_5": 0.4,
-        "balanced_accuracy_at_0_5": 0.48,
-        "brier": 0.2572,
+        "accuracy": 0.5714,
+        "sensitivity": 0.64,
+        "specificity": 0.4,
+        "balanced_accuracy": 0.52,
+        "brier": 0.2323,
         "train_prevalence_brier_baseline": 0.2092,
         "confusion_matrix": {
           "tn": 4,
           "fp": 6,
-          "fn": 11,
-          "tp": 14
+          "fn": 9,
+          "tp": 16
         }
       },
       "TEX_C1_C2_to_C3": {
         "train_n": 56,
         "test_n": 35,
-        "auc": 0.488,
+        "auc": 0.532,
         "auc_bootstrap_95_ci": [
-          0.28,
-          0.712
+          0.3119,
+          0.74
         ],
-        "sensitivity_at_0_5": 0.72,
-        "specificity_at_0_5": 0.4,
-        "balanced_accuracy_at_0_5": 0.56,
-        "brier": 0.2433,
+        "accuracy": 0.6571,
+        "sensitivity": 0.84,
+        "specificity": 0.2,
+        "balanced_accuracy": 0.52,
+        "brier": 0.2864,
         "train_prevalence_brier_baseline": 0.2044,
         "confusion_matrix": {
-          "tn": 4,
-          "fp": 6,
-          "fn": 7,
-          "tp": 18
+          "tn": 2,
+          "fp": 8,
+          "fn": 4,
+          "tp": 21
         }
       },
       "TEX_C2_PRE_only_to_C3": {
         "train_n": 28,
         "test_n": 35,
-        "auc": 0.488,
+        "auc": 0.48,
         "auc_bootstrap_95_ci": [
-          0.276,
-          0.708
+          0.264,
+          0.7
         ],
-        "sensitivity_at_0_5": 0.48,
-        "specificity_at_0_5": 0.5,
-        "balanced_accuracy_at_0_5": 0.49,
-        "brier": 0.2594,
+        "accuracy": 0.5714,
+        "sensitivity": 0.68,
+        "specificity": 0.3,
+        "balanced_accuracy": 0.49,
+        "brier": 0.2664,
         "train_prevalence_brier_baseline": 0.2092,
         "confusion_matrix": {
-          "tn": 5,
-          "fp": 5,
-          "fn": 13,
-          "tp": 12
+          "tn": 3,
+          "fp": 7,
+          "fn": 8,
+          "tp": 17
         }
       }
     },
     "interpretation": [
-      "LN signature has the highest observed locked-holdout AUC among the evaluated signatures.",
+      "LN had the highest observed locked-holdout AUC in the current-head run.",
       "Bootstrap intervals remain wide because the holdout contains only 35 patients.",
-      "LN and FMAC Brier scores are not better than the training-prevalence baseline in this evaluation.",
-      "TEX signature performance is near chance in the locked holdout.",
+      "For LN, Brier was lower than the training-prevalence baseline in this run; this is not a full calibration validation.",
+      "FMAC Brier values were close to or worse than the prevalence baseline; TEX was near chance.",
       "Cohort-2-only analysis is a small timepoint-matched sensitivity analysis, not a separately recruited external cohort."
     ]
   },
