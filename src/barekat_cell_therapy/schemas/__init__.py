@@ -53,6 +53,11 @@ class CarDesignResponse(BaseModel):
     scfv_affinity: float | None = None
     costimulatory_domains: list[str] = Field(default_factory=list)
     design_summary: dict = Field(default_factory=dict)
+    research_only: bool = True
+    clinical_use_allowed: bool = False
+    treatment_decision_support_allowed: bool = False
+    validation_status: str = "not_established"
+    use_notice: str = "RESEARCH ONLY: not validated for diagnosis or treatment decisions."
     created_at: datetime | None = None
 
 
@@ -122,6 +127,11 @@ class ProtocolResponse(BaseModel):
     transduction_efficiency: float | None = None
     target_cell_dose: float | None = None
     steps: list[dict] = Field(default_factory=list)
+    research_only: bool = True
+    clinical_use_allowed: bool = False
+    treatment_decision_support_allowed: bool = False
+    validation_status: str = "not_established"
+    use_notice: str = "RESEARCH ONLY: not validated for diagnosis or treatment decisions."
     created_at: datetime | None = None
 
 
@@ -139,6 +149,11 @@ class TherapyPlanResponse(BaseModel):
     design: CarDesignResponse
     simulation: SimulationResponse
     protocol: ProtocolResponse
+    research_only: bool = True
+    clinical_use_allowed: bool = False
+    treatment_decision_support_allowed: bool = False
+    validation_status: str = "not_established"
+    use_notice: str = "RESEARCH ONLY: not validated for diagnosis or treatment decisions."
 
 
 class BatchSimulateRequest(BaseModel):

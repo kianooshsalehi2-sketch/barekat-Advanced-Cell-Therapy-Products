@@ -2,7 +2,7 @@
 
 Base: `/api/v1` — Docs: `/docs` — Dashboard: `/dashboard/` — Metrics: `/metrics`
 
-**Global restriction:** CellForge v2 is research-only. Model-dependent simulation routes require scientist access; the clinician role cannot invoke them. Responses expose clinical_use_allowed=false and treatment_decision_support_allowed=false. No generated output is a treatment recommendation.
+**Global restriction:** CellForge v2 is research-only. CAR design, model-dependent simulation, protocol-draft, batch and end-to-end plan routes require scientist access; the clinician role cannot invoke them. Design, simulation, protocol and composed-plan responses expose clinical_use_allowed=false and treatment_decision_support_allowed=false. No generated output is a treatment recommendation.
 
 ## Health
 
@@ -29,7 +29,7 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 |--------|------|-------------|
 | POST | `/patients/` | Register profile |
 | GET | `/patients/{id}` | Details |
-| POST | `/designs/` | CAR design |
+| POST | `/designs/` | Research-only CAR design (scientist+) |
 | GET | `/designs/{id}` | Design details |
 | POST | `/simulations/` | Research-only simulation (scientist+) |
 | GET | `/simulations/{id}` | Result |

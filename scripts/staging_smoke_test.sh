@@ -126,6 +126,9 @@ assert sim['inference_source'] == 'ml_model_research_only', sim
 assert sim['research_only'] is True and sim['clinical_use_allowed'] is False, sim
 assert sim['treatment_decision_support_allowed'] is False, sim
 assert sim['clinical_narrative'] is None, sim
+assert plan['design']['research_only'] is True and plan['design']['clinical_use_allowed'] is False, plan
+assert plan['protocol']['research_only'] is True and plan['protocol']['clinical_use_allowed'] is False, plan
+assert plan['research_only'] is True and plan['treatment_decision_support_allowed'] is False, plan
 assert sim['explanation']['model_version'] == 'v2', sim
 assert 0.0 <= sim['response_probability'] <= 1.0, sim
 assert plan['protocol']['steps'], plan

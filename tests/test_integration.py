@@ -49,6 +49,15 @@ def test_end_to_end_plan_uses_trained_model(client):
     assert body["simulation"]["clinical_use_allowed"] is False
     assert body["simulation"]["treatment_decision_support_allowed"] is False
     assert body["simulation"]["clinical_narrative"] is None
+    assert body["design"]["research_only"] is True
+    assert body["design"]["clinical_use_allowed"] is False
+    assert body["design"]["treatment_decision_support_allowed"] is False
+    assert body["protocol"]["research_only"] is True
+    assert body["protocol"]["clinical_use_allowed"] is False
+    assert body["protocol"]["treatment_decision_support_allowed"] is False
+    assert body["research_only"] is True
+    assert body["clinical_use_allowed"] is False
+    assert body["treatment_decision_support_allowed"] is False
     assert body["simulation"]["explanation"]["method"] == "occlusion"
     assert 0 <= body["simulation"]["response_probability"] <= 1
     assert body["protocol"]["steps"]
@@ -88,6 +97,7 @@ def test_rbac_and_audit(client, monkeypatch):
     clin = login("c@t.test", "clinician", admin_tok)
     hc = {"Authorization": f"Bearer {clin['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=hc).status_code == 201
+    assert client.post(f"{P}/designs/", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
     # Clinicians cannot access the unvalidated model-dependent workflow.
     assert client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
     scientist = login("s@t.test", "scientist", admin_tok)

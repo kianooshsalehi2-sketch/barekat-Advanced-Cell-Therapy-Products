@@ -17,7 +17,7 @@ router = APIRouter()
 def create_design(
     payload: CarDesignRequest,
     db: Session = Depends(get_db),
-    user: User | None = Depends(require_role("clinician")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> CarDesignResponse:
     try:
         return therapy.create_car_design(db, payload, actor_id=user.user_id if user else None)
