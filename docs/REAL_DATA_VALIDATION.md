@@ -1,6 +1,6 @@
 # Real-cohort research validation (research-only)
 
-**Generated evidence:** GitHub Actions run 49988649981  
+**Generated evidence:** GitHub Actions run 49989342453  
 **Script:** `scripts/validate_real_immune_cohort.py`  
 **Scope:** separate PBMC immune-cell-composition response baseline. This is not a validation of CellForge v2.
 
@@ -73,6 +73,6 @@ Sources:
 - Earlier cohort publication: https://doi.org/10.1038/s41598-022-06830-3
 - 2026 external benchmark publication: https://doi.org/10.1002/cam4.72395
 
-The research artifact for run 49988649981 is available at:
+The research artifact for run 49989342453 is available at:
 
-https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49988649981/artifacts/17085908318
+https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49989342453/artifacts/17085864751
