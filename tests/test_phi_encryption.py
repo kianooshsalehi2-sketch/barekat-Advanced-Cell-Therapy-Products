@@ -44,9 +44,8 @@ def test_aes_gcm_encrypts_and_authenticates_context(monkeypatch):
         decrypt_text(envelope, "patients.antigen_expression_json")
 
     parts = envelope.split(":")
-    corrupted = parts[0] + ":" + parts[1] + ":" + parts[2] + ":" + parts[3] + ":" + (
-        "A" + parts[4][1:]
-    )
+    replacement = "A" if parts[4][0] != "A" else "B"
+    corrupted = ":".join(parts[:4] + [replacement + parts[4][1:]])
     with pytest.raises(EncryptedValueError):
         decrypt_text(corrupted, "patients.hla_profile_json")
 
