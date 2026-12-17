@@ -9,6 +9,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -20,7 +21,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.types import String, Text, TypeDecorator
 
-from barekat_cell_therapy.core.config import Settings, get_settings
+from barekat_cell_therapy.core.config import get_settings
 
 _ENVELOPE_PREFIX = "CFPHI1"
 
@@ -40,7 +41,8 @@ class PhiKeyring:
 
 def _b64decode(value: str, label: str) -> bytes:
     try:
-        decoded = base64.urlsafe_b64decode(value.encode("ascii"))
+        padded = value + ("=" * (-len(value) % 4))
+        decoded = base64.urlsafe_b64decode(padded.encode("ascii"))
     except Exception as exc:
         raise ValueError(f"Invalid base64 value for {label}") from exc
     return decoded
@@ -122,7 +124,7 @@ def encrypt_value(value: str, context: str) -> str:
     if value is None:
         raise TypeError("encrypt_value requires a non-null string")
     keyring = get_phi_keyring()
-    nonce = __import__("os").urandom(12)
+    nonce = os.urandom(12)
     aad = ("cellforge:phi:v1:" + context).encode("utf-8")
     ciphertext = AESGCM(keyring.active_key()).encrypt(nonce, value.encode("utf-8"), aad)
     envelope = base64.urlsafe_b64encode(nonce + ciphertext).decode("ascii").rstrip("=")
