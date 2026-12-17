@@ -94,14 +94,14 @@ def _sha256_file(path: Path) -> str:
 def load_response_model(model_file: str | None = None) -> dict | None:
     settings = get_settings()
     filename = model_file or settings.response_model
-    if settings.app_env in {"staging", "production"} and filename != settings.response_model:
+    if getattr(settings, "app_env", "development") in {"staging", "production"} and filename != settings.response_model:
         raise RuntimeError("Deployment may load only the configured model artifact")
 
     path = Path(settings.model_path) / filename
     if not path.is_file():
         return None
 
-    if settings.app_env in {"staging", "production"}:
+    if getattr(settings, "app_env", "development") in {"staging", "production"}:
         expected_version = Path(settings.response_model).stem.rsplit("_", 1)[-1]
         registry = load_registry()
         matches = [
