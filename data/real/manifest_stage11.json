@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "product": "CellForge",
+  "stage": "11_real_data_integration",
+  "verified_from_ci": {
+    "workflow_run_id": 50051622246,
+    "workflow_run_number": 1300,
+    "commit_sha": "4a1ce945d904464058129a45abc8e4a18da444f4",
+    "artifact_name": "real-cohort-evidence",
+    "artifact_id": 17115823955,
+    "report_generated_at": "2026-12-17T12:24:41Z",
+    "evidence_note": "Source fingerprints captured by successful CI run. Subsequent accession-path refactor preserves URLs and filenames but must be reverified by current-head CI before final stage acceptance."
+  },
+  "rights_policy": {
+    "AmitLab_CAR_T_derived_csvs": "No explicit redistribution license identified in source repository during review. Transient CI research use only; raw or derived source CSVs are not committed.",
+    "GSE197268_HCA_export": "HCA Data Explorer project reports CC BY 4.0 for data exported/downloaded through HCA; this does not automatically license AmitLab-derived feature CSVs.",
+    "controlled_access_raw_reads": "Do not download or use controlled-access dbGaP raw files absent authorization.",
+    "status": "rights review pending; redistribution blocked"
+  },
+  "datasets": [
+    {
+      "accession": "GSE267097",
+      "role": "primary assay-matched PBMC response research baseline",
+      "standardized_workspace_path": "data/real/GSE267097/processed/250126_Features_for_model.csv",
+      "source_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/250126_Features_for_model.csv",
+      "source_filename": "250126_Features_for_model.csv",
+      "bytes": 26607,
+      "sha256": "0b2bb43a5b1435850b3453b0751622bad922e5b9ef9a987f32ff60f9a2e5efcd",
+      "license_status": "No explicit redistribution license identified for AmitLab/CAR_T derived CSV; transient research use only.",
+      "citation_doi": "10.1158/0008-5472.CAN-25-3596"
+    },
+    {
+      "accession": "GSE197268",
+      "role": "Haradhvala external research cohort feature source",
+      "standardized_workspace_path": "data/real/GSE197268/derived/haradhvala_cell_type_abundance_by_response.csv",
+      "source_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data_old/haradvala_cell_type_abundance_by_response_complete_renamed.csv",
+      "source_filename": "haradvala_cell_type_abundance_by_response_complete_renamed.csv",
+      "bytes": 4168,
+      "sha256": "d0466874a6b6714856492a4a20511a7816bb481125b06bbf75915de066154439",
+      "license_status": "No explicit license for redistribution identified for this author-derived CSV; transient research use only.",
+      "citation_doi": "10.1038/s41591-022-01959-0"
+    },
+    {
+      "accession": "GSE197268",
+      "role": "Haradhvala external cell-group abundance source",
+      "standardized_workspace_path": "data/real/GSE197268/derived/Haradhvala_cell_group_abundance_by_response.csv",
+      "source_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data_old/Harvdhala_cell_group_abundance_by_response.csv",
+      "source_filename": "Harvdhala_cell_group_abundance_by_response.csv",
+      "bytes": 5726,
+      "sha256": "7396ac5a098b52d71faab470745acc1521c5200fe9f453dce0589ba6ef0630ac",
+      "license_status": "No explicit license for redistribution identified for this author-derived CSV; transient research use only.",
+      "citation_doi": "10.1038/s41591-022-01959-0"
+    },
+    {
+      "accession": "GSE197268",
+      "role": "Haradhvala external myeloid pathway score source",
+      "standardized_workspace_path": "data/real/GSE197268/derived/Myeloid_Modulescore_all_pathways5genes.csv",
+      "source_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data_old/Myeloid_Modulescore_all_pathways5genes.csv",
+      "source_filename": "Myeloid_Modulescore_all_pathways5genes.csv",
+      "bytes": 45577,
+      "sha256": "00c1c82ef4ce91961e7767edc080b0ffe56f9057ae2fbb2646d7aaa123ecc493",
+      "license_status": "No explicit license for redistribution identified for this author-derived CSV; transient research use only.",
+      "citation_doi": "10.1038/s41591-022-01959-0"
+    }
+  ],
+  "pipeline_result": {
+    "primary_analysis_n": 51,
+    "primary_response_counts": {
+      "NR": 14,
+      "R": 37
+    },
+    "external_analysis_n": 20,
+    "external_response_counts": {
+      "NR": 10,
+      "R": 10
+    },
+    "feature_schema_compatible_with_cellforge_v2": false,
+    "clinical_use_allowed": false,
+    "direct_v2_validation_claim_allowed": false,
+    "canonical_cross_study_patient_identity_reconciliation": "not verified"
+  }
+}
