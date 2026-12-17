@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -e ".[dev]"
 COPY alembic/ alembic/
 COPY alembic.ini .
 COPY static/ static/
+COPY scripts/ scripts/
 
 ENV PYTHONPATH=/app/src
 EXPOSE 8000
