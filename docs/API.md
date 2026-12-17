@@ -1,6 +1,6 @@
 # API Reference
 
-Base: `/api/v1` — Docs: `/docs` — Dashboard: `/dashboard/` — Metrics: `/metrics`
+Base: `/api/v1` — Interactive docs: `/docs` (only when `DEBUG=true`) — Dashboard: `/dashboard/` — Metrics: `/metrics`
 
 **Global restriction:** CellForge v2 is research-only. CAR design creation, model-dependent simulation, protocol-draft, batch and end-to-end plan routes require scientist access. Model-derived design, simulation, batch-result and model-metric registry reads also require scientist access; clinician accounts cannot consume those outputs through the API. Responses expose clinical_use_allowed=false and treatment_decision_support_allowed=false. No generated output is a treatment recommendation.
 
@@ -27,8 +27,8 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/patients/` | Register profile |
-| GET | `/patients/{id}` | Details |
+| POST | `/patients/` | Register profile (clinician+) |
+| GET | `/patients/{id}` | Read profile (viewer+) |
 | POST | `/designs/` | Research-only CAR design (scientist+) |
 | GET | `/designs/{id}` | Research-only design details (scientist+) |
 | POST | `/simulations/` | Research-only simulation (scientist+) |
@@ -50,7 +50,7 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/audit/` | Latest events (scientist+) |
+| GET | `/audit/` | Latest events, limit 1–200 (scientist+) |
 
 ## Model-use restrictions
 
