@@ -78,6 +78,11 @@ _STRING_VALUE_FIELDS: dict[str, list[str]] = {
 
 
 def _json_text(value: Any) -> str:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            pass
     if isinstance(value, Decimal):
         value = float(value)
     return json.dumps(
