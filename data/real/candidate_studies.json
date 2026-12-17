@@ -1609,6 +1609,144 @@
         "This is infusion-product cellular RNA, not pre-infusion plasma cfRNA; it is not a direct validation set for GSE325315.",
         "Do not train or score a model until patient-level endpoint labels, timepoints, product and cross-study overlap are reconciled."
       ]
+    },
+    {
+      "accession": "CIBMTR-927-CD19-CRS-ICANS-2026",
+      "study_title": "Cytokine Release Syndrome and Immune Effector Cell-Associated Neurotoxicity Syndrome Following Axicabtagene Ciloleucel or Brexucabtagene Autoleucel CAR-T Therapy: CIBMTR Data",
+      "source_type": "Published multicenter real-world registry analysis; no patient-level source file has been acquired into CellForge.",
+      "publication_url": "https://pubmed.ncbi.nlm.nih.gov/42537846/",
+      "geo_url": "",
+      "doi": "10.1016/j.jtct.2026.07.029",
+      "publication_date": "2026-12",
+      "cohort_design": {
+        "patient_count": 927,
+        "center_count": 87,
+        "country": "United States",
+        "axi_cel": 707,
+        "brexu_cel": 220,
+        "crs_events": 766,
+        "icans_evaluable": 876,
+        "icans_events": 424,
+        "grading": "ASTCT",
+        "data_type": "Clinical registry outcomes and real-world treatment data",
+        "patient_level_data_available_to_cellforge": false
+      },
+      "assay": "Clinical registry outcomes; no plasma cfRNA or molecular expression assay was reported for this publication.",
+      "endpoint": "ASTCT-graded CRS and ICANS incidence/management following CD19 CAR-T. Not an ICAHT dataset.",
+      "timepoint": "Post-infusion follow-up; 2020-10 through 2021-12 treatment cohort",
+      "population": "927 adults treated with axi-cel or brexu-cel across 87 US centers.",
+      "role": "multicenter_external_clinical_endpoint_reference_for_CRS_ICANS",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "metadata_sample_mapping_review": "NOT_STARTED",
+      "status": "published_multicenter_patient_level_access_unverified",
+      "permitted_use": "Potential external clinical endpoint cohort for separately qualified CRS/ICANS research after lawful patient-level data access, exact endpoint/timepoint mapping, covariate availability and overlap review. Publication aggregates are not individual-level validation data and must not be used to train/score a patient-level model.",
+      "quality_gates": [
+        "The publication reports 927 patients from 87 US centers: 707 axi-cel and 220 brexu-cel.",
+        "CRS was recorded for 766 patients; ICANS was reported in 424 of 876 evaluable patients. ASTCT grading is used.",
+        "This is a multicenter clinical registry outcome source, not a plasma cfRNA or molecular assay cohort; it cannot directly validate the GSE325315 cfRNA response model.",
+        "No patient-level reusable export, data-use agreement or approved transfer to CellForge has been verified. Obtain registry access and institutional permission before any patient-level analysis.",
+        "CRS and ICANS must remain separate model endpoints with separate denominators and missingness."
+      ],
+      "references": [
+        "https://pubmed.ncbi.nlm.nih.gov/42537846/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13692771/"
+      ]
+    },
+    {
+      "accession": "BCMA-ICAHT-245-2026",
+      "study_title": "Immune effector cell associated hematotoxicity (ICAHT) with BCMA CAR T cell therapy in the earlier lines",
+      "source_type": "Published multi-institutional retrospective patient cohort; individual-level data are protected and not publicly downloadable.",
+      "publication_url": "https://pubmed.ncbi.nlm.nih.gov/43052243/",
+      "full_text_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13781861/",
+      "doi": "10.1038/s41408-026-01611-x",
+      "publication_date": "2026-08-22",
+      "cohort_design": {
+        "patient_count": 245,
+        "institutions": "University of Arkansas for Medical Sciences and Medical College of Wisconsin, with affiliated collaborators",
+        "early_line": 69,
+        "late_line": 176,
+        "product": "BCMA-directed CAR-T",
+        "disease": "Multiple myeloma",
+        "endpoints": [
+          "Neutropenia",
+          "Thrombocytopenia",
+          "Anemia",
+          "ICAHT"
+        ],
+        "timepoints": [
+          "Day 21",
+          "Month 3",
+          "Month 6"
+        ],
+        "data_access": "De-identified individual-level data by reasonable request, subject to IRB approval, DUA and institutional policies"
+      },
+      "assay": "Clinical blood-count and outcome records; not a transcriptomic or plasma cfRNA assay.",
+      "endpoint": "ICAHT and component cytopenias at day 21, month 3 and month 6 after BCMA CAR-T.",
+      "timepoint": "Post-infusion D+21, 3 months and 6 months",
+      "population": "245 multiple-myeloma patients treated with BCMA CAR-T: 69 early-line and 176 late-line.",
+      "role": "independent_multicenter_ICAHT_clinical_endpoint_research_candidate",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "metadata_sample_mapping_review": "NOT_STARTED",
+      "status": "published_multicenter_data_request_required",
+      "permitted_use": "High-priority ICAHT external clinical cohort candidate. No patient-level dataset is publicly downloadable; request de-identified data from the corresponding author and obtain IRB/DUA/institutional approvals before transfer or analysis. It is not a CRS or ICANS dataset.",
+      "quality_gates": [
+        "The multi-institutional study included 245 MM patients receiving BCMA CAR-T: early-line n=69 and late-line n=176.",
+        "Cytopenias were evaluated at day 21, 3 months and 6 months; preserve the study-specific ICAHT definitions and time origin.",
+        "The full patient-level dataset is not public because it contains protected information. De-identified data may be provided by the corresponding author on reasonable request, subject to IRB approval, DUA and institutional policies.",
+        "Do not model from published aggregate rates alone; request participant-level baseline factors, serial blood counts, product and outcome metadata.",
+        "This BCMA/MM cohort cannot be pooled with CD19 lymphoma cohorts without a prespecified product/disease transportability analysis."
+      ],
+      "references": [
+        "https://pubmed.ncbi.nlm.nih.gov/43052243/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13781861/"
+      ]
+    },
+    {
+      "accession": "ImmunoCAR-Atlas-43-Studies-2026",
+      "study_title": "ImmunoCAR Atlas — harmonized CAR-T single-cell transcriptomic resource",
+      "source_type": "Curated public-facing multi-study single-cell transcriptomics portal; processed h5ad download currently marked as coming soon.",
+      "publication_url": "https://car-t-atlas.igib.res.in/",
+      "download_url": "https://car-t-atlas.igib.res.in/download",
+      "help_url": "https://car-t-atlas.igib.res.in/help",
+      "cohort_design": {
+        "study_count": 43,
+        "individual_dataset_files": 43,
+        "integrated_objects": 16,
+        "total_h5ad_files": 59,
+        "reported_cells_approx": 5700000,
+        "reported_responders": 319,
+        "reported_nonresponders": 265,
+        "tissue_types": [
+          "PBMC",
+          "Bone marrow mononuclear cells",
+          "CAR-T infusion product"
+        ],
+        "modality": "Single-cell transcriptomics"
+      },
+      "assay": "Harmonized CAR-T patient-derived single-cell RNA data across PBMC, bone marrow and infusion-product samples.",
+      "endpoint": "Study-specific response labels and cell-state signatures; endpoints and timepoints vary across studies.",
+      "timepoint": "Pre-infusion, infusion product and post-infusion longitudinal timepoints depending on study.",
+      "population": "43 public CAR-T studies across DLBCL, multiple myeloma, ALL and other B-cell malignancies; integrated portal reports approximately 5.7 million cells.",
+      "role": "multi_study_single_cell_response_signature_discovery_and_transfer",
+      "data_in_repository": false,
+      "metadata_in_repository": true,
+      "metadata_sample_mapping_review": "PORTAL_METADATA_ONLY_DOWNLOAD_PENDING",
+      "status": "portal_metadata_available_processed_download_not_yet_released",
+      "permitted_use": "Candidate source for cell-state/signature discovery and cross-study research after h5ad downloads become available and study-level patient IDs, labels, modality, timepoint, product and access conditions are audited. It is single-cell cellular RNA, not plasma cfRNA and cannot directly validate GSE325315.",
+      "quality_gates": [
+        "The portal lists 43 individual studies, 16 integrated AnnData objects and 59 total h5ad files; its summary reports approximately 5.7 million cells.",
+        "The download page currently states that downloads will be available soon, despite listing dataset names and file sizes; the files have not been obtained or checksum-verified by CellForge.",
+        "The atlas contains different tissues and timepoints (PBMC, bone marrow and infusion product); do not pool across tissues or treat this as plasma cfRNA.",
+        "GSE241783 is listed as an approximately 3.92 GB study object; GSE273170 and GSE290722 are also present as atlas-listed datasets. Existing CellForge patient-alias and outcome-mapping blockers still apply.",
+        "Before analysis, obtain per-study patient manifests, verify response label semantics, remove overlapping subjects across sub-studies and preserve study-level train/test separation."
+      ],
+      "references": [
+        "https://car-t-atlas.igib.res.in/",
+        "https://car-t-atlas.igib.res.in/download",
+        "https://car-t-atlas.igib.res.in/help"
+      ]
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
