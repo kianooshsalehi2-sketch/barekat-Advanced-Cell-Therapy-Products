@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -145,13 +146,36 @@ def test_local_json_storage_encrypts_on_disk_and_decrypts_on_read(tmp_path, monk
 
 
 def test_staging_rejects_disabled_or_invalid_phi_keyring():
-    from tests.test_security_controls import _valid_staging_settings
+    from barekat_cell_therapy.core.config import Settings
+
+    def valid_settings(**overrides):
+        values = {
+            "app_env": "staging",
+            "secret_key": "CellForgeAppKey2026_7qM9xT4pR2vA",
+            "auth_required": True,
+            "debug": False,
+            "bootstrap_admin_token": "CellForgeBootstrap2026_8nQ4zY7pK3",
+            "audit_log_enabled": True,
+            "phi_encryption_enabled": True,
+            "phi_encryption_active_key_id": "test-1",
+            "phi_encryption_keys_json": json.dumps(
+                {"test-1": base64.b64encode(bytes(range(32))).decode("ascii")}
+            ),
+            "access_token_expire_minutes": 60,
+            "storage_backend": "s3",
+            "s3_access_key": "cellforge-minio",
+            "s3_secret_key": "CellForgeMinioSecret2026_6rW2xP9kN4",
+            "database_url": "postgresql+psycopg2://cellforge:DbSecretCellForge2026_8Kq3mT5vX9@postgres:5432/cellforge",
+            "redis_url": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/0",
+            "celery_broker_url": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/1",
+            "celery_result_backend": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/2",
+        }
+        values.update(overrides)
+        return Settings(**values)
 
     with pytest.raises(ValueError, match="PHI_ENCRYPTION_ENABLED"):
-        _valid_staging_settings(phi_encryption_enabled=False)
+        valid_settings(phi_encryption_enabled=False)
     with pytest.raises(ValueError, match="PHI_ENCRYPTION_KEYS_JSON"):
-        _valid_staging_settings(phi_encryption_keys_json="not-json")
+        valid_settings(phi_encryption_keys_json="not-json")
     with pytest.raises(ValueError, match="PHI encryption key"):
-        _valid_staging_settings(
-            phi_encryption_keys_json='{"test-1":"c2hvcnQ="}'
-        )
+        valid_settings(phi_encryption_keys_json='{"test-1":"c2hvcnQ="}')
