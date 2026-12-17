@@ -14,15 +14,15 @@ from barekat_cell_therapy.core.security import TokenDecodeError, verify_access_t
 def _valid_staging_settings(**overrides):
     values = {
         "app_env": "staging",
-        "secret_key": "s" * 48,
+        "secret_key": "CellForgeAppKey2026_7qM9xT4pR2v",
         "auth_required": True,
         "debug": False,
-        "bootstrap_admin_token": "b" * 48,
+        "bootstrap_admin_token": "CellForgeBootstrap2026_8nQ4zY7pK3",
         "audit_log_enabled": True,
         "access_token_expire_minutes": 60,
         "storage_backend": "s3",
         "s3_access_key": "cellforge-minio",
-        "s3_secret_key": "m" * 48,
+        "s3_secret_key": "CellForgeMinioSecret2026_6rW2xP9kN4",
         "database_url": "postgresql+psycopg2://cellforge:pppppppppppppppppppppppppppppppppppppppppppppppp@postgres:5432/cellforge",
         "redis_url": "redis://:rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr@redis:6379/0",
     }
