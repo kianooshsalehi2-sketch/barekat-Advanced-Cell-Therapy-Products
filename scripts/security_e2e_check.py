@@ -57,6 +57,8 @@ status, _, _ = request("/api/v1/ml/registry", token=viewer_token)
 assert status == 403, ("viewer registry access", status)
 status, _, _ = request("/metrics", token=viewer_token)
 assert status == 403, ("viewer metrics access", status)
+status, _, _ = request("/api/v1/audit/", token=viewer_token)
+assert status == 403, ("viewer audit access", status)
 
 # A failed login must be recorded with a generic reason, not the submitted PII/secrets.
 failed_email = f"nonexistent-{RUN_ID}@example.test"
