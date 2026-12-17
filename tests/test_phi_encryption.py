@@ -191,6 +191,9 @@ def test_production_rejects_loopback_redis_even_with_strong_password():
         "bootstrap_admin_token": "CellForgeBootstrap2026_8nQ4zY7pK3",
         "audit_log_enabled": True,
         "phi_encryption_enabled": True,
+        "phi_encryption_key_provider": "aws_kms",
+        "phi_encryption_kms_key_id": "alias/cellforge-test",
+        "aws_region": "eu-central-1",
         "phi_encryption_active_key_id": "test-1",
         "phi_encryption_keys_json": json.dumps({
             "test-1": base64.b64encode(bytes(range(32))).decode("ascii")
