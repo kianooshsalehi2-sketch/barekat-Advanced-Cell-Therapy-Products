@@ -84,12 +84,22 @@ def grant_patient_access(
         grant.permission = permission
         grant.granted_by = granted_by
         grant.revoked_at = None
-    db.commit()
-    db.refresh(grant)
     write_audit(
-        db, "patient.access_granted", "patient", patient_id,
-        actor_id=granted_by, detail={"target_user_id": user_id, "permission": permission},
+        db,
+        "patient.access_granted",
+        "patient",
+        patient_id,
+        actor_id=granted_by,
+        detail={"target_user_id": user_id, "permission": permission},
+        commit=False,
     )
+    try:
+        # Keep the authorization change and its audit event in one DB transaction.
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    db.refresh(grant)
     return grant
 
 
@@ -106,8 +116,18 @@ def revoke_patient_access(db: Session, patient_id: str, user_id: str, revoked_by
     if grant is None:
         raise HTTPException(status_code=404, detail="Active patient grant not found")
     grant.revoked_at = datetime.now(timezone.utc)
-    db.commit()
     write_audit(
-        db, "patient.access_revoked", "patient", patient_id,
-        actor_id=revoked_by, detail={"target_user_id": user_id},
+        db,
+        "patient.access_revoked",
+        "patient",
+        patient_id,
+        actor_id=revoked_by,
+        detail={"target_user_id": user_id},
+        commit=False,
     )
+    try:
+        # Revocation must never persist without the corresponding audit event.
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
