@@ -44,6 +44,8 @@ class Settings(BaseSettings):
 
     # Database
     database_url: str = "postgresql+psycopg2://barekat:barekat@localhost:5432/barekat_cell_therapy"
+    migration_database_url: str = ""
+    app_database_role: str = ""
 
     # Redis & Celery
     redis_url: str = "redis://localhost:6379/0"
@@ -187,6 +189,33 @@ class Settings(BaseSettings):
             except Exception as exc:
                 raise ValueError("DATABASE_URL must be a valid authenticated database URL") from exc
             database_password = database_url.password or ""
+            if self.app_env == "production":
+                if (
+                    not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,62}", self.app_database_role)
+                    or database_url.username != self.app_database_role
+                ):
+                    raise ValueError(
+                        "APP_DATABASE_ROLE must be a safe identifier matching DATABASE_URL username"
+                    )
+                try:
+                    migration_url = make_url(self.migration_database_url)
+                except Exception as exc:
+                    raise ValueError(
+                        "MIGRATION_DATABASE_URL must be a valid privileged migration URL"
+                    ) from exc
+                if (
+                    not migration_url.host
+                    or migration_url.host in {"localhost", "127.0.0.1", "::1"}
+                    or migration_url.host != database_url.host
+                    or migration_url.database != database_url.database
+                    or not migration_url.username
+                    or migration_url.username == self.app_database_role
+                    or not _has_secret_entropy(migration_url.password or "")
+                    or migration_url.query.get("sslmode") != "verify-full"
+                ):
+                    raise ValueError(
+                        "MIGRATION_DATABASE_URL must use a separate privileged identity and verified TLS"
+                    )
             if (
                 self.app_env == "production"
                 and database_url.query.get("sslmode") != "verify-full"
