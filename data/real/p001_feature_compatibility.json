@@ -8,7 +8,9 @@
     "conclusion": "no_public_exact_match_identified",
     "v2_direct_validation_allowed": false,
     "current_v2_status": "research_only",
-    "production_version": null
+    "production_version": null,
+    "fallback_deliverable": "implemented_and_ci_validated",
+    "direct_v2_compatibility": "not_closed"
   },
   "v2_feature_contract": {
     "antigens_expression_percent": [
@@ -59,24 +61,39 @@
       "raw_download_runtime_only": true,
       "implementation": "scripts/validate_gse325315_cfrna_candidate.py",
       "evidence_job": "GSE325315 cfRNA research baseline (separate from v2)",
-      "status": "pipeline_ci_validated",
+      "status": "pipeline_ci_validated_current_solver",
       "measured_results": {
-        "workflow_run_id": 50064016026,
+        "workflow_run_id": 50064642711,
+        "evaluated_product_commit": "c94d8978c0b3c935892b4a2599957dac1579cd83",
+        "artifact_id": 17121263110,
+        "artifact_sha256": "2061aa030e4203bb23ef24c52d416f702b687c2e17f4c7884b83dd1010852a6c",
         "holdout_cohort": "Cohort 3",
         "holdout_n": 35,
         "primary_signature": "LN",
-        "primary_holdout_auc": 0.772,
-        "primary_auc_bootstrap_95_ci": [
-          0.6,
-          0.924
+        "primary_train_cohorts": [
+          "Cohort 1",
+          "Cohort 2"
         ],
-        "sensitivity": 0.84,
-        "specificity": 0.6,
-        "balanced_accuracy": 0.72,
-        "brier": 0.2064,
-        "prevalence_baseline_brier": 0.2044,
-        "calibration_improved": false,
-        "rights_review": "pending_before_redistribution_or_broader_reuse"
+        "primary_auc": 0.768,
+        "primary_auc_bootstrap_95_ci": [
+          0.544,
+          0.952
+        ],
+        "primary_sensitivity": 0.92,
+        "primary_specificity": 0.7,
+        "primary_balanced_accuracy": 0.81,
+        "primary_brier": 0.1608,
+        "training_prevalence_baseline_brier": 0.2044,
+        "same_timepoint_sensitivity_auc": 0.748,
+        "same_timepoint_sensitivity_ci": [
+          0.516,
+          0.952
+        ],
+        "calibration_claim": "not established; Brier comparison only",
+        "within_study_holdout": true,
+        "multicenter_external_validation": false,
+        "clinical_use_allowed": false,
+        "validates_v2": false
       }
     },
     {
@@ -218,9 +235,8 @@
     "incompatible_feature_mapping_permitted": false
   },
   "results_summary": {
-    "gse325315_ci_run": 50064016026,
-    "gse325315_ci_success": true,
-    "v2_direct_compatibility_closed": false,
-    "rights_review_closed": false
+    "current_cfRNA_evidence_run": 50064642711,
+    "artifact_id": 17121263110,
+    "raw_patient_level_files_committed": false
   }
 }
