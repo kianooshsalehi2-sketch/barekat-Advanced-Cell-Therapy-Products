@@ -34,9 +34,12 @@ def require_patient_access(db: Session, user: User | None, patient_id: str, requ
     )
     permission_ok = grant is not None and (required_permission == 'read' or grant.permission == 'manage')
     if not permission_ok:
+        denial_reason = (
+            "missing_patient_grant" if grant is None else "insufficient_patient_permission"
+        )
         write_audit(
             db, "patient.access_denied", "patient", patient_id,
-            actor_id=user.user_id, detail={"reason": "missing_patient_grant"},
+            actor_id=user.user_id, detail={"reason": denial_reason},
         )
         raise HTTPException(status_code=403, detail="No access to this patient record")
 
