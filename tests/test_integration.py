@@ -103,11 +103,39 @@ def test_rbac_and_audit(client, monkeypatch):
     evil = login("evil@t.test", "admin")
     assert evil["role"] == "viewer"
     viewer = {"Authorization": f"Bearer {evil['access_token']}"}
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "staging")
+    admin_headers = {"Authorization": f"Bearer {admin_tok}"}
+    assert client.post(
+        f"{P}/auth/register",
+        json={"email": "public-stage@t.test", "password": "pw-123456", "role": "viewer"},
+    ).status_code == 403
+    assert client.post(
+        f"{P}/auth/register",
+        json={"email": "viewer-stage@t.test", "password": "pw-123456", "role": "viewer"},
+        headers=viewer,
+    ).status_code == 403
+    invited = client.post(
+        f"{P}/auth/register",
+        json={"email": "admin-invited@t.test", "password": "pw-123456", "role": "clinician"},
+        headers=admin_headers,
+    )
+    assert invited.status_code == 201
+    assert invited.json()["role"] == "clinician"
+    monkeypatch.setattr(settings, "app_env", "development")
     assert client.post(f"{P}/patients/", json=_patient("RB_1"), headers=viewer).status_code == 403
 
     clin = login("c@t.test", "clinician", admin_tok)
     hc = {"Authorization": f"Bearer {clin['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=hc).status_code == 201
+    other_clinician = login("other-c@t.test", "clinician", admin_tok)
+    other_clinician_headers = {"Authorization": f"Bearer {other_clinician['access_token']}"}
+    assert client.post(
+        f"{P}/patients/", json=_patient("RB_2"), headers=other_clinician_headers
+    ).status_code == 404
+    assert client.post(
+        f"{P}/patients/", json=_patient("RB_2"), headers=hc
+    ).status_code == 409
     assert client.post(f"{P}/designs/", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
     # Clinicians cannot access the unvalidated model-dependent workflow.
     assert client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
@@ -216,19 +244,31 @@ def test_production_refuses_dev_security_defaults():
     assert valid.app_env == "production"
 
 def test_production_startup_blocks_unvalidated_v2(client, monkeypatch):
-    monkeypatch.setattr(get_settings(), "app_env", "production")
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "phi_encryption_enabled", True)
+    monkeypatch.setattr(settings, "phi_encryption_key_provider", "env")
+    monkeypatch.setattr(settings, "phi_encryption_active_key_id", "test-1")
     monkeypatch.setattr(
-        "barekat_cell_therapy.core.encryption.validate_keyring",
-        lambda: {"test-1": bytes(range(32))},
+        settings,
+        "phi_encryption_keys_json",
+        json.dumps({"test-1": base64.b64encode(bytes(range(32))).decode("ascii")}),
     )
     monkeypatch.setattr(
         "barekat_cell_therapy.ml.predictor.load_response_model",
         lambda: {"metrics": {"model_version": "v2"}},
     )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.main.model_governance",
+        lambda registry, version=None: {"clinical_use_allowed": False},
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.core.database.validate_production_database_role",
+        lambda: None,
+    )
     with pytest.raises(RuntimeError, match="Production startup blocked"):
         with TestClient(create_app()):
             pass
-
 
 
 def test_legacy_simulation_record_never_reexposes_clinical_narrative(client):
