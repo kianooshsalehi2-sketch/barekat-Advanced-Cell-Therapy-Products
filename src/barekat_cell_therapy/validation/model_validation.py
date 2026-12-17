@@ -59,10 +59,23 @@ def _metrics(model, df: pd.DataFrame) -> dict:
     oracle = float(roc_auc_score(yv, df["Response_Probability"]))
     prev = float(yv.mean())
     sub = {}
-    for car, g in df.groupby("CAR_Type"):
+    subgroup_counts = {}
+    for car in sorted(CAR_EFFICIENCY):
+        g = df.loc[df["CAR_Type"] == car]
         gy = g["Treatment_Response"].to_numpy()
-        if len(set(gy)) == 2:
-            sub[car] = round(float(roc_auc_score(gy, _predict(model, prepare_features(g)[0]))), 4)
+        subgroup_counts[car] = {
+            "n": int(len(g)),
+            "responders": int((gy == 1).sum()),
+            "non_responders": int((gy == 0).sum()),
+        }
+        # A missing class or empty subgroup is a validation failure, never silently
+        # excluded from the worst-subgroup metric.
+        if len(g) == 0 or len(np.unique(gy)) != 2:
+            sub[car] = 0.0
+        else:
+            sub[car] = round(
+                float(roc_auc_score(gy, _predict(model, prepare_features(g)[0]))), 4
+            )
     return {
         "n": int(len(yv)),
         "prevalence": round(prev, 4),
@@ -76,6 +89,7 @@ def _metrics(model, df: pd.DataFrame) -> dict:
         "specificity": {"value": round(spec, 4), "ci": _wilson_ci(tn, neg)},
         "balanced_accuracy": round((sens + spec) / 2, 4),
         "subgroup_auc": sub,
+        "subgroup_counts": subgroup_counts,
         "worst_subgroup_auc": min(sub.values()) if sub else 0.0,
     }
 
