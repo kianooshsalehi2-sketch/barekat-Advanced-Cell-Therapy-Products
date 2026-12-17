@@ -22,6 +22,7 @@ CD19_REQUIRED_COLUMNS = {
     "CD19_Surface_Expression_Value",
     "CD19_Assay_Method",
     "CD19_Assay_Units",
+    "CD19_Assay_Protocol",
     "Response_Definition",
     "Response_Assessment_Day",
     "Treatment_Response",
@@ -54,7 +55,7 @@ def validate_cd19_surface_expression_cohort(
     text_columns = [
         "Patient_ID", "Sample_ID", "Study_ID", "Center_ID", "Disease_Indication",
         "Specimen_Type", "Collection_Timepoint", "CAR_Target", "CAR_Product",
-        "CD19_Assay_Method", "CD19_Assay_Units", "Response_Definition",
+        "CD19_Assay_Method", "CD19_Assay_Units", "CD19_Assay_Protocol", "Response_Definition",
     ]
     for column in text_columns:
         values = data[column].astype("string").str.strip()
@@ -88,6 +89,10 @@ def validate_cd19_surface_expression_cohort(
         raise ValueError("Only flow_cytometry is accepted; RNA-seq and IHC remain separate tracks")
     if data["CD19_Assay_Units"].nunique() != 1:
         raise ValueError("Each CD19 cohort must use one explicit source-defined flow-cytometry unit")
+    if data["CD19_Assay_Protocol"].nunique() != 1:
+        raise ValueError("Each CD19 cohort must use one documented flow-cytometry assay protocol")
+    if data["Collection_Timepoint"].nunique() != 1:
+        raise ValueError("Each CD19 cohort must use one pre-treatment collection timepoint")
 
     days = pd.to_numeric(data["Days_From_Infusion"], errors="coerce")
     expression = pd.to_numeric(data["CD19_Surface_Expression_Value"], errors="coerce")
@@ -133,6 +138,7 @@ def validate_cd19_surface_expression_cohort(
         "target": "CD19",
         "assay_method": CD19_ASSAY_METHOD,
         "assay_units": str(data["CD19_Assay_Units"].iloc[0]),
+        "assay_protocol": str(data["CD19_Assay_Protocol"].iloc[0]),
         "timepoints": sorted(data["Collection_Timepoint"].unique().tolist()),
         "response_definition": sorted(data["Response_Definition"].unique().tolist()),
         "response_counts": {
@@ -176,7 +182,7 @@ def validate_independent_cd19_cohorts(
         raise ValueError("External validation centers must be disjoint from development centers")
     for field in (
         "disease_indication", "car_products", "target", "assay_method",
-        "assay_units", "timepoints", "response_definition",
+        "assay_units", "assay_protocol", "timepoints", "response_definition",
     ):
         if dev[field] != ext[field]:
             raise ValueError(f"Development and external cohorts differ on {field}")
@@ -185,14 +191,18 @@ def validate_independent_cd19_cohorts(
         "eligible_for_independent_validation": True,
         "development": dev,
         "external_validation": ext,
-        "patient_overlap": 0,
+        "patient_identifier_overlap": 0,
         "study_overlap": False,
         "center_overlap": False,
+        "cross_study_identity_crosswalk_required": True,
+        "cross_study_identity_independence_verified": False,
         "validation_metrics_calculated": False,
         "clinical_validity_established": False,
         "clinical_use_allowed": False,
         "note": (
-            "Independent-cohort structure passed. A locked model, prespecified analysis "
-            "plan, calibration/discrimination metrics and clinical review are still required."
+            "Structural checks passed. Direct patient-ID overlap is zero, but IDs may be "
+            "study-local; an approved cross-study identity crosswalk is required to verify "
+            "no repeated participants. A locked model, prespecified analysis plan, "
+            "metrics and clinical review are still required."
         ),
     }
