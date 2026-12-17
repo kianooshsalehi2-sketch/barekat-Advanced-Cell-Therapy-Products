@@ -83,7 +83,7 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         return True, 0
 
     async def dispatch(self, request: Request, call_next):
-        if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        if request.method == "OPTIONS":
             return await call_next(request)
 
         policy = self._route_limit(request.url.path)
