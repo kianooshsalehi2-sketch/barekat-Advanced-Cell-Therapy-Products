@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/reprocess-intake-artifact.yml"
+      - "scripts/real_data_intake/preprocess.py"
   workflow_dispatch:
     inputs:
       intake_run_id:
