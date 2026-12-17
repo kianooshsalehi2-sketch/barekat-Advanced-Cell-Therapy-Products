@@ -116,6 +116,7 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hs).status_code == 200
     assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 200
+    assert client.get(f"{P}/audit/", headers=hs).status_code == 403
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
     actions = {r["action"] for r in rows}
