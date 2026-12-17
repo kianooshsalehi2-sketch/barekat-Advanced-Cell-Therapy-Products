@@ -14,8 +14,8 @@ from typing import Iterable
 
 SERIES = "GSE248835"
 PLATFORM = "GPL33963"
-SERIES_MATRIX_URL = "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/matrix/GSE248835-GPL33963_series_matrix.txt.gz"
-PLATFORM_SOFT_URL = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GPL33963&targ=self&form=text&view=full"
+SERIES_SOFT_URL = "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/soft/GSE248835_family.soft.gz"
+PLATFORM_SOFT_URL = "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPL33nnn/GPL33963/soft/GPL33963_family.soft.gz"
 EXPECTED_SAMPLES, EXPECTED_FEATURES = 256, 817
 EXPECTED_AXI_CEL, EXPECTED_SOC = 134, 122
 
@@ -35,70 +35,84 @@ def _download(url: str, destination: Path, max_bytes: int = 50_000_000) -> dict:
 def _rows_from_tsv_text(text: str) -> Iterable[list[str]]:
     return csv.reader(io.StringIO(text), delimiter="\t", quotechar='"')
 
-def parse_series_matrix(path: Path, expected_features: int | None = EXPECTED_FEATURES):
-    """Parse GEO sample metadata and its ID_REF-by-sample normalized matrix."""
+def parse_series_soft(path: Path, expected_features: int | None = EXPECTED_FEATURES):
+    """Parse GEO family SOFT sample blocks into metadata and a normalized feature matrix."""
     with gzip.open(path, "rt", encoding="utf-8", errors="replace", newline="") as stream:
         lines = stream.read().splitlines()
-    scalar: dict[str, list[str]] = {}
-    characteristics: list[list[str]] = []
-    table_start = table_end = None
-    for index, line in enumerate(lines):
-        if line.startswith("!Sample_"):
+    blocks, current = [], None
+    for line in lines:
+        if line.startswith("!Sample_geo_accession ="):
+            if current is not None:
+                blocks.append(current)
+            current = {"metadata": {}, "table": []}
+        if current is None:
+            continue
+        if line == "!Sample_table_begin":
+            current["in_table"] = True
+            continue
+        if line == "!Sample_table_end":
+            current["in_table"] = False
+            continue
+        if current.get("in_table"):
             row = next(_rows_from_tsv_text(line))
-            if len(row) >= 2:
-                if row[0] == "!Sample_characteristics_ch1":
-                    characteristics.append(row[1:])
-                else:
-                    scalar[row[0]] = row[1:]
-        elif line == "!series_matrix_table_begin":
-            table_start = index + 1
-        elif line == "!series_matrix_table_end":
-            table_end = index
-            break
-    accessions = scalar.get("!Sample_geo_accession")
-    if not accessions:
-        raise ValueError("GEO series matrix is missing !Sample_geo_accession")
+            if row:
+                current["table"].append(row)
+        elif line.startswith("!Sample_") and " = " in line:
+            key, value = line.split(" = ", 1)
+            key = key[len("!Sample_"):]
+            value = value.strip().strip('"')
+            current["metadata"].setdefault(key, []).append(value)
+    if current is not None:
+        blocks.append(current)
+    if not blocks:
+        raise ValueError("GEO family SOFT contains no sample blocks")
+    samples, tables = [], []
+    for block in blocks:
+        meta = block["metadata"]
+        accession = (meta.get("geo_accession") or [""])[0].strip()
+        if not accession:
+            raise ValueError("SOFT sample block missing GEO accession")
+        sample = {"geo_accession": accession}
+        for key in ("title", "source_name_ch1", "platform_id"):
+            vals = meta.get(key, [])
+            if vals:
+                sample[{"source_name_ch1":"source_name","platform_id":"platform_id"}.get(key,key)] = vals[0]
+        for values in meta.get("characteristics_ch1", []):
+            if ":" in values:
+                key, value = values.split(":", 1)
+                normalized = re.sub(r"[^a-z0-9]", "", key.lower())
+                sample[normalized] = value.strip()
+        for key, vals in meta.items():
+            normalized = re.sub(r"[^a-z0-9]", "", key.lower())
+            if normalized in {"treatmentarm","visit","eventfreesurvivalmonths","eventfreesurvivalevent","durationofresponsemonths","durationofresponseevent","grade3crs","grade3ne"} and vals:
+                sample[normalized] = vals[0].strip()
+        table = block["table"]
+        if len(table) < 2:
+            raise ValueError(f"SOFT data table missing/empty for {accession}")
+        if table[0][0].strip('"') not in {"ID_REF","ID"} or len(table[0]) < 2:
+            raise ValueError(f"Unexpected SOFT table header for {accession}: {table[0]}")
+        rowmap = {}
+        for row in table[1:]:
+            if len(row) != 2:
+                raise ValueError(f"Malformed SOFT data row for {accession}")
+            if row[0] in rowmap:
+                raise ValueError(f"Duplicate feature {row[0]} in {accession}")
+            rowmap[row[0]] = row[1]
+        samples.append(sample)
+        tables.append(rowmap)
+    accessions = [sample["geo_accession"] for sample in samples]
     if len(set(accessions)) != len(accessions):
-        raise ValueError("Duplicate GSM accessions in GEO sample metadata")
-    samples = [{"geo_accession": value} for value in accessions]
-    for field, out_key in (("!Sample_title", "title"), ("!Sample_source_name_ch1", "source_name"), ("!Sample_platform_id", "platform_id")):
-        values = scalar.get(field, [])
-        if len(values) == len(samples):
-            for sample, value in zip(samples, values):
-                sample[out_key] = value
-    for values in characteristics:
-        if len(values) != len(samples):
-            continue
-        for sample, value in zip(samples, values):
-            if ":" in value:
-                key, item = value.split(":", 1)
-                sample[re.sub(r"[^a-z0-9]", "", key.lower())] = item.strip()
-    if table_start is None or table_end is None:
-        raise ValueError("GEO series matrix has no complete expression table")
-    parsed = list(_rows_from_tsv_text("\n".join(lines[table_start:table_end])))
-    if len(parsed) < 2:
-        raise ValueError("GEO expression table is empty")
-    header = parsed[0]
-    if len(header) != len(samples) + 1:
-        raise ValueError(f"Expression matrix has {len(header)-1} samples but metadata has {len(samples)}")
-    if header[0].strip('"') not in {"ID_REF", "ID"} or header[1:] != accessions:
-        raise ValueError("Expression-matrix sample order/header does not match GEO metadata")
-    features, seen = [], set()
-    for row in parsed[1:]:
-        if not row:
-            continue
-        if len(row) != len(header):
-            raise ValueError("Malformed row width in GEO expression matrix")
-        if row[0] in seen:
-            raise ValueError(f"Duplicate expression feature ID: {row[0]}")
-        seen.add(row[0])
-        features.append((row[0], row[1:]))
+        raise ValueError("Duplicate GSM accessions in GEO family SOFT")
+    feature_ids = list(tables[0])
+    if any(set(table) != set(feature_ids) for table in tables[1:]):
+        raise ValueError("SOFT sample feature sets do not match")
+    features = [(fid, [table[fid] for table in tables]) for fid in feature_ids]
     if expected_features is not None and len(features) != expected_features:
         raise ValueError(f"Expected {expected_features} features, observed {len(features)}")
     return samples, features
 
 def parse_platform_soft(path: Path) -> list[dict[str, str]]:
-    text = path.read_text(encoding="utf-8", errors="replace")
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace") as stream:\n        text = stream.read()
     if "!platform_table_begin" not in text or "!platform_table_end" not in text:
         raise ValueError("GPL33963 SOFT file has no platform annotation table")
     table = text.split("!platform_table_begin", 1)[1].split("!platform_table_end", 1)[0].strip()
@@ -198,8 +212,8 @@ def _write_csv(path: Path, header: list[str], rows: Iterable[list[str]]) -> None
 
 def run(data_dir: Path, out_dir: Path) -> dict:
     raw_dir = data_dir / "raw"
-    matrix_path = raw_dir / "GSE248835_series_matrix.txt.gz"
-    platform_path = raw_dir / "GPL33963_family.soft"
+    matrix_path = raw_dir / "GSE248835_family.soft.gz"
+    platform_path = raw_dir / "GPL33963_family.soft.gz"
     downloads = [_download(SERIES_MATRIX_URL, matrix_path), _download(PLATFORM_SOFT_URL, platform_path)]
     samples, features = parse_series_matrix(matrix_path)
     platform_rows = parse_platform_soft(platform_path)
