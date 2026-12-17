@@ -40,6 +40,44 @@ def upgrade() -> None:
             FOR EACH STATEMENT EXECUTE FUNCTION prevent_audit_log_mutation()
             """
         )
+        # Keep the application database role separate from the audit table owner.
+        op.execute(
+            """
+            DO $
+            BEGIN
+                IF EXISTS (
+                    SELECT 1 FROM pg_roles
+                    WHERE rolname = 'barekat_audit_owner'
+                      AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR
+                           rolreplication OR rolbypassrls)
+                ) THEN
+                    RAISE EXCEPTION 'barekat_audit_owner has unsafe role attributes';
+                END IF;
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'barekat_audit_owner') THEN
+                    CREATE ROLE barekat_audit_owner NOLOGIN NOSUPERUSER NOCREATEDB
+                        NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+                END IF;
+            END $
+            """
+        )
+        op.execute("ALTER TABLE audit_logs OWNER TO barekat_audit_owner")
+        op.execute("REVOKE ALL ON TABLE audit_logs FROM PUBLIC")
+        op.execute(
+            """
+            DO $
+            DECLARE
+                app_role name := current_user;
+                audit_seq text := pg_get_serial_sequence('public.audit_logs', 'id');
+            BEGIN
+                EXECUTE format('GRANT SELECT, INSERT ON TABLE public.audit_logs TO %I', app_role);
+                IF audit_seq IS NULL THEN
+                    RAISE EXCEPTION 'audit_logs identity sequence is missing';
+                END IF;
+                EXECUTE format('REVOKE ALL ON SEQUENCE %s FROM PUBLIC', audit_seq);
+                EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE %s TO %I', audit_seq, app_role);
+            END $
+            """
+        )
     elif bind.dialect.name == "sqlite":
         op.execute(
             """
