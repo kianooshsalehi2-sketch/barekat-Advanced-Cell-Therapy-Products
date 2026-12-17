@@ -1,17 +1,38 @@
-"""Security regression tests for rate limiting, token integrity and deployment guards."""
+"""Adversarial regression coverage for authentication and security middleware."""
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import jwt
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
 from barekat_cell_therapy.core.config import Settings
 from barekat_cell_therapy.core.security import TokenDecodeError, verify_access_token
 
 
+def _valid_staging_settings(**overrides):
+    values = {
+        "app_env": "staging",
+        "secret_key": "s" * 48,
+        "auth_required": True,
+        "debug": False,
+        "bootstrap_admin_token": "b" * 48,
+        "audit_log_enabled": True,
+        "access_token_expire_minutes": 60,
+        "storage_backend": "s3",
+        "s3_access_key": "cellforge-minio",
+        "s3_secret_key": "m" * 48,
+        "database_url": "postgresql+psycopg2://cellforge:pass@postgres:5432/cellforge",
+        "redis_url": "redis://redis:6379/0",
+    }
+    values.update(overrides)
+    return Settings(**values)
+
+
 def test_auth_rate_limit_returns_429_and_retry_after():
+    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+
     app = FastAPI()
     app.add_middleware(AuthRateLimitMiddleware)
 
@@ -28,17 +49,153 @@ def test_auth_rate_limit_returns_429_and_retry_after():
     assert limited.json() == {"detail": "Too many requests"}
 
 
-def test_rate_limit_does_not_apply_to_non_auth_paths():
+def test_general_api_rate_limit_applies_to_reads_and_writes():
+    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+
     app = FastAPI()
     app.add_middleware(AuthRateLimitMiddleware)
 
-    @app.post("/api/v1/therapy/plan")
-    def plan():
+    @app.get("/api/v1/resource")
+    def read_resource():
         return {"ok": True}
 
     client = TestClient(app)
-    for _ in range(15):
-        assert client.post("/api/v1/therapy/plan").status_code == 200
+    for _ in range(120):
+        assert client.get("/api/v1/resource").status_code == 200
+    assert client.get("/api/v1/resource").status_code == 429
+
+
+def test_batch_endpoint_has_stricter_limit():
+    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+
+    app = FastAPI()
+    app.add_middleware(AuthRateLimitMiddleware)
+
+    @app.post("/api/v1/simulations/batch")
+    def batch():
+        return {"ok": True}
+
+    client = TestClient(app)
+    for _ in range(10):
+        assert client.post("/api/v1/simulations/batch").status_code == 200
+    assert client.post("/api/v1/simulations/batch").status_code == 429
+
+
+def test_shared_redis_rate_limit_enforces_limit_across_requests(monkeypatch):
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware,
+        "get_settings",
+        lambda: SimpleNamespace(
+            app_env="staging", secret_key="s" * 48, api_prefix="/api/v1"
+        ),
+    )
+
+    class FakeRedis:
+        def __init__(self):
+            self.counts = {}
+
+        async def eval(self, script, key_count, key, window):
+            self.counts[key] = self.counts.get(key, 0) + 1
+            return [self.counts[key], window]
+
+    app = FastAPI()
+    app.state.auth_rate_limit_redis = FakeRedis()
+    app.add_middleware(middleware.AuthRateLimitMiddleware)
+
+    @app.post("/api/v1/auth/login")
+    def login():
+        return {"ok": True}
+
+    client = TestClient(app)
+    for _ in range(10):
+        assert client.post("/api/v1/auth/login").status_code == 200
+    limited = client.post("/api/v1/auth/login")
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "60"
+
+
+def test_production_rate_limit_fails_closed_when_redis_missing(monkeypatch):
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware,
+        "get_settings",
+        lambda: SimpleNamespace(
+            app_env="production", secret_key="s" * 48, api_prefix="/api/v1"
+        ),
+    )
+    app = FastAPI()
+    app.add_middleware(middleware.AuthRateLimitMiddleware)
+
+    @app.post("/api/v1/auth/login")
+    def login():
+        return {"ok": True}
+
+    response = TestClient(app).post("/api/v1/auth/login")
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Request protection is temporarily unavailable"}
+
+
+def test_production_rate_limit_fails_closed_when_redis_errors(monkeypatch):
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware,
+        "get_settings",
+        lambda: SimpleNamespace(
+            app_env="staging", secret_key="s" * 48, api_prefix="/api/v1"
+        ),
+    )
+
+    class BrokenRedis:
+        async def eval(self, *args, **kwargs):
+            raise OSError("private infrastructure diagnostic")
+
+    app = FastAPI()
+    app.state.auth_rate_limit_redis = BrokenRedis()
+    app.add_middleware(middleware.AuthRateLimitMiddleware)
+
+    @app.post("/api/v1/auth/login")
+    def login():
+        return {"ok": True}
+
+    response = TestClient(app).post("/api/v1/auth/login")
+    assert response.status_code == 503
+    assert "private infrastructure diagnostic" not in response.text
+
+
+def test_non_api_path_is_not_rate_limited():
+    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+
+    app = FastAPI()
+    app.add_middleware(AuthRateLimitMiddleware)
+
+    @app.get("/health-probe")
+    def health():
+        return {"ok": True}
+
+    client = TestClient(app)
+    for _ in range(150):
+        assert client.get("/health-probe").status_code == 200
+
+
+def test_security_response_headers_are_set():
+    from barekat_cell_therapy.api.middleware import SecurityHeadersMiddleware
+
+    app = FastAPI()
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    @app.get("/health")
+    def health():
+        return {"ok": True}
+
+    response = TestClient(app).get("/health")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+    assert "geolocation=()" in response.headers["Permissions-Policy"]
 
 
 def test_jwt_signature_tampering_is_rejected(monkeypatch):
@@ -47,25 +204,147 @@ def test_jwt_signature_tampering_is_rejected(monkeypatch):
     settings = Settings(secret_key="s" * 40)
     monkeypatch.setattr(security, "get_settings", lambda: settings)
     token = jwt.encode(
-        {"sub": "USR_1", "exp": datetime.now(timezone.utc) + timedelta(minutes=5)},
+        {"sub": "USR_1", "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+         "iat": datetime.now(timezone.utc)},
         settings.secret_key,
         algorithm="HS256",
     )
-    tampered = token[:-1] + ("a" if token[-1] != "a" else "b")
+    header, payload, _signature = token.split(".")
+    tampered = f"{header}.{payload}.invalid-signature"
     with pytest.raises(TokenDecodeError):
         verify_access_token(tampered)
 
 
 def test_deployment_rejects_default_secret_and_disabled_auth():
     with pytest.raises(ValueError, match="SECRET_KEY"):
-        Settings(app_env="production", secret_key="barekat-cell-therapy-dev-secret-change-me",
-                 auth_required=True, bootstrap_admin_token="b" * 40)
-
-
-def test_staging_rejects_disabled_auth_and_debug():
+        _valid_staging_settings(secret_key="barekat-cell-therapy-dev-secret-change-me")
     with pytest.raises(ValueError, match="AUTH_REQUIRED"):
-        Settings(app_env="staging", secret_key="s" * 40, auth_required=False,
-                 bootstrap_admin_token="b" * 40)
+        _valid_staging_settings(auth_required=False)
     with pytest.raises(ValueError, match="DEBUG"):
-        Settings(app_env="staging", secret_key="s" * 40, auth_required=True, debug=True,
-                 bootstrap_admin_token="b" * 40)
+        _valid_staging_settings(debug=True)
+
+
+def test_deployment_requires_audit_log_and_short_token_lifetime():
+    with pytest.raises(ValueError, match="AUDIT_LOG_ENABLED"):
+        _valid_staging_settings(audit_log_enabled=False)
+    with pytest.raises(ValueError, match="ACCESS_TOKEN_EXPIRE_MINUTES"):
+        _valid_staging_settings(access_token_expire_minutes=480)
+
+
+def test_deployment_rejects_default_s3_and_database_credentials():
+    with pytest.raises(ValueError, match="S3_ACCESS_KEY"):
+        _valid_staging_settings(s3_access_key="barekat")
+    with pytest.raises(ValueError, match="S3_ACCESS_KEY"):
+        _valid_staging_settings(s3_secret_key="barekatsecret")
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        _valid_staging_settings(
+            database_url="postgresql+psycopg2://barekat:barekat@localhost/db"
+        )
+    with pytest.raises(ValueError, match="STORAGE_BACKEND"):
+        _valid_staging_settings(storage_backend="local")
+
+
+def test_rbac_uses_database_role_not_untrusted_jwt_claim(monkeypatch):
+    from barekat_cell_therapy.core import rbac
+
+    database_user = SimpleNamespace(user_id="USR_1", is_active=True, role="viewer")
+
+    class FakeQuery:
+        def filter(self, *args, **kwargs):
+            return self
+
+        def first(self):
+            return database_user
+
+    class FakeDB:
+        def query(self, model):
+            return FakeQuery()
+
+    monkeypatch.setattr(
+        rbac,
+        "verify_access_token",
+        lambda token: {"sub": "USR_1", "role": "admin"},
+    )
+    resolved = rbac._resolve_active_user("valid-signature-token", FakeDB())
+    assert resolved.role == "viewer"
+    with pytest.raises(HTTPException) as exc:
+        rbac.require_role("scientist")(resolved)
+    assert exc.value.status_code == 403
+
+
+def test_inactive_database_account_is_rejected(monkeypatch):
+    from barekat_cell_therapy.core import rbac
+
+    class InactiveUser:
+        user_id = "USR_2"
+        is_active = False
+        role = "admin"
+
+    class FakeQuery:
+        def filter(self, *args, **kwargs):
+            return self
+
+        def first(self):
+            return InactiveUser()
+
+    class FakeDB:
+        def query(self, model):
+            return FakeQuery()
+
+    monkeypatch.setattr(
+        rbac,
+        "verify_access_token",
+        lambda token: {"sub": "USR_2", "role": "admin"},
+    )
+    with pytest.raises(HTTPException) as exc:
+        rbac._resolve_active_user("valid-signature-token", FakeDB())
+    assert exc.value.status_code == 401
+
+
+def test_audit_detail_drops_identifying_and_secret_fields():
+    from barekat_cell_therapy.services.audit import _safe_detail
+
+    safe = _safe_detail(
+        {
+            "reason": "invalid_credentials",
+            "patient_name": "Sensitive Patient",
+            "email": "person@example.test",
+            "password": "do-not-store",
+            "access_token": "do-not-store",
+            "model_version": "v2",
+            "count": 3,
+        }
+    )
+    assert safe == {
+        "reason": "invalid_credentials",
+        "model_version": "v2",
+        "count": 3,
+    }
+
+
+def test_non_debug_app_does_not_publish_openapi_or_docs():
+    from barekat_cell_therapy.api.main import create_app
+
+    app = create_app()
+    assert app.docs_url is None
+    assert app.redoc_url is None
+    assert app.openapi_url is None
+    response = TestClient(app).get("/openapi.json")
+    assert response.status_code == 404
+
+
+def test_unhandled_exception_does_not_leak_details_to_client():
+    from barekat_cell_therapy.api.main import create_app
+
+    app = create_app()
+
+    @app.get("/api/v1/test-secret-error")
+    def fail():
+        raise RuntimeError("PHI-SECRET-CANARY-DO-NOT-EXPOSE")
+
+    response = TestClient(app, raise_server_exceptions=False).get(
+        "/api/v1/test-secret-error"
+    )
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Internal server error"}
+    assert "PHI-SECRET-CANARY-DO-NOT-EXPOSE" not in response.text
