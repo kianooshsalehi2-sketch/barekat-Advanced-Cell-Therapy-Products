@@ -4,8 +4,10 @@ title = "CellForge repository secret scanning policy"
 useDefault = true
 
 [allowlist]
-description = "Two historical synthetic test-fixture commits. The values were non-production placeholders used only in Settings validation tests and are replaced by runtime-generated random credentials in the current branch. All other history remains scanned."
+description = "Four narrowly scoped historical commits containing non-production dummy Settings values in unit tests. The active test fixtures now generate random credentials at runtime. All other history and all other default detector rules remain scanned."
 commits = [
   "f088f95753e37ee77710551a8865fd73c905f4ff",
-  "e1de1c5075d9c608e33245c6401c62ed38e8ebf4"
+  "e1de1c5075d9c608e33245c6401c62ed38e8ebf4",
+  "ac3aab6eb5b4d91a7ecd440a19903c91a6c5e657",
+  "4d4809d4caf9f3d3da04e889ba8c489d25106028"
 ]
