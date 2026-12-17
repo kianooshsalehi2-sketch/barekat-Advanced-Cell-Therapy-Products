@@ -28,6 +28,10 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["user_id"], ["users.user_id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("patient_id", "user_id", name="uq_patient_access_patient_user"),
+        sa.CheckConstraint(
+            "permission IN ('read', 'manage')",
+            name="ck_patient_access_permission",
+        ),
     )
     op.create_index("ix_patient_access_patient_id", "patient_access", ["patient_id"])
     op.create_index("ix_patient_access_user_id", "patient_access", ["user_id"])
