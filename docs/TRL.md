@@ -62,7 +62,7 @@ The strict M6 calculation includes every declared CAR type. An absent or single-
 
 - The response estimator is versioned as v2 and uses standardized logistic regression.
 - Training and cross-validation use the same estimator builder.
-- The configured model artifact is response_predictor_v2.pkl, mounted at /data/models in Docker Compose.
+- The configured model artifact is response_predictor_v2.pkl, mounted at /data/models in the base Compose stack; the isolated staging overlay uses /data/staging/models.
 - Staging/production startup now fails if the model artifact is absent or its version does not match the configured artifact.
 - Readiness checks include database, model and S3-compatible object storage.
 - Storage errors fail closed in staging/production instead of silently falling back to local disk.
