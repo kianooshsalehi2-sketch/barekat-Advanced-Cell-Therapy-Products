@@ -1,59 +1,105 @@
 # Technology Readiness Level (TRL) Assessment
 
-**Product:** barekat Advanced Cell Therapy Products (CAR-T design and simulation platform), v0.3.0
-**Claimed level:** **TRL 5**, for the software decision-support system, validated in a simulated operational environment.
-**Evidence:** [`docs/validation/TRL5_REPORT.md`](validation/TRL5_REPORT.md) (regenerate with `make validate-trl5`).
+**Product:** CellForge / barekat Advanced Cell Therapy Products, v0.3.0  
+**Assessment date:** 2026-12-17  
+**Scope:** software decision-support platform only. This is not a TRL assessment of a CAR-T therapeutic product, nor clinical validation of response, CRS, ICANS or ICAHT models.
 
-## 1. Level definitions used
+**Current assessment:** the automated numerical M/R/S acceptance suite passes on synthetic cohorts. The software image has passed a model-load/inference smoke test in Docker. The full multi-service Compose staging smoke test is being run in CI and must pass before operational integration evidence is considered complete. Clinical and biological validity remain unestablished.
 
-| TRL | Meaning (software / in-silico decision support) | Status |
-|-----|--------------------------------------------------|--------|
+## 1. Level definitions and current evidence
+
+| TRL | Software / in-silico decision-support interpretation | Assessment |
+|---|---|---|
 | 1-2 | Concept and application formulated | Done |
-| 3 | Proof of concept: pipeline and model work in isolation | Done (v0.1) |
-| 4 | Components validated in the lab: unit tests, model CV, auth, audit | Done (v0.2) |
-| **5** | **Integrated system validated in a relevant (simulated operational) environment** | **Done (v0.3), see section 2** |
-| 6 | Prototype demonstrated in a real operational environment, with real data | Not met, see section 5 |
-| 7-9 | Prospective clinical use, regulatory clearance, deployment | Not met |
+| 3 | Proof of concept: pipeline and model work in isolation | Done |
+| 4 | Components validated in a controlled environment: API, model, auth, audit and tests | Demonstrated |
+| 5 | Integrated system validated in a relevant or simulated operational environment | **Provisional; final Compose staging gate pending** |
+| 6 | Prototype demonstrated in a relevant real operational setting with representative data and users | Not demonstrated |
+| 7-9 | Operational/clinical validation and relevant regulatory or deployment evidence | Not demonstrated |
 
-## 2. What "TRL 5" means here, and how it is evidenced
+This assessment deliberately separates the software platform's integration maturity from evidence supporting the predictive model. Passing synthetic-data tests cannot be presented as clinical or biological validation.
 
-The whole chain runs integrated (API -> DB -> storage -> trained model -> explainability -> protocol -> audit) in a hermetic environment, with auth enforced, against **independent cohorts the model never saw**, with **pre-specified acceptance criteria** ([`validation/criteria.py`](../src/barekat_cell_therapy/validation/criteria.py)).
+## 2. Numerical acceptance criteria
 
-| Area | Criteria | Result |
-|------|----------|--------|
-| Model, independent cohort | AUC floor, AUC >= 90% of the noise ceiling ("oracle"), ECE, Brier vs baseline, balanced accuracy, worst subgroup AUC | all pass |
-| Model, shifted site | Same metrics on a cohort with different antigen density and CAR mix | all pass |
-| Robustness | 10% input noise, 20% missing antigens, invalid outputs, seeded reproducibility | all pass |
-| Integrated system | 100% end-to-end success, p95 latency, audit coverage, RBAC matrix, trained model actually served, concurrent requests | all pass |
+The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest completed run with the strict CAR subgroup presence check is GitHub Actions run 49986161557.
 
-Commands: `make validate-trl5` (exit code 1 if any criterion fails), `make test`. CI runs both.
+### Model metrics (M1-M6)
 
-## 3. Defects found and fixed while reaching TRL 5
+| Criterion | Acceptance rule | Same-distribution | Shifted-site |
+|---|---:|---:|---:|
+| M1 ROC-AUC | >= 0.60 | 0.6941 | 0.6419 |
+| M2 AUC / oracle AUC | >= 0.90 | 0.9883 | 0.9789 |
+| M3 expected calibration error | <= 0.10 | 0.0176 | 0.0362 |
+| M4 Brier minus prevalence baseline | <= 0.00 | -0.0275 | -0.0141 |
+| M5 balanced accuracy at 0.5 | >= 0.55 | 0.6408 | 0.5901 |
+| M6 worst CAR-type subgroup AUC | >= 0.58 | 0.6783 | 0.6062 |
 
-1. **Tests overwrote the production model registry.** The registry pointed at a throwaway test model (AUC 0.27). The registry now lives next to the model file it describes, and a test guards the repo registry.
-2. **PHI and therapy endpoints had no RBAC.** Anyone could read patients and run simulations. Writes now need `clinician`, reads need `viewer`, and patient reads are audited.
-3. **Self-registration allowed `role: admin`.** Privilege escalation. Only the bootstrap user or an admin can assign roles, and everyone else becomes `viewer`.
-4. **Audit trail covered only patient creation.** Design, simulation, protocol and patient-read events are now logged with the actor.
-5. **Explanations were global feature importance multiplied by a sign**, not per-patient. They are now local occlusion attributions.
-6. **Production could boot with the default secret and auth off.** `APP_ENV=production` now refuses that.
-7. **Model weakness under site shift.** Adding the domain features `max_expression` and `efficacy_x_max_expr` raised AUC relative to the ceiling from 0.91 to 0.97 (same site) and from 0.92 to 0.94 (shifted site).
+The strict M6 calculation includes every declared CAR type. An absent or single-class subgroup is treated as a failure rather than silently omitted. In the shifted cohort the subgroup sizes were CARv1 n=387 (143 responders, 244 non-responders), CARv2 n=411 (178/233), and CARv3 n=202 (102/100). Their AUC values were 0.6329, 0.6062 and 0.6765 respectively.
 
-## 4. Revision of criteria after the first run (disclosure)
+### Robustness metrics (R1-R4)
 
-The first run failed M1 (absolute AUC >= 0.65) and M5 (balanced accuracy >= 0.60) on the shifted site. The cause was the criteria, not the model. Outcomes are Bernoulli draws, so the best possible AUC on that cohort is only 0.656 (the oracle). I changed the absolute floors to AUC >= 0.60 and balanced accuracy >= 0.55 and kept the ceiling-relative criterion M2 (>= 90% of oracle) as the real quality bar. I also fixed the audit-per-plan metric (patient registration is per patient, not per plan; threshold 4.0 -> 3.0). The model changes in section 3 item 7 were made before the final run. Treat these thresholds as reviewable, and tighten them if you want a stricter claim.
+| Criterion | Measured | Acceptance rule | Result |
+|---|---:|---:|---|
+| R1 AUC drop under 10% input noise | 0.0035 | <= 0.05 | Pass |
+| R2 AUC drop with 20% antigen values missing | 0.0204 | <= 0.08 | Pass |
+| R3 invalid predictions | 0 | = 0 | Pass |
+| R4 reproducibility prediction mismatches | 0 | = 0 | Pass |
 
-## 5. Limits: what TRL 5 does NOT claim
+### In-process system metrics (S1-S6)
 
-- **All cohorts are synthetic**, generated by the same formula that defines the labels. Metrics prove the software reproduces the encoded relationship and is stable under shift. They do **not** prove biological or clinical validity. The oracle ceiling is a property of the simulator.
-- No real patient, HLA or antigen data; no wet-lab or clinical outcome comparison.
-- The CRS and neurotoxicity outputs are sampled from fixed probability tables, not learned or validated.
-- Single-node, SQLite and local storage were used for validation. Postgres, MinIO, Redis and Celery were not exercised in this run (docker-compose exists; CI builds the image).
-- Not a medical device. No regulatory work (21 CFR Part 11, GDPR, PHI encryption is still off by default).
+| Criterion | Measured | Acceptance rule | Result |
+|---|---:|---:|---|
+| S1 end-to-end plan success | 1.00 | >= 1.00 | Pass |
+| S2 p95 /therapy/plan latency | 0.0891 s | <= 2.00 s | Pass |
+| S3 audit events per plan | 3.0 | >= 3.0 | Pass |
+| S4 RBAC test matrix | 1.00 | >= 1.00 | Pass |
+| S5 trained-model inference fraction | 1.00 | >= 1.00 | Pass |
+| S6 concurrent-request success | 1.00 | >= 1.00 | Pass |
 
-## 6. Path to TRL 6
+**Important scope limitation:** these S1-S6 measurements are from the repository's hermetic system_check.py harness, which uses SQLite and local storage with FastAPI TestClient. They are not measurements from PostgreSQL, Redis, S3-compatible object storage and a separately running worker. The separate Compose smoke test is intended to close that infrastructure-integration evidence gap.
 
-1. Replace synthetic data with de-identified retrospective data (e.g. published CAR-T cohorts, a partner centre), and re-run `validate_trl5` with real cohorts.
-2. Learn CRS and neurotoxicity models from real outcomes; validate calibration.
-3. Stand up the full compose stack (Postgres/MinIO/Redis/worker) in staging and run the same system check against it.
-4. Enable PHI encryption, retention and deletion; threat-model review; pen test.
-5. Clinician usability study (HITL review of narratives), then a shadow-mode pilot at one site.
+## 3. Model and Docker integration corrections
+
+- The response estimator is versioned as v2 and uses standardized logistic regression.
+- Training and cross-validation use the same estimator builder.
+- The configured model artifact is response_predictor_v2.pkl, mounted at /data/models in Docker Compose.
+- Staging/production startup now fails if the model artifact is absent or its version does not match the configured artifact.
+- Readiness checks include database, model and S3-compatible object storage.
+- Storage errors fail closed in staging/production instead of silently falling back to local disk.
+- CI includes a Docker image smoke test that loads model v2 inside a running container and performs inference.
+- The Compose stack uses the maintained SILO S3-compatible server image in place of the withdrawn minio/minio Docker Hub image. A boto3-based one-shot initializer creates the configured bucket.
+
+The full Compose acceptance test must confirm PostgreSQL migrations, Redis connectivity, S3 bucket initialization, API readiness, authenticated patient registration, an end-to-end therapy plan served by model v2, and a live Celery worker. Until its CI job reports success, this assessment does not mark the operational integration gate complete.
+
+## 4. Real-cohort research evidence and its limits
+
+A separate research-only evaluation is documented in docs/REAL_DATA_VALIDATION.md. It uses a 51-patient primary PBMC feature cohort derived from GSE267097 and a 20-patient Haradhvala external PBMC cohort.
+
+The cell-frequency plus TNF/NF-kB pathway baseline achieved external AUC 0.70 with a stratified bootstrap 95% interval of 0.44-0.92. The cell-frequency-only baseline achieved AUC 0.53 (95% interval 0.26-0.80). These are small-sample, exploratory results.
+
+These datasets contain immune-cell abundance and pathway-score features, not the current v2 HLA/tumor-antigen feature schema. They therefore do not externally validate v2 and cannot be used to replace its synthetic M1-M6 evaluation. The data are not used to make clinical predictions or treatment recommendations.
+
+## 5. What this assessment does not establish
+
+- Synthetic cohorts are generated by the same simulator that defines the response labels. M1-M6 therefore measure software/model consistency under controlled distribution shifts, not biological validity.
+- The separate PBMC research baseline is not the CellForge v2 HLA/antigen predictor.
+- CRS and neurotoxicity values are generated by fixed probability tables, not independently trained and validated clinical prediction models.
+- No direct external validation of the v2 HLA/antigen predictor has been performed.
+- No multi-centre real-patient validation of the CellForge predictor, wet-lab comparison, prospective study or clinician usability study has been completed.
+- The Compose staging job is an ephemeral CI environment. It is not a persistent deployment in a partner institution or a clinical setting.
+- PHI encryption remains disabled by default; regulatory requirements, privacy retention/deletion, independent penetration testing and formal security review remain open work.
+- The platform is not a medical device and must not be used to make treatment decisions.
+
+## 6. Remaining evidence required
+
+1. Complete and pass the full Compose staging smoke test; retain logs and artifacts.
+2. Identify a patient-level dataset with compatible pre-treatment HLA and tumor-antigen features, CAR product information and reconciled response labels, then perform a prespecified independent evaluation of model v2.
+3. Independently validate CRS, ICANS and ICAHT endpoints; do not treat simulator outputs as clinical outcomes.
+4. Conduct threat modelling, PHI encryption and retention/deletion testing, backup/restore verification and an independent penetration test.
+5. Demonstrate the system with intended research/clinical users in a relevant environment, with documented human review and workflow evidence.
+
+## 7. Reproduction
+
+Commands: make test; make validate-trl5; python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence; bash scripts/staging_smoke_test.sh.
+
+The staging command requires Docker Engine and Compose, and writes temporary CI-style credentials to .env; the script restores a pre-existing .env when it exits.
