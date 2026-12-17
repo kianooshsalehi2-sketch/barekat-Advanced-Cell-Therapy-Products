@@ -106,7 +106,18 @@ def parse_platform_soft(path: Path) -> list[dict[str, str]]:
     if len(rows) < 2:
         raise ValueError("GPL33963 platform annotation table is empty")
     header = rows[0]
-    result = [dict(zip(header, row)) for row in rows[1:] if len(row) == len(header)]
+    result = []
+    for row in rows[1:]:
+        # GEO SOFT permits omitted trailing empty annotation cells; pad only those.
+        if len(row) > len(header):
+            raise ValueError("GPL33963 annotation row has more cells than its header")
+        if not row or not row[0].strip():
+            continue
+        padded = row + [""] * (len(header) - len(row))
+        result.append(dict(zip(header, padded)))
+    identifiers = [row.get("ID", "").strip() for row in result]
+    if len(set(identifiers)) != len(identifiers) or any(not value for value in identifiers):
+        raise ValueError("GPL33963 annotation contains duplicate or blank feature IDs")
     if len(result) != EXPECTED_FEATURES:
         raise ValueError(f"Expected {EXPECTED_FEATURES} platform annotations, observed {len(result)}")
     return result
