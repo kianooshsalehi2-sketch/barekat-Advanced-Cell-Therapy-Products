@@ -150,6 +150,17 @@ jobs:
 
       - name: Run full staging Compose smoke test (PostgreSQL, Redis, MinIO, API, worker)
         run: bash scripts/staging_smoke_test.sh
+
+      - name: Upload model version, dataset manifest, and training/validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellforge-v2-model-release-evidence
+          path: |
+            data/models/registry.json
+            data/models/dataset_manifest_v2.json
+            data/models/training_validation_report_v2.json
+          if-no-files-found: error
   real-cohort-research:
     name: Research-only real cohort external validation
     runs-on: ubuntu-latest
