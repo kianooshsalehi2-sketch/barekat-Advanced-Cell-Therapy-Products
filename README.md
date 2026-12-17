@@ -1,6 +1,6 @@
 # barekat-Advanced-Cell-Therapy-Products
 
-Platform for designing and simulating personalized cell therapies (CAR-T) — version **0.3**. Software-level TRL evidence is provisional: automated M/R/S criteria pass on synthetic cohorts, while the full Compose staging gate and clinical/biological validity remain separate requirements. See [TRL assessment](docs/TRL.md).
+Platform for designing and simulating personalized cell therapies (CAR-T) — version **0.3**. Software-level automated TRL-5 evidence passed in CI's simulated multi-service staging environment (synthetic M/R/S validation plus Docker, PostgreSQL, Redis, S3-compatible storage, API and worker integration). Clinical/biological model validity is not established. See [TRL assessment](docs/TRL.md).
 
 ## Features
 
@@ -28,7 +28,7 @@ make api
 - API Docs: http://localhost:8000/docs
 - Dashboard: http://localhost:8000/dashboard/
 - Metrics: http://localhost:8000/metrics
-- MinIO: http://localhost:9001
+- S3-compatible object store (SILO/MinIO API): http://localhost:9001
 
 ## Example
 
@@ -58,7 +58,7 @@ curl -X POST http://localhost:8000/api/v1/therapy/plan \
 |-----|--------|
 | 1 Scaffold | ✅ |
 | 2 Trust (model, explain, auth, audit, metrics) | ✅ |
-| 2.5 Software TRL evidence (synthetic M/R/S validation; Compose gate pending) | 🟡 |
+| 2.5 Software TRL-5 evidence (CI simulated staging and M/R/S checks passed) | ✅ |
 | 3 Clinical UX | ⏳ |
 | 4 Strict Compliance | ⏳ |
 
