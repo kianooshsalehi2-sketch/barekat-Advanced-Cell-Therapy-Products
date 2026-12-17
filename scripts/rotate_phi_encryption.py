@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from sqlalchemy import select, update
 
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.database import SessionLocal
 from barekat_cell_therapy.models.patient import BatchJob, CarDesign, Patient, ProductionProtocol, Simulation
-from scripts.migrate_phi_storage_objects import migrate_local, migrate_s3
+from migrate_phi_storage_objects import migrate_local, migrate_s3
 
 
 DB_FIELDS = {
@@ -97,7 +98,7 @@ def main() -> None:
     database_fields = rotate_database(args.apply)
     if args.local_root:
         plaintext, encrypted = migrate_local(
-            __import__("pathlib").Path(args.local_root),
+            Path(args.local_root),
             settings.s3_bucket,
             args.apply,
         )
