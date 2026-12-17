@@ -121,4 +121,3 @@ def stratified_patient_holdout(
                               "1": int((y.iloc[test_idx] == 1).sum())},
         "disjoint": True,
     }
-}
