@@ -20,7 +20,7 @@ PRODUCTION_APPROVAL_FIELDS = (
 
 def assert_production_approval(version: str, metrics: dict[str, Any]) -> None:
     """Reject model release unless all model-specific scientific and governance gates pass."""
-    if version.lower() == "v2":
+    if version.strip().lower() == "v2":
         raise ValueError("CellForge model v2 is locked to research_only and cannot be promoted to production or clinical decision support.")
     if metrics.get("data_provenance") != "real_research":
         raise ValueError("Production promotion requires real_research data provenance")
