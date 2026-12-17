@@ -6,10 +6,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml .
+# Editable installation needs both the declared README and the src package tree.
+COPY pyproject.toml README.md ./
+COPY src/ src/
 RUN pip install --no-cache-dir -e ".[dev]"
 
-COPY src/ src/
 COPY alembic/ alembic/
 COPY alembic.ini .
 COPY static/ static/
