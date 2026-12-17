@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
-from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
+from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, generate_cell_therapy_data
 from barekat_cell_therapy.ml.evaluation import _wilson_ci
 from barekat_cell_therapy.ml.trainer import (
     add_derived_features,
