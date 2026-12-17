@@ -531,6 +531,43 @@
       "independent_external_validation_performed": false,
       "compatible_with_v2": false,
       "clinical_validity_established": false
+    },
+    {
+      "track_id": "jain_phs003023_hla_genotyping_candidate",
+      "version": "hla_genotype_wgs_v1_candidate",
+      "status": "controlled_access_dbgap_request_required_not_acquired",
+      "source": {
+        "publication": "Jain et al., Blood 140 (2022), 491-503",
+        "doi": "10.1182/blood.2021015008",
+        "dbgap_accession": "phs003023.v2.p1",
+        "dbgap_url": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs003023.v2.p1",
+        "patients": 54,
+        "tumor_and_matched_germline_wgs_samples": 108,
+        "study_design": "tumor versus matched-normal whole-genome sequencing",
+        "therapy": "CD19-directed CAR-T for DLBCL",
+        "data_access": "authorized dbGaP request and Data Use Certification required",
+        "principal_investigator": "Michael D. Jain, H. Lee Moffitt Cancer Center"
+      },
+      "potential_v2_field_relevance": {
+        "HLA_A0201": "potentially inferable from matched-normal WGS using validated HLA genotyping, subject to read coverage, consent and data-use approval",
+        "HLA_DRB10101": "potentially inferable from matched-normal WGS using validated HLA genotyping, subject to read coverage, consent and data-use approval",
+        "tumor_HLA_class_I_loss": "separate somatic tumor feature; not equivalent to germline HLA-A or HLA-DRB1 allele dosage",
+        "eight_antigen_surface_panel": "not provided"
+      },
+      "blockers": [
+        "No patient-level eight-antigen surface flow panel",
+        "HLA genotype calls have not been generated or quality-controlled for these exact loci",
+        "Authorized access has not been granted",
+        "The 54-patient WGS cohort has not been linked to the 116-patient or 301-patient antigen-flow cohorts",
+        "No cross-cohort patient-identity linkage or permission to combine data",
+        "This cohort cannot by itself train or independently validate legacy v2"
+      ],
+      "data_acquired": false,
+      "data_permission_obtained": false,
+      "hla_genotyping_performed": false,
+      "cross_cohort_linkage_performed": false,
+      "compatible_with_v2": false,
+      "clinical_validity_established": false
     }
   ]
 }
