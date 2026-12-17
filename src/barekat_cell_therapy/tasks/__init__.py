@@ -35,9 +35,13 @@ def batch_simulate_task(job_id: str, patient_ids: list[str], actor_id: str | Non
     db = SessionLocal()
     try:
         job = db.query(BatchJob).filter(BatchJob.job_id == job_id).first()
-        if job:
-            job.status = "running"
-            db.commit()
+        if job is None:
+            raise ValueError("Batch job not found")
+        stored_patient_ids = json.loads(job.patient_ids_json or "[]")
+        if stored_patient_ids != patient_ids or job.owner_user_id != actor_id:
+            raise PermissionError("Batch task scope does not match its authorized job")
+        job.status = "running"
+        db.commit()
 
         results = []
         from barekat_cell_therapy.services.patient_access import require_patient_access
