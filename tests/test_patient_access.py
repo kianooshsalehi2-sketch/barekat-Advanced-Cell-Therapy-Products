@@ -119,3 +119,42 @@ def test_unknown_required_patient_permission_fails_closed(db, monkeypatch):
     owner = db.query(User).filter_by(user_id="USR_OWNER").one()
     with pytest.raises(ValueError, match="Invalid required patient permission"):
         require_patient_access(db, owner, "PATIENT_A", "write-all")
+
+
+def test_grant_and_audit_insert_roll_back_together_on_commit_failure(db, monkeypatch):
+    owner = db.query(User).filter_by(user_id="USR_OWNER").one()
+    original_rollback = db.rollback
+
+    def fail_commit():
+        raise RuntimeError("simulated audit insert failure")
+
+    monkeypatch.setattr(db, "commit", fail_commit)
+    with pytest.raises(RuntimeError, match="audit insert failure"):
+        grant_patient_access(db, "PATIENT_A", "USR_OTHER", owner.user_id, "read")
+    original_rollback()
+    assert db.query(PatientAccess).filter_by(
+        patient_id="PATIENT_A", user_id="USR_OTHER"
+    ).first() is None
+
+
+def test_revoke_and_audit_insert_roll_back_together_on_commit_failure(db, monkeypatch):
+    owner = db.query(User).filter_by(user_id="USR_OWNER").one()
+    grant = PatientAccess(
+        patient_id="PATIENT_A", user_id="USR_OTHER",
+        permission="read", granted_by=owner.user_id,
+    )
+    db.add(grant)
+    db.commit()
+    original_rollback = db.rollback
+
+    def fail_commit():
+        raise RuntimeError("simulated audit insert failure")
+
+    monkeypatch.setattr(db, "commit", fail_commit)
+    with pytest.raises(RuntimeError, match="audit insert failure"):
+        revoke_patient_access(db, "PATIENT_A", "USR_OTHER", owner.user_id)
+    original_rollback()
+    refreshed = db.query(PatientAccess).filter_by(
+        patient_id="PATIENT_A", user_id="USR_OTHER"
+    ).one()
+    assert refreshed.revoked_at is None
