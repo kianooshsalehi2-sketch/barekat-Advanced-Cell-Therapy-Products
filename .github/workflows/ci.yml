@@ -462,6 +462,52 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+      - name: Verify PostgreSQL backup and restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          docker compose exec -T postgres pg_dump -U barekat -d barekat_cell_therapy -Fc > /tmp/cellforge-backup.dump
+          test -s /tmp/cellforge-backup.dump
+          docker compose exec -T postgres createdb -U barekat cellforge_restore_test
+          cat /tmp/cellforge-backup.dump | docker compose exec -T postgres pg_restore -U barekat -d cellforge_restore_test --no-owner --no-privileges
+          source_version="$(docker compose exec -T postgres psql -U barekat -d barekat_cell_therapy -Atc 'SELECT version_num FROM alembic_version')"
+          restored_version="$(docker compose exec -T postgres psql -U barekat -d cellforge_restore_test -Atc 'SELECT version_num FROM alembic_version')"
+          test "$source_version" = "$restored_version"
+          source_patients="$(docker compose exec -T postgres psql -U barekat -d barekat_cell_therapy -Atc 'SELECT COUNT(*) FROM patients')"
+          restored_patients="$(docker compose exec -T postgres psql -U barekat -d cellforge_restore_test -Atc 'SELECT COUNT(*) FROM patients')"
+          test "$source_patients" = "$restored_patients"
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          backup = Path("/tmp/cellforge-backup.dump").read_bytes()
+          report = {
+              "status": "PASS",
+              "backup_bytes": len(backup),
+              "backup_sha256": hashlib.sha256(backup).hexdigest(),
+              "backup_restored": True,
+              "alembic_revision_restored": True,
+              "patient_row_count_matched": True,
+              "clinical_use": False,
+          }
+          Path("artifacts/database_restore_report.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          print(json.dumps(report, indent=2))
+          PY
+          docker compose exec -T postgres dropdb -U barekat cellforge_restore_test
+
+      - name: Upload database restore evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cellforge-database-backup-restore-evidence
+          path: artifacts/database_restore_report.json
+          if-no-files-found: warn
+          retention-days: 90
+
       - name: Initialize object-storage bucket
         run: docker compose run --rm minio-init
 
