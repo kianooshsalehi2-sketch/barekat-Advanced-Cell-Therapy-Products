@@ -1,7 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+ENV_BACKUP=""
+HAD_ENV=0
+if [[ -f .env ]]; then
+  ENV_BACKUP="$(mktemp)"
+  cp .env "$ENV_BACKUP"
+  HAD_ENV=1
+fi
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
+restore_env() {
+  if [[ "$HAD_ENV" == "1" ]]; then
+    cp "$ENV_BACKUP" .env
+    rm -f "$ENV_BACKUP"
+  else
+    rm -f .env
+  fi
+}
 cleanup() {
   "${COMPOSE[@]}" down -v --remove-orphans || true
 }
@@ -11,6 +26,7 @@ on_exit() {
     "${COMPOSE[@]}" logs --no-color || true
   fi
   cleanup
+  restore_env
 }
 trap on_exit EXIT
 
@@ -39,6 +55,9 @@ EOF
 
 "${COMPOSE[@]}" config --quiet
 "${COMPOSE[@]}" build api worker
+mkdir -p data/raw data/models
+"${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/raw/synthetic_patients.csv
+"${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/raw/synthetic_patients.csv --output-dir /data/models
 "${COMPOSE[@]}" up -d postgres redis minio storage-init
 "${COMPOSE[@]}" run --rm --no-deps api alembic upgrade head
 "${COMPOSE[@]}" up -d api worker
