@@ -50,14 +50,34 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         return hmac.new(secret, peer.encode("utf-8"), hashlib.sha256).hexdigest()
 
     @staticmethod
-    def _route_limit(path: str) -> tuple[int, int] | None:
-        if path.endswith("/auth/login") or path.endswith("/auth/register"):
-            return AuthRateLimitMiddleware.AUTH_LIMITS[path[path.rfind("/auth/"):]]
+    def _route_policy(path: str) -> tuple[str, int, int] | None:
+        if path.endswith("/auth/login"):
+            limit, window = AuthRateLimitMiddleware.AUTH_LIMITS["/auth/login"]
+            return "auth-login", limit, window
+        if path.endswith("/auth/register"):
+            limit, window = AuthRateLimitMiddleware.AUTH_LIMITS["/auth/register"]
+            return "auth-register", limit, window
         if path.endswith("/simulations/batch"):
-            return AuthRateLimitMiddleware.BATCH_LIMIT
-        if path.startswith(get_settings().api_prefix.rstrip("/") + "/"):
-            return AuthRateLimitMiddleware.API_DEFAULT_LIMIT
-        return None
+            limit, window = AuthRateLimitMiddleware.BATCH_LIMIT
+            return "simulation-batch", limit, window
+        prefix = get_settings().api_prefix.rstrip("/")
+        if not path.startswith(prefix + "/"):
+            return None
+
+        # Collapse resource identifiers into stable buckets so changing an ID cannot
+        # evade limits by generating a new counter key for every URL.
+        parts = path.rstrip("/").split("/")
+        if (
+            len(parts) == 5
+            and parts[1] == "api"
+            and parts[2] == "v1"
+            and parts[3] in {"patients", "designs", "simulations", "jobs", "protocols"}
+        ):
+            bucket = f"{parts[3]}-resource"
+        else:
+            bucket = "api-default"
+        limit, window = AuthRateLimitMiddleware.API_DEFAULT_LIMIT
+        return bucket, limit, window
 
     def _check_local(
         self, path: str, client_key: str, limit: int, window_seconds: int, now: float
@@ -86,11 +106,11 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         if request.method == "OPTIONS":
             return await call_next(request)
 
-        policy = self._route_limit(request.url.path)
+        policy = self._route_policy(request.url.path)
         if policy is None:
             return await call_next(request)
 
-        limit, window_seconds = policy
+        bucket, limit, window_seconds = policy
         client_key = self._client_key(request)
         settings = get_settings()
 
@@ -102,7 +122,7 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
                     content={"detail": "Request protection is temporarily unavailable"},
                     headers={"Retry-After": "30"},
                 )
-            route_key = hashlib.sha256(request.url.path.encode("utf-8")).hexdigest()[:16]
+            route_key = hashlib.sha256(bucket.encode("utf-8")).hexdigest()[:16]
             redis_key = f"cellforge:rate-limit:{route_key}:{client_key}"
             try:
                 count, ttl = await redis_client.eval(
@@ -123,7 +143,7 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
                 )
         else:
             allowed, retry_after = self._check_local(
-                request.url.path, client_key, limit, window_seconds, monotonic()
+                bucket, client_key, limit, window_seconds, monotonic()
             )
             if not allowed:
                 return JSONResponse(
