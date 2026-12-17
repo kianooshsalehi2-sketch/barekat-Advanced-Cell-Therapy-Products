@@ -123,6 +123,111 @@ def test_rennes_icaht_cohort_requires_platelet_series_confirmation() -> None:
     assert "not public" in cohort["data_access"].lower()
 
 
+def test_gse325315_exposes_final_publication_metadata_without_confusing_author_auc() -> None:
+    client = TestClient(create_app())
+
+    response = client.get("/api/v1/ml/research/cohorts/GSE325315")
+
+    assert response.status_code == 200
+    cohort = response.json()["cohort"]
+    assert cohort["patient_count"] == 91
+    assert cohort["specimen_count"] is None if "specimen_count" in cohort else True
+    assert cohort["publication_date"] == "2026-03-18"
+    assert cohort["publication_date_source"].startswith("Final journal article")
+    assert cohort["publication_model_result"]["reported_median_test_auc"] == 0.73
+    assert "not directly comparable" in cohort["publication_model_result"]["note"]
+    assert cohort["data_in_repository"] is True
+
+
+def test_rade_bcma_atlas_separates_patients_samples_and_open_download_status() -> None:
+    client = TestClient(create_app())
+
+    response = client.get(
+        "/api/v1/ml/research/cohorts/RADE_BCMA_SINGLE_CELL_ATLAS_61_2026"
+    )
+
+    assert response.status_code == 200
+    cohort = response.json()["cohort"]
+    assert cohort["patient_count"] == 61
+    assert cohort["specimen_count"] == 135
+    assert cohort["linked_geo_sample_record_count"] == 100
+    assert cohort["data_in_repository"] is False
+    assert cohort["public_repository"] == "Zenodo"
+    assert cohort["public_package_size_gb"] == 25.9
+    assert "not plasma cfrna" in cohort["permitted_use"].lower()
+    assert "TCR/BCR" in " ".join(cohort["quality_gates"])
+
+
+def test_maura_and_hosoya_bcma_cohorts_are_modality_limited() -> None:
+    client = TestClient(create_app())
+
+    maura = client.get(
+        "/api/v1/ml/research/cohorts/MAURA_BCMA_IDENTITY_ESCAPE_102_2026"
+    )
+    assert maura.status_code == 200
+    maura_cohort = maura.json()["cohort"]
+    assert maura_cohort["patient_count"] == 102
+    assert maura_cohort["car_t_patient_count"] == 77
+    assert maura_cohort["tce_patient_count"] == 26
+    assert maura_cohort["wgs_sample_count"] == 114
+    assert maura_cohort["wes_sample_count"] == 10
+    assert maura_cohort["data_in_repository"] is False
+    assert "controlled access" in maura_cohort["data_access"].lower()
+    assert "not plasma cfrna" in maura_cohort["permitted_use"].lower()
+
+    hosoya = client.get(
+        "/api/v1/ml/research/cohorts/HOSOYA_BCMA_CTDNA_CAR_CFDNA_64_2025"
+    )
+    assert hosoya.status_code == 200
+    hosoya_cohort = hosoya.json()["cohort"]
+    assert hosoya_cohort["patient_count"] == 64
+    assert hosoya_cohort["specimen_count"] == 412
+    assert hosoya_cohort["bcma_car_t_patient_count"] == 36
+    assert "DNA liquid-biopsy" in hosoya_cohort["permitted_use"]
+    assert "not cfRNA" in hosoya_cohort["permitted_use"]
+
+
+def test_atanackovic_and_gse290061_distinguish_patient_count_from_geo_records() -> None:
+    client = TestClient(create_app())
+
+    atan = client.get(
+        "/api/v1/ml/research/cohorts/ATANACKOVIC_BCMA_CAR_T_BIOMONITORING_39_2025"
+    )
+    assert atan.status_code == 200
+    atan_cohort = atan.json()["cohort"]
+    assert atan_cohort["patient_count"] == 39
+    assert atan_cohort["repository_sample_count"] == 5
+    assert atan_cohort["linked_geo_accessions"] == ["GSE298011", "GSE298012"]
+    assert atan_cohort["data_in_repository"] is False
+
+    gse = client.get("/api/v1/ml/research/cohorts/GSE290061")
+    assert gse.status_code == 200
+    gse_cohort = gse.json()["cohort"]
+    assert gse_cohort["patient_count"] == 3
+    assert gse_cohort["repository_sample_count"] == 22
+    assert "not plasma cfrna" in gse_cohort["permitted_use"].lower()
+
+
+def test_ega_infusion_product_dataset_exposes_correct_dac_and_related_record_counts() -> None:
+    client = TestClient(create_app())
+
+    response = client.get(
+        "/api/v1/ml/research/cohorts/EGA_CD19_CAR_T_INFUSION_PRODUCT_59_LBCL"
+    )
+
+    assert response.status_code == 200
+    cohort = response.json()["cohort"]
+    assert cohort["repository_sample_count"] == 59
+    assert cohort["data_in_repository"] is False
+    assert "EGAC00001002990" in cohort["data_access"]
+    assert any(
+        item["accession"] == "EGAD00001006327"
+        and item["dac"] == "EGAC00001001685"
+        for item in cohort["related_dataset_details"]
+    )
+    assert "not plasma cfRNA" in cohort["permitted_use"]
+
+
 def test_research_cohort_catalog_returns_404_for_unknown_accession() -> None:
     client = TestClient(create_app())
 
