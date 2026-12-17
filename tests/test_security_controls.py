@@ -1,4 +1,7 @@
 """Adversarial regression coverage for authentication and security middleware."""
+import base64
+import json
+import secrets
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
