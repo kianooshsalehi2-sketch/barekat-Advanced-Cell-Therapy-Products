@@ -12,6 +12,7 @@ from barekat_cell_therapy.ml.trainer import train_response_model
 from barekat_cell_therapy.models.patient import BatchJob
 from barekat_cell_therapy.schemas import CarDesignRequest, SimulationRequest
 from barekat_cell_therapy.services.therapy import create_car_design, run_simulation
+from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.tasks.celery_app import celery_app
 
 
@@ -82,6 +83,15 @@ def batch_simulate_task(job_id: str, patient_ids: list[str], actor_id: str | Non
         if stored_patient_ids != patient_ids or job.owner_user_id != actor_id:
             raise PermissionError("Batch task scope does not match its authorized job")
         job.status = "running"
+        write_audit(
+            db,
+            "batch_job.started",
+            "batch_job",
+            job_id,
+            actor_id=actor_id,
+            detail={"count": len(patient_ids)},
+            commit=False,
+        )
         db.commit()
 
         results = []
@@ -104,6 +114,15 @@ def batch_simulate_task(job_id: str, patient_ids: list[str], actor_id: str | Non
             job.status = "completed"
             job.results_json = json.dumps(results)
             job.completed_at = datetime.now(timezone.utc)
+            write_audit(
+                db,
+                "batch_job.completed",
+                "batch_job",
+                job_id,
+                actor_id=actor_id,
+                detail={"count": len(results)},
+                commit=False,
+            )
             db.commit()
 
         return {"job_id": job_id, "completed": len(results)}
@@ -114,6 +133,13 @@ def batch_simulate_task(job_id: str, patient_ids: list[str], actor_id: str | Non
                 "error": "Batch processing failed",
                 "error_type": type(exc).__name__,
             })
+            write_audit(
+                db,
+                "batch_job.failed",
+                "batch_job",
+                job_id,
+                actor_id=actor_id,
+            )
             db.commit()
         raise
     finally:
