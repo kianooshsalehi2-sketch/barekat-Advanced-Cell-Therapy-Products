@@ -149,10 +149,10 @@ def test_production_refuses_dev_security_defaults():
     with pytest.raises(ValueError):
         Settings(app_env="production")
     with pytest.raises(ValueError):
-        Settings(app_env="production", secret_key="CellForgeAppKey2026_7qM9xT4pR2v", auth_required=False)
+        Settings(app_env="production", secret_key="CellForgeAppKey2026_7qM9xT4pR2vA", auth_required=False)
     assert Settings(
         app_env="production",
-        secret_key="CellForgeAppKey2026_7qM9xT4pR2v",
+        secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
         auth_required=True,
         bootstrap_admin_token="CellForgeBootstrap2026_8nQ4zY7pK3",
         storage_backend="s3",
