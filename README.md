@@ -168,3 +168,8 @@ The T-ICAHT utility replicates the public Shouval Lab R-code README only; it is 
 ## T-ICAHT source pin and safety deviation (2026-12-17)
 
 The T-ICAHT research utility is derived from the pinned Shouval Lab R-code README commit `138280d674cf3bc518057daae2f464b5f397ef4f`. Missing interior platelet days use the source's endpoint-mean imputation, not linear interpolation. The source calculates its preliminary late-observation count before progression censoring; CellForge deliberately applies the eligibility gate after censoring and exposes both counts. Duplicate same-day readings are rejected for reconciliation rather than silently dropped. Article-versus-code differences and these safety deviations are recorded in `docs/research/ICAHT_RESEARCH_COMPUTATION.md`.
+
+
+## Automated security scan disposition (2026-12-17)
+
+Push CI #953 and PR CI #954 both passed 9/9 jobs on `fb5ec2a`. pip-audit found no known vulnerabilities in 72 installed dependencies. Bandit reported no High/Medium findings and two retained Low notes (B404/B603) in the fixed-command internal validation runner. ZAP reported no Fail entries or High/Medium alerts; one Low timestamp alert with four instances is a documented false positive caused by public DOI suffixes. Other ZAP entries are informational 401/404/405/422/429 probe responses, authentication-request identification and `no-store` headers. The scan was unauthenticated; independent authenticated penetration testing and target-environment recovery evidence remain outstanding. See `docs/security/OWASP_BANDIT_FINDINGS_DISPOSITION_2026-12-17.md`.

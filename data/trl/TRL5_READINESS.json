@@ -170,7 +170,7 @@
       "id": "operations_security",
       "title": "شواهد عملیاتی، بازیابی، امنیت و آزمون نفوذ مستقل",
       "status": "PARTIAL",
-      "progress": "Exact-head CI run 49943480707 on ab0d1b9 completed all 9/9 jobs successfully: 220 tests passed (1 skipped), lint, SAST/dependency audit, OpenAPI-driven ZAP, Docker, dashboard E2E/accessibility, simulation validation, real-data cohort audit and Full Compose. Full Compose verified migrations, PostgreSQL backup/restore, non-root API/worker, Celery/MinIO round-trips and 80-request API performance (8 concurrent, zero failures, p95 22.131 ms). Independent authenticated penetration testing and target-environment DR evidence remain outstanding.",
+      "progress": "Exact-head CI run 49943480707 on ab0d1b9 completed all 9/9 jobs successfully: 220 tests passed (1 skipped), lint, SAST/dependency audit, OpenAPI-driven ZAP, Docker, dashboard E2E/accessibility, simulation validation, real-data cohort audit and Full Compose. Full Compose verified migrations, PostgreSQL backup/restore, non-root API/worker, Celery/MinIO round-trips and 80-request API performance (8 concurrent, zero failures, p95 22.131 ms). Independent authenticated penetration testing and target-environment DR evidence remain outstanding. On commit fb5ec2a, Push #953 and PR #954 both completed 9/9 jobs. Exact automated security artifacts: pip-audit scanned 72 installed dependencies with 0 known vulnerabilities; Bandit reported 0 High/Medium and 2 retained Low findings (B404/B603) in the bounded fixed-command validation runner; ZAP reported zero Fail entries, no High/Medium alerts and one Low Timestamp Disclosure alert with four occurrences, all verified public DOI suffixes (false positive), plus 131 informational client-error probe results, two authentication-request identifiers and five no-store informational notes. ZAP's ~98% 4xx insight indicates unauthenticated probing and does not replace authenticated testing.",
       "evidence": [
         "Exact-head GitHub Actions run 49943480707 (commit ab0d1b9bbf514de1f5f9ff0c732b85b5f39cec7d) completed 9/9 jobs successfully.",
         "Unit tests: 220 passed, 1 skipped. Lint, static security/dependency audit, OpenAPI-driven ZAP, Docker build, dashboard browser/accessibility, TRL-5 simulation validation and real-data cohort audit all passed.",
@@ -178,14 +178,17 @@
         "Database restore evidence: PASS; backup 39,694 bytes; SHA-256 373c8cdace4f63b52b66aa2551b7113a82eba1c3c77ee2d2b0181e992da9d0d1; Alembic revision and patient-row count matched after restore.",
         "Performance smoke: 80/80 successful requests, 8 concurrent clients, zero failures, median 17.150 ms, p95 22.131 ms, max 24.525 ms and 433.826 requests/second on the ephemeral CI stack.",
         "ZAP active scan: no Medium/High alert entries; one Low Timestamp Disclosure - Unix alert on the cohort-list route remains for review. Other alerts are informational 401/404 responses from unauthenticated route probing, authentication-discovery and non-storable-content notes.",
-        "pip-audit found no known vulnerabilities in the scanned installed dependency set at scan time. Bandit reported two Low notes (B404/B603) in the subprocess-based validation runner; no Medium/High findings."
+        "pip-audit found no known vulnerabilities in the scanned installed dependency set at scan time. Bandit reported two Low notes (B404/B603) in the subprocess-based validation runner; no Medium/High findings.",
+        "Automated security disposition: GitHub Actions Push #953 and PR #954 on fb5ec2a; artifacts 17078698448 (Bandit/pip-audit) and 17078254464 (ZAP). pip-audit: 72 dependencies, 0 known vulnerabilities. Bandit: 0 High/Medium, 2 Low B404/B603 in the fixed-command, shell=False validation runner. ZAP: 0 Fail, 0 High/Medium alerts, one Low timestamp alert / four instances, all DOI suffixes and false positive; 131 informational client-error responses (mostly unauthenticated 401/404 and invalid method/input responses), 2 auth-request shapes, 5 no-store notes."
       ],
       "blocking_gaps": [
         "No independent authenticated penetration test and signed external remediation report are available; automated OpenAPI-driven ZAP is not an independent certification.",
         "No target production/staging backup policy, off-site immutable backup, measured RPO/RTO or target-environment restore drill is evidenced.",
-        "No incident-response tabletop, operational monitoring/alerting validation or target-environment security review is evidenced."
+        "No incident-response tabletop, operational monitoring/alerting validation or target-environment security review is evidenced.",
+        "The automated ZAP scan was unauthenticated and generated a 98% 4xx insight; it does not prove that authenticated viewer/scientist/admin authorization boundaries or cross-workspace access withstand an independent penetration test."
       ],
       "next_actions": [
+        "Keep the DOI/timestamp Low alert documented as a false positive; retain it visible in ZAP. Run a separately scoped authenticated security test across viewer/scientist/admin roles and project/workspace ownership.",
         "Commission an independent authenticated penetration test with written scope, severity, remediation and closure criteria.",
         "Conduct a target-environment recovery exercise from off-site immutable backup and record measured RPO/RTO.",
         "Complete an incident-response tabletop and verify alert delivery, escalation and audit-trace retention.",
