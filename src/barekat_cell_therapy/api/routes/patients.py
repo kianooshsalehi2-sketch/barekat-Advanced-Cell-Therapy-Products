@@ -49,10 +49,14 @@ def get_patient(
 
 @router.post("/patients/{patient_id}/access", status_code=201)
 def grant_access(patient_id: str, payload: PatientAccessGrantRequest, db: Session = Depends(get_db), user: User = Depends(require_role("admin"))) -> dict:
+    if user is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
     grant = grant_patient_access(db, patient_id, payload.user_id, user.user_id, payload.permission)
     return {"patient_id": grant.patient_id, "user_id": grant.user_id, "permission": grant.permission, "active": grant.revoked_at is None}
 
 
 @router.delete("/patients/{patient_id}/access/{target_user_id}", status_code=204)
 def revoke_access(patient_id: str, target_user_id: str, db: Session = Depends(get_db), user: User = Depends(require_role("admin"))) -> None:
+    if user is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
     revoke_patient_access(db, patient_id, target_user_id, user.user_id)
