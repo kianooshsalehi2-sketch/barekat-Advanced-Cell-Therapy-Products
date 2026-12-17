@@ -68,7 +68,8 @@ def test_independent_external_cohorts_pass_structure_gate():
     development = _cohort("STUDY-A", "CENTER-A", "DEV")
     external = _cohort("STUDY-B", "CENTER-B", "EXT")
     result = validate_independent_cd19_cohorts(development, external)
-    assert result["eligible_for_independent_validation"] is True
+    assert result["structural_compatibility_passed"] is True
+    assert result["eligible_for_independent_validation"] is False
     assert result["patient_identifier_overlap"] == 0
     assert result["cross_study_identity_crosswalk_required"] is True
     assert result["cross_study_identity_independence_verified"] is False
