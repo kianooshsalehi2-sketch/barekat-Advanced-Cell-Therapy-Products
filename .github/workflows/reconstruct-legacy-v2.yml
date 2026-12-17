@@ -32,10 +32,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
           pip install --force-reinstall \
-            numpy==2.3.5 \
+            numpy==2.5.5 \
             pandas==3.1.2 \
             scikit-learn==1.10.0 \
-            joblib==1.5.3
+            joblib==1.6.0 \
+            scipy==1.18.1 \
+            threadpoolctl==3.8.0
 
       - name: Regenerate exact historical synthetic development CSV and model
         working-directory: legacy-v2
