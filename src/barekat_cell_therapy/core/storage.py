@@ -61,11 +61,16 @@ class StorageService:
         try:
             self.client.head_bucket(Bucket=self.bucket)
         except Exception:
+            # Provisioning belongs to infrastructure automation, never the runtime
+            # application role. A target-environment permission/configuration error
+            # must fail closed instead of attempting CreateBucket.
+            if self.production:
+                raise
             try:
                 self.client.create_bucket(Bucket=self.bucket)
             except Exception:
-                if self.production:
-                    raise
+                # Development can still fall back to local storage in upload_bytes.
+                return
 
     def upload_bytes(
         self,
