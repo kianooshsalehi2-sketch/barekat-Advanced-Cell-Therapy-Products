@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/real-data-intake.yml"
-      - "scripts/real_data_intake/**"
+      - "scripts/real_data_intake/intake.py"
+      - "scripts/real_data_intake/reconcile.py"
       - "data/real/cohort_intake_manifest.json"
   workflow_dispatch:
     inputs:
