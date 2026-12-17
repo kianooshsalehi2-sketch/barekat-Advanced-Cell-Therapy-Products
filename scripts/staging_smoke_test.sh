@@ -121,5 +121,31 @@ assert plan['protocol']['steps'], plan
 print('STAGING E2E PASS: PostgreSQL + MinIO-backed API + model v2 + therapy plan')
 PY
 
+"${COMPOSE[@]}" exec -T api python - <<'PY'
+import os
+import boto3
+from botocore.client import Config
+
+client = boto3.client(
+    "s3",
+    endpoint_url=os.environ["S3_ENDPOINT"],
+    aws_access_key_id=os.environ["S3_ACCESS_KEY"],
+    aws_secret_access_key=os.environ["S3_SECRET_KEY"],
+    region_name=os.environ.get("S3_REGION", "us-east-1"),
+    config=Config(signature_version="s3v4"),
+)
+bucket = os.environ.get("S3_BUCKET", "barekat-cell-therapy")
+keys = {item["Key"] for item in client.list_objects_v2(Bucket=bucket).get("Contents", [])}
+expected = [
+    "profiles/STAGING_E2E_1.json",
+    "car-designs/",
+    "simulations/",
+    "protocols/STAGING_E2E_1/",
+]
+missing = [prefix for prefix in expected if not any(key.startswith(prefix) for key in keys)]
+assert not missing, {"missing_object_prefixes": missing, "observed_keys": sorted(keys)}
+print("S3 OBJECT ROUND-TRIP PASS:", sorted(keys))
+PY
+
 "${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=10
 "${COMPOSE[@]}" ps
