@@ -46,7 +46,7 @@ These tests do not establish an independent security certification, production a
 
 ## PHI boundary
 
-The current application stores patient-like identifiers, HLA/antigen values and payloads without application-layer encryption. Staging and production start-up are deliberately blocked. The application must not accept live PHI. A code change alone cannot validate a real KMS/Secrets Manager key hierarchy, rotate/recover target keys, migrate existing deployed objects, or prove regulatory compliance.
+New writes through the current feature-branch ORM and patient-object APIs use AES-256-GCM authenticated encryption with context-bound AAD; HMAC-SHA-256 blind indexes support exact-match patient lookups, and batch identifiers are encrypted before Celery publication. Alembic revision 007 and the object-store migration utility are implemented, and staging/production startup fails closed until database and object migration checkpoints are present and a Secrets Manager key ring is retrievable. However, any legacy rows or objects remain plaintext until those migrations are executed against the actual environment. No AWS target key hierarchy, real staging/production migration, key rotation/recovery drill or independent security review has been verified. Do not process live PHI or enable a PHI-bearing deployment.
 
 ## What must happen before TRL-5 acceptance
 

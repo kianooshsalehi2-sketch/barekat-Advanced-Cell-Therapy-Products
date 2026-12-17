@@ -8,7 +8,7 @@
   "scope": "research_only",
   "clinical_use": false,
   "patient_level_data_returned": false,
-  "summary": "The integrated research software is validated in a controlled environment at TRL 4. TRL 5 remains blocked by missing independent biological evidence, real-user demonstration, independent security/operational exercises, and PHI key-management deployment verification.",
+  "summary": "CellForge's integrated research software remains at TRL 4. AES-256-GCM field/object encryption, blind indexes and fail-closed deployment guards are implemented in code and have passed the predecessor revision's automated tests; TRL 5 remains unaccepted because independent assay-matched biological cohorts, real-user demonstration, independent security/operational evidence and target-environment key/migration verification are outstanding.",
   "gates": [
     {
       "id": "response_external_validation",
@@ -103,21 +103,25 @@
       "id": "operations_security",
       "title": "شواهد عملیاتی، بازیابی، امنیت و آزمون نفوذ مستقل",
       "status": "PARTIAL",
-      "progress": "Exact-head CI verifies application, Docker, role controls, SAST/dependency audit, OpenAPI-driven ZAP scan and a controlled Compose stack. These are engineering checks, not independent penetration testing or production DR evidence.",
+      "progress": "On predecessor revision b6033f15, lint, SAST/dependency audit, OpenAPI-driven ZAP, 218 unit tests (1 skipped), Docker build, dashboard browser/accessibility, simulation validation and the full real-data cohort audit passed. The Full Compose job then reached the backup/restore stage; one PostgreSQL backup/restore and its evidence upload succeeded, but a duplicated second evidence upload failed before API/worker smoke checks. The duplicate CI step was removed in commit 92c20ede; the corrected run is pending. This is not an independent penetration test or production DR evidence.",
       "evidence": [
-        "Push and Pull Request CI on 8839f39a317da79988b32b00a9866f3735a9bbc4 both passed all nine jobs; 206 unit tests passed and one was skipped.",
-        "Compose verifies PostgreSQL migrations, Redis/MinIO readiness, API/worker, Celery round-trip, object-storage round-trip and aggregate API performance.",
-        "The ZAP run is OpenAPI-driven against an isolated stack; it is not an authenticated independent penetration test."
+        "Push run 49941591993 on predecessor commit b6033f15: 218 unit tests passed, 1 skipped; lint, static security/dependency audit, ZAP API scan, Docker build, dashboard browser/accessibility, TRL-5 simulation validation and real-data cohort audit all passed.",
+        "The real-data audit completed its 36-step workflow and uploaded artifacts for GSE325315, GSE273170, GSE290722, JCI207142, Haematologica plasma-miRNA metadata, GSE200296 NanoString CRS QC, GSE248835 and Moffitt tumor expression, plus the separate synthetic engineering cohort.",
+        "The PR Compose run completed PostgreSQL migrations and a PostgreSQL dump/restore into a separate database; revision and patient-row counts matched. A duplicate restore-evidence upload then failed because the same artifact name was used twice, before API/worker checks ran.",
+        "The duplicate CI backup/restore block and artifact upload were removed in commit 92c20ede; the corrected full Compose run is not yet verified.",
+        "The ZAP run is OpenAPI-driven against an isolated test stack; it is not an independent authenticated penetration test."
       ],
       "blocking_gaps": [
         "Independent authenticated penetration test and signed remediation report are not available.",
+        "The corrected Full Compose pipeline has not yet passed all API/worker, Celery, MinIO and aggregate API reliability checks.",
         "Production backup policy, off-site immutable backup, measured RPO/RTO and restore drill on the target environment are not evidenced.",
         "Incident-response tabletop, operational monitoring/alerting validation and target-environment review remain outstanding."
       ],
       "next_actions": [
-        "Add reproducible database backup/restore verification to CI and retain the evidence artifact.",
-        "Commission an independent authenticated penetration test with a written scope and closure criteria.",
-        "Conduct an incident-response tabletop and a target-environment backup restoration exercise."
+        "Verify the corrected Full Compose CI after the duplicate backup-artifact step removal.",
+        "Conduct a target-environment restore drill with off-site immutable backup and measured RPO/RTO.",
+        "Commission an independent authenticated penetration test with written scope, severity and closure criteria.",
+        "Conduct incident-response tabletop and operational monitoring/alert validation."
       ],
       "references": [
         "../security/THREAT_MODEL.md",
@@ -128,21 +132,27 @@
     {
       "id": "phi_encryption",
       "title": "رمزنگاری PHI و مدیریت کلید قابل‌راستی‌آزمایی",
-      "status": "BLOCKED",
-      "progress": "The repository currently stores patient identifiers, HLA/antigen JSON and related object payloads in plaintext. Staging and production remain fail-closed; no live PHI is authorized.",
+      "status": "PARTIAL",
+      "progress": "Application-layer AES-256-GCM encryption with context-bound AAD, HMAC-SHA-256 blind indexes, encrypted ORM fields, encrypted patient JSON objects, encrypted batch identifiers in Celery, Secrets Manager key retrieval, S3 SSE-KMS and TLS configuration guards are implemented in the feature branch. Migration 007, object-store migration and fail-closed startup checks are implemented. Automated tests passed on predecessor revision b6033f15; no real staging/production key hierarchy or historical-data migration has been executed.",
       "evidence": [
-        "The existing security boundary explicitly states that application-layer PHI encryption and verified key management are not implemented.",
-        "The current test pipeline does not run against production secrets or a real AWS KMS/Secrets Manager key hierarchy."
+        "AES-256-GCM authenticated encryption uses 96-bit random nonces and context-bound additional authenticated data; plaintext fallback is rejected by encrypted ORM types.",
+        "HMAC-SHA-256 blind indexes support patient equality lookup without querying plaintext patient identifiers. Patient identifiers in batch Celery messages are encrypted before publishing.",
+        "Patient-bearing profile, CAR-design, simulation and protocol JSON is written through the encrypted object-storage helper; S3 upload uses SSE-KMS when configured.",
+        "Alembic revision 007 encrypts declared patient, therapy, toxicity, batch-result and audit-detail fields and creates table-specific blind indexes.",
+        "scripts/migrate_phi_object_storage.py supports dry-run, encryption, authenticated read-back verification and a migration checkpoint. Staging/production startup checks require both database and object migration markers and a retrievable Secrets Manager key ring.",
+        "Automated tests on predecessor revision b6033f15 reported 218 passed and 1 skipped, including encryption/decryption, context binding, tamper rejection, blind-index separation, key rotation compatibility, object migration idempotency and fail-closed startup checks."
       ],
       "blocking_gaps": [
-        "Application-layer authenticated encryption, blind-indexed query support and an online/offline migration for existing database/object-store content are not yet verified.",
-        "Managed key storage, separation of duties, rotation, backup/recovery, S3 SSE-KMS and Redis TLS must be verified in the target environment.",
-        "A successful migration and a restored-key decryption drill must be recorded before enabling any PHI-bearing deployment."
+        "No AWS Secrets Manager/KMS secret or key policy has been provisioned and tested in the target staging/production account.",
+        "Alembic revision 007 and the object-store migration have not been executed against a real staging/production database and bucket with an immutable backup.",
+        "Live key rotation, key recovery, historical ciphertext re-encryption/retention and restore-with-recovered-keys have not been demonstrated in the target environment.",
+        "Independent security and data-protection review of the final field inventory, blind-index metadata, IAM separation of duties and operational procedures remains outstanding."
       ],
       "next_actions": [
-        "Implement AES-256-GCM field/object encryption with context binding and HMAC blind indexes; keep plaintext fallback disabled.",
-        "Add a one-time migration with checksum verification for existing database and object-store records.",
-        "Use AWS Secrets Manager/KMS in the target environment; run key-rotation and restore tests before enabling the production capability flag."
+        "Provision a production-grade key ring in AWS Secrets Manager protected by KMS, with separate application-read and key-administration roles; keep the HMAC key stable until a dedicated index-rotation plan is executed.",
+        "Run database backup/restore, Alembic revision 007, then the object migration dry-run and verified migration in an isolated staging copy; compare row/object counts and checksums.",
+        "Test active-key rotation, old-key decryption, new writes under the new key and recovery from a restored database/object backup before retiring any prior key.",
+        "Obtain independent security review and signed deployment approval before enabling PHI-bearing staging or production."
       ],
       "references": [
         "../SECURITY.md",
@@ -152,12 +162,14 @@
     }
   ],
   "recent_ci": {
-    "validated_commit": "8839f39a317da79988b32b00a9866f3735a9bbc4",
-    "push_run": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49935110222",
-    "pull_request_run": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49935118930",
-    "jobs_passed_per_run": 9,
-    "unit_tests_passed": 206,
-    "unit_tests_skipped": 1
+    "last_completed_unit_test_revision": "b6033f15a61bacfa4bdd44e92cbf27bbb7bb9aa2",
+    "unit_tests_passed": 218,
+    "unit_tests_skipped": 1,
+    "predecessor_push_run": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49941591993",
+    "predecessor_push_run_status": "Full Compose still running; all eight jobs before Compose passed; the Full Compose job was in progress.",
+    "latest_workflow_correction_commit": "92c20ede4ba1cfb36f4750152b51cc262b30b77f",
+    "latest_branch_head": "6f58b65ea7075d52ec823aa49973536a2064766a",
+    "latest_branch_ci": "pending/not yet verified"
   },
   "safety": {
     "live_phi_allowed": false,
