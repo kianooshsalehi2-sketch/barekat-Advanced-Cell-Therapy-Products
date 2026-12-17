@@ -141,6 +141,17 @@ def test_project_and_phi_migrations_preserve_and_encrypt_legacy_rows_as_unscoped
         from barekat_cell_therapy.core.phi import decrypt_value
         assert decrypt_value(encrypted_patient[0], "patients.patient_id") == "PAT_LEGACY"
         assert decrypt_value(encrypted_patient[2], "patients.hla_profile_json") == "[]"
+        for table, context in (
+            ("car_designs", "car_designs.patient_id"),
+            ("simulations", "simulations.patient_id"),
+            ("production_protocols", "production_protocols.patient_id"),
+        ):
+            row = connection.execute(
+                f"SELECT patient_id, patient_id_hash FROM {table}"
+            ).fetchone()
+            assert row[0].startswith("CFPHI1:")
+            assert len(row[1]) == 64
+            assert decrypt_value(row[0], context) == "PAT_LEGACY"
 
         patient_columns = {
             row[1] for row in connection.execute("PRAGMA table_info(patients)").fetchall()
