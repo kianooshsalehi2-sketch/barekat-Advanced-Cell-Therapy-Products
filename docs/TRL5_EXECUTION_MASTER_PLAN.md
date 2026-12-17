@@ -93,10 +93,14 @@ These candidates are added to the Gate 1 screening queue, not accepted as compat
   - `scripts/validate_gse325315_cfrna_candidate.py`
   - `tests/test_gse325315_research_baseline.py`
   - CI job: `GSE325315 cfRNA research baseline (separate from v2)`
+- The GSE325315 workflow completed successfully in CI run `50064016026` on commit `7e1d19f38ce9472c83df00b9fdb644b07fe15890`. Lint, all unit tests, Docker/staging smoke, data-integrity audit, TRL harness, GSE data audit/evaluation and Security workflow succeeded.
+- The data audit verified 91 samples and 60,708 gene rows, with exact sample identifiers and raw-count integrity. The best observed Cohort-3 ROC-AUC was 0.772 for LN signature (95% stratified bootstrap CI 0.600–0.924; n=35). Brier 0.2064 did not improve on prevalence baseline 0.2044; uncertainty and calibration limitations remain material.
+- Aggregate evidence and source hashes are in `data/real/GSE325315/research_baseline_summary.json`. Raw patient-level matrices are runtime-only and are not committed.
+- The fallback's research-evaluation CI gate is complete, but formal source data-rights review remains open before broader redistribution/reuse. Direct v2 compatibility remains open.
 - Data compatibility and access routes are recorded in `data/real/p001_feature_compatibility.json` and `docs/P0_01_FEATURE_COMPATIBILITY_AND_DATA_PLAN.md`.
 - Controlled-access request package prepared in `docs/P0_01_CONTROLLED_DATA_ACCESS_REQUEST_PACKAGE.md` for the CD19 quantitative cohort, Kite 580/203 multi-trial cohort and EBMT registry route. No external request has been sent and no patient-level access is claimed.
 
-**Gate 1 exit:** at least one fully rights-reviewed, reproducibly retrievable real dataset is selected for the stated research workflow; each intended model has an explicit compatible feature/endpoint map. If no compatible patient-level v2 cohort is available, v2 stays research-only and a separate model/workflow is designed around the assay that is actually available. No synthetic conversion of incompatible features is permitted. For P0-01 specifically, the separate GSE325315 cfRNA pipeline is an implemented fallback pending CI validation; direct v2 compatibility remains open pending source data and scientific schema review.
+**Gate 1 exit:** at least one fully rights-reviewed, reproducibly retrievable real dataset is selected for the stated research workflow; each intended model has an explicit compatible feature/endpoint map. If no compatible patient-level v2 cohort is available, v2 stays research-only and a separate model/workflow is designed around the assay that is actually available. No synthetic conversion of incompatible features is permitted. For P0-01 specifically, the separate GSE325315 cfRNA pipeline is an implemented and CI-validated fallback; source-data rights review and direct v2 compatibility remain open pending source terms, compatible patient-level data and scientific schema review.
 
 ### Gate 2 — Model and scientific evidence
 
