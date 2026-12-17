@@ -6,9 +6,9 @@ from typing import Literal
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Deliberately false until field-level encryption, key management and migration tests exist.
-# This is a code capability gate, not an environment variable that an operator can toggle.
-PHI_ENCRYPTION_IMPLEMENTED = False
+# Code capability is implemented, but staging/production still require the verified migration state,
+# managed key ring, KMS-backed object storage and TLS guards below.
+PHI_ENCRYPTION_IMPLEMENTED = True
 
 
 class Settings(BaseSettings):
@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     s3_secret_key: str = "barekatsecret"
     s3_bucket: str = "barekat-cell-therapy"
     s3_region: str = "us-east-1"
+    s3_sse_kms_key_id: str | None = None
     # "s3" tries MinIO/S3 and falls back to local disk; "local" never touches the network
     storage_backend: Literal["s3", "local"] = "s3"
     local_storage_dir: str = "data/uploads"
@@ -59,6 +60,8 @@ class Settings(BaseSettings):
 
     # Privacy & Compliance
     phi_encryption_enabled: bool = False
+    phi_keyring_json: str | None = None  # Development/tests only; never use for production keys.
+    phi_secrets_manager_secret_id: str | None = None
     audit_log_enabled: bool = True
 
     # Auth
@@ -94,6 +97,10 @@ class Settings(BaseSettings):
                 raise ValueError("AUDIT_LOG_ENABLED must be true outside development")
             if self.storage_backend != "s3":
                 raise ValueError("STORAGE_BACKEND must be s3 outside development")
+            if not self.redis_url.startswith("rediss://"):
+                raise ValueError("REDIS_URL must use TLS (rediss://) outside development")
+            if not self.celery_broker_url.startswith("rediss://") or not self.celery_result_backend.startswith("rediss://"):
+                raise ValueError("Celery broker/result URLs must use TLS (rediss://) outside development")
             if not self.s3_endpoint.startswith("https://"):
                 raise ValueError("S3_ENDPOINT must use HTTPS outside development")
             default_access_key = type(self).model_fields["s3_access_key"].default
@@ -103,9 +110,14 @@ class Settings(BaseSettings):
         if self.app_env in {"staging", "production"}:
             if not PHI_ENCRYPTION_IMPLEMENTED or not self.phi_encryption_enabled:
                 raise ValueError(
-                    "Non-development deployment is blocked: application-layer PHI "
-                    "encryption and key management are not implemented and verified"
+                    "Non-development deployment is blocked: application-layer PHI encryption is disabled"
                 )
+            if not self.phi_secrets_manager_secret_id:
+                raise ValueError("PHI_SECRETS_MANAGER_SECRET_ID is required outside development")
+            if self.phi_keyring_json:
+                raise ValueError("PHI_KEYRING_JSON must not be used outside development")
+            if not self.s3_sse_kms_key_id:
+                raise ValueError("S3_SSE_KMS_KEY_ID is required outside development")
         return self
 
     @property
