@@ -215,7 +215,9 @@ def test_production_rejects_loopback_redis_even_with_strong_password():
 
 def test_phi_object_migration_is_scoped_and_idempotent(tmp_path, monkeypatch):
     from barekat_cell_therapy.core import encryption
-    from scripts.migrate_phi_storage_objects import migrate_local
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from migrate_phi_storage_objects import migrate_local
 
     cfg = _settings({"migration-key": bytes(range(32))}, "migration-key")
     monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
