@@ -53,7 +53,7 @@ def test_staging_object_storage_fails_closed(monkeypatch, tmp_path):
 
     settings = Settings(
         app_env="staging",
-        secret_key="CellForgeAppKey2026_7qM9xT4pR2v",
+        secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
         auth_required=True,
         bootstrap_admin_token="CellForgeBootstrap2026_8nQ4zY7pK3",
         storage_backend="s3",
