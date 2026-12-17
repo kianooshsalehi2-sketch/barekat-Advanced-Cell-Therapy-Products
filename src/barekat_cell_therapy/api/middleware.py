@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import hmac
 from math import ceil
 from time import monotonic
@@ -42,10 +43,44 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         self._request_count = 0
 
     @staticmethod
-    def _client_key(request: Request) -> str:
-        # Never trust X-Forwarded-For from an arbitrary client. The reverse proxy must
-        # be configured to pass a verified peer address before proxy-aware support is added.
+    def _client_ip(request: Request) -> str:
+        """Resolve client IP only through explicitly trusted proxy CIDRs."""
         peer = request.client.host if request.client else "unknown"
+        settings = get_settings()
+        try:
+            peer_ip = ipaddress.ip_address(peer)
+        except ValueError:
+            return peer
+
+        trusted_networks = []
+        for value in settings.trusted_proxy_ips.split(","):
+            if value.strip():
+                try:
+                    trusted_networks.append(ipaddress.ip_network(value.strip(), strict=False))
+                except ValueError:
+                    # Invalid deployment config must not expand the trust boundary.
+                    return peer
+        if not any(peer_ip in network for network in trusted_networks):
+            return str(peer_ip)
+
+        forwarded = request.headers.get("x-forwarded-for", "")
+        if not forwarded:
+            return str(peer_ip)
+        try:
+            chain = [ipaddress.ip_address(item.strip()) for item in forwarded.split(",")]
+        except ValueError:
+            return str(peer_ip)
+
+        current = peer_ip
+        for candidate in reversed(chain):
+            if not any(current in network for network in trusted_networks):
+                break
+            current = candidate
+        return str(current)
+
+    @staticmethod
+    def _client_key(request: Request) -> str:
+        peer = AuthRateLimitMiddleware._client_ip(request)
         secret = get_settings().secret_key.encode("utf-8")
         return hmac.new(secret, peer.encode("utf-8"), hashlib.sha256).hexdigest()
 
