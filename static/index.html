@@ -99,6 +99,16 @@
   </aside>
   <main>
     <section>
+      <h2>ورود امن به سامانه</h2>
+      <label for="loginEmail">ایمیل سازمانی</label>
+      <input id="loginEmail" type="email" autocomplete="username" />
+      <label for="loginPassword">گذرواژه</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" />
+      <button onclick="login()">ورود</button>
+      <button onclick="logout()" type="button">خروج</button>
+      <p id="authStatus" role="status">برای استفاده از امکانات، وارد شوید.</p>
+    </section>
+    <section>
       <h2>Register Patient</h2>
       <label>Patient ID</label>
       <input id="patientId" value="CT_DEMO_001" />
@@ -120,6 +130,55 @@
   </main>
   <script>
     const API = "/api/v1";
+    // Keep bearer credentials in memory only; never persist them in browser storage.
+    let accessToken = null;
+
+    function authHeaders(headers = {}) {
+      return accessToken
+        ? { ...headers, Authorization: "Bearer " + accessToken }
+        : headers;
+    }
+
+    async function login() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const passwordInput = document.getElementById("loginPassword");
+      const password = passwordInput.value;
+      const status = document.getElementById("authStatus");
+      try {
+        const response = await fetch(API + "/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.access_token) {
+          accessToken = null;
+          status.textContent = data.detail || "ورود ناموفق بود.";
+          return;
+        }
+        accessToken = data.access_token;
+        passwordInput.value = "";
+        status.textContent = "ورود موفق؛ نقش کاربر: " + (data.role || "نامشخص");
+      } catch (_) {
+        accessToken = null;
+        status.textContent = "ارتباط با سرویس ورود برقرار نشد.";
+      }
+    }
+
+    function logout() {
+      accessToken = null;
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("authStatus").textContent = "از سامانه خارج شدید.";
+    }
+
+    function authorizedRequest(path, options = {}) {
+      if (!accessToken) {
+        throw new Error("ابتدا وارد سامانه شوید.");
+      }
+      const headers = authHeaders(options.headers || {});
+      return fetch(API + path, { ...options, headers });
+    }
+
     async function loadGovernance() {
       try {
         const res = await fetch(API + "/ml/governance");
@@ -137,7 +196,8 @@
       const patient_id = document.getElementById("patientId").value;
       const antigen = document.getElementById("antigen").value;
       const expression_pct = Number(document.getElementById("expr").value);
-      const res = await fetch(API + "/patients/", {
+      if (!accessToken) { show("ابتدا وارد سامانه شوید."); return; }
+      const res = await authorizedRequest("/patients/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -150,7 +210,8 @@
     }
     async function runPlan() {
       const patient_id = document.getElementById("planPatient").value;
-      const res = await fetch(API + "/therapy/plan", {
+      if (!accessToken) { show("ابتدا وارد سامانه شوید."); return; }
+      const res = await authorizedRequest("/therapy/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ patient_id, dose_cells: 1e8 })
