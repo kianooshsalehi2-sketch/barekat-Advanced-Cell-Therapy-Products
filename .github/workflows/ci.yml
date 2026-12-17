@@ -151,6 +151,14 @@ jobs:
       - name: Run full staging Compose smoke test (PostgreSQL, Redis, MinIO, API, worker)
         run: bash scripts/staging_smoke_test.sh
 
+      - name: Upload scoped DAST and local TCP scan evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellforge-local-dast-network-scan-evidence
+          path: artifacts/security-dast/
+          if-no-files-found: warn
+
       - name: Upload model version, dataset manifest, and training/validation report
         if: always()
         uses: actions/upload-artifact@v4
