@@ -9,6 +9,9 @@ if [[ -f .env ]]; then
   HAD_ENV=1
 fi
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
+STAGING_RUN_ID="${BASHPID}-$(date +%s)"
+STAGING_DATA_DIR="data/staging-smoke-test-${STAGING_RUN_ID}"
+export STAGING_MODEL_PATH="/${STAGING_DATA_DIR#data/}/models"
 restore_env() {
   if [[ "$HAD_ENV" == "1" ]]; then
     cp "$ENV_BACKUP" .env
@@ -26,6 +29,11 @@ on_exit() {
     "${COMPOSE[@]}" logs --no-color || true
   fi
   cleanup
+  case "${STAGING_DATA_DIR:-}" in
+    data/staging-smoke-test-*)
+      rm -rf -- "$STAGING_DATA_DIR"
+      ;;
+  esac
   restore_env
 }
 trap on_exit EXIT
@@ -49,15 +57,15 @@ POSTGRES_DB=${POSTGRES_DB}
 MINIO_ROOT_USER=${MINIO_ROOT_USER}
 MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
 STORAGE_BACKEND=s3
-MODEL_PATH=/data/staging/models
+MODEL_PATH=${STAGING_MODEL_PATH}
 RESPONSE_MODEL=response_predictor_v2.pkl
 EOF
 
 "${COMPOSE[@]}" config --quiet
 "${COMPOSE[@]}" build api worker
-mkdir -p data/staging/raw data/staging/models
-"${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/staging/raw/synthetic_patients.csv
-"${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/staging/raw/synthetic_patients.csv --output-dir /data/staging/models
+mkdir -p "$STAGING_DATA_DIR/raw" "$STAGING_DATA_DIR/models"
+"${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv
+"${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/staging/raw/synthetic_patients.csv --output-dir ${STAGING_MODEL_PATH}
 "${COMPOSE[@]}" up -d postgres redis minio
 ready_infra=0
 for _ in $(seq 1 60); do
