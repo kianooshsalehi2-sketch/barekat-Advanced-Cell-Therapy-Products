@@ -16,7 +16,7 @@ Patient Omics → Target Selection → CAR Design → ML Simulation → Protocol
 | Worker | Celery + Redis | Batch simulation, train, generate |
 | DB | PostgreSQL | patients, designs, simulations, users, audit |
 | Object store | MinIO | Profiles, designs, results |
-| ML | scikit-learn RF | Response prediction + feature importance |
+| ML | scikit-learn standardized logistic regression (v2) | Response prediction + local occlusion explanation |
 
 ## Domain Model
 
@@ -28,8 +28,8 @@ Patient Omics → Target Selection → CAR Design → ML Simulation → Protocol
 
 ## Inference
 
-1. If `data/models/response_predictor_v1.pkl` exists → inference with the model + real explainability
-2. Otherwise → heuristic labeled `inference_source=heuristic`
+1. Inference loads `MODEL_PATH/RESPONSE_MODEL` (default: `/data/models/response_predictor_v2.pkl` in Docker Compose).
+2. Development can fall back to the explicit `heuristic` mode when no model artifact exists; staging/production must be configured with a trained model artifact and must not silently use the fallback.
 
 ## Evolution Roadmap
 
