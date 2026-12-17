@@ -7,6 +7,7 @@ import platform
 from datetime import datetime, timezone
 from pathlib import Path
 
+import joblib
 import pandas as pd
 import sklearn
 from barekat_cell_therapy.ml.trainer import train_response_model
@@ -56,6 +57,11 @@ def main() -> None:
     model_sha = sha256_file(model_path)
     dataset_sha = hashlib.sha256(dataset_bytes).hexdigest()
     timestamp = datetime.now(timezone.utc).isoformat()
+    model_bundle = joblib.load(model_path)
+    estimator_parameters = model_bundle["model"].named_steps["logisticregression"].get_params(deep=False)
+    regularization_parameter = (
+        "alpha" if estimator_parameters.get("alpha") is not None else "C"
+    )
 
     dataset_manifest = {
         "manifest_schema_version": "1.0",
@@ -87,10 +93,10 @@ def main() -> None:
         "estimator_parameters": {
             "pipeline_steps": ["StandardScaler", "LogisticRegression"],
             "logistic_regression": {
-                "C": 1.0,
-                "max_iter": 2000,
-                "solver": "lbfgs",
-                "random_state": 42,
+                regularization_parameter: estimator_parameters[regularization_parameter],
+                "max_iter": estimator_parameters["max_iter"],
+                "solver": estimator_parameters["solver"],
+                "random_state": estimator_parameters["random_state"],
             },
             "holdout": {"strategy": "stratified_patient_level", "test_size": 0.25, "random_state": 42},
         },
