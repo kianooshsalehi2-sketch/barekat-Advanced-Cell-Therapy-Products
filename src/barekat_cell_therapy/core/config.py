@@ -59,6 +59,7 @@ class Settings(BaseSettings):
 
     # Auth
     secret_key: str = "barekat-cell-therapy-dev-secret-change-me"
+    bootstrap_admin_token: str = ""
     access_token_expire_minutes: int = 480
     auth_required: bool = False
 
@@ -83,6 +84,11 @@ class Settings(BaseSettings):
                 raise ValueError("AUTH_REQUIRED must be true in staging and production")
             if self.debug:
                 raise ValueError("DEBUG must be false in staging and production")
+            if len(self.bootstrap_admin_token) < 32:
+                raise ValueError(
+                    "BOOTSTRAP_ADMIN_TOKEN must be configured with at least 32 characters "
+                    "in staging and production"
+                )
         return self
 
     @property
