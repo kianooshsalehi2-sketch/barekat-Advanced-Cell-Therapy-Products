@@ -119,6 +119,15 @@ def load_response_model(model_file: str | None = None) -> dict | None:
         ):
             raise RuntimeError("Model registry is missing a valid artifact integrity record")
         actual_digest = _sha256_file(path)
+        deployment_pin = getattr(settings, "model_artifact_sha256", "")
+        if not isinstance(deployment_pin, str) or not re.fullmatch(
+            r"[a-fA-F0-9]{64}", deployment_pin
+        ):
+            raise RuntimeError(
+                "MODEL_ARTIFACT_SHA256 must be a protected 64-character SHA-256 deployment pin"
+            )
+        if not hmac.compare_digest(actual_digest.lower(), deployment_pin.lower()):
+            raise RuntimeError("Model artifact SHA-256 does not match the protected deployment pin")
         if not hmac.compare_digest(actual_digest.lower(), expected_digest.lower()):
             raise RuntimeError("Model artifact SHA-256 does not match the trusted registry record")
 
