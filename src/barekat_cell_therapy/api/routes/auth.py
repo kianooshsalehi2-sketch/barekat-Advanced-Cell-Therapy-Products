@@ -13,7 +13,9 @@ from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
 from barekat_cell_therapy.core.security import (
     create_access_token,
     hash_password,
-    password_hash_is_well_formed,
+    MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS,
+    burn_password_work,
+    password_hash_iteration_count,
     password_hash_needs_upgrade,
     verify_password,
 )
@@ -84,11 +86,14 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
     user = db.query(User).filter(User.email == email).first()
     candidate_hash = user.hashed_password if user is not None else _DUMMY_PASSWORD_HASH
     password_valid = verify_password(payload.password, candidate_hash)
-    if user is not None and not password_hash_is_well_formed(candidate_hash):
-        # Pad only malformed stored hashes; never double-hash ordinary wrong-password attempts.
-        verify_password(payload.password, _DUMMY_PASSWORD_HASH)
     if user is None or not user.is_active or not password_valid:
-        # Record failed authentication without persisting the submitted email/password or IP.
+        # Equalize failed-login KDF work for missing, legacy, malformed and current hashes.
+        spent_iterations = password_hash_iteration_count(candidate_hash)
+        burn_password_work(
+            payload.password,
+            max(0, MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS - spent_iterations),
+        )
+        # Record failure without persisting submitted email/password or IP.
         write_audit(
             db, "auth.login_failed", "auth", actor_id=None,
             detail={"reason": "invalid_credentials"},
