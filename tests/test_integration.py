@@ -32,10 +32,19 @@ def client():
 def _patient(pid):
     return {
         "patient_id": pid,
-        "hla_profile": [{"allele": "HLA-A*02:01", "copies": 1}],
+        "hla_profile": [
+            {"allele": "HLA-A*02:01", "copies": 1},
+            {"allele": "HLA-DRB1*01:01", "copies": 1},
+        ],
         "antigen_expression": [
-            {"antigen": "CD19", "expression_pct": 78.5},
             {"antigen": "HER2", "expression_pct": 12.0},
+            {"antigen": "EGFR", "expression_pct": 18.0},
+            {"antigen": "PD-L1", "expression_pct": 8.0},
+            {"antigen": "CD19", "expression_pct": 78.5},
+            {"antigen": "CD20", "expression_pct": 15.0},
+            {"antigen": "BCMA", "expression_pct": 4.0},
+            {"antigen": "MUC1", "expression_pct": 21.0},
+            {"antigen": "CEA", "expression_pct": 6.0},
         ],
     }
 
