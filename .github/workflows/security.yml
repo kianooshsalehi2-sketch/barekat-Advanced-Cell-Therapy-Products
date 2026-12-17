@@ -80,7 +80,7 @@ jobs:
       - name: Install project test dependencies
         run: pip install -e ".[dev]"
       - name: Run security control tests
-        run: pytest tests/test_security_controls.py tests/test_security.py tests/test_api_hardening.py -v
+        run: pytest tests/test_security_controls.py tests/test_security.py tests/test_api_hardening.py tests/test_phi_encryption.py -v
 
   secret-scan:
     name: Git history secret scanning
