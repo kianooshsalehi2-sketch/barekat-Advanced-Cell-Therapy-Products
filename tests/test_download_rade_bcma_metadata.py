@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 import hashlib
+import sys
 from pathlib import Path
 
 import pytest
 
-from download_rade_bcma_metadata import IntakeError, SOURCE_FILES, build_report, validate_file
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from download_rade_bcma_metadata import IntakeError, SOURCE_FILES, build_report, validate_file  # noqa: E402
 
 
 def test_source_manifest_contains_only_small_allowlisted_metadata_files():
@@ -108,4 +112,4 @@ def test_report_preserves_61_patient_135_specimen_and_modality_boundaries(tmp_pa
     assert report["patient_sample_mapping_review"] == "PENDING"
     assert report["raw_expression_matrix_ingested"] is False
     assert report["model_training"] is False
-    assert any("not pretreatment plasma cfRNA" in item.lower() for item in report["limitations"])
+    assert any("not pretreatment plasma cfrna" in item.lower() for item in report["limitations"])
