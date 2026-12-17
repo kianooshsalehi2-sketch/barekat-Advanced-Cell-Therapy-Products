@@ -453,14 +453,89 @@
           const tag = document.createElement("span");
           tag.className = "pill";
           tag.textContent = item.status || "Status not supplied";
+
           const summary = document.createElement("p");
           summary.textContent = [item.study_title, item.assay, item.endpoint].filter(Boolean).join(" · ");
+          const acquisition = document.createElement("p");
+          acquisition.textContent = "Patient-level data: " + (item.data_in_repository ? "Acquired in repository" : "Not acquired");
+          const metadataState = document.createElement("p");
+          metadataState.textContent = "Public metadata: " + (item.metadata_in_repository ? "Available" : "Not staged");
           const use = document.createElement("p");
           use.textContent = "Permitted use: " + (item.permitted_use || "Not specified");
-          card.append(title, tag, summary, use);
+
+          card.append(title, tag, summary, acquisition, metadataState);
+
+          const counts = [];
+          for (const [field, label] of [
+            ["patient_count", "Reported cohort n"],
+            ["complete_hematology_count", "Complete hematology n"],
+            ["late_neutropenic_icaht_count", "Late neutropenic ICAHT n"],
+            ["development_center_count", "Development centers"],
+            ["external_validation_patient_count", "Separate external validation n"],
+            ["external_validation_cohort_count", "External cohorts"],
+            ["discovery_cohort_count", "Discovery n"],
+            ["test_cohort_count", "Test n"]
+          ]) {
+            if (Number.isFinite(item[field])) counts.push(label + ": " + item[field]);
+          }
+          if (counts.length) {
+            const countLine = document.createElement("p");
+            countLine.textContent = counts.join(" · ");
+            card.append(countLine);
+          }
+
+          if (Array.isArray(item.external_validation_cohorts) && item.external_validation_cohorts.length) {
+            const groupList = document.createElement("ul");
+            for (const group of item.external_validation_cohorts) {
+              const entry = document.createElement("li");
+              entry.textContent = [group.name, "n=" + group.patient_count, group.disease, group.product].filter(Boolean).join(" · ");
+              groupList.append(entry);
+            }
+            card.append(groupList);
+          }
+
+          if (item.reported_external_auc && typeof item.reported_external_auc === "object") {
+            const publishedAuc = document.createElement("p");
+            publishedAuc.textContent = "Source-reported external AUC (not a CellForge result): " +
+              Object.entries(item.reported_external_auc).map(([key, value]) => key + " " + value).join(" · ");
+            card.append(publishedAuc);
+          }
+
+          if (item.data_access) {
+            const access = document.createElement("p");
+            access.textContent = "Data access: " + item.data_access;
+            card.append(access);
+          }
+
+          if (Array.isArray(item.quality_gates) && item.quality_gates.length) {
+            const details = document.createElement("details");
+            const summaryLine = document.createElement("summary");
+            summaryLine.textContent = "Quality gates and limitations (" + item.quality_gates.length + ")";
+            const gates = document.createElement("ul");
+            for (const gate of item.quality_gates) {
+              const entry = document.createElement("li");
+              entry.textContent = gate;
+              gates.append(entry);
+            }
+            details.append(summaryLine, gates);
+            card.append(details);
+          }
+
+          const sourceUrl = [item.publication_url, item.geo_url, item.source_code_url]
+            .find(value => typeof value === "string" && /^https:\/\//i.test(value));
+          if (sourceUrl) {
+            const source = document.createElement("a");
+            source.href = sourceUrl;
+            source.target = "_blank";
+            source.rel = "noopener noreferrer";
+            source.textContent = "Open source";
+            card.append(source);
+          }
+
+          card.append(use);
           container.append(card);
         }
-        setStatus("cohortStatus", (result.cohort_count ?? (result.cohorts || []).length) + " cohorts loaded · aggregate metadata only.", "success");
+        setStatus("cohortStatus", (result.cohort_count ?? (result.cohorts || []).length) + " cohorts loaded · aggregate metadata only; no patient records.", "success");
       } catch (error) {
         setStatus("cohortStatus", error.message, "error");
       }
