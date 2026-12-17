@@ -2,6 +2,7 @@
 """Run TRL-5 validation; exit 1 if any pre-specified criterion fails."""
 
 import argparse
+import json
 import sys
 
 from barekat_cell_therapy.validation.runner import run_all
@@ -30,6 +31,12 @@ def main() -> None:
                 f"non_responders={counts['non_responders']}"
             )
         print(f"  calibration ECE={cohort['ece']} Brier-minus-baseline={cohort['brier_minus_baseline']}")
+
+    if "concurrent_http_status_counts" in report["system"]:
+        print(
+            "Concurrent HTTP status counts:",
+            json.dumps(report["system"]["concurrent_http_status_counts"], sort_keys=True),
+        )
 
     ok = report["evaluation"]["all_passed"]
     print("\nTRL-5 criteria:", "ALL MET" if ok else "NOT MET")
