@@ -27,6 +27,8 @@ Staging and production additionally require:
 - Non-default object-storage credentials.
 - S3 SSE-KMS with the configured KMS key ID.
 - Redis and Celery broker/result TLS (`rediss://`).
+- S3 SSE-KMS with the configured KMS key ID.
+- Redis and Celery broker/result TLS (`rediss://`).
 
 This gate prevents the current application from being represented as ready for a PHI-bearing deployment. The ORM uses AES-256-GCM envelopes with context-bound AAD; HMAC-SHA-256 blind indexes support exact-match patient lookup without plaintext database identifiers. Patient-bearing JSON objects are encrypted with object-key AAD and are written with SSE-KMS when configured. Development mode uses a derived test key only for synthetic/demo fixtures and does not make real patient data safe.
 
