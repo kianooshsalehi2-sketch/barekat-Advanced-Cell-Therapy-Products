@@ -1,6 +1,6 @@
 # Real-data reconciliation and QC — 2026-12-17
 
-**Implementation status:** Download, integrity checks, source-level mapping, and QC passed in GitHub Actions run [50088974932](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50088974932). The final workflow artifact was still being uploaded when this note was written. It is not yet a durable repository dataset.
+**Implementation status:** Download, integrity checks, source-level mapping, archive inventory reconciliation, and QC all passed in GitHub Actions run [50088974932](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50088974932). The final workflow artifact completed successfully: 2,478,181,303 bytes; artifact SHA-256 `575fbcb707c46ff50f766b371db514985480312cead7e2bf67ac4e9f188e3ffb`; retained until 2026-12-31 15:33 UTC. The artifact includes the downloaded GSE267097 10x TAR, source files, processed tables, SHA-256 inventory, crosswalk CSVs and reconciliation/QC reports. The data are retained as an Actions artifact, not committed to the public repository.
 
 ## GSE325315 — pretreatment plasma cfRNA
 
@@ -40,7 +40,7 @@ Publication DOI: 10.1158/0008-5472.CAN-25-3596
 - Cell rows are not independent patients. All downstream splits and metrics must be performed at patient level.
 - The separate `response_3m` field includes `???` entries; it was not silently substituted for the primary source field.
 
-The full GEO 10x archive (`GSE267097_RAW.tar`, approximately 2.46 GB as listed by GEO) was enabled in the latest run. The intake step and reconciliation step both completed successfully. The reconciliation script hashes the TAR and checks its member names against the GEO `filelist.txt`; the final report and archive digest are in the workflow artifact.
+The full GEO 10x archive (`GSE267097_RAW.tar`, 2,463,569,920 bytes as listed in the GEO file inventory) was downloaded in the latest run. The intake step and reconciliation step both completed successfully. The reconciliation script hashes the TAR and checks its member names against the GEO `filelist.txt`; the reconciliation step passed, and the archive digest is in `reconciliation_report.json` in the workflow artifact.
 
 Selected source-file SHA-256 values from the metadata-only successful intake:
 | File | Bytes | SHA-256 |
@@ -81,5 +81,5 @@ Selected source-file SHA-256 values from the metadata-only successful intake:
 
 ## Workflow evidence
 
-- Latest full intake + reconciliation run: [Run 50088974932](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50088974932).
+- Latest full intake + reconciliation run and artifact: [Run 50088974932](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50088974932) · [Download artifact](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50088974932/artifacts/17132378391).
 - Earlier completed download/QC run: [Run 50088937245](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50088937245).
