@@ -1488,7 +1488,8 @@
       "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split.",
       "publication_date": "2026-03-18",
       "publication_date_source": "Final journal article publication date: 18 March 2026; DOI 10.1016/j.xcrm.2026.103176.",
-      "patient_count": 91
+      "patient_count": 91,
+      "sample_count": 91
     },
     {
       "accession": "Haematologica-2026-miRNA-53",
