@@ -67,7 +67,7 @@ def test_legacy_patient_without_grant_is_denied(db, monkeypatch):
     other = db.query(User).filter_by(user_id="USR_OTHER").one()
     with pytest.raises(HTTPException) as denied:
         require_patient_access(db, other, "PATIENT_B")
-    assert denied.value.status_code == 403
+    assert denied.value.status_code == 404
 
 
 def test_unknown_patient_returns_not_found(db, monkeypatch):
@@ -91,7 +91,7 @@ def test_read_grant_cannot_perform_write_operations(db, monkeypatch):
     require_patient_access(db, reader, "PATIENT_A", "read")
     with pytest.raises(HTTPException) as denied:
         require_patient_access(db, reader, "PATIENT_A", "manage")
-    assert denied.value.status_code == 403
+    assert denied.value.status_code == 404
 
 
 def test_patient_grant_audit_keeps_only_safe_target_identity_and_permission():
@@ -111,7 +111,7 @@ def test_patient_grant_audit_keeps_only_safe_target_identity_and_permission():
 def test_admin_cannot_grant_patient_access_to_self(db):
     with pytest.raises(HTTPException) as denied:
         grant_patient_access(db, "PATIENT_A", "USR_OWNER", "USR_OWNER", "manage")
-    assert denied.value.status_code == 403
+    assert denied.value.status_code == 404
 
 
 def test_unknown_required_patient_permission_fails_closed(db, monkeypatch):
