@@ -142,3 +142,31 @@ The new validator explicitly does not authenticate a data-steward attestation or
 | Permit clinical use or treatment decision support | **No — v2 remains research_only** |
 
 No dataset has been downloaded or relabelled as a complete v2-compatible cohort. No controlled-access request has been submitted, no institutional permission is recorded, no patient-level external validation has been run, and no clinical-use claim is made.
+
+## 6. Historical model artifact recovery and locked evaluation pipeline
+
+The historical model file was absent from the repository tree even though its registry metadata existed. It has now been reconstructed from the exact historical source commit and its recorded runtime, and both hashes matched the original release evidence:
+
+- Historical source commit: `e3a8e50326f43bf73a46f1cae67a384f4b40ea78`
+- Synthetic training CSV SHA-256: `9aa8db405ad53901626568c4abc43d90bfa612910341706ab40258531b1fb3e2`
+- Historical v2 pickle SHA-256: `e33e18fdf7fe6405516a9f7cc100a069f464263d946f20aea7140cdec0894a60`
+- Runtime used for exact reconstruction: Python 3.12.16, NumPy 2.5.5, pandas 3.1.2, scikit-learn 1.10.0, joblib 1.6.0, SciPy 1.18.1, threadpoolctl 3.8.0.
+- GitHub Actions reconstruction workflow: `.github/workflows/reconstruct-legacy-v2.yml`, run `50079907722`, exact model artifact `17130030169`.
+
+The exact historical artifact is preserved in the branch as:
+- `data/models/archive/response_predictor_v2.pkl.b64`
+- Restore utility: `scripts/restore_legacy_v2_artifact.py`
+- Unit tests: `tests/test_legacy_v2_artifact.py`
+
+Restore command:
+
+```bash
+python scripts/restore_legacy_v2_artifact.py
+```
+
+The utility verifies the exact model SHA before writing the pickle and does not deserialize it. The model remains synthetic and `research_only`; recovery restores reproducibility, not clinical validity.
+
+A locked evaluation pipeline is now available at `scripts/evaluate_legacy_v2_external_cohort.py`. Once an authorized, patient-level, exact-schema cohort is acquired, it loads only the canonical hash-verified v2 artifact and reports ROC-AUC with bootstrap CI, PR-AUC, Brier score and prevalence baseline, calibration intercept/slope, and sensitivity/specificity at a fixed 0.5 threshold. It does not retrain the model. Its report explicitly leaves independence and clinical validation unestablished until data authorization, identity independence and independent clinical/statistical review are evidenced. Tests for metric calculation are in `tests/test_legacy_v2_external_evaluation.py`.
+
+The workflow and registry have been updated with the reconstructed artifact checksum and provenance. The binary is stored in the repository as a base64 envelope to preserve exact bytes in a text-only GitHub contents workflow.
+
