@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
+cleanup() {
+  "${COMPOSE[@]}" down -v --remove-orphans || true
+}
+trap cleanup EXIT
+
+export SECRET_KEY="$(openssl rand -hex 32)"
+export POSTGRES_USER="cellforge"
+export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+export POSTGRES_DB="cellforge_staging"
+export MINIO_ROOT_USER="cellforge"
+export MINIO_ROOT_PASSWORD="$(openssl rand -hex 24)"
+export AUTH_TEST_PASSWORD="$(openssl rand -hex 18)"
+
+cat > .env <<EOF
+APP_ENV=staging
+DEBUG=false
+AUTH_REQUIRED=true
+SECRET_KEY=${SECRET_KEY}
+POSTGRES_USER=${POSTGRES_USER}
+POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+POSTGRES_DB=${POSTGRES_DB}
+MINIO_ROOT_USER=${MINIO_ROOT_USER}
+MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+STORAGE_BACKEND=s3
+MODEL_PATH=/data/models
+RESPONSE_MODEL=response_predictor_v2.pkl
+EOF
+
+"${COMPOSE[@]}" config --quiet
+"${COMPOSE[@]}" build api worker
+"${COMPOSE[@]}" up -d postgres redis minio minio-init
+"${COMPOSE[@]}" run --rm --no-deps api alembic upgrade head
+"${COMPOSE[@]}" up -d api worker
+
+ready=0
+for _ in $(seq 1 60); do
+  if curl --fail --silent http://127.0.0.1:8000/api/v1/health/ready > /tmp/cellforge-ready.json; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+if [[ "$ready" != "1" ]]; then
+  "${COMPOSE[@]}" ps
+  "${COMPOSE[@]}" logs --no-color
+  exit 1
+fi
+
+USER_EMAIL="cellforge-stage-$(date +%s)@example.test"
+REGISTER_PAYLOAD=$(printf '{"email":"%s","password":"%s","role":"admin"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
+curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/register -H 'Content-Type: application/json' -d "$REGISTER_PAYLOAD" >/tmp/cellforge-register.json
+LOGIN_PAYLOAD=$(printf '{"email":"%s","password":"%s"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
+LOGIN=$(curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/login -H 'Content-Type: application/json' -d "$LOGIN_PAYLOAD")
+TOKEN=$(python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])' <<< "$LOGIN")
+
+curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/patients/ \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"patient_id":"STAGING_E2E_1","hla_profile":[{"allele":"HLA-A*02:01","copies":1}],"antigen_expression":[{"antigen":"CD19","expression_pct":80.0},{"antigen":"HER2","expression_pct":20.0}]}' >/tmp/cellforge-patient.json
+curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/therapy/plan \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"patient_id":"STAGING_E2E_1","car_version":"CARv2"}' >/tmp/cellforge-plan.json
+
+python - <<'PY'
+import json
+with open('/tmp/cellforge-ready.json', encoding='utf-8') as f:
+    ready = json.load(f)
+assert ready['status'] == 'healthy', ready
+assert ready['services']['response_model'] == 'healthy', ready
+with open('/tmp/cellforge-plan.json', encoding='utf-8') as f:
+    plan = json.load(f)
+sim = plan['simulation']
+assert sim['inference_source'] == 'ml_model', sim
+assert sim['explanation']['model_version'] == 'v2', sim
+assert 0.0 <= sim['response_probability'] <= 1.0, sim
+assert plan['protocol']['steps'], plan
+print('STAGING E2E PASS: PostgreSQL + MinIO-backed API + model v2 + therapy plan')
+PY
+
+"${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=10
+"${COMPOSE[@]}" ps
