@@ -70,3 +70,8 @@ make validate-trl5   # report: docs/validation/TRL5_REPORT.md
 ```
 
 Model-use restriction: v2 is locked to research_only; its outputs are not available to the clinician role. The API exposes a public /api/v1/ml/governance endpoint and marks every simulation response with clinical_use_allowed=false and treatment_decision_support_allowed=false. Production startup is blocked until a future, non-v2 model passes the independent biological, clinical endpoint, safety, human-factors and regulatory release gates. A separate PBMC baseline does not validate v2. See [Model-use governance](docs/MODEL_USE_GOVERNANCE.md), [real-cohort research report](docs/REAL_DATA_VALIDATION.md) and [TRL assessment](docs/TRL.md).
+
+
+## Model testing suite
+
+`tests/test_model_testing.py` covers inference input validation (finite values, antigen-expression bounds, supported CAR versions and HLA dosage), zero-filled incomplete feature maps, prediction output/governance flags, Expected Calibration Error behavior, CAR-type subgroup metric coverage, and deterministic training/predictions on seeded simulator cohorts. Simulator-derived checks are engineering regression tests only; they do not establish biological independence, clinical calibration, or clinical validity.
