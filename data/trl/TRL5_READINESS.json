@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-17",
+  "product": "CellForge",
+  "whole_product_trl": "TRL 4",
+  "target_trl": "TRL 5",
+  "acceptance_decision": "NOT_ACCEPTED",
+  "scope": "research_only",
+  "clinical_use": false,
+  "patient_level_data_returned": false,
+  "summary": "The integrated research software is validated in a controlled environment at TRL 4. TRL 5 remains blocked by missing independent biological evidence, real-user demonstration, independent security/operational exercises, and PHI key-management deployment verification.",
+  "gates": [
+    {
+      "id": "response_external_validation",
+      "title": "اعتبارسنجی مستقل چندمرکزی و هم‌نوع با دادهٔ پاسخ",
+      "status": "BLOCKED",
+      "progress": "GSE325315 has a same-institution Cohort-3 holdout only. The current CellForge result is weak and non-promotable: n=35, ROC-AUC 0.616, 95% patient-bootstrap CI 0.404–0.808, specificity 0.20.",
+      "evidence": [
+        "GSE325315 contains 91 axi-cel patients across three cohorts (28/28/35), but all are from one center; Cohort 3 is a locked same-institution holdout, not multicenter external validation.",
+        "The 2026 peer-reviewed cfRNA publication describes the same 91-patient Dana-Farber cohort; it is not a second independent cohort.",
+        "GSE290722 (32 baseline PBMC scRNA patients) and GSE273170 (10 GEO aliases versus 50 published patients) are not assay-matched plasma cfRNA validation datasets.",
+        "GSE248835 and Moffitt datasets are tumor-tissue assays; these cannot directly validate a plasma cfRNA classifier."
+      ],
+      "blocking_gaps": [
+        "No second independent, patient-level, pre-infusion plasma cfRNA CAR-T response cohort with harmonized endpoint and verified access was staged.",
+        "Patient-level overlap, assay compatibility, product, sample timepoint, endpoint definition and missingness must be reviewed before a locked evaluation."
+      ],
+      "next_actions": [
+        "Request the CAR-T cfRNA validation cohort and data-use terms from the authors or a qualified multicenter biobank.",
+        "Pre-register the response endpoint, feature contract, analysis plan and patient-overlap procedure before opening the external cohort.",
+        "Keep GSE325315 Cohort 3 frozen; do not retune on its already inspected results."
+      ],
+      "references": [
+        "https://pubmed.ncbi.nlm.nih.gov/43051164/",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290722"
+      ]
+    },
+    {
+      "id": "toxicity_cohorts",
+      "title": "مجموعه‌های بالینی مستقل برای CRS، ICANS و ICAHT",
+      "status": "BLOCKED",
+      "progress": "Cohort discovery and metadata intake are underway; none of the currently staged datasets qualifies as a validated, adequately powered predictor for all three endpoints.",
+      "evidence": [
+        "GSE200296 contains 43 product samples with 40 CRS and only 3 non-CRS observations; this is too imbalanced for a stand-alone event predictor.",
+        "Haematologica plasma-miRNA reports 53 single-center patients (CRS grade ≥2: 16; any ICANS: 18), but 61 SRA/BioSample patient codes are not reconciled to the 53-patient clinical analysis and no patient-level expression matrix is staged.",
+        "JCI207142-WRS reports 41 patients across three centers, but WRS is a post-infusion monitoring marker and the supplemental rows lack a verified patient identity crosswalk; it is not a pre-infusion predictor.",
+        "GSE269379 has five CAR-T-associated ICANS cases without an adequate CAR-T-treated no-ICANS control group. GSE216005 has 22 metadata sample records but patient/timepoint/grade/product attribution is unresolved.",
+        "CAR-Tography reports a 705-patient multicenter toxicity resource, but a patient-level, reusable data package and access approval were not verified in this run."
+      ],
+      "blocking_gaps": [
+        "CRS, ICANS and ICAHT require separate endpoints, time origins, grading rules, assay types and adequate case/control cohorts.",
+        "Published cohort counts or aggregate summaries are not a substitute for auditable patient-level data and permission to re-analyze."
+      ],
+      "next_actions": [
+        "Request patient-level data and a data-use agreement for CAR-Tography and the multi-institutional ICAHT cohort.",
+        "Resolve the Haematologica 61-to-53 crosswalk and obtain the patient-level miRNA matrix before any model training.",
+        "Do not train from imbalanced or mechanistic-only cohorts; retain separate endpoint-specific evaluation tracks."
+      ],
+      "references": [
+        "https://haematologica.org/article/view/14143",
+        "https://www.jci.org/articles/view/207142",
+        "https://pubmed.ncbi.nlm.nih.gov/39241199/"
+      ]
+    },
+    {
+      "id": "research_user_demonstration",
+      "title": "نمایش محصول در محیط تحقیقاتی با کاربران واقعی",
+      "status": "NOT_STARTED",
+      "progress": "A reproducible demonstration protocol is documented, but no real researcher sessions or signed user feedback records are present in the repository.",
+      "evidence": [
+        "The controlled Compose path and dashboard E2E/accessibility suite passed on the current validated source revision.",
+        "The protocol requires at least three research users and at least two independent sessions on the frozen build."
+      ],
+      "blocking_gaps": [
+        "No verified participation from three real researchers (bioinformatics, research scientist and operator roles).",
+        "No observed task-completion, timing, error, usability or qualitative-feedback records."
+      ],
+      "next_actions": [
+        "Run six sessions (three researchers × two sessions) on a frozen build using public/de-identified and synthetic data only.",
+        "Capture cohort provenance review, analysis run/retrieval, aggregate report inspection, evidence export and audit-trace tasks.",
+        "Record completion, time, errors, blocked unsafe actions and feedback without collecting PHI."
+      ],
+      "references": [
+        "../trl/TRL5_EXECUTION_PROTOCOL.md",
+        "../trl/TRL5_RESEARCH_USER_PILOT_PROTOCOL.md"
+      ]
+    },
+    {
+      "id": "operations_security",
+      "title": "شواهد عملیاتی، بازیابی، امنیت و آزمون نفوذ مستقل",
+      "status": "PARTIAL",
+      "progress": "Exact-head CI verifies application, Docker, role controls, SAST/dependency audit, OpenAPI-driven ZAP scan and a controlled Compose stack. These are engineering checks, not independent penetration testing or production DR evidence.",
+      "evidence": [
+        "Push and Pull Request CI on 8839f39a317da79988b32b00a9866f3735a9bbc4 both passed all nine jobs; 206 unit tests passed and one was skipped.",
+        "Compose verifies PostgreSQL migrations, Redis/MinIO readiness, API/worker, Celery round-trip, object-storage round-trip and aggregate API performance.",
+        "The ZAP run is OpenAPI-driven against an isolated stack; it is not an authenticated independent penetration test."
+      ],
+      "blocking_gaps": [
+        "Independent authenticated penetration test and signed remediation report are not available.",
+        "Production backup policy, off-site immutable backup, measured RPO/RTO and restore drill on the target environment are not evidenced.",
+        "Incident-response tabletop, operational monitoring/alerting validation and target-environment review remain outstanding."
+      ],
+      "next_actions": [
+        "Add reproducible database backup/restore verification to CI and retain the evidence artifact.",
+        "Commission an independent authenticated penetration test with a written scope and closure criteria.",
+        "Conduct an incident-response tabletop and a target-environment backup restoration exercise."
+      ],
+      "references": [
+        "../security/THREAT_MODEL.md",
+        "../security/INCIDENT_RESPONSE.md",
+        "../SECURITY.md"
+      ]
+    },
+    {
+      "id": "phi_encryption",
+      "title": "رمزنگاری PHI و مدیریت کلید قابل‌راستی‌آزمایی",
+      "status": "BLOCKED",
+      "progress": "The repository currently stores patient identifiers, HLA/antigen JSON and related object payloads in plaintext. Staging and production remain fail-closed; no live PHI is authorized.",
+      "evidence": [
+        "The existing security boundary explicitly states that application-layer PHI encryption and verified key management are not implemented.",
+        "The current test pipeline does not run against production secrets or a real AWS KMS/Secrets Manager key hierarchy."
+      ],
+      "blocking_gaps": [
+        "Application-layer authenticated encryption, blind-indexed query support and an online/offline migration for existing database/object-store content are not yet verified.",
+        "Managed key storage, separation of duties, rotation, backup/recovery, S3 SSE-KMS and Redis TLS must be verified in the target environment.",
+        "A successful migration and a restored-key decryption drill must be recorded before enabling any PHI-bearing deployment."
+      ],
+      "next_actions": [
+        "Implement AES-256-GCM field/object encryption with context binding and HMAC blind indexes; keep plaintext fallback disabled.",
+        "Add a one-time migration with checksum verification for existing database and object-store records.",
+        "Use AWS Secrets Manager/KMS in the target environment; run key-rotation and restore tests before enabling the production capability flag."
+      ],
+      "references": [
+        "../SECURITY.md",
+        "../security/THREAT_MODEL.md",
+        "../security/PHI_ENCRYPTION_DEPLOYMENT_RUNBOOK.md"
+      ]
+    }
+  ],
+  "recent_ci": {
+    "validated_commit": "8839f39a317da79988b32b00a9866f3735a9bbc4",
+    "push_run": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49935110222",
+    "pull_request_run": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49935118930",
+    "jobs_passed_per_run": 9,
+    "unit_tests_passed": 206,
+    "unit_tests_skipped": 1
+  },
+  "safety": {
+    "live_phi_allowed": false,
+    "clinical_use": false,
+    "model_promotion": "blocked",
+    "production_deployment": "blocked_until_verified_encryption_and_key_management"
+  }
+}
