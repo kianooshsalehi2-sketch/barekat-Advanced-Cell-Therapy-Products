@@ -1,6 +1,14 @@
 """Reproducible, fail-closed intake for public GEO GSE248835 tumor expression data."""
 from __future__ import annotations
-import argparse, csv, gzip, hashlib, io, json, re, sys, urllib.request
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+import re
+import sys
+import urllib.request
 from pathlib import Path
 from typing import Iterable
 
