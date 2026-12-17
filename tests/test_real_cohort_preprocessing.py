@@ -81,10 +81,10 @@ def test_cf_rna_processing_keeps_cohort_three_external(tmp_path: Path) -> None:
         writer.writerows([["ENSG1", 10, 20, 30, 40], ["ENSG2", 5, 0, 10, 20]])
 
     crosswalk = [
-        {"matrix_column": "s1", "patient_id_pseudonym": "P1", "response_label": "R", "cohort": "Cohort 1"},
-        {"matrix_column": "s2", "patient_id_pseudonym": "P2", "response_label": "NR", "cohort": "Cohort 1"},
-        {"matrix_column": "s3", "patient_id_pseudonym": "P3", "response_label": "R", "cohort": "Cohort 2"},
-        {"matrix_column": "s4", "patient_id_pseudonym": "P4", "response_label": "NR", "cohort": "Cohort 3"},
+        {"matrix_column": "s1", "subject_id_pseudonym": "P1", "response_label": "R", "cohort": "Cohort 1"},
+        {"matrix_column": "s2", "subject_id_pseudonym": "P2", "response_label": "NR", "cohort": "Cohort 1"},
+        {"matrix_column": "s3", "subject_id_pseudonym": "P3", "response_label": "R", "cohort": "Cohort 2"},
+        {"matrix_column": "s4", "subject_id_pseudonym": "P4", "response_label": "NR", "cohort": "Cohort 3"},
     ]
     write_csv(
         tmp_path / "data/processed/GSE325315/patient_outcome_crosswalk.csv",
