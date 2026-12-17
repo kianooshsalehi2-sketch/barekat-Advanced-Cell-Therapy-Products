@@ -54,8 +54,19 @@ jobs:
           python-version: "3.12"
       - name: Install Bandit
         run: pip install bandit==1.8.6
-      - name: Scan application source
+      - name: Produce full Bandit report, including low-severity findings
+        run: |
+          mkdir -p security-evidence
+          bandit -r src --format json --output security-evidence/bandit.json --severity-level low --confidence-level low || test -s security-evidence/bandit.json
+      - name: Fail on medium/high severity static security findings
         run: bandit -r src -ll
+      - name: Upload Bandit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellforge-bandit-report
+          path: security-evidence/bandit.json
+          if-no-files-found: warn
 
   security-regression:
     name: Security regression tests
