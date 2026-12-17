@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import json
+import secrets
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -118,8 +119,8 @@ def test_local_json_storage_encrypts_on_disk_and_decrypts_on_read(tmp_path, monk
     cfg = SimpleNamespace(
         phi_encryption_enabled=True,
         phi_encryption_active_key_id="storage-key",
-        phi_encryption_keys_json=(
-            '{"storage-key":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}'
+        phi_encryption_keys_json=json.dumps(
+            {"storage-key": base64.b64encode(secrets.token_bytes(32)).decode("ascii")}
         ),
         storage_backend="local",
         app_env="development",
@@ -148,26 +149,28 @@ def test_staging_rejects_disabled_or_invalid_phi_keyring():
     from barekat_cell_therapy.core.config import Settings
 
     def valid_settings(**overrides):
+        db_password = secrets.token_urlsafe(32)
+        redis_password = secrets.token_urlsafe(32)
         values = {
             "app_env": "staging",
-            "secret_key": "CellForgeAppKey2026_7qM9xT4pR2vA",
+            "secret_key": secrets.token_urlsafe(48),
             "auth_required": True,
             "debug": False,
-            "bootstrap_admin_token": "CellForgeBootstrap2026_8nQ4zY7pK3",
+            "bootstrap_admin_token": secrets.token_urlsafe(48),
             "audit_log_enabled": True,
             "phi_encryption_enabled": True,
             "phi_encryption_active_key_id": "test-1",
             "phi_encryption_keys_json": json.dumps(
-                {"test-1": base64.b64encode(bytes(range(32))).decode("ascii")}
+                {"test-1": base64.b64encode(secrets.token_bytes(32)).decode("ascii")}
             ),
             "access_token_expire_minutes": 60,
             "storage_backend": "s3",
-            "s3_access_key": "cellforge-minio",
-            "s3_secret_key": "CellForgeMinioSecret2026_6rW2xP9kN4",
-            "database_url": "postgresql+psycopg2://cellforge:DbSecretCellForge2026_8Kq3mT5vX9@postgres:5432/cellforge",
-            "redis_url": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/0",
-            "celery_broker_url": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/1",
-            "celery_result_backend": "redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/2",
+            "s3_access_key": "test-minio-user",
+            "s3_secret_key": secrets.token_urlsafe(48),
+            "database_url": f"postgresql+psycopg2://cellforge:{db_password}@postgres:5432/cellforge",
+            "redis_url": f"redis://:{redis_password}@redis:6379/0",
+            "celery_broker_url": f"redis://:{redis_password}@redis:6379/1",
+            "celery_result_backend": f"redis://:{redis_password}@redis:6379/2",
         }
         values.update(overrides)
         return Settings(**values)
