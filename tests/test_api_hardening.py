@@ -268,7 +268,8 @@ def test_viewer_role_cannot_call_scientist_or_clinician_endpoints(api_client, mo
         )
         db.commit()
 
-    token = create_access_token(user_id, "viewer", email)
+    # A forged elevated role claim must not override the database-backed viewer role.
+    token = create_access_token(user_id, "admin", email)
     headers = {"Authorization": f"Bearer {token}"}
     try:
         cases = [
