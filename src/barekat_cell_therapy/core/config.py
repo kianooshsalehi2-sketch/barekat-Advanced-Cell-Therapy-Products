@@ -3,12 +3,25 @@
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
+import math
 
 from sqlalchemy.engine import make_url
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
+def _has_secret_entropy(value: str, minimum_length: int = 32) -> bool:
+    """Reject short, low-diversity and trivially repeated deployment secrets."""
+    if not isinstance(value, str) or len(value) < minimum_length or len(set(value)) < 12:
+        return False
+    # Reject exact repetition of a short pattern such as abcabc or one repeated character.
+    for width in range(1, min(9, len(value) // 2 + 1)):
+        if len(value) % width == 0 and value == value[:width] * (len(value) // width):
+            return False
+    frequencies = [value.count(char) / len(value) for char in set(value)]
+    entropy = -sum(freq * math.log2(freq) for freq in frequencies)
+    return entropy >= 3.0
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -79,18 +92,17 @@ class Settings(BaseSettings):
     def _deployment_security_guards(self) -> "Settings":
         """Fail closed when staging or production use development security defaults."""
         if self.app_env in {"staging", "production"}:
-            if "change-me" in self.secret_key or len(self.secret_key) < 32:
+            if "change-me" in self.secret_key or not _has_secret_entropy(self.secret_key):
                 raise ValueError(
-                    "SECRET_KEY must be a strong non-default value in staging and production"
+                    "SECRET_KEY must be a high-entropy non-default value of at least 32 characters"
                 )
             if not self.auth_required:
                 raise ValueError("AUTH_REQUIRED must be true in staging and production")
             if self.debug:
                 raise ValueError("DEBUG must be false in staging and production")
-            if len(self.bootstrap_admin_token) < 32:
+            if not _has_secret_entropy(self.bootstrap_admin_token):
                 raise ValueError(
-                    "BOOTSTRAP_ADMIN_TOKEN must be configured with at least 32 characters "
-                    "in staging and production"
+                    "BOOTSTRAP_ADMIN_TOKEN must be a high-entropy value of at least 32 characters"
                 )
             if not self.audit_log_enabled:
                 raise ValueError("AUDIT_LOG_ENABLED must be true in staging and production")
@@ -105,7 +117,7 @@ class Settings(BaseSettings):
             if (
                 not self.s3_access_key
                 or self.s3_access_key.strip().lower() in {"barekat", "minioadmin"}
-                or len(self.s3_secret_key) < 32
+                or not _has_secret_entropy(self.s3_secret_key)
                 or self.s3_secret_key.strip().lower() in {"barekatsecret", "minioadmin"}
             ):
                 raise ValueError(
@@ -120,7 +132,7 @@ class Settings(BaseSettings):
             if (
                 database_url.host in {"localhost", "127.0.0.1", "::1"}
                 or database_url.username in {"barekat", "postgres", "root"}
-                or len(database_password) < 32
+                or not _has_secret_entropy(database_password)
                 or database_password.strip().lower() in {"password", "changeme", "barekat"}
             ):
                 raise ValueError(
@@ -130,9 +142,9 @@ class Settings(BaseSettings):
                 redis_password = urlsplit(self.redis_url).password or ""
             except ValueError as exc:
                 raise ValueError("REDIS_URL must be a valid authenticated Redis URL") from exc
-            if len(redis_password) < 32:
+            if not _has_secret_entropy(redis_password):
                 raise ValueError(
-                    "REDIS_URL must contain an authenticated 32+ character password in staging/production"
+                    "REDIS_URL must contain a high-entropy password of at least 32 characters in staging/production"
                 )
         return self
 
