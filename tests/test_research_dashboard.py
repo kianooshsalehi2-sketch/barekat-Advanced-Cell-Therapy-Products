@@ -24,6 +24,23 @@ def test_dashboard_exposes_aggregate_research_cohort_workflow():
     assert "production promotion remains blocked" in html
 
 
+def test_dashboard_shows_safe_aggregate_cohort_evidence_and_access_restrictions():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "external_validation_patient_count" in html
+    assert "external_validation_cohorts" in html
+    assert "reported_external_auc" in html
+    assert "Source-reported external AUC (not a CellForge result)" in html
+    assert "Data access:" in html
+    assert "Quality gates and limitations" in html
+    assert "Patient-level data: " in html
+    assert "Not acquired" in html
+    assert "noopener noreferrer" in html
+    assert "aggregate metadata only; no patient records." in html
+    assert "innerHTML" not in html
+
+
 def test_dashboard_authenticates_and_keeps_bearer_token_in_memory():
     html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
         encoding="utf-8"
