@@ -45,6 +45,9 @@ jobs:
       - name: Run tests
         run: pytest tests/ -v
 
+      - name: Audit real-data manifest against tracked files
+        run: python scripts/audit_dataset_manifest.py --repo-root .
+
   trl5-validation:
     name: TRL-5 validation
     runs-on: ubuntu-latest
