@@ -37,4 +37,4 @@ CellForge currently stores patient-like identifiers and HLA/antigen values in da
 - [ ] Independent authenticated penetration test and deployment review completed.
 - [ ] All migration evidence is signed and bound to the exact code, data and key versions.
 
-The staging/production API startup guard requires both the database and object-store checkpoints. It also checks that the Secrets Manager key ring is readable. Never switch the production guard on only because tests pass in an isolated CI environment.
+The staging/production API startup guard requires both the database and object-store checkpoints. It also checks that the Secrets Manager key ring is readable. The staging/production API startup guard requires both the database and object-store checkpoints. It also checks that the Secrets Manager key ring is readable. Never switch the production guard on only because tests pass in an isolated CI environment.
