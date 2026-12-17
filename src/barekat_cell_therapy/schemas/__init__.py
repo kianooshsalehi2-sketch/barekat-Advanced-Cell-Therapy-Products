@@ -99,6 +99,11 @@ class SimulationResponse(BaseModel):
     explanation: ModelExplanation | None = None
     clinical_narrative: str | None = None
     inference_source: str | None = None
+    research_only: bool = True
+    clinical_use_allowed: bool = False
+    treatment_decision_support_allowed: bool = False
+    validation_status: str = "not_established"
+    use_notice: str = "RESEARCH ONLY: not validated for diagnosis or treatment decisions."
     created_at: datetime | None = None
 
 
@@ -200,5 +205,6 @@ class EvaluationResponse(BaseModel):
 
 
 class ModelRegistryResponse(BaseModel):
-    production_version: str
+    production_version: str | None = None
     versions: list[dict] = Field(default_factory=list)
+    governance: dict = Field(default_factory=dict)

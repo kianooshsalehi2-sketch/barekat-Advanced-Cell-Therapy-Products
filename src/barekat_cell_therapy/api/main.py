@@ -12,6 +12,8 @@ from barekat_cell_therapy import __version__
 from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, therapy
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.metrics import metrics_payload
+from barekat_cell_therapy.ml.governance import model_governance
+from barekat_cell_therapy.ml.registry import load_registry
 
 logger = structlog.get_logger(__name__)
 
@@ -35,6 +37,12 @@ async def lifespan(app: FastAPI):
                 f"Model artifact version mismatch: expected {expected_version}, "
                 f"found {actual_version}"
             )
+        if settings.app_env == "production":
+            release = model_governance(load_registry(), version=actual_version)
+            if not release["clinical_use_allowed"]:
+                raise RuntimeError("Production startup blocked: no model has passed independent biological, clinical and governance release gates.")
+        elif settings.app_env == "staging":
+            logger.warning("research_only_model_loaded", model_version=actual_version, clinical_use_allowed=False)
     yield
     logger.info("shutting_down_app")
 
@@ -43,8 +51,8 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     app = FastAPI(
-        title="barekat-Advanced-Cell-Therapy-Products",
-        description="Platform for designing and simulating personalized cell therapies (CAR-T)",
+        title="CellForge Research Platform",
+        description="Research-only CAR-T design and simulation platform. Model outputs are not clinically validated and must not be used for treatment decisions.",
         version=__version__,
         lifespan=lifespan,
         docs_url="/docs" if settings.debug else None,

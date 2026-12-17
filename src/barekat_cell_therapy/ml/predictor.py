@@ -11,6 +11,8 @@ import pandas as pd
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, TUMOR_ANTIGENS
 from barekat_cell_therapy.ml.trainer import FEATURE_COLUMNS, add_derived_features
+from barekat_cell_therapy.ml.governance import model_governance
+from barekat_cell_therapy.ml.registry import load_registry
 
 
 def features_from_patient(
@@ -50,6 +52,11 @@ def predict_response(
     if bundle is None:
         return None
 
+    metrics = bundle.get("metrics", {})
+    version = metrics.get("model_version", "v2")
+    governance = model_governance(load_registry(), version=version)
+    if get_settings().app_env == "production" and not governance["clinical_use_allowed"]:
+        raise RuntimeError(f"Model {version} is not approved for production or clinical decision support")
     model = bundle["model"]
     feature_columns: list[str] = bundle.get("features", FEATURE_COLUMNS)
     features = features_from_patient(antigen_expression, hla_profile, car_version)
@@ -62,6 +69,11 @@ def predict_response(
         "features": features,
         "feature_columns": feature_columns,
         "model": model,
-        "model_version": bundle.get("metrics", {}).get("model_version", "v2"),
-        "metrics": bundle.get("metrics", {}),
+        "model_version": version,
+        "metrics": metrics,
+        "governance": governance,
+        "clinical_use_allowed": governance["clinical_use_allowed"],
+        "treatment_decision_support_allowed": governance["treatment_decision_support_allowed"],
+        "research_only": governance["research_only"],
+        "validation_status": governance["clinical_validation_status"],
     }

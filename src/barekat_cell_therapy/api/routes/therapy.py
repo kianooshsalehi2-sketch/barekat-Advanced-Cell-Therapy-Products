@@ -28,7 +28,7 @@ router = APIRouter()
 def create_simulation(
     payload: SimulationRequest,
     db: Session = Depends(get_db),
-    user: User | None = Depends(require_role("clinician")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> SimulationResponse:
     try:
         return therapy.run_simulation(db, payload, actor_id=user.user_id if user else None)
@@ -52,7 +52,7 @@ def get_simulation(
 def create_protocol(
     payload: ProtocolRequest,
     db: Session = Depends(get_db),
-    user: User | None = Depends(require_role("clinician")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> ProtocolResponse:
     try:
         return therapy.create_protocol(db, payload, actor_id=user.user_id if user else None)
@@ -64,7 +64,7 @@ def create_protocol(
 def create_therapy_plan(
     payload: TherapyPlanRequest,
     db: Session = Depends(get_db),
-    user: User | None = Depends(require_role("clinician")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> TherapyPlanResponse:
     try:
         return therapy.create_therapy_plan(db, payload, actor_id=user.user_id if user else None)
@@ -76,7 +76,7 @@ def create_therapy_plan(
 def batch_simulate(
     payload: BatchSimulateRequest,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("clinician")),
+    _: User | None = Depends(require_role("scientist")),
 ) -> BatchJobResponse:
     job_id = str(uuid.uuid4())
     job = BatchJob(
