@@ -646,7 +646,7 @@ def test_redis_rate_limit_is_shared_between_two_api_instances(monkeypatch):
         "get_settings",
         lambda: SimpleNamespace(
             app_env="staging",
-            secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
+            secret_key=secrets.token_urlsafe(48),
             api_prefix="/api/v1",
         ),
     )
@@ -841,7 +841,7 @@ def test_trusted_proxy_chain_uses_first_untrusted_client_ip(monkeypatch):
         middleware,
         "get_settings",
         lambda: SimpleNamespace(
-            secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
+            secret_key=secrets.token_urlsafe(48),
             trusted_proxy_ips="10.0.0.0/8,192.0.2.10/32",
         ),
     )
@@ -860,7 +860,7 @@ def test_forwarded_ip_is_ignored_when_direct_peer_is_not_trusted(monkeypatch):
         middleware,
         "get_settings",
         lambda: SimpleNamespace(
-            secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
+            secret_key=secrets.token_urlsafe(48),
             trusted_proxy_ips="10.0.0.0/8",
         ),
     )
@@ -879,7 +879,7 @@ def test_invalid_forwarded_ip_is_ignored_for_trusted_proxy(monkeypatch):
         middleware,
         "get_settings",
         lambda: SimpleNamespace(
-            secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
+            secret_key=secrets.token_urlsafe(48),
             trusted_proxy_ips="10.0.0.0/8",
         ),
     )
