@@ -115,3 +115,16 @@ def test_dashboard_clears_sensitive_views_when_session_ends():
     assert '"usersOutput"' in html
     assert '"auditOutput"' in html
     assert "Token and displayed private views cleared." in html
+
+
+
+def test_dashboard_exposes_trl5_gate_readiness_report():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'id="trl5ReadinessPanel"' in html
+    assert 'id="loadTRL5Readiness"' in html
+    assert 'id="trl5GateCards"' in html
+    assert 'request("/ml/research/trl5/readiness")' in html
+    assert "Blocking gaps" in html
+    assert "Next actions" in html
