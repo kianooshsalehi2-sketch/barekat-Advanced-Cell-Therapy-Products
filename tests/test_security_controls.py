@@ -734,3 +734,91 @@ def test_api_responses_are_not_cached_and_vary_by_authorization(monkeypatch):
     assert response.headers["Cache-Control"] == "no-store, private"
     assert response.headers["Pragma"] == "no-cache"
     assert "authorization" in response.headers["Vary"].lower()
+
+
+def test_asgi_request_body_limit_rejects_content_length_over_limit():
+    from barekat_cell_therapy.api.middleware import RequestBodyLimitMiddleware
+
+    app = FastAPI()
+    app.add_middleware(RequestBodyLimitMiddleware, max_body_bytes=32)
+
+    @app.post("/api/v1/upload")
+    def upload(payload: dict):
+        return {"received": payload}
+
+    response = TestClient(app).post(
+        "/api/v1/upload",
+        content=b"x" * 33,
+        headers={"Content-Type": "application/octet-stream"},
+    )
+    assert response.status_code == 413
+    assert response.json() == {"detail": "Request body too large"}
+
+
+def test_asgi_request_body_limit_rejects_oversized_streamed_body():
+    import asyncio
+    from barekat_cell_therapy.api.middleware import RequestBodyLimitMiddleware
+
+    received = []
+    sent = []
+    messages = [
+        {"type": "http.request", "body": b"a" * 20, "more_body": True},
+        {"type": "http.request", "body": b"b" * 20, "more_body": False},
+    ]
+
+    async def receive():
+        return messages.pop(0)
+
+    async def send(message):
+        sent.append(message)
+
+    async def app(scope, inner_receive, inner_send):
+        received.append(await inner_receive())
+        await inner_send({"type": "http.response.start", "status": 200, "headers": []})
+        await inner_send({"type": "http.response.body", "body": b"ok"})
+
+    middleware_app = RequestBodyLimitMiddleware(app, max_body_bytes=32)
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/v1/upload",
+        "headers": [],
+    }
+    asyncio.run(middleware_app(scope, receive, send))
+
+    assert received == []
+    assert sent[0]["status"] == 413
+    assert sent[-1]["body"] == b'{"detail":"Request body too large"}'
+
+
+def test_asgi_request_body_limit_replays_allowed_body_without_changes():
+    import asyncio
+    from barekat_cell_therapy.api.middleware import RequestBodyLimitMiddleware
+
+    payload = b'{"patient_id":"PSEUDO_1"}'
+    received = []
+    sent = []
+
+    async def receive():
+        return {"type": "http.request", "body": payload, "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    async def app(scope, inner_receive, inner_send):
+        message = await inner_receive()
+        received.append(message["body"])
+        await inner_send({"type": "http.response.start", "status": 200, "headers": []})
+        await inner_send({"type": "http.response.body", "body": b"ok"})
+
+    middleware_app = RequestBodyLimitMiddleware(app, max_body_bytes=32)
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/v1/upload",
+        "headers": [],
+    }
+    asyncio.run(middleware_app(scope, receive, send))
+
+    assert received == [payload]
+    assert sent[0]["status"] == 200
