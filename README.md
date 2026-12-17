@@ -87,6 +87,10 @@ The dashboard intentionally fixes its API base to the same-origin `/api/v1` path
 - Metrics: http://localhost:8000/metrics
 - MinIO: http://localhost:9001
 
+## TRL-5 readiness dashboard
+
+The authenticated dashboard includes a five-gate TRL-5 evidence panel at `/dashboard/`. It reads the aggregate register through `GET /api/v1/ml/research/trl5/readiness`. The current evidence-based decision remains **whole-product TRL 4 accepted; TRL 5 not accepted**. The report does not imply clinical validation or PHI deployment authorization. See [the dated gate execution report](docs/reports/TRL5_GATE_EXECUTION_2026-12-17.md) and [the research-user pilot protocol](docs/trl/TRL5_RESEARCH_USER_PILOT_PROTOCOL.md).
+
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
