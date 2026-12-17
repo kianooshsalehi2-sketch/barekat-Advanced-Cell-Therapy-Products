@@ -82,13 +82,11 @@ def decrypt_text(envelope: str, context: str) -> str:
     if not isinstance(envelope, str) or not envelope.startswith(_ENVELOPE_PREFIX):
         raise EncryptedValueError("Expected an authenticated PHI ciphertext envelope")
     parts = envelope.split(":")
-    if len(parts) != 6 or parts[0] != "cfenc" or parts[1] != "v1":
+    if len(parts) != 5 or parts[0] != "cfenc" or parts[1] != "v1":
         raise EncryptedValueError("Unsupported PHI ciphertext envelope")
     key_id, nonce_text, ciphertext_text = parts[2], parts[3], parts[4]
-    # The envelope prefix contains one colon between 'cfenc' and 'v1'; split gives 5 parts.
-    # Retain this explicit branch for strict format validation.
-    if parts[5] != "":
-        raise EncryptedValueError("Malformed PHI ciphertext envelope")
+    if not _KEY_ID.fullmatch(key_id):
+        raise EncryptedValueError("Malformed PHI ciphertext key ID")
     try:
         keys = _decode_keyring()
         key = keys[key_id]
