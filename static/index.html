@@ -452,7 +452,12 @@
           title.textContent = item.accession || "Unspecified cohort";
           const tag = document.createElement("span");
           tag.className = "pill";
-          tag.textContent = item.status || "Status not supplied";
+          tag.textContent = item.data_in_repository
+            ? "Data acquired"
+            : item.metadata_in_repository ? "Metadata only" : "Not acquired";
+          const registryStatus = document.createElement("p");
+          registryStatus.textContent = "Registry status: " +
+            String(item.status || "not supplied").replace(/_/g, " ");
 
           const summary = document.createElement("p");
           summary.textContent = [item.study_title, item.assay, item.endpoint].filter(Boolean).join(" · ");
@@ -463,7 +468,7 @@
           const use = document.createElement("p");
           use.textContent = "Permitted use: " + (item.permitted_use || "Not specified");
 
-          card.append(title, tag, summary, acquisition, metadataState);
+          card.append(title, tag, registryStatus, summary, acquisition, metadataState);
 
           const counts = [];
           for (const [field, label] of [
