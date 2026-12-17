@@ -10,7 +10,12 @@ from fastapi.testclient import TestClient
 from barekat_cell_therapy.api.main import create_app
 from barekat_cell_therapy.core.config import Settings, get_settings
 from barekat_cell_therapy.core.database import Base, SessionLocal, engine
-from barekat_cell_therapy.core.security import TokenDecodeError, hash_password, verify_access_token
+from barekat_cell_therapy.core.security import (
+    TokenDecodeError,
+    create_access_token,
+    hash_password,
+    verify_access_token,
+)
 from barekat_cell_therapy.models import patient as _patient_models  # noqa: F401
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import SimulationResponse
@@ -212,6 +217,90 @@ def test_simulation_response_contract_rejects_invalid_model_outputs():
         SimulationResponse(**base, neurotoxicity_risk=float("nan"))
     with pytest.raises(ValueError):
         SimulationResponse(**base, crs_grade=5)
+
+
+def test_endpoint_authentication_matrix_for_public_and_restricted_routes(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "auth_required", True)
+
+    restricted = [
+        ("GET", "/auth/me", None),
+        ("POST", "/patients/", {"patient_id": f"AUTH_{uuid.uuid4().hex[:8]}"}),
+        ("GET", f"/patients/AUTH_{uuid.uuid4().hex[:8]}", None),
+        ("POST", "/designs/", {"patient_id": "AUTH_PATIENT"}),
+        ("GET", "/designs/NO_SUCH_DESIGN", None),
+        ("POST", "/simulations/", {"patient_id": "AUTH_PATIENT", "design_id": "AUTH_DESIGN"}),
+        ("GET", "/simulations/NO_SUCH_SIMULATION", None),
+        ("POST", "/protocols/", {"patient_id": "AUTH_PATIENT", "design_id": "AUTH_DESIGN"}),
+        ("POST", "/therapy/plan", {"patient_id": "AUTH_PATIENT"}),
+        ("POST", "/simulations/batch", {"patient_ids": ["AUTH_PATIENT"]}),
+        ("GET", "/jobs/NO_SUCH_JOB", None),
+        ("GET", "/ml/registry", None),
+        ("POST", "/ml/evaluate", None),
+        ("GET", "/audit/", None),
+    ]
+    for method, path, payload in restricted:
+        response = api_client.request(method, P + path, json=payload)
+        assert response.status_code == 401, (method, path, response.status_code, response.text)
+
+    # These endpoints are intentionally public and disclose no patient-specific data.
+    assert api_client.get(f"{P}/health/live").status_code == 200
+    governance = api_client.get(f"{P}/ml/governance")
+    assert governance.status_code == 200
+    assert governance.json()["clinical_use_allowed"] is False
+
+
+def test_viewer_role_cannot_call_scientist_or_clinician_endpoints(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "auth_required", True)
+    email = f"viewer-matrix-{uuid.uuid4().hex[:8]}@example.test"
+    user_id = f"USR_{uuid.uuid4().hex[:10].upper()}"
+    with SessionLocal() as db:
+        db.add(
+            User(
+                user_id=user_id,
+                email=email,
+                full_name="API matrix viewer",
+                hashed_password=hash_password("password-123"),
+                role="viewer",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+    token = create_access_token(user_id, "viewer", email)
+    headers = {"Authorization": f"Bearer {token}"}
+    try:
+        cases = [
+            ("POST", "/patients/", {"patient_id": f"VIEWER_{uuid.uuid4().hex[:8]}"}),
+            ("POST", "/designs/", {"patient_id": "VIEWER_PATIENT"}),
+            ("GET", "/designs/NO_SUCH_DESIGN", None),
+            ("POST", "/simulations/", {"patient_id": "VIEWER_PATIENT", "design_id": "VIEWER_DESIGN"}),
+            ("GET", "/simulations/NO_SUCH_SIMULATION", None),
+            ("POST", "/protocols/", {"patient_id": "VIEWER_PATIENT", "design_id": "VIEWER_DESIGN"}),
+            ("POST", "/therapy/plan", {"patient_id": "VIEWER_PATIENT"}),
+            ("POST", "/simulations/batch", {"patient_ids": ["VIEWER_PATIENT"]}),
+            ("GET", "/jobs/NO_SUCH_JOB", None),
+            ("GET", "/ml/registry", None),
+            ("POST", "/ml/evaluate", None),
+            ("GET", "/audit/", None),
+        ]
+        for method, path, payload in cases:
+            response = api_client.request(method, P + path, json=payload, headers=headers)
+            assert response.status_code == 403, (
+                method,
+                path,
+                response.status_code,
+                response.text,
+            )
+
+        # Viewer is allowed to perform the read-only patient lookup; absence is 404, not 403.
+        missing_patient = api_client.get(f"{P}/patients/VIEWER_NONEXISTENT", headers=headers)
+        assert missing_patient.status_code == 404
+    finally:
+        with SessionLocal() as db:
+            db.query(User).filter(User.user_id == user_id).delete(synchronize_session=False)
+            db.commit()
 
 
 def test_unhandled_api_errors_do_not_leak_exception_details():
