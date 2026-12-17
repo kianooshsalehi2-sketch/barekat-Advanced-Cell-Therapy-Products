@@ -24,8 +24,16 @@ def main() -> None:
 
     client = boto3.client("kms", region_name=args.region)
     # This API does not return plaintext key material at all.
+    # The same context is required by the runtime Decrypt call, binding the wrapped
+    # key to this application, purpose, and application-level key ID.
     response = client.generate_data_key_without_plaintext(
-        KeyId=args.kms_key_id, KeySpec="AES_256"
+        KeyId=args.kms_key_id,
+        KeySpec="AES_256",
+        EncryptionContext={
+            "application": "barekat-cell-therapy",
+            "purpose": "phi-encryption",
+            "key_id": args.label,
+        },
     )
     ciphertext_b64 = base64.b64encode(response["CiphertextBlob"]).decode("ascii")
     print("PHI_ENCRYPTION_KEY_PROVIDER=aws_kms")
