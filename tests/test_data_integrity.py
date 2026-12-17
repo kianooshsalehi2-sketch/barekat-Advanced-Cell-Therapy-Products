@@ -115,3 +115,24 @@ def test_synthetic_provenance_cannot_be_promoted_even_with_flag(tmp_path):
             promote=True,
             model_dir=tmp_path,
         )
+
+
+def test_v2_is_locked_to_research_only_even_with_claimed_approvals(tmp_path):
+    with pytest.raises(ValueError, match="locked to research_only"):
+        register_model(
+            version="v2",
+            file="response_predictor_v2.pkl",
+            metrics={
+                "data_provenance": "real_research",
+                "independent_validation_passed": True,
+                "feature_schema_compatibility_passed": True,
+                "clinical_endpoint_validation_passed": True,
+                "crs_icans_icaht_validation_passed": True,
+                "clinical_safety_review_passed": True,
+                "human_factors_validation_passed": True,
+                "regulatory_review_passed": True,
+                "governance_approval_reference": "TEST-APPROVAL",
+            },
+            promote=True,
+            model_dir=tmp_path,
+        )

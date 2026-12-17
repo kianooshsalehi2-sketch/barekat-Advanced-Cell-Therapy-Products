@@ -29,7 +29,7 @@ def test_evaluate_model():
     assert result["n_samples"] == 60
 
 
-def test_simulate_returns_narrative():
+def test_simulate_returns_research_only_output_without_clinical_narrative():
     result = simulate_therapy(
         patient_id="CT_X",
         design_id="CAR_X",
@@ -39,6 +39,11 @@ def test_simulate_returns_narrative():
         hla_profile={"HLA-A*02:01": 1},
         seed=1,
     )
-    assert result["clinical_narrative"]
-    assert result["inference_source"] in {"ml_model", "heuristic"}
+    assert result["clinical_narrative"] is None
+    assert result["inference_source"] in {"ml_model_research_only", "heuristic_research_only"}
+    assert result["research_only"] is True
+    assert result["clinical_use_allowed"] is False
+    assert result["treatment_decision_support_allowed"] is False
+    assert result["validation_status"] == "not_established"
+    assert "RESEARCH ONLY" in result["use_notice"]
     assert "explanation" in result

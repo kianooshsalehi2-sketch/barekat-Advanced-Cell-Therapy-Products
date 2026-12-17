@@ -118,15 +118,18 @@ import json
 with open('/tmp/cellforge-ready.json', encoding='utf-8') as f:
     ready = json.load(f)
 assert ready['status'] == 'healthy', ready
-assert ready['services']['response_model'] == 'healthy', ready
+assert ready['services']['response_model'] == 'research_only', ready
 with open('/tmp/cellforge-plan.json', encoding='utf-8') as f:
     plan = json.load(f)
 sim = plan['simulation']
-assert sim['inference_source'] == 'ml_model', sim
+assert sim['inference_source'] == 'ml_model_research_only', sim
+assert sim['research_only'] is True and sim['clinical_use_allowed'] is False, sim
+assert sim['treatment_decision_support_allowed'] is False, sim
+assert sim['clinical_narrative'] is None, sim
 assert sim['explanation']['model_version'] == 'v2', sim
 assert 0.0 <= sim['response_probability'] <= 1.0, sim
 assert plan['protocol']['steps'], plan
-print('STAGING E2E PASS: PostgreSQL + MinIO-backed API + model v2 + therapy plan')
+print('STAGING E2E PASS: PostgreSQL + S3-backed research API + v2 research-only model; clinical use blocked')
 PY
 
 "${COMPOSE[@]}" exec -T api python - <<'PY'

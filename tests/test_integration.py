@@ -44,7 +44,11 @@ def test_end_to_end_plan_uses_trained_model(client):
     r = client.post(f"{P}/therapy/plan", json={"patient_id": "E2E_1"})
     assert r.status_code == 201
     body = r.json()
-    assert body["simulation"]["inference_source"] == "ml_model"
+    assert body["simulation"]["inference_source"] == "ml_model_research_only"
+    assert body["simulation"]["research_only"] is True
+    assert body["simulation"]["clinical_use_allowed"] is False
+    assert body["simulation"]["treatment_decision_support_allowed"] is False
+    assert body["simulation"]["clinical_narrative"] is None
     assert body["simulation"]["explanation"]["method"] == "occlusion"
     assert 0 <= body["simulation"]["response_probability"] <= 1
     assert body["protocol"]["steps"]
@@ -84,6 +88,13 @@ def test_rbac_and_audit(client, monkeypatch):
     clin = login("c@t.test", "clinician", admin_tok)
     hc = {"Authorization": f"Bearer {clin['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=hc).status_code == 201
+    # Clinicians cannot access the unvalidated model-dependent workflow.
+    assert client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
+    scientist = login("s@t.test", "scientist", admin_tok)
+    hs = {"Authorization": f"Bearer {scientist[\"access_token\"]}"}
+    research_plan = client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hs)
+    assert research_plan.status_code == 201
+    assert research_plan.json()["simulation"]["clinical_use_allowed"] is False
     assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 200
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
@@ -99,6 +110,18 @@ def test_missing_antigens_do_not_crash(client):
     r = client.post(f"{P}/therapy/plan", json={"patient_id": "SPARSE_1", "target_antigen": "CD19"})
     assert r.status_code == 201
     assert json.dumps(r.json())  # serialisable, finite
+
+
+def test_public_model_governance_endpoint_discloses_research_only_status(client):
+    response = client.get(f"{P}/ml/governance")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_version"] == "v2"
+    assert body["model_status"] == "research_only"
+    assert body["production_version"] is None
+    assert body["clinical_use_allowed"] is False
+    assert body["treatment_decision_support_allowed"] is False
+    assert body["release_blocked"] is True
 
 
 def test_production_refuses_dev_security_defaults():
