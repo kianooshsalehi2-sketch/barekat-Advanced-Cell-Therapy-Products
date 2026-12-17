@@ -52,6 +52,33 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return secrets.compare_digest(check, expected_digest)
 
 
+def password_hash_is_well_formed(hashed_password: str) -> bool:
+    """Check stored hash syntax and work factor before a timing-padding decision."""
+    try:
+        if not isinstance(hashed_password, str):
+            return False
+        parts = hashed_password.split("$")
+        if len(parts) == 4 and parts[0] == PASSWORD_HASH_ALGORITHM:
+            iterations = int(parts[1])
+            salt, digest = parts[2], parts[3]
+            return (
+                bool(salt)
+                and LEGACY_PASSWORD_HASH_ITERATIONS <= iterations <= MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS
+                and len(digest) == 64
+                and all(char in "0123456789abcdef" for char in digest.lower())
+            )
+        if len(parts) == 2:
+            salt, digest = parts
+            return (
+                bool(salt)
+                and len(digest) == 64
+                and all(char in "0123456789abcdef" for char in digest.lower())
+            )
+        return False
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
 def password_hash_needs_upgrade(hashed_password: str) -> bool:
     """Return whether a valid legacy/lower-cost format should be upgraded on login."""
     try:
