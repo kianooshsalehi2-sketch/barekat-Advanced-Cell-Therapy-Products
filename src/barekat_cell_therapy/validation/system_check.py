@@ -40,7 +40,10 @@ def _user(client, admin_token, email, role):
 def _patient_payload(rng, pid):
     return {
         "patient_id": pid,
-        "hla_profile": [{"allele": "HLA-A*02:01", "copies": int(rng.integers(0, 3))}],
+        "hla_profile": [
+            {"allele": "HLA-A*02:01", "copies": int(rng.integers(0, 3))},
+            {"allele": "HLA-DRB1*01:01", "copies": int(rng.integers(0, 3))},
+        ],
         "antigen_expression": [
             {"antigen": a, "expression_pct": float(np.clip(rng.gamma(2, 15), 0, 100))}
             for a in TUMOR_ANTIGENS
