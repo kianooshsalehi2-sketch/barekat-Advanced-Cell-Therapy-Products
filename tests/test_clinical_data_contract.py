@@ -94,3 +94,22 @@ def test_missing_quantitative_cd19_is_rejected_not_imputed():
     )
     with pytest.raises(ValueError, match="missing required columns"):
         validate_cd19_surface_expression_cohort(frame)
+
+
+def test_source_defined_flow_units_are_preserved_and_consistent():
+    frame = _cohort("STUDY-A", "CENTER-A", "DEV")
+    frame["CD19_Assay_Units"] = "molecules_per_cell"
+    result = validate_cd19_surface_expression_cohort(frame)
+    assert result["assay_units"] == "molecules_per_cell"
+
+    frame.loc[1, "CD19_Assay_Units"] = "percent_positive_tumor_cells"
+    with pytest.raises(ValueError, match="one explicit source-defined"):
+        validate_cd19_surface_expression_cohort(frame)
+
+
+def test_external_cohort_with_different_flow_units_is_rejected():
+    development = _cohort("STUDY-A", "CENTER-A", "DEV")
+    external = _cohort("STUDY-B", "CENTER-B", "EXT")
+    external["CD19_Assay_Units"] = "molecules_per_cell"
+    with pytest.raises(ValueError, match="assay_units"):
+        validate_independent_cd19_cohorts(development, external)
