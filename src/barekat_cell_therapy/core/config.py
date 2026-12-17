@@ -1,6 +1,9 @@
 """Central settings of the cell therapy platform."""
 
+import base64
+import json
 import math
+import re
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
@@ -72,6 +75,8 @@ class Settings(BaseSettings):
 
     # Privacy & Compliance
     phi_encryption_enabled: bool = False
+    phi_encryption_active_key_id: str = ""
+    phi_encryption_keys_json: str = ""
     audit_log_enabled: bool = True
 
     # Auth
@@ -107,6 +112,25 @@ class Settings(BaseSettings):
                 )
             if not self.audit_log_enabled:
                 raise ValueError("AUDIT_LOG_ENABLED must be true in staging and production")
+            if not self.phi_encryption_enabled:
+                raise ValueError("PHI_ENCRYPTION_ENABLED must be true in staging and production")
+            try:
+                keyring = json.loads(self.phi_encryption_keys_json or "{}")
+            except (TypeError, ValueError) as exc:
+                raise ValueError("PHI_ENCRYPTION_KEYS_JSON must be valid JSON") from exc
+            if not isinstance(keyring, dict) or not keyring:
+                raise ValueError("PHI_ENCRYPTION_KEYS_JSON must contain at least one key")
+            if self.phi_encryption_active_key_id not in keyring:
+                raise ValueError("PHI_ENCRYPTION_ACTIVE_KEY_ID must name a key in the keyring")
+            for key_id, encoded_key in keyring.items():
+                if not isinstance(key_id, str) or not re.fullmatch("[A-Za-z0-9._-]{1,32}", key_id):
+                    raise ValueError("PHI encryption key IDs must be 1-32 safe characters")
+                try:
+                    decoded_key = base64.b64decode(encoded_key, validate=True)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("PHI encryption keys must be valid Base64") from exc
+                if len(decoded_key) != 32:
+                    raise ValueError("Every PHI encryption key must decode to exactly 32 bytes")
             if not 1 <= self.access_token_expire_minutes <= 60:
                 raise ValueError(
                     "ACCESS_TOKEN_EXPIRE_MINUTES must be between 1 and 60 in staging/production"
