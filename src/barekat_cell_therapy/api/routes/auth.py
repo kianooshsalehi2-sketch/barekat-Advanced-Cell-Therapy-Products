@@ -10,7 +10,12 @@ from sqlalchemy.orm import Session
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
-from barekat_cell_therapy.core.security import create_access_token, hash_password, verify_password
+from barekat_cell_therapy.core.security import (
+    create_access_token,
+    hash_password,
+    password_hash_needs_upgrade,
+    verify_password,
+)
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import TokenResponse, UserLogin, UserRegister, UserResponse
 from barekat_cell_therapy.services.audit import write_audit
@@ -72,11 +77,20 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
     if user is None or not user.is_active or not verify_password(payload.password, user.hashed_password):
+        # Record failed authentication without persisting the submitted email/password or IP.
+        write_audit(
+            db, "auth.login_failed", "auth", actor_id=None,
+            detail={"reason": "invalid_credentials"},
+        )
         raise HTTPException(
             status_code=401,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if password_hash_needs_upgrade(user.hashed_password):
+        user.hashed_password = hash_password(payload.password)
+        db.add(user)
+        db.commit()
     token = create_access_token(user.user_id, user.role, user.email)
     write_audit(db, "user.login", "user", user.user_id, actor_id=user.user_id)
     return TokenResponse(access_token=token, role=user.role, user_id=user.user_id)
