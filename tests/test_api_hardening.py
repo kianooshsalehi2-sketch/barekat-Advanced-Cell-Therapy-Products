@@ -376,3 +376,58 @@ def test_unhandled_api_errors_do_not_leak_exception_details():
     assert response.status_code == 500
     assert response.json() == {"detail": "Internal server error"}
     assert "database password" not in response.text
+
+
+def test_domain_not_found_errors_do_not_echo_patient_or_design_identifiers(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "auth_required", False)
+
+    patient_secret = f"PRIVATE_PATIENT_{uuid.uuid4().hex[:12]}"
+    design_secret = f"PRIVATE_DESIGN_{uuid.uuid4().hex[:12]}"
+
+    def fail_design(*args, **kwargs):
+        raise ValueError(f"Patient not found: {patient_secret}")
+
+    def fail_simulation(*args, **kwargs):
+        raise ValueError(f"CAR design not found: {design_secret}")
+
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.routes.designs.therapy.create_car_design",
+        fail_design,
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.routes.therapy.therapy.run_simulation",
+        fail_simulation,
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.routes.therapy.therapy.create_protocol",
+        fail_simulation,
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.routes.therapy.therapy.create_therapy_plan",
+        fail_design,
+    )
+
+    responses = [
+        api_client.post(
+            f"{P}/designs/",
+            json={"patient_id": patient_secret, "target_antigen": "CD19", "car_version": "CARv2"},
+        ),
+        api_client.post(
+            f"{P}/simulations/",
+            json={"patient_id": patient_secret, "design_id": design_secret},
+        ),
+        api_client.post(
+            f"{P}/protocols/",
+            json={"patient_id": patient_secret, "design_id": design_secret},
+        ),
+        api_client.post(
+            f"{P}/therapy/plan",
+            json={"patient_id": patient_secret, "car_version": "CARv2"},
+        ),
+    ]
+
+    assert [response.status_code for response in responses] == [404, 404, 404, 404]
+    combined_body = " ".join(response.text for response in responses)
+    assert patient_secret not in combined_body
+    assert design_secret not in combined_body
