@@ -75,6 +75,15 @@ Two evidence lanes must remain separate:
 - GSE248835, GSE153437/GSE153438 and GSE153670 may support narrowly defined tumor-expression/signature research, but they are not interchangeable with HLA genotype, surface antigen density or plasma cfRNA.
 - Registry sources such as EBMT require a formal research pathway, eligibility, governance, consent and access approval. They are not open-download datasets.
 
+### Additional candidate leads found during this plan setup
+
+These candidates are added to the Gate 1 screening queue, not accepted as compatible validation cohorts:
+
+- **GSE273170:** approximately 50 LBCL patients treated with axi-cel, with serial peripheral-blood single-cell RNA/TCR data and complementary immune profiling. Evaluate for a separate baseline immune-state/response research workflow. It does not directly provide the complete HLA genotype + tumor-antigen feature schema used by v2.
+- **GSE298011 / GSE298012:** 39-patient real-world anti-BCMA CAR-T multiple-myeloma biomonitoring datasets (bulk RNA-seq and single-cell RNA-seq). Evaluate for a separate BCMA-product research track; do not pool with CD19 LBCL cohorts or treat as direct v2 validation.
+- **2026 tumor-CD19 expression study:** public supplementary WES/RNA-seq resources include sample-level CD19 alteration/expression data across a larger LBCL population. Assess exact patient/outcome crosswalk, assay definition and reuse rights. RNA expression is not automatically equivalent to calibrated surface antigen density or HLA genotype.
+- **EBMT Registry:** controlled clinical-data access route to investigate through a formal research proposal/working-party route. Patient-level sharing is conditional on governance, applicable consent and approvals; registry access must not be assumed.
+
 **Gate 1 exit:** at least one fully rights-reviewed, reproducibly retrievable real dataset is selected for the stated research workflow; each intended model has an explicit compatible feature/endpoint map. If no compatible patient-level v2 cohort is available, v2 stays research-only and a separate model/workflow is designed around the assay that is actually available. No synthetic conversion of incompatible features is permitted.
 
 ### Gate 2 — Model and scientific evidence
