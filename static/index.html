@@ -214,6 +214,9 @@
         </div>
         <p id="trl5ReadinessStatus" class="status" aria-live="polite">Sign in to load the aggregate TRL-5 evidence report.</p>
         <div id="trl5GateSummary" class="metrics"></div>
+        <p id="trl5CIStatus" class="status" aria-live="polite">Latest exact-head CI evidence appears after loading the readiness report.</p>
+        <div id="trl5CISummary" class="metrics" aria-label="Latest continuous integration evidence"></div>
+        <a id="trl5CIWorkflowLink" href="#" target="_blank" rel="noopener noreferrer" hidden style="color:var(--accent);font-size:.82rem">Open latest successful GitHub Actions run</a>
         <div id="trl5GateCards" class="cohorts" aria-live="polite"></div>
         <pre id="trl5EvidenceOutput" tabindex="0" aria-label="TRL-5 evidence report" hidden></pre>
       </section>
@@ -299,7 +302,7 @@
       return result;
     }
     function clearPrivateViews() {
-      for (const id of ["auditOutput", "usersOutput", "workspaceOutput", "registryOutput", "designOutput", "jobOutput", "simulationOutput", "validationDetails", "trl5EvidenceOutput"]) {
+      for (const id of ["auditOutput", "usersOutput", "workspaceOutput", "registryOutput", "designOutput", "jobOutput", "simulationOutput", "validationDetails", "trl5EvidenceOutput", "trl5CISummary"]) {
         const node = byId(id);
         if (node) {
           node.textContent = "";
@@ -513,6 +516,25 @@
         addMetric(summary, "Blocked", String(counts.BLOCKED || 0));
         addMetric(summary, "Partial", String(counts.PARTIAL || 0));
         addMetric(summary, "Not started", String(counts.NOT_STARTED || 0));
+
+        const ci = result.recent_ci && typeof result.recent_ci === "object" ? result.recent_ci : {};
+        const ciSummary = byId("trl5CISummary");
+        ciSummary.replaceChildren();
+        addMetric(ciSummary, "Latest CI", String(ci.workflow_status || "UNKNOWN").toUpperCase());
+        addMetric(ciSummary, "Jobs", String(ci.jobs_passed ?? "—") + "/" + String(ci.jobs_total ?? "—"));
+        addMetric(ciSummary, "Unit tests", String(ci.unit_tests_passed ?? "—") + " passed · " + String(ci.unit_tests_skipped ?? "—") + " skipped");
+        addMetric(ciSummary, "API p95", ci.api_performance && Number.isFinite(Number(ci.api_performance.p95_ms)) ? Number(ci.api_performance.p95_ms).toFixed(3) + " ms" : "—");
+        addMetric(ciSummary, "ZAP Medium/High alerts", String(ci.zap_medium_high_alerts ?? "—"));
+        addMetric(ciSummary, "ZAP Low alerts", String(ci.zap_low_alerts ?? "—"));
+        const ciLink = byId("trl5CIWorkflowLink");
+        const ciUrl = String(ci.workflow_run_url || "");
+        const trustedCiUrl = /^https:\/\/github\.com\/kianooshsalehi2-sketch\/barekat-Advanced-Cell-Therapy-Products\/actions\/runs\/\d+$/.test(ciUrl);
+        ciLink.hidden = !trustedCiUrl;
+        if (trustedCiUrl) ciLink.href = ciUrl;
+        setStatus("trl5CIStatus",
+          "CI evidence is from an ephemeral GitHub-hosted environment; it does not certify production, external penetration testing or target-environment recovery.",
+          ci.workflow_status === "success" ? "success" : "error");
+
         for (const gate of gates) {
           const card = document.createElement("article");
           card.className = "gate-card";
