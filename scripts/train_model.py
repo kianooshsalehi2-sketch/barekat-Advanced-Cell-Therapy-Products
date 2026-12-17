@@ -134,7 +134,7 @@ def main() -> None:
         write_json(registry_path, registry)
 
     print("Training and version evidence complete:")
-    print(f"  model_version: v2")
+    print("  model_version: v2")
     print(f"  model_sha256: {model_sha}")
     print(f"  dataset_sha256: {dataset_sha}")
     print(f"  dataset_manifest: {out_dir / 'dataset_manifest_v2.json'}")
