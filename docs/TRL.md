@@ -21,7 +21,7 @@ This assessment deliberately separates the software platform's integration matur
 
 ## 2. Numerical acceptance criteria
 
-The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest complete strict M/R/S and Docker Compose staging run is GitHub Actions run 49987210587.
+The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest complete strict M/R/S and Docker Compose staging run is GitHub Actions run 49987210587. Its S2 p95 latency was 0.2398 seconds.
 
 ### Model metrics (M1-M6)
 
@@ -50,7 +50,7 @@ The strict M6 calculation includes every declared CAR type. An absent or single-
 | Criterion | Measured | Acceptance rule | Result |
 |---|---:|---:|---|
 | S1 end-to-end plan success | 1.00 | >= 1.00 | Pass |
-| S2 p95 /therapy/plan latency | 0.0891 s | <= 2.00 s | Pass |
+| S2 p95 /therapy/plan latency | 0.2398 s | <= 2.00 s | Pass |
 | S3 audit events per plan | 3.0 | >= 3.0 | Pass |
 | S4 RBAC test matrix | 1.00 | >= 1.00 | Pass |
 | S5 trained-model inference fraction | 1.00 | >= 1.00 | Pass |
