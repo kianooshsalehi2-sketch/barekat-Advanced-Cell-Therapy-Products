@@ -13,10 +13,10 @@ import hashlib
 import json
 import os
 import tempfile
-import urllib.error
-import urllib.request
 from pathlib import Path
 from typing import Any
+
+import httpx2
 
 ZENODO_RECORD = "https://zenodo.org/records/14732727"
 SOURCE_FILES: tuple[dict[str, Any], ...] = (
@@ -107,41 +107,42 @@ def download_file(
         raise IntakeError("Source file name must not contain a path")
     output_dir.mkdir(parents=True, exist_ok=True)
     target = output_dir / filename
-    request = urllib.request.Request(
-        str(specification["url"]),
-        headers={"User-Agent": "CellForge-research-metadata-intake/1.0"},
-    )
     temporary_path: Path | None = None
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            status = getattr(response, "status", 200)
-            if status != 200:
-                raise IntakeError(f"{filename}: unexpected HTTP status {status}")
-            content_length = response.headers.get("Content-Length")
-            if content_length and int(content_length) > int(specification["max_bytes"]):
-                raise IntakeError(f"{filename}: Content-Length exceeds size cap")
-            with tempfile.NamedTemporaryFile(
-                mode="wb", prefix=f".{filename}.", suffix=".part",
-                dir=output_dir, delete=False
-            ) as tmp:
-                temporary_path = Path(tmp.name)
-                received = 0
-                while True:
-                    chunk = response.read(64 * 1024)
-                    if not chunk:
-                        break
-                    received += len(chunk)
-                    if received > int(specification["max_bytes"]):
-                        raise IntakeError(f"{filename}: streamed content exceeds size cap")
-                    tmp.write(chunk)
+        with httpx2.Client(timeout=timeout, follow_redirects=True) as client:
+            with client.stream(
+                "GET",
+                str(specification["url"]),
+                headers={"User-Agent": "CellForge-research-metadata-intake/1.0"},
+            ) as response:
+                response.raise_for_status()
+                if response.url.scheme != "https":
+                    raise IntakeError(f"{filename}: non-HTTPS redirect rejected")
+                content_length = response.headers.get("Content-Length")
+                if content_length and int(content_length) > int(specification["max_bytes"]):
+                    raise IntakeError(f"{filename}: Content-Length exceeds size cap")
+                with tempfile.NamedTemporaryFile(
+                    mode="wb",
+                    prefix=f".{filename}.",
+                    suffix=".part",
+                    dir=output_dir,
+                    delete=False,
+                ) as tmp:
+                    temporary_path = Path(tmp.name)
+                    received = 0
+                    for chunk in response.iter_bytes(chunk_size=64 * 1024):
+                        received += len(chunk)
+                        if received > int(specification["max_bytes"]):
+                            raise IntakeError(
+                                f"{filename}: streamed content exceeds size cap"
+                            )
+                        tmp.write(chunk)
         verified = validate_file(temporary_path, specification)
         os.replace(temporary_path, target)
         temporary_path = None
         verified["stored_file"] = str(target)
         return verified
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-        if isinstance(exc, IntakeError):
-            raise
+    except (httpx2.HTTPError, OSError, ValueError) as exc:
         raise IntakeError(f"Unable to download {filename}: {exc}") from exc
     finally:
         if temporary_path is not None:
