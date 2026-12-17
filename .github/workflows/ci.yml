@@ -219,6 +219,9 @@ jobs:
 
       - name: Download and validate JCI207142 CAR-T WRS toxicity cohort
         run: python scripts/download_jci207142_wrs.py --output-dir data/real/JCI207142_WRS
+      - name: Reproduce exploratory JCI207142 WRS-toxicity associations (research only)
+        run: python scripts/analyze_jci207142_wrs.py --input data/real/JCI207142_WRS/JCI207142_WRS_patient_level.csv --output data/real/JCI207142_WRS/exploratory_analysis.json --bootstrap 5000 --seed 20261217
+
 
       - name: Generate deterministic synthetic CAR-T engineering cohort
         env:
