@@ -142,14 +142,22 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "DATABASE_URL must use remote, non-default credentials with a 32+ character password"
                 )
-            try:
-                redis_password = urlsplit(self.redis_url).password or ""
-            except ValueError as exc:
-                raise ValueError("REDIS_URL must be a valid authenticated Redis URL") from exc
-            if not _has_secret_entropy(redis_password):
-                raise ValueError(
-                    "REDIS_URL must contain a high-entropy password of at least 32 characters in staging/production"
-                )
+            for setting_name, redis_url in (
+                ("REDIS_URL", self.redis_url),
+                ("CELERY_BROKER_URL", self.celery_broker_url),
+                ("CELERY_RESULT_BACKEND", self.celery_result_backend),
+            ):
+                try:
+                    redis_password = urlsplit(redis_url).password or ""
+                except ValueError as exc:
+                    raise ValueError(
+                        f"{setting_name} must be a valid authenticated Redis URL"
+                    ) from exc
+                if not _has_secret_entropy(redis_password):
+                    raise ValueError(
+                        f"{setting_name} must contain a high-entropy password of at least "
+                        "32 characters in staging/production"
+                    )
         return self
 
     @property
