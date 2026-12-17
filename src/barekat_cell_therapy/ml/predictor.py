@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+import io
 import hashlib
 import hmac
 import math
@@ -118,7 +119,9 @@ def load_response_model(model_file: str | None = None) -> dict | None:
             or not re.fullmatch(r"[a-fA-F0-9]{64}", expected_digest)
         ):
             raise RuntimeError("Model registry is missing a valid artifact integrity record")
-        actual_digest = _sha256_file(path)
+        # Hash and deserialize the same in-memory bytes to close the file-swap race.
+        artifact_bytes = path.read_bytes()
+        actual_digest = hashlib.sha256(artifact_bytes).hexdigest()
         deployment_pin = getattr(settings, "model_artifact_sha256", "")
         if not isinstance(deployment_pin, str) or not re.fullmatch(
             r"[a-fA-F0-9]{64}", deployment_pin
@@ -132,6 +135,8 @@ def load_response_model(model_file: str | None = None) -> dict | None:
             raise RuntimeError("Model artifact SHA-256 does not match the trusted registry record")
 
     # Joblib/pickle deserialization can execute code; never load unverified production artifacts.
+    if getattr(settings, "app_env", "development") in {"staging", "production"}:
+        return joblib.load(io.BytesIO(artifact_bytes))
     return joblib.load(path)
 
 
