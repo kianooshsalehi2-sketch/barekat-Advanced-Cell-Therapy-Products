@@ -28,10 +28,13 @@ def test_haradhvala_labels_are_responder_not_relapsed(tmp_path):
     path = tmp_path / "haradhvala.csv"
     pd.DataFrame(
         {
-            "sample_id": ["Patient1-Baseline", "Patient2-Baseline"],
-            "Product": [0, 1],
-            "A": [0.1, 0.2],
-            "response": ["R", "NR"],
+            "sample_id": [
+                "Patient1-Baseline", "Patient2-Baseline",
+                "Patient3-Baseline", "Patient4-Baseline",
+            ],
+            "Product": [0, 1, 0, 1],
+            "A": [0.1, 0.2, 0.15, 0.25],
+            "response": ["R", "R", "NR", "NR"],
         }
     ).to_csv(path, index=False)
 
