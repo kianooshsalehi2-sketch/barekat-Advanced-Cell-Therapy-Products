@@ -22,15 +22,18 @@
         "GSE273170 has 81 GEO samples but only 10 public subject aliases compared with 50 patients in the publication; the 40-patient discrepancy remains unresolved.",
         "GSE307358 has four paired PBMC RNA-seq samples from two patients in the same JCI207142 paper; it is mechanistic context, not an independent clinical response cohort or plasma cfRNA validation.",
         "ImmunoCAR Atlas provides interactive cellular single-cell discovery across 43 datasets/16 atlases, but it is not plasma cfRNA and the dedicated bulk-download page still displays a downloads-pending banner.",
-        "Haradhvala/GSE197268 has 14 exact-name PBMC feature columns in common with GSE267097, but the 20-row derived export's R/NR reduction is not reconciled to the original three groups (LtR, relapsed R, NR). The follow-up article defines R as relapsed; the binary model notebook maps R=1 without defining its meaning. This cohort is now restricted to feature-compatibility audit only; no score is computed."
+        "Haradhvala/GSE197268 has 14 exact-name PBMC feature columns in common with GSE267097, but the 20-row derived export's R/NR reduction is not reconciled to the original three groups (LtR, relapsed R, NR). The follow-up article defines R as relapsed; the binary model notebook maps R=1 without defining its meaning. This cohort is now restricted to feature-compatibility audit only; no score is computed.",
+        "Final publication for the existing GSE325315 91-patient cfRNA cohort was verified as published 18 March 2026 (Cell Reports Medicine, DOI 10.1016/j.xcrm.2026.103176). This is the same 91-patient three-cohort source already staged, not a newly identified independent cohort. The authors' median test AUC 0.73 across 101 Monte Carlo iterations is a separate internal study protocol and not directly comparable to CellForge's locked 35-patient Cohort-3 holdout AUC 0.616."
       ],
       "blocking_gaps": [
         "No second independent, patient-level, pre-infusion plasma cfRNA CAR-T response cohort with harmonized endpoint and verified access has been staged.",
         "The same-center holdout has already been inspected; do not retune against it or claim multicenter generalization.",
         "Cellular PBMC/infusion-product and tumor-tissue assays are not interchangeable with pre-infusion plasma cfRNA without a prespecified transportability study.",
-        "The Haradhvala derived outcome labels cannot be safely scored: the 20-row R/NR file has no patient-level mapping to the source cohort's LtR/R/NR clinical categories, and cross-study identity overlap is unresolved."
+        "The Haradhvala derived outcome labels cannot be safely scored: the 20-row R/NR file has no patient-level mapping to the source cohort's LtR/R/NR clinical categories, and cross-study identity overlap is unresolved.",
+        "A broad search through December 2026 did not identify a second independent, patient-level, pretreatment plasma cfRNA CAR-T cohort with compatible LBCL response labels. Newly catalogued BCMA single-cell, ctDNA/CAR-cfDNA, post-infusion T-cell RNA and CAR-product datasets are distinct modalities/disease contexts and cannot satisfy this direct-validation gate."
       ],
       "next_actions": [
+        "Keep the GSE325315 Cohort-3 evaluation locked and seek an independent multi-center pretreatment LBCL plasma cfRNA cohort through published data-access channels or institutional collaboration; do not substitute BCMA, PBMC, ctDNA or cellular-product assays for cfRNA.",
         "Reconcile all 20 Haradhvala sample aliases with Supplementary Tables 1-2 and the 2025 follow-up's three clinical outcome groups; document any binary reduction and check overlap with GSE267097 before any frozen external scoring.",
         "Obtain a licensed, patient-level, independent multicenter pre-infusion plasma cfRNA response dataset; verify assay, timepoint, endpoint and subject overlap.",
         "Pre-register the feature contract, endpoint, analysis and external-validation plan before opening the independent cohort.",
@@ -44,14 +47,17 @@
         "https://car-t-atlas.igib.res.in/",
         "https://www.nature.com/articles/s41591-022-01959-0",
         "https://www.nature.com/articles/s41467-025-59904-x",
-        "https://github.com/AmitLab/CAR_T/blob/main/fig4/prediction_notebooks/CAR_T_experiment_rev.ipynb"
+        "https://github.com/AmitLab/CAR_T/blob/main/fig4/prediction_notebooks/CAR_T_experiment_rev.ipynb",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13015665/",
+        "https://pubmed.ncbi.nlm.nih.gov/41349540/",
+        "https://www.nature.com/articles/s41467-025-56486-6"
       ]
     },
     {
       "id": "toxicity_cohorts",
       "title": "مجموعه‌های بالینی مستقل برای CRS، ICANS و ICAHT",
       "status": "PARTIAL",
-      "progress": "A 41-row anonymous WRS/CRS/ICANS supporting-value cohort from a three-center JCI207142 study is acquired by the CI workflow and has a reproducible exploratory analysis. It is useful for source-reproduction and post-infusion association discovery only; seven ICANS-positive observations, no patient/site/product crosswalk and post-infusion timing prevent model validation. The 245-patient BCMA-ICAHT cohort remains a protected data request; CIBMTR's 927-patient publication is aggregate-only because individual-level access is explicitly unavailable. A 245-patient seven-center Dutch CD19/axi-cel population-based CAR-HEMATOTOX external-validation cohort is now registered as an acquisition candidate; row-level data permission and daily platelet time series remain unverified. Two additional external candidates are catalogued but not acquired: an eight-center 444-patient CD19/LBCL cohort supports late neutropenic ICAHT but explicitly lacks granular platelet data for T-ICAHT; a 98-patient two-center preprint reports external proteomic panels for grade >=2 CRS/ICANS (Moffitt AUC 0.76/0.67), with raw mass-spectrometry data available on reasonable request but not yet obtained. The highest-priority platelet-specific T-ICAHT source is now registered: the published 744-patient, four-center CD19 development cohort plus three independent external cohorts totaling 599 patients. The authors make supporting datasets available on reasonable request subject to ethics/institutional approval. A second 169-patient CHU Rennes longitudinal ICAHT cohort is also registered; its platelet-series availability is unconfirmed. The T-ICAHT utility now pins the exact public Shouval Lab README commit 138280d674cf3bc518057daae2f464b5f397ef4f and uses the source's endpoint-mean imputation. Two intentional safety deviations are explicit: CellForge gates late-window observations after PFS censoring (the public R README counts before censoring) and rejects duplicate patient/day rows rather than silently dropping those days.",
+      "progress": "A 41-row anonymous WRS/CRS/ICANS supporting-value cohort from a three-center JCI207142 study is acquired by the CI workflow and has a reproducible exploratory analysis. It is useful for source-reproduction and post-infusion association discovery only; seven ICANS-positive observations, no patient/site/product crosswalk and post-infusion timing prevent model validation. The 245-patient BCMA-ICAHT cohort remains a protected data request; CIBMTR's 927-patient publication is aggregate-only because individual-level access is explicitly unavailable. A 245-patient seven-center Dutch CD19/axi-cel population-based CAR-HEMATOTOX external-validation cohort is now registered as an acquisition candidate; row-level data permission and daily platelet time series remain unverified. Two additional external candidates are catalogued but not acquired: an eight-center 444-patient CD19/LBCL cohort supports late neutropenic ICAHT but explicitly lacks granular platelet data for T-ICAHT; a 98-patient two-center preprint reports external proteomic panels for grade >=2 CRS/ICANS (Moffitt AUC 0.76/0.67), with raw mass-spectrometry data available on reasonable request but not yet obtained. The highest-priority platelet-specific T-ICAHT source is now registered: the published 744-patient, four-center CD19 development cohort plus three independent external cohorts totaling 599 patients. The authors make supporting datasets available on reasonable request subject to ethics/institutional approval. A second 169-patient CHU Rennes longitudinal ICAHT cohort is also registered; its platelet-series availability is unconfirmed. The T-ICAHT utility now pins the exact public Shouval Lab README commit 138280d674cf3bc518057daae2f464b5f397ef4f and uses the source's endpoint-mean imputation. Two intentional safety deviations are explicit: CellForge gates late-window observations after PFS censoring (the public R README counts before censoring) and rejects duplicate patient/day rows rather than silently dropping those days. Six additional orthogonal datasets are now catalogued: a 61-patient/135-sample BCMA single-cell atlas with open Zenodo files, a 102-patient anti-BCMA resistance genomics/scRNA study under controlled access, a 64-patient ctDNA/CAR-cfDNA study (36 BCMA-CAR subset), a 39-patient post-infusion BCMA biomonitoring cohort with only five selected GEO records, a 3-patient/22-record single-cell/TCR series, and a 59-sample controlled-access CD19 CAR-T infusion-product dataset. None is directly equivalent to pretreatment plasma cfRNA or a validated CRS/ICANS/ICAHT cohort.",
       "evidence": [
         "JCI207142: a 41-patient plasma WRS cohort recruited across three clinical centers. The CI downloader pins the supplemental XLSX by exact byte-size/SHA-256 and emits 41 anonymous ordered observations; no publisher patient ID or row-level center/product/indication crosswalk is supplied.",
         "Reproducible analysis in scripts/analyze_jci207142_wrs.py (5,000 deterministic row bootstrap): post-infusion WRS vs CRS grade Spearman rho=0.663 (95% CI 0.460–0.797); vs ICANS grade rho=0.563 (95% CI 0.349–0.717).",
@@ -66,7 +72,13 @@
         "Irajizad et al. medRxiv preprint (posted 2 May 2026): 98 prospectively followed patients across MD Anderson (39 plasma, discovery) and Moffitt (59 serum, test) with grade >=2 CRS/ICANS outcomes. Reported Moffitt AUCs: 0.76 CRS, 0.67 ICANS. Raw proteomics data are available from the corresponding author on reasonable request and have not been acquired.",
         "Rejeski et al., Blood 2025: 744 adult patients across four centers used to develop T-ICAHT, with three independent external validation cohorts totaling 599 (Sheba NHL n=135, BCMA-MM n=191, adult/pediatric B-ALL n=273). The paper states patient-level datasets are available on reasonable request from corresponding author Roni Shouval subject to institutional and ethical approvals.",
         "CHU Rennes 2026 cohort: 169 adult patients with at least two blood tests/month for at least 90 days; published endpoints include ANC-based early/late ICAHT and ASTCT CRS/ICANS. The paper says individual data are available on request; platelet availability in the raw CBC series is not verified.",
-        "Pinned source concordance review: public Shouval Lab T-ICAHT README commit 138280d674cf3bc518057daae2f464b5f397ef4f. The Python utility matches endpoint-mean imputation and six-day internal gap bridging; it deliberately differs on late eligibility (post-censor gate) and duplicate same-day handling, both recorded in each output."
+        "Pinned source concordance review: public Shouval Lab T-ICAHT README commit 138280d674cf3bc518057daae2f464b5f397ef4f. The Python utility matches endpoint-mean imputation and six-day internal gap bridging; it deliberately differs on late eligibility (post-censor gate) and duplicate same-day handling, both recorded in each output.",
+        "Rade et al., Cancer Cell 2026: 61 RRMM patients (ide-cel 34, cilta-cel 27), 135 longitudinal blood samples. A 25.9 GB open Zenodo package provides processed Seurat objects and CellRanger GEX/ADT outputs; TCR/BCR sequence files were removed/pseudonymized for privacy. Linked GEO GSE234261 is a subset and not an independent extra cohort.",
+        "Maura et al., Nature Genetics 2026: 102 RRMM patients; 77 anti-BCMA CAR-T, 26 TCE, one patient overlapping sequentially; 114 WGS and 10 WES samples, with scRNA-seq in 16 patients. This is controlled-access marrow/tumor genomics and mechanistic resistance evidence, not plasma cfRNA.",
+        "Hosoya et al., Nature Communications 2025: 412 specimens from 64 MM patients, including a 36-patient BCMA-CAR subgroup. The assay is plasma ctDNA/CAR-cfDNA (DNA), with serial post-infusion MRD/relapse monitoring; raw genomic data are protected and processed source data are available through the publication/Figshare.",
+        "Atanackovic et al., Nature Communications 2025: 39 BCMA-CAR patients (cilta-cel 23, ide-cel 16); linked GEO exposes five selected records across GSE298011/GSE298012, not full molecular coverage of all 39.",
+        "GSE290061: public single-cell RNA/TCR series from three BCMA-CAR MM patients with 22 assay/timepoint records; mechanistic only, too small for model validation.",
+        "EGA study EGAS00001004576 includes 59 CD19 CAR-T infusion-product single-cell transcriptome samples in EGAD50000000201 under controlled DAC access; related 24+24 sample datasets are linked assays and must not be summed as unique patients."
       ],
       "blocking_gaps": [
         "The JCI207142 source is a small post-infusion monitoring cohort; its anonymous row keys cannot support center-held-out validation, cross-study patient de-duplication or product-stratified assessment.",
@@ -78,9 +90,12 @@
         "The 444-patient consortium cohort does not contain granular platelet time series and cannot be used to validate the dynamic T-ICAHT platelet algorithm.",
         "The 98-patient proteomics cohort's patient-level data and raw matrix are not in the repository; it is a preprint and the Moffitt serum/MD Anderson plasma matrix shift needs review before transfer analysis.",
         "The T-ICAHT 744 + 599 dataset has not been requested or received; raw platelet day series, source algorithm version, transfusion events and censoring fields require author confirmation.",
-        "The Rennes 169 cohort is single-center and its publication focuses on ANC; raw day-level platelet availability and suitability for platelet T-ICAHT remain unconfirmed."
+        "The Rennes 169 cohort is single-center and its publication focuses on ANC; raw day-level platelet availability and suitability for platelet T-ICAHT remain unconfirmed.",
+        "New BCMA single-cell, ctDNA/CAR-cfDNA and infusion-product datasets are orthogonal research sources only; they do not provide adequately harmonized independent CRS/ICANS/ICAHT patient-level validation for current CellForge models."
       ],
       "next_actions": [
+        "Prioritize a non-clinical secondary analysis of the open Rade Zenodo 25.9 GB package only after checksum, sample-manifest and repeated-measures QC; keep BCMA-MM response/toxicity results in a separate exploratory track.",
+        "Use the Hosoya ctDNA/CAR-cfDNA source data and Atanackovic selected GEO records only for separate mechanism and longitudinal liquid-biopsy research after assay/timepoint reconciliation; do not feed them into the plasma cfRNA model.",
         "Submit a formal institutional data-access request to Roni Shouval (shouvalr@mskcc.org) for the 744-patient T-ICAHT development cohort and all three separate external-validation cohorts (n=599), requesting raw de-identified platelet time series, source labels, same-day repeats, transfusions, censoring, center/product and author-code version.",
         "Request the de-identified longitudinal CBC dataset from the CHU Rennes corresponding author; first confirm whether raw platelet counts and infusion-relative sample-day offsets are included before classifying it as a T-ICAHT validation candidate.",
         "Request de-identified longitudinal clinical data from the Cell Therapy Consortium through an authorized PI only for late neutropenia/overall cytopenia; explicitly exclude T-ICAHT because granular platelet data were not available in the published analysis.",
@@ -107,7 +122,14 @@
         "https://pubmed.ncbi.nlm.nih.gov/41959837/",
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC12783514/",
         "https://github.com/Shouval-Lab/T-ICAHT-Grading",
-        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13570221/"
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13570221/",
+        "https://pubmed.ncbi.nlm.nih.gov/41349540/",
+        "https://zenodo.org/records/14732727",
+        "https://www.nature.com/articles/s41588-026-02869-4",
+        "https://www.nature.com/articles/s41467-025-56486-6",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229333/",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290061",
+        "https://ega-archive.org/studies/EGAS00001004576"
       ]
     },
     {
