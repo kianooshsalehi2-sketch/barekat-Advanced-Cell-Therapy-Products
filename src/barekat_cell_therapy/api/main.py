@@ -12,7 +12,11 @@ from fastapi.staticfiles import StaticFiles
 from redis.asyncio import Redis
 
 from barekat_cell_therapy import __version__
-from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware, SecurityHeadersMiddleware
+from barekat_cell_therapy.api.middleware import (
+    AuthRateLimitMiddleware,
+    RequestBodyLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
 from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, therapy
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.metrics import metrics_payload
@@ -133,6 +137,7 @@ def create_app() -> FastAPI:
         )
 
     app.add_middleware(AuthRateLimitMiddleware)
+    app.add_middleware(RequestBodyLimitMiddleware, max_body_bytes=1_048_576)
     app.add_middleware(SecurityHeadersMiddleware)
 
     app.add_middleware(
