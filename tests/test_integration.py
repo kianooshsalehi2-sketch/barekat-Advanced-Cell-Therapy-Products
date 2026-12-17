@@ -105,6 +105,17 @@ def test_rbac_and_audit(client, monkeypatch):
     viewer = {"Authorization": f"Bearer {evil['access_token']}"}
     settings = get_settings()
     monkeypatch.setattr(settings, "app_env", "staging")
+
+    class FakeRedis:
+        def __init__(self):
+            self.counts = {}
+
+        async def eval(self, script, key_count, key, window):
+            key = str(key)
+            self.counts[key] = self.counts.get(key, 0) + 1
+            return [self.counts[key], window]
+
+    client.app.state.auth_rate_limit_redis = FakeRedis()
     admin_headers = {"Authorization": f"Bearer {admin_tok}"}
     assert client.post(
         f"{P}/auth/register",
@@ -123,6 +134,7 @@ def test_rbac_and_audit(client, monkeypatch):
     assert invited.status_code == 201
     assert invited.json()["role"] == "clinician"
     monkeypatch.setattr(settings, "app_env", "development")
+    client.app.state.auth_rate_limit_redis = None
     assert client.post(f"{P}/patients/", json=_patient("RB_1"), headers=viewer).status_code == 403
 
     clin = login("c@t.test", "clinician", admin_tok)
