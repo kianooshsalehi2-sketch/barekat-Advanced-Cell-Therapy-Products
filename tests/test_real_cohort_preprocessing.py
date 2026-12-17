@@ -1,0 +1,198 @@
+"""Tests for assay-specific normalization and patient-level split invariants."""
+from __future__ import annotations
+
+import csv
+import gzip
+import io
+import tarfile
+from pathlib import Path
+
+import numpy as np
+import pytest
+from scipy import sparse
+from scipy.io import mmwrite
+
+from scripts.real_data_intake.preprocess import (
+    log1p_cpm,
+    process_gse267097,
+    process_gse325315,
+    stratified_patient_splits,
+)
+
+
+def write_csv(
+    path: Path,
+    fieldnames: list[str],
+    rows: list[dict[str, str]],
+    delimiter: str = ",",
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, delimiter=delimiter)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def write_gzip_csv(
+    path: Path,
+    fieldnames: list[str],
+    rows: list[dict[str, str]],
+    delimiter: str = ",",
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, delimiter=delimiter)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def test_patient_splits_are_deterministic_exhaustive_and_stratified() -> None:
+    rows = [
+        {"patient_id_pseudonym": f"P{i:02d}", "response_label": "R" if i < 20 else "NR"}
+        for i in range(30)
+    ]
+    first = stratified_patient_splits(rows, ["train", "validation", "test"], [0.7, 0.15, 0.15])
+    second = stratified_patient_splits(rows, ["train", "validation", "test"], [0.7, 0.15, 0.15])
+
+    assert first == second
+    assert set(first) == {row["patient_id_pseudonym"] for row in rows}
+    assert len(first) == len(rows)
+    for role in {"train", "validation", "test"}:
+        assigned = [row for row in rows if first[row["patient_id_pseudonym"]] == role]
+        assert assigned
+
+
+def test_log1p_cpm_rejects_negative_or_zero_library_size() -> None:
+    values = log1p_cpm(np.asarray([[10, 0], [5, 5]], dtype=np.int64))
+    assert values.shape == (2, 2)
+    assert values[0, 0] == pytest.approx(np.log1p(10 / 15 * 1_000_000))
+    with pytest.raises(ValueError, match="negative"):
+        log1p_cpm(np.asarray([[1, -1]], dtype=np.int64))
+    with pytest.raises(ValueError, match="zero library size"):
+        log1p_cpm(np.asarray([[1, 0]], dtype=np.int64))
+
+
+def test_cf_rna_processing_keeps_cohort_three_external(tmp_path: Path) -> None:
+    source = tmp_path / "data/raw/GSE325315/GSE325315_counts_raw_cart_paper.csv.gz"
+    source.parent.mkdir(parents=True)
+    with gzip.open(source, "wt", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["gene_id", "S1", "S2", "S3", "S4"])
+        writer.writerows([["ENSG1", 10, 20, 30, 40], ["ENSG2", 5, 0, 10, 20]])
+
+    crosswalk = [
+        {"matrix_column": "s1", "patient_id_pseudonym": "P1", "response_label": "R", "cohort": "Cohort 1"},
+        {"matrix_column": "s2", "patient_id_pseudonym": "P2", "response_label": "NR", "cohort": "Cohort 1"},
+        {"matrix_column": "s3", "patient_id_pseudonym": "P3", "response_label": "R", "cohort": "Cohort 2"},
+        {"matrix_column": "s4", "patient_id_pseudonym": "P4", "response_label": "NR", "cohort": "Cohort 3"},
+    ]
+    write_csv(
+        tmp_path / "data/processed/GSE325315/patient_outcome_crosswalk.csv",
+        list(crosswalk[0]),
+        crosswalk,
+    )
+
+    result = process_gse325315(tmp_path, tmp_path / "processed")
+    assert result["status"] == "PASS"
+    assert result["feature_count"] == 2
+    assert result["patient_count"] == 4
+    assert result["split_report"]["all_patients_assigned_once"] is True
+    with (tmp_path / "processed/GSE325315/patient_split_manifest.csv").open(encoding="utf-8") as handle:
+        split_rows = list(csv.DictReader(handle))
+    assert next(row for row in split_rows if row["cohort"] == "Cohort 3")["split"] == (
+        "study_reported_external_validation"
+    )
+
+
+def _gzip_bytes(content: bytes) -> bytes:
+    return gzip.compress(content)
+
+
+def test_scrna_is_pseudobulked_before_patient_split_and_excludes_controls(tmp_path: Path) -> None:
+    archive_path = tmp_path / "data/raw/GSE267097/GSE267097_RAW.tar"
+    archive_path.parent.mkdir(parents=True)
+    metadata_path = tmp_path / "data/raw/GSE267097/GSE267097_GEO_metadata.tsv.gz"
+    metadata_fields = [
+        "",
+        "BARCODE",
+        "Library",
+        "Patient_ID",
+        "patient_barcode",
+        "status",
+        "response_1m_or_3m",
+    ]
+    metadata_rows = [
+        {"": "1", "BARCODE": "C1", "Library": "libA", "Patient_ID": "P1", "patient_barcode": "libA_C1", "status": "Patient", "response_1m_or_3m": "R"},
+        {"": "2", "BARCODE": "C2", "Library": "libA", "Patient_ID": "P1", "patient_barcode": "libA_C2", "status": "Patient", "response_1m_or_3m": "R"},
+        {"": "3", "BARCODE": "C3", "Library": "libA", "Patient_ID": "P2", "patient_barcode": "libA_C3", "status": "Patient", "response_1m_or_3m": "NR"},
+        {"": "4", "BARCODE": "C4", "Library": "libA", "Patient_ID": "H1", "patient_barcode": "libA_C4", "status": "Healthy", "response_1m_or_3m": "Healthy"},
+    ]
+    write_gzip_csv(metadata_path, metadata_fields, metadata_rows, delimiter="\t")
+
+    crosswalk = [
+        {"patient_id_pseudonym": "P1", "source_patient_alias": "A", "response_label": "R", "product": "NOV", "car_costimulation": "41BB"},
+        {"patient_id_pseudonym": "P2", "source_patient_alias": "B", "response_label": "NR", "product": "GIL", "car_costimulation": "CD28"},
+    ]
+    write_csv(
+        tmp_path / "data/processed/GSE267097/patient_outcome_crosswalk.csv",
+        list(crosswalk[0]),
+        crosswalk,
+    )
+    file_names = [
+        "GSM0001_libA_matrix.mtx.gz",
+        "GSM0001_libA_barcodes.tsv.gz",
+        "GSM0001_libA_features.tsv.gz",
+    ]
+    inventory = tmp_path / "data/interim/GSE267097/file_inventory.txt"
+    inventory.parent.mkdir(parents=True)
+    inventory.write_text("\n".join(file_names) + "\n", encoding="utf-8")
+    write_csv(
+        tmp_path / "data/interim/GSE267097/geo_sample_manifest.tsv",
+        ["geo_sample_id", "title", "source_name_ch1", "characteristics"],
+        [{
+            "geo_sample_id": "GSM0001",
+            "title": "pre-treatment PBMCs, libA_gene_expression",
+            "source_name_ch1": "Peripheral Blood",
+            "characteristics": "tissue: Peripheral Blood | cell type: PBMCs | library type: GEX",
+        }],
+        delimiter="\t",
+    )
+
+    matrix_buffer = io.BytesIO()
+    mmwrite(
+        matrix_buffer,
+        sparse.coo_matrix(
+            np.asarray([[1, 2, 3, 4, 5], [0, 1, 1, 2, 3], [9, 9, 9, 9, 9]], dtype=np.int32)
+        ),
+    )
+    payloads = [
+        _gzip_bytes(matrix_buffer.getvalue()),
+        _gzip_bytes(b"C1\nC2\nC3\nC4\nC5_UNANNOTATED\n"),
+        _gzip_bytes(
+            b"ENSG1\tGene1\tGene Expression\n"
+            b"ENSG2\tGene2\tGene Expression\n"
+            b"ADT1\tCD3\tAntibody Capture\n"
+        ),
+    ]
+    with tarfile.open(archive_path, "w:") as archive:
+        for name, payload in zip(file_names, payloads, strict=True):
+            member = tarfile.TarInfo(name)
+            member.size = len(payload)
+            archive.addfile(member, io.BytesIO(payload))
+
+    result = process_gse267097(tmp_path, tmp_path / "processed")
+    assert result["status"] == "PASS"
+    assert result["patient_count"] == 2
+    assert result["patient_cells_aggregated"] == 3
+    assert result["healthy_control_cells_excluded"] == 1
+    assert result["unannotated_raw_cells_excluded"] == 1
+    assert result["annotated_metadata_cell_coverage_fraction"] == 1.0
+    assert result["matrix_cells_processed"] == 5
+    assert result["matrix_libraries_processed"] == 1
+    assert result["matrix_sample_evidence"][0]["geo_accession"] == "GSM0001"
+    assert result["feature_count_gene_expression"] == 2
+    assert result["split_report"]["all_patients_assigned_once"] is True
+    with gzip.open(tmp_path / "processed/GSE267097/patient_pseudobulk_counts.csv.gz", "rt") as handle:
+        rows = list(csv.reader(handle))
+    assert rows[0] == ["gene_id", "gene_name", "P1", "P2"]
+    assert rows[1] == ["ENSG1", "Gene1", "3", "3"]
