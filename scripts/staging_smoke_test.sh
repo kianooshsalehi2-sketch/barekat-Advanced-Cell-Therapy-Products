@@ -5,7 +5,14 @@ COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
 cleanup() {
   "${COMPOSE[@]}" down -v --remove-orphans || true
 }
-trap cleanup EXIT
+on_exit() {
+  local status=$?
+  if [[ "$status" -ne 0 ]]; then
+    "${COMPOSE[@]}" logs --no-color || true
+  fi
+  cleanup
+}
+trap on_exit EXIT
 
 export SECRET_KEY="$(openssl rand -hex 32)"
 export POSTGRES_USER="cellforge"
