@@ -89,12 +89,15 @@ These candidates are added to the Gate 1 screening queue, not accepted as compat
 - The exact current v2 feature contract was audited: eight antigen percentage fields, two HLA dosage fields, a generic CAR category and simulator-derived interaction features.
 - No public cohort was identified that supplies all these fields as a coherent patient-level, pre-treatment, product-mapped and outcome-linked dataset.
 - Scientific design review identified a specific concern: conventional surface-antigen CAR recognition is generally MHC/HLA-independent. The current generic positive HLA response boost needs mechanistic justification or a new versioned feature schema; it must not be presented as an established biomarker.
-- GSE325315 has been selected for an independently versioned **cfRNA research baseline**, not for v2. A new validator, locked Cohort-3 design, Cohort-2 pre-lymphodepletion sensitivity analysis, offline tests and CI evidence job have been added:
+- GSE325315 was selected for an independently versioned **cfRNA research baseline**, not for v2. A validator, locked Cohort-3 design, Cohort-2 pre-lymphodepletion sensitivity analysis, offline tests and CI evidence job are implemented:
   - `scripts/validate_gse325315_cfrna_candidate.py`
   - `tests/test_gse325315_research_baseline.py`
   - CI job: `GSE325315 cfRNA research baseline (separate from v2)`
-- The GSE325315 workflow completed successfully in CI run `50064016026` on commit `7e1d19f38ce9472c83df00b9fdb644b07fe15890`. Lint, all unit tests, Docker/staging smoke, data-integrity audit, TRL harness, GSE data audit/evaluation and Security workflow succeeded.
-- The data audit verified 91 samples and 60,708 gene rows, with exact sample identifiers and raw-count integrity. The best observed Cohort-3 ROC-AUC was 0.772 for LN signature (95% stratified bootstrap CI 0.600–0.924; n=35). Brier 0.2064 did not improve on prevalence baseline 0.2044; uncertainty and calibration limitations remain material.
+- The version-aware evaluation passed in CI run `50064642711`, on evaluated product commit `c94d8978c0b3c935892b4a2599957dac1579cd83`; the cfRNA job completed successfully.
+- Dataset integrity: 91 sample records, 60,708 gene rows, exact sample-set match, finite nonnegative integer counts and expected cohort labels/timepoints. Raw-count SHA-256: `7e2e0f336dbdb6cc4571444d179e6e67a6ff2b1880b73e7a4b4233a0e1b9b26a`.
+- Current best locked Cohort-3 result: LN signature, Cohorts 1+2 → 3, AUC 0.768; stratified bootstrap 95% CI 0.544–0.952; sensitivity 0.92; specificity 0.70; balanced accuracy 0.81; Brier 0.1608 vs train-prevalence baseline 0.2044. Cohort-2-only sensitivity analysis: AUC 0.748 (95% CI 0.516–0.952). Holdout n=35; uncertainty remains wide.
+- Current evidence artifact: [GSE325315 artifact 17121263110](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50064642711/artifacts/17121263110), ZIP SHA-256 `2061aa030e4203bb23ef24c52d416f702b687c2e17f4c7884b83dd1010852a6c`.
+- These results are for a separate cfRNA signature, not v2 validation and not multicentre external validation. Brier and sample-size limitations remain material; no clinical-use claim is permitted.
 - Aggregate evidence and source hashes are in `data/real/GSE325315/research_baseline_summary.json`. Raw patient-level matrices are runtime-only and are not committed.
 - The fallback's research-evaluation CI gate is complete, but formal source data-rights review remains open before broader redistribution/reuse. Direct v2 compatibility remains open.
 - Data compatibility and access routes are recorded in `data/real/p001_feature_compatibility.json` and `docs/P0_01_FEATURE_COMPATIBILITY_AND_DATA_PLAN.md`.
@@ -210,7 +213,7 @@ At baseline commit `d5185c997875d6d400bc8343041344d34acc7dcc`:
 | Gate | State at plan creation | Next action |
 |---|---|---|
 | Gate 0 — Baseline/scope | Partially evidenced | Consolidate current-head evidence and scope labels |
-| Gate 1 — Data | Open | Resolve compatible data and rights path |
+| Gate 1 — Data | Partially complete; exact v2-compatible data and rights review open | Resolve compatible v2 data; separate cfRNA fallback is implemented and CI-validated |
 | Gate 2 — Model evidence | Open | Lock schema/endpoint; preserve model governance |
 | Gate 3 — Relevant environment | Partially evidenced | Connect representative data and establish target-like staging |
 | Gate 4 — Research-user demo | Prepared, not executed | Recruit and run sessions |
