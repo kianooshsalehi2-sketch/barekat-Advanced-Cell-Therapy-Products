@@ -3,6 +3,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
@@ -21,23 +22,27 @@ def register(
     db: Session = Depends(get_db),
     caller: User | None = Depends(get_optional_user),
 ) -> UserResponse:
-    if db.query(User).filter(User.email == payload.email).first():
+    email = payload.email.strip().lower()
+    if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
-    # Privilege-escalation guard: only the bootstrap user or an admin may choose a role;
-    # everyone else self-registers as read-only.
+    # Only the initial bootstrap account or an authenticated admin can assign a role.
     bootstrap = db.query(User).count() == 0
     caller_is_admin = caller is not None and caller.role == "admin"
     role = payload.role if (bootstrap or caller_is_admin) else "viewer"
     user = User(
         user_id=f"USR_{uuid.uuid4().hex[:10].upper()}",
-        email=payload.email,
+        email=email,
         full_name=payload.full_name,
         hashed_password=hash_password(payload.password),
         role=role,
     )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
+    try:
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email or user identifier already registered") from exc
     write_audit(db, "user.register", "user", user.user_id, actor_id=user.user_id)
     return UserResponse(
         user_id=user.user_id,
@@ -50,9 +55,14 @@ def register(
 
 @router.post("/auth/login", response_model=TokenResponse)
 def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
-    user = db.query(User).filter(User.email == payload.email).first()
-    if user is None or not verify_password(payload.password, user.hashed_password):
-        raise HTTPException(status_code=401, detail="Incorrect email or password")
+    email = payload.email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+    if user is None or not user.is_active or not verify_password(payload.password, user.hashed_password):
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     token = create_access_token(user.user_id, user.role, user.email)
     write_audit(db, "user.login", "user", user.user_id, actor_id=user.user_id)
     return TokenResponse(access_token=token, role=user.role, user_id=user.user_id)
