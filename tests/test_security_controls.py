@@ -822,3 +822,60 @@ def test_asgi_request_body_limit_replays_allowed_body_without_changes():
 
     assert received == [payload]
     assert sent[0]["status"] == 200
+
+
+def test_trusted_proxy_chain_uses_first_untrusted_client_ip(monkeypatch):
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware,
+        "get_settings",
+        lambda: SimpleNamespace(
+            secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
+            trusted_proxy_ips="10.0.0.0/8,192.0.2.10/32",
+        ),
+    )
+    request = SimpleNamespace(
+        client=SimpleNamespace(host="10.0.0.10"),
+        headers={"x-forwarded-for": "203.0.113.8, 10.1.0.12"},
+    )
+    assert middleware.AuthRateLimitMiddleware._client_ip(request) == "203.0.113.8"
+
+
+def test_forwarded_ip_is_ignored_when_direct_peer_is_not_trusted(monkeypatch):
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware,
+        "get_settings",
+        lambda: SimpleNamespace(
+            secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
+            trusted_proxy_ips="10.0.0.0/8",
+        ),
+    )
+    request = SimpleNamespace(
+        client=SimpleNamespace(host="198.51.100.10"),
+        headers={"x-forwarded-for": "203.0.113.8"},
+    )
+    assert middleware.AuthRateLimitMiddleware._client_ip(request) == "198.51.100.10"
+
+
+def test_invalid_forwarded_ip_is_ignored_for_trusted_proxy(monkeypatch):
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware,
+        "get_settings",
+        lambda: SimpleNamespace(
+            secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
+            trusted_proxy_ips="10.0.0.0/8",
+        ),
+    )
+    request = SimpleNamespace(
+        client=SimpleNamespace(host="10.0.0.10"),
+        headers={"x-forwarded-for": "malformed-client-ip"},
+    )
+    assert middleware.AuthRateLimitMiddleware._client_ip(request) == "10.0.0.10"
