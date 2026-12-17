@@ -133,6 +133,7 @@ def test_rbac_and_audit(client, monkeypatch):
     simulation_id = plan_body["simulation"]["simulation_id"]
     assert client.get(f"{P}/designs/{design_id}", headers=hc).status_code == 403
     assert client.get(f"{P}/simulations/{simulation_id}", headers=hc).status_code == 403
+    assert client.get(f"{P}/designs/{design_id}", headers=hs).status_code == 200
     assert client.get(f"{P}/simulations/{simulation_id}", headers=hs).status_code == 200
     assert client.get(f"{P}/jobs/NO_SUCH_JOB", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
@@ -146,7 +147,7 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
     actions = {r["action"] for r in rows}
-    assert {"patient.create", "patient.read", "user.login"} <= actions
+    assert {"patient.create", "patient.read", "design.read", "simulation.read", "user.login"} <= actions
     created = [r for r in rows if r["action"] == "patient.create" and r["resource_id"] == "RB_2"]
     assert created and created[0]["actor_id"] == clin["user_id"]
 
