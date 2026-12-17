@@ -73,23 +73,28 @@
         ],
         "locked_test": "Cohort 3",
         "test_n": 35,
-        "type": "within-study cohort holdout, not multicentre external validation"
+        "type": "within-study cohort holdout, not multicentre external validation",
+        "within_study_holdout": true,
+        "not_multicenter_external_validation": true
       },
       "measured_primary_result": {
         "signature": "LN",
         "train_n": 56,
         "holdout_n": 35,
-        "auc": 0.772,
+        "auc": 0.768,
         "auc_bootstrap_95_ci": [
-          0.6,
-          0.924
+          0.544,
+          0.952
         ],
-        "sensitivity_at_0_5": 0.84,
-        "specificity_at_0_5": 0.6,
-        "brier": 0.2064,
+        "sensitivity_at_0_5": 0.92,
+        "specificity_at_0_5": 0.7,
+        "balanced_accuracy_at_0_5": 0.81,
+        "brier": 0.1608,
         "prevalence_baseline_brier": 0.2044,
-        "calibration_improvement": false,
-        "ci_run": 50064016026
+        "calibration_claim": "not established; Brier comparison only",
+        "ci_run": 50064642711,
+        "evaluated_product_commit": "c94d8978c0b3c935892b4a2599957dac1579cd83",
+        "evidence_artifact_id": 17121263110
       },
       "compatible_with_v2": false,
       "clinical_use_allowed": false,
@@ -120,7 +125,7 @@
     {
       "track_id": "cd19_tumor_antigen",
       "version": "cd19_antigen_v1_candidate",
-      "status": "acquisition_and_crosswalk_pending",
+      "status": "public_supplement_identified_crosswalk_rights_audit_pending",
       "source": {
         "publication_doi": "10.1158/2643-3230.BCD-25-0501",
         "full_clinical_cohort": 301,
@@ -133,6 +138,15 @@
           "sample_records": 145,
           "patients": 110,
           "patients_in_analysis": 89
+        },
+        "public_supplement_scope": {
+          "rnaseq_sample_records": 144,
+          "rnaseq_unique_patients": 127,
+          "rnaseq_analysis_patients": 113,
+          "wes_sample_records": 145,
+          "wes_unique_patients": 110,
+          "wes_analysis_patients": 89,
+          "quantitative_fc_ihc_patient_level_data": "other supporting data by corresponding-author request and institutional approval"
         }
       },
       "input_schema": {
