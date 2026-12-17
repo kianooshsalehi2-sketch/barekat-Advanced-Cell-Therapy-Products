@@ -1,6 +1,10 @@
 services:
   api:
     build: .
+    user: "${CONTAINER_UID:-1000}:${CONTAINER_GID:-1000}"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:8000:8000"
     env_file: .env
@@ -42,6 +46,9 @@ services:
   worker:
     build: .
     user: "${CONTAINER_UID:-1000}:${CONTAINER_GID:-1000}"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     env_file: .env
     environment:
       PIPELINE_MODE: simulated
