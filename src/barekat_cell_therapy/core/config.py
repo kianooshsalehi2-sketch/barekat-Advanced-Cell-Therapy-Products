@@ -72,13 +72,17 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     @model_validator(mode="after")
-    def _production_guards(self) -> "Settings":
-        """Refuse to boot a production deployment with development security defaults."""
-        if self.app_env == "production":
+    def _deployment_security_guards(self) -> "Settings":
+        """Fail closed when staging or production use development security defaults."""
+        if self.app_env in {"staging", "production"}:
             if "change-me" in self.secret_key or len(self.secret_key) < 32:
-                raise ValueError("SECRET_KEY must be a strong non-default value in production")
+                raise ValueError(
+                    "SECRET_KEY must be a strong non-default value in staging and production"
+                )
             if not self.auth_required:
-                raise ValueError("AUTH_REQUIRED must be true in production")
+                raise ValueError("AUTH_REQUIRED must be true in staging and production")
+            if self.debug:
+                raise ValueError("DEBUG must be false in staging and production")
         return self
 
     @property
