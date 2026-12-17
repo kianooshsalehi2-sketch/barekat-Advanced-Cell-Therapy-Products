@@ -120,6 +120,15 @@ def batch_simulate(
         patient_ids_json=json.dumps(payload.patient_ids),
     )
     db.add(job)
+    write_audit(
+        db,
+        "batch_job.submit",
+        "batch_job",
+        job_id,
+        actor_id=user.user_id if user else None,
+        detail={"count": len(payload.patient_ids)},
+        commit=False,
+    )
     db.commit()
 
     from barekat_cell_therapy.tasks import batch_simulate_task
