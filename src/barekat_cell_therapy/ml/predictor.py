@@ -16,6 +16,10 @@ from barekat_cell_therapy.ml.governance import model_governance
 from barekat_cell_therapy.ml.registry import load_registry
 
 
+class IncompleteV2FeatureSetError(ValueError):
+    """Raised when a patient record cannot satisfy the legacy v2 input contract."""
+
+
 def _validated_numeric_map(values: dict, *, field: str) -> dict[str, float]:
     if not isinstance(values, dict):
         raise ValueError(f"{field} must be a mapping of feature names to finite numeric values")
@@ -36,7 +40,7 @@ def features_from_patient(
     hla_profile: dict[str, int],
     car_version: str,
 ) -> dict[str, float]:
-    """Build validated, training-aligned features; omitted optional fields are zero-filled."""
+    """Build the exact legacy v2 vector; missing measurements are never zero-filled."""
     antigen_values = _validated_numeric_map(antigen_expression, field="antigen_expression")
     hla_values = _validated_numeric_map(hla_profile, field="hla_profile")
 
@@ -51,14 +55,24 @@ def features_from_patient(
         if value not in {0.0, 1.0, 2.0}:
             raise ValueError(f"HLA dosage must be one of 0, 1, or 2: {allele}")
     if car_version not in CAR_EFFICIENCY:
-        raise ValueError(f"Unknown CAR version; expected a known CAR: {car_version}")
+        raise ValueError(f"Unknown CAR version; expected a known legacy simulator class: {car_version}")
 
-    features: dict[str, float] = {}
-    for ag in TUMOR_ANTIGENS:
-        features[f"{ag}_Expression"] = antigen_values.get(ag, 0.0)
+    missing_antigens = sorted(set(TUMOR_ANTIGENS).difference(antigen_values))
+    required_hla = {"HLA-A*02:01", "HLA-DRB1*01:01"}
+    missing_hla = sorted(required_hla.difference(hla_values))
+    if missing_antigens or missing_hla:
+        raise IncompleteV2FeatureSetError(
+            "CellForge v2 inference blocked: missing measured feature(s); "
+            f"antigens={missing_antigens}, HLA genotype/dosage={missing_hla}. "
+            "Missing values cannot be interpreted as measured zero."
+        )
+
+    features: dict[str, float] = {
+        f"{ag}_Expression": antigen_values[ag] for ag in TUMOR_ANTIGENS
+    }
     features["car_efficacy"] = float(CAR_EFFICIENCY[car_version])
-    features["HLA_A0201"] = hla_values.get("HLA-A*02:01", 0.0)
-    features["HLA_DRB10101"] = hla_values.get("HLA-DRB1*01:01", 0.0)
+    features["HLA_A0201"] = hla_values["HLA-A*02:01"]
+    features["HLA_DRB10101"] = hla_values["HLA-DRB1*01:01"]
     derived = add_derived_features(pd.DataFrame([features])).iloc[0]
     features["max_expression"] = float(derived["max_expression"])
     features["efficacy_x_max_expr"] = float(derived["efficacy_x_max_expr"])
@@ -79,8 +93,7 @@ def predict_response(
     hla_profile: dict[str, int],
     car_version: str,
 ) -> dict | None:
-    """Predict response; None if the model is unavailable (fallback to heuristic)."""
-    # Validate inputs even when the model artifact is missing, so invalid requests fail closed.
+    """Run legacy research-only v2 inference after exact input-contract validation."""
     features = features_from_patient(antigen_expression, hla_profile, car_version)
     bundle = load_response_model()
     if bundle is None:
@@ -93,7 +106,13 @@ def predict_response(
         raise RuntimeError(f"Model {version} is not approved for production or clinical decision support")
     model = bundle["model"]
     feature_columns: list[str] = bundle.get("features", FEATURE_COLUMNS)
-    X = pd.DataFrame([[features.get(c, 0.0) for c in feature_columns]], columns=feature_columns)
+    missing_model_features = sorted(set(feature_columns).difference(features))
+    if missing_model_features:
+        raise RuntimeError(
+            "Stored model artifact expects unsupported feature(s): "
+            + ", ".join(missing_model_features)
+        )
+    X = pd.DataFrame([[features[c] for c in feature_columns]], columns=feature_columns)
     proba = float(model.predict_proba(X)[0][1])
     pred = int(model.predict(X)[0])
     return {
