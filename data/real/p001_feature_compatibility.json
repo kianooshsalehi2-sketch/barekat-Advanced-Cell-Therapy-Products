@@ -59,12 +59,42 @@
       "raw_download_runtime_only": true,
       "implementation": "scripts/validate_gse325315_cfrna_candidate.py",
       "evidence_job": "GSE325315 cfRNA research baseline (separate from v2)",
-      "status": "pipeline_added_ci_validation_pending"
+      "status": "pipeline_ci_validated",
+      "measured_results": {
+        "workflow_run_id": 50064016026,
+        "holdout_cohort": "Cohort 3",
+        "holdout_n": 35,
+        "primary_signature": "LN",
+        "primary_holdout_auc": 0.772,
+        "primary_auc_bootstrap_95_ci": [
+          0.6,
+          0.924
+        ],
+        "sensitivity": 0.84,
+        "specificity": 0.6,
+        "balanced_accuracy": 0.72,
+        "brier": 0.2064,
+        "prevalence_baseline_brier": 0.2044,
+        "calibration_improved": false,
+        "rights_review": "pending_before_redistribution_or_broader_reuse"
+      }
     },
     {
       "accession": "2026-CD19-expression-LBCL",
       "publication_doi": "10.1158/2643-3230.BCD-25-0501",
-      "population": 301,
+      "population": {
+        "full_clinical_cohort": 301,
+        "rnaseq": {
+          "sample_records": 144,
+          "patients": 127,
+          "patients_in_analysis": 113
+        },
+        "wes": {
+          "sample_records": 145,
+          "patients": 110,
+          "patients_in_analysis": 89
+        }
+      },
       "assays": [
         "flow cytometry",
         "immunohistochemistry",
@@ -84,8 +114,19 @@
         "HLA dosage not established as matched v2 input",
         "full quantitative flow/IHC patient-level crosswalk requires source review or author request"
       ],
-      "access": "public genomic supplements; additional supporting data by corresponding-author request and institutional approval",
-      "status": "supplement_audit_and_access_request_pending"
+      "access": {
+        "public": [
+          "processed RNA-seq count matrices",
+          "sample-level WES CD19 mutation/copy-number tables"
+        ],
+        "controlled_or_author_request": [
+          "quantitative flow cytometry CD19 values",
+          "IHC patient-level values",
+          "full outcome/sample crosswalk if not in public supplements"
+        ],
+        "approval": "corresponding-author request and institutional approval for other supporting data"
+      },
+      "status": "public_genomic_supplements_identified_patient_level_crosswalk_and_rights_audit_pending"
     },
     {
       "accession": "2026-Nature-Medicine-multitrial-CAR-T-product-phenotype",
@@ -166,13 +207,20 @@
   "scientific_design_risk": {
     "issue": "generic HLA response boost in a conventional surface-antigen CAR model",
     "disposition": "requires mechanistic justification or feature-schema revision",
-    "rationale": "conventional antibody-derived CARs recognize cell-surface targets independently of MHC/HLA peptide presentation; HLA may be relevant for other receptor/product/host contexts, but must be modeled as a separate mechanism and endpoint",
-    "current_action": "do_not_promote_or_interpret_v2_hla_coefficients_as_validated_biomarkers"
+    "rationale": "conventional antibody-derived CARs recognize cell-surface targets independently of MHC/HLA peptide presentation; HLA may be relevant for other receptor/product/host contexts, but must be modeled as a separate mechanism and endpoint; conventional antibody-derived CARs recognize native cell-surface targets independently of MHC/HLA peptide presentation. HLA may only be retained for an explicitly distinct TCR-mimic/peptide-HLA, allogeneic compatibility, or other mechanistically justified track.",
+    "current_action": "do_not_promote_or_interpret_v2_hla_coefficients_as_validated_biomarkers",
+    "conventional_car_hla_mechanism_source": "https://academic.oup.com/jnci/article/108/7/djv439/2412501?login=false"
   },
   "guardrails": {
     "clinical_use_allowed": false,
     "treatment_decision_support_allowed": false,
     "raw_patient_data_committed": false,
     "incompatible_feature_mapping_permitted": false
+  },
+  "results_summary": {
+    "gse325315_ci_run": 50064016026,
+    "gse325315_ci_success": true,
+    "v2_direct_compatibility_closed": false,
+    "rights_review_closed": false
   }
 }
