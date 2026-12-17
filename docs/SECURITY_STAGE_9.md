@@ -17,7 +17,7 @@ This document distinguishes verified automated controls from controls that still
 | Request limits | Redis atomic fixed-window counter shared across replicas: login/register 10/minute, batch 10/minute, other API routes 120/minute | Unit tests and staging E2E |
 | Fail closed | Staging/production startup and request handling fail closed if Redis request protection is unavailable | Redis outage tests and staging checks |
 | Error handling | Generic 500 response; validation errors omit submitted input; server logs omit raw exception strings and traceback locals | API hardening tests |
-| Audit | Successful and failed login, patient and research operations recorded; audit detail allowlist drops arbitrary PII/secrets; audit read endpoint requires scientist-level access | Audit and staging E2E tests |
+| Audit | Successful and failed login, patient and research operations recorded; audit detail allowlist drops arbitrary PII/secrets; audit read endpoint requires administrator-level access | Audit and staging E2E tests |
 | Deployment defaults | Production/staging reject default app, DB, Redis and S3 credentials, disabled auth/audit, local storage, debug mode, or long-lived tokens | Settings regression tests |
 | Local infrastructure | Compose service ports bind to loopback; Redis requires authentication; DB and object-store passwords have no weak Compose fallback | Compose staging smoke test |
 
