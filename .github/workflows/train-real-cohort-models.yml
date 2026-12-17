@@ -1,0 +1,66 @@
+name: Train real-cohort baseline models
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/train-real-cohort-models.yml"
+      - "scripts/train_real_cohort_models.py"
+  workflow_dispatch:
+    inputs:
+      preprocessing_run_id:
+        description: "Completed run that published a cellforge-model-ready artifact"
+        required: true
+        type: string
+        default: "50096393055"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: cellforge-real-cohort-training-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  train:
+    name: Train and evaluate separate real-cohort candidates
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install modeling dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=2.1.0" "pandas>=2.2.0" "scikit-learn>=1.5.0" "joblib>=1.4.0"
+
+      - name: Download the completed model-ready preprocessing artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: cellforge-model-ready-${{ inputs.preprocessing_run_id || '50096393055' }}
+          run-id: ${{ inputs.preprocessing_run_id || '50096393055' }}
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: model-ready-input
+
+      - name: Train and evaluate separate assay candidates
+        run: |
+          python scripts/train_real_cohort_models.py \
+            --input-root model-ready-input \
+            --output-root real-cohort-model-output
+
+      - name: Upload exploratory models and aggregate reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellforge-real-cohort-models-${{ github.run_id }}
+          path: real-cohort-model-output/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
