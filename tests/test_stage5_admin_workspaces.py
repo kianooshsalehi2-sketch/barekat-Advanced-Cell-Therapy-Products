@@ -436,7 +436,7 @@ def test_projects_bind_therapy_records_and_reject_cross_project_access(client):
             simulation_id="SIM_PROJECT_ALPHA_001",
             project_id=project_id,
             patient_id=patient.patient_id,
-            patient_id_hash=blind_index(patient.patient_id, "patients.patient_id"),
+            patient_id_hash=blind_index(patient.patient_id, "simulations.patient_id"),
             design_id=design.design_id,
             status="pending",
         ))
