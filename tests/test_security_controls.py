@@ -462,3 +462,49 @@ def test_malformed_stored_hash_uses_dummy_timing_padding(monkeypatch):
 
     assert exc.value.status_code == 401
     assert checked_hashes == ["corrupted-hash", auth._DUMMY_PASSWORD_HASH]
+
+
+def test_rate_limit_cannot_be_bypassed_by_changing_patient_ids():
+    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+
+    app = FastAPI()
+    app.add_middleware(AuthRateLimitMiddleware)
+
+    @app.get("/api/v1/patients/{patient_id}")
+    def get_patient(patient_id: str):
+        return {"patient_id": patient_id}
+
+    client = TestClient(app)
+    for index in range(120):
+        response = client.get(f"/api/v1/patients/PATIENT_{index}")
+        assert response.status_code == 200
+    assert client.get("/api/v1/patients/PATIENT_121").status_code == 429
+
+
+def test_registration_endpoint_has_independent_auth_rate_limit():
+    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+
+    app = FastAPI()
+    app.add_middleware(AuthRateLimitMiddleware)
+
+    @app.post("/api/v1/auth/register")
+    def register():
+        return {"ok": True}
+
+    client = TestClient(app)
+    for _ in range(10):
+        assert client.post("/api/v1/auth/register").status_code == 200
+    assert client.post("/api/v1/auth/register").status_code == 429
+
+
+def test_password_hash_well_formedness_bounds_and_digest_validation():
+    from barekat_cell_therapy.core.security import (
+        hash_password,
+        password_hash_is_well_formed,
+    )
+
+    good = hash_password("password-for-format-test")
+    assert password_hash_is_well_formed(good)
+    assert not password_hash_is_well_formed("pbkdf2_sha256$9999999$salt$" + "a" * 64)
+    assert not password_hash_is_well_formed("pbkdf2_sha256$600000$salt$" + "z" * 64)
+    assert not password_hash_is_well_formed("corrupted")
