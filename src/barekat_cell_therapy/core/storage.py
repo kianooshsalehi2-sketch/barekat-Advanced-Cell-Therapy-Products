@@ -90,9 +90,24 @@ class StorageService:
                 raise
             return self._write_local(data, object_key)
 
+    def _local_path(self, object_key: str) -> Path:
+        """Resolve local objects without following symlinks outside the storage root."""
+        root = self.local_dir.resolve()
+        candidate = root / object_key
+        resolved_parent = candidate.parent.resolve()
+        try:
+            resolved_parent.relative_to(root)
+        except ValueError as exc:
+            raise ValueError("Local storage object path escapes the configured root") from exc
+        if candidate.is_symlink():
+            raise ValueError("Local storage object path must not be a symlink")
+        return resolved_parent / candidate.name
+
     def _write_local(self, data: bytes, object_key: str) -> str:
-        local_path = self.local_dir / object_key
+        local_path = self._local_path(object_key)
         local_path.parent.mkdir(parents=True, exist_ok=True)
+        # Re-check after directory creation in case an existing path component is replaced.
+        local_path = self._local_path(object_key)
         local_path.write_bytes(data)
         return str(local_path.resolve())
 
@@ -112,7 +127,7 @@ class StorageService:
     def download_bytes(self, object_key: str) -> bytes:
         object_key = _validate_object_key(object_key)
         if self.local_only:
-            return (self.local_dir / object_key).read_bytes()
+            return self._local_path(object_key).read_bytes()
         try:
             buffer = io.BytesIO()
             self.client.download_fileobj(self.bucket, object_key, buffer)
@@ -120,7 +135,7 @@ class StorageService:
         except Exception:
             if self.strict_storage:
                 raise
-            return (self.local_dir / object_key).read_bytes()
+            return self._local_path(object_key).read_bytes()
 
     def download_json(self, object_key: str) -> dict | list:
         raw = self.download_bytes(object_key).decode("utf-8")
