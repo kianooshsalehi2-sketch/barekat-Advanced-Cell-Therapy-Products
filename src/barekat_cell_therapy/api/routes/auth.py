@@ -1,11 +1,13 @@
 """Auth endpoints."""
 
+import secrets
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
 from barekat_cell_therapy.core.security import create_access_token, hash_password, verify_password
@@ -21,12 +23,24 @@ def register(
     payload: UserRegister,
     db: Session = Depends(get_db),
     caller: User | None = Depends(get_optional_user),
+    bootstrap_token: str | None = Header(default=None, alias="X-Bootstrap-Token"),
 ) -> UserResponse:
     email = payload.email.strip().lower()
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
     # Only the initial bootstrap account or an authenticated admin can assign a role.
     bootstrap = db.query(User).count() == 0
+    settings = get_settings()
+    if bootstrap and settings.app_env in {"staging", "production"}:
+        expected = settings.bootstrap_admin_token
+        if (
+            not bootstrap_token
+            or not expected
+            or not secrets.compare_digest(bootstrap_token, expected)
+        ):
+            raise HTTPException(status_code=403, detail="Bootstrap authorization required")
+        if payload.role != "admin":
+            raise HTTPException(status_code=403, detail="Initial account must be an administrator")
     caller_is_admin = caller is not None and caller.role == "admin"
     role = payload.role if (bootstrap or caller_is_admin) else "viewer"
     user = User(
