@@ -48,6 +48,21 @@ See `docs/THREAT_MODEL_STAGE_9.md` for the asset inventory, trust boundaries, th
 - **No complete TLS, network segmentation, host hardening, backup/restore or disaster-recovery assessment is implied by these repository tests.** Verify those on the actual deployment environment. Backups and exports must be encrypted and restore-tested with the required historical keyring.
 - Rate-limit client identification uses the direct peer address by default. `X-Forwarded-For` is considered only when the immediate peer belongs to an explicitly configured `TRUSTED_PROXY_IPS` CIDR; forwarded chains are resolved right-to-left and invalid chains fall back to the direct peer. The reverse proxy must overwrite or safely append the header. Do not configure broad or internet-routable trust networks.
 
+## Latest verified repository evidence
+
+**Verified commit:** `30787affeba8d563b25208039b8d233979f9ecc4` (2026-12-17).
+
+- Main CI run `50043785304`: all 6 jobs succeeded — Lint, 109 Unit Tests, TRL-5 software validation harness, research-only independent public cohort evaluation, data leakage/provenance audit, and Docker build/full Compose staging.
+- Staging E2E emitted explicit passes for admin/viewer RBAC and audit/rate-limit checks; raw PostgreSQL clinical fields and S3 objects were AES-GCM envelopes; authenticated object decryption succeeded; the v2 API remained research-only and clinical use was blocked.
+- Security run `50043785338`: all 4 jobs succeeded — 66 dedicated security regression tests, Gitleaks history scan, Bandit, and dependency audit.
+- Dependency audit checked 97 resolved installed distributions and found **0 known vulnerabilities**.
+- Gitleaks SARIF contained **0 findings**.
+- Bandit JSON contained **0 findings**. The report records 2 skipped tests/checks; those are not counted as positive findings and should be reviewed if coverage or policy changes.
+- Populated legacy-database migration test verifies existing plaintext records in Patient, CAR design, Simulation, Protocol and BatchJob tables are encrypted by migration 003; all values are authenticated/decryptable and the plaintext `vector_type` server default is removed.
+- Dedicated tests also verify key rotation, context tampering, ORM encrypted columns, scoped/idempotent object migration, 1 MiB request body limit, trusted proxy chain parsing, metrics rate limiting and no-store API responses.
+
+These results establish **automated repository and ephemeral staging controls for this exact commit**. They do not establish clinical validity, production security certification or the absence of all vulnerabilities.
+
 ## Release decision
 
 Stage 9 automated repository controls can be considered passed only for a specific commit after all Security workflow jobs and the full CI/staging smoke tests complete successfully. Production use involving PHI remains blocked until the explicit limitations above are addressed and independently evidenced.
