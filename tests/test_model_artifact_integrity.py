@@ -94,3 +94,34 @@ def test_staging_model_without_registry_digest_is_rejected(tmp_path, monkeypatch
             predictor.load_response_model()
     finally:
         predictor.load_response_model.cache_clear()
+
+
+def test_staging_model_without_protected_deployment_pin_is_rejected(tmp_path, monkeypatch):
+    model_path = tmp_path / "response_predictor_v2.pkl"
+    model_path.write_bytes(b"valid-looking-model-bytes")
+    monkeypatch.setattr(
+        predictor, "get_settings",
+        lambda: SimpleNamespace(
+            app_env="staging",
+            model_path=str(tmp_path),
+            response_model="response_predictor_v2.pkl",
+            model_artifact_sha256="",
+        ),
+    )
+    monkeypatch.setattr(
+        predictor, "load_registry",
+        lambda: {"versions": [{
+            "version": "v2",
+            "file": "response_predictor_v2.pkl",
+            "artifact_sha256": hashlib.sha256(model_path.read_bytes()).hexdigest(),
+        }]},
+    )
+    loaded = []
+    monkeypatch.setattr(predictor.joblib, "load", lambda path: loaded.append(path))
+    predictor.load_response_model.cache_clear()
+    try:
+        with pytest.raises(RuntimeError, match="MODEL_ARTIFACT_SHA256"):
+            predictor.load_response_model()
+        assert loaded == []
+    finally:
+        predictor.load_response_model.cache_clear()
