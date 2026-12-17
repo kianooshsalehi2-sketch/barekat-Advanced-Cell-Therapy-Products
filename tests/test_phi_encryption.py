@@ -269,7 +269,6 @@ def test_phi_database_migration_encrypts_existing_plaintext_rows(tmp_path, monke
     auth_audit = load_revision("002_phase2_auth_audit.py", "cellforge_migration_002")
     phi = load_revision("003_phi_encryption.py", "cellforge_migration_003")
 
-    cfg = _settings({"migration-key": bytes(range(32))}, "migration-key")
     monkeypatch.setattr(config_module, "get_settings", lambda: SimpleNamespace(
         **{
             "phi_encryption_enabled": True,
