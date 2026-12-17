@@ -50,6 +50,7 @@ export MINIO_ROOT_PASSWORD="$(openssl rand -hex 24)"
 export AUTH_TEST_PASSWORD="$(openssl rand -hex 18)"
 export BOOTSTRAP_ADMIN_TOKEN="$(openssl rand -hex 32)"
 export PHI_ENCRYPTION_KEY="$(openssl rand -base64 32 | tr -d '\n')"
+export BACKUP_ENCRYPTION_KEY_B64="$(openssl rand -base64 32 | tr -d '\n')"
 export PHI_ENCRYPTION_ACTIVE_KEY_ID="staging-1"
 export PHI_ENCRYPTION_KEYS_JSON="$(python -c 'import json,os; print(json.dumps({os.environ["PHI_ENCRYPTION_ACTIVE_KEY_ID"]:os.environ["PHI_ENCRYPTION_KEY"]}))')"
 
@@ -188,6 +189,7 @@ assert not missing, {"missing_object_prefixes": missing, "observed_keys": sorted
 print("S3 OBJECT ROUND-TRIP PASS:", sorted(keys))
 PY
 
+python scripts/backup_restore_e2e.py
 "${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=10
 bash scripts/operational_recovery_check.sh
 "${COMPOSE[@]}" ps
