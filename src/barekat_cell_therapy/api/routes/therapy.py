@@ -23,6 +23,7 @@ from barekat_cell_therapy.schemas import (
 )
 from barekat_cell_therapy.services import therapy
 from barekat_cell_therapy.services.exceptions import ResourceConflictError
+from barekat_cell_therapy.services.patient_access import require_patient_access
 
 router = APIRouter()
 logger = structlog.get_logger(__name__)
@@ -34,6 +35,7 @@ def create_simulation(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> SimulationResponse:
+    require_patient_access(db, user, payload.patient_id)
     try:
         return therapy.run_simulation(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
@@ -49,11 +51,12 @@ def create_simulation(
 def get_simulation(
     simulation_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("scientist")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> SimulationResponse:
     row = db.query(Simulation).filter(Simulation.simulation_id == simulation_id).first()
     if row is None:
         raise HTTPException(status_code=404, detail="Simulation not found")
+    require_patient_access(db, user, row.patient_id)
     return therapy.simulation_to_response(row)
 
 
@@ -63,6 +66,7 @@ def create_protocol(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> ProtocolResponse:
+    require_patient_access(db, user, payload.patient_id)
     try:
         return therapy.create_protocol(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
@@ -80,6 +84,7 @@ def create_therapy_plan(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> TherapyPlanResponse:
+    require_patient_access(db, user, payload.patient_id)
     try:
         return therapy.create_therapy_plan(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
