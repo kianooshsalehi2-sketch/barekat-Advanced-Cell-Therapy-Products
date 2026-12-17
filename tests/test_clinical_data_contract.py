@@ -21,7 +21,7 @@ def _cohort(study: str, center: str, prefix: str) -> pd.DataFrame:
             "Days_From_Infusion": [-14, -10],
             "CAR_Target": ["CD19", "CD19"],
             "CAR_Product": ["axi-cel", "axi-cel"],
-            "CD19_Surface_Expression_Pct": [72.0, 28.0],
+            "CD19_Surface_Expression_Value": [72.0, 28.0],
             "CD19_Assay_Method": ["flow_cytometry", "flow_cytometry"],
             "CD19_Assay_Units": [
                 "percent_positive_tumor_cells",
@@ -90,7 +90,7 @@ def test_same_study_or_center_does_not_count_as_independent_external_validation(
 
 def test_missing_quantitative_cd19_is_rejected_not_imputed():
     frame = _cohort("STUDY-A", "CENTER-A", "DEV").drop(
-        columns=["CD19_Surface_Expression_Pct"]
+        columns=["CD19_Surface_Expression_Value"]
     )
     with pytest.raises(ValueError, match="missing required columns"):
         validate_cd19_surface_expression_cohort(frame)
@@ -118,18 +118,18 @@ def test_external_cohort_with_different_flow_units_is_rejected():
 def test_source_defined_nonpercentage_flow_scales_are_not_clamped_to_percent():
     frame = _cohort("STUDY-A", "CENTER-A", "DEV")
     frame["CD19_Assay_Units"] = "normalized_MFI"
-    frame["CD19_Surface_Expression_Pct"] = [1512.0, 9299.0]
+    frame["CD19_Surface_Expression_Value"] = [1512.0, 9299.0]
     result = validate_cd19_surface_expression_cohort(frame)
     assert result["assay_units"] == "normalized_MFI"
 
     frame["CD19_Assay_Units"] = "molecules_per_cell"
-    frame["CD19_Surface_Expression_Pct"] = [15000.0, 24000.0]
+    frame["CD19_Surface_Expression_Value"] = [15000.0, 24000.0]
     result = validate_cd19_surface_expression_cohort(frame)
     assert result["assay_units"] == "molecules_per_cell"
 
 
 def test_percent_positive_values_still_enforce_the_percent_range():
     frame = _cohort("STUDY-A", "CENTER-A", "DEV")
-    frame["CD19_Surface_Expression_Pct"] = [101.0, 20.0]
+    frame["CD19_Surface_Expression_Value"] = [101.0, 20.0]
     with pytest.raises(ValueError, match="within 0-100"):
         validate_cd19_surface_expression_cohort(frame)
