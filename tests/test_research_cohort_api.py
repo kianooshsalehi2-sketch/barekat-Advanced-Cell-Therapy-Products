@@ -131,7 +131,7 @@ def test_gse325315_exposes_final_publication_metadata_without_confusing_author_a
     assert response.status_code == 200
     cohort = response.json()["cohort"]
     assert cohort["patient_count"] == 91
-    assert cohort["specimen_count"] is None if "specimen_count" in cohort else True
+    assert cohort["sample_count"] == 91
     assert cohort["publication_date"] == "2026-03-18"
     assert cohort["publication_date_source"].startswith("Final journal article")
     assert cohort["publication_model_result"]["reported_median_test_auc"] == 0.73
@@ -173,7 +173,7 @@ def test_maura_and_hosoya_bcma_cohorts_are_modality_limited() -> None:
     assert maura_cohort["wes_sample_count"] == 10
     assert maura_cohort["data_in_repository"] is False
     assert "controlled access" in maura_cohort["data_access"].lower()
-    assert "not plasma cfrna" in maura_cohort["permitted_use"].lower()
+    assert "not pretreatment plasma cfRNA" in maura_cohort["quality_gates"][2]
 
     hosoya = client.get(
         "/api/v1/ml/research/cohorts/HOSOYA_BCMA_CTDNA_CAR_CFDNA_64_2025"
