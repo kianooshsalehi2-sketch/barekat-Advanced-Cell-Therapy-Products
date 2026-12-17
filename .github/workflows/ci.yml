@@ -177,6 +177,9 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
+      - name: Repeat source downloads, SHA-256, schema, and cohort-count checks twice
+        run: python scripts/check_real_data_reproducibility.py
+
       - name: Download, audit and evaluate independent public immune-cell cohorts
         run: python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence
 
