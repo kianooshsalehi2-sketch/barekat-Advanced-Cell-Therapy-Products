@@ -2,13 +2,39 @@
 
 import io
 import json
-from pathlib import Path
+import re
+from pathlib import Path, PurePosixPath
 
 import boto3
 from botocore.client import Config
 
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.encryption import decrypt_text, encrypt_text, is_encrypted
+
+
+_OBJECT_KEY_PATTERNS = (
+    re.compile(r"^profiles/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\\.json$"),
+    re.compile(r"^car-designs/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\\.json$"),
+    re.compile(r"^simulations/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\\.json$"),
+    re.compile(
+        r"^protocols/[A-Za-z0-9][A-Za-z0-9_-]{0,63}/"
+        r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}\\.json$"
+    ),
+)
+
+
+def _validate_object_key(object_key: str) -> str:
+    """Restrict object paths to known CellForge namespaces and opaque identifiers."""
+    if not isinstance(object_key, str) or not object_key or len(object_key) > 512:
+        raise ValueError("Invalid CellForge storage object key")
+    if "\\\\" in object_key or "\\x00" in object_key:
+        raise ValueError("Invalid CellForge storage object key")
+    path = PurePosixPath(object_key)
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        raise ValueError("Invalid CellForge storage object key")
+    if not any(pattern.fullmatch(object_key) for pattern in _OBJECT_KEY_PATTERNS):
+        raise ValueError("Storage object key is outside approved CellForge namespaces")
+    return object_key
 
 
 class StorageService:
@@ -47,6 +73,7 @@ class StorageService:
         object_key: str,
         content_type: str = "application/octet-stream",
     ) -> str:
+        object_key = _validate_object_key(object_key)
         if self.local_only:
             return self._write_local(data, object_key)
         try:
@@ -83,6 +110,7 @@ class StorageService:
         )
 
     def download_bytes(self, object_key: str) -> bytes:
+        object_key = _validate_object_key(object_key)
         if self.local_only:
             return (self.local_dir / object_key).read_bytes()
         try:
