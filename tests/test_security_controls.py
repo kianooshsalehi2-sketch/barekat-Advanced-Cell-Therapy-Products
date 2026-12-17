@@ -712,3 +712,25 @@ def test_validation_error_never_reflects_submitted_patient_identifier():
     assert response.status_code == 422
     assert sentinel not in response.text
     assert "input" not in response.json()["detail"][0]
+
+
+def test_api_responses_are_not_cached_and_vary_by_authorization(monkeypatch):
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware,
+        "get_settings",
+        lambda: SimpleNamespace(api_prefix="/api/v1"),
+    )
+    app = FastAPI()
+    app.add_middleware(middleware.SecurityHeadersMiddleware)
+
+    @app.get("/api/v1/patient-profile")
+    def patient_profile():
+        return {"ok": True}
+
+    response = TestClient(app).get("/api/v1/patient-profile")
+    assert response.headers["Cache-Control"] == "no-store, private"
+    assert response.headers["Pragma"] == "no-cache"
+    assert "authorization" in response.headers["Vary"].lower()
