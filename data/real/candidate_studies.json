@@ -1211,7 +1211,7 @@
     "method": "GitHub recursive Git tree enumeration, followed by comparison of every repository-relative data/ path declared in this manifest.",
     "refs_audited": {
       "main": "0f0f93d8160043bff1a006e863cc6fa5597e9197",
-      "fix/docker-image-build": "8db8931febf0b83948dd1074a79686dc683db1e3f"
+      "fix/docker-image-build": "8db8931febf0b83948dd13b66c7af4f745282cac"
     },
     "tracked_payload_files_under_data_real": 0,
     "only_tracked_file_under_data_real": "data/real/candidate_studies.json",
