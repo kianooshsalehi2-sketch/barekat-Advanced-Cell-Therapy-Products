@@ -1,4 +1,4 @@
-"""Run the full TRL-5 validation and render JSON + Markdown evidence."""
+"""Run synthetic supporting software verification and render evidence reports."""
 
 from __future__ import annotations
 
