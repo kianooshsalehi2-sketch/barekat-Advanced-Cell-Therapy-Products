@@ -104,6 +104,14 @@ def main() -> None:
             f"{P}/jobs/NO_SUCH_JOB", headers=hc
         ).status_code
         == 403,
+        "clinician_blocked_from_model_registry": client.get(
+            f"{P}/ml/registry", headers=hc
+        ).status_code
+        == 403,
+        "scientist_can_read_model_registry": client.get(
+            f"{P}/ml/registry", headers=hs
+        ).status_code
+        == 200,
         "invalid_payload_422": client.post(
             f"{P}/patients/", json=bad_antigen, headers=hc
         ).status_code
