@@ -2,7 +2,7 @@
 
 Base: `/api/v1` — Docs: `/docs` — Dashboard: `/dashboard/` — Metrics: `/metrics`
 
-**Global restriction:** CellForge v2 is research-only. CAR design creation, model-dependent simulation, protocol-draft, batch and end-to-end plan routes require scientist access. Model-derived design, simulation and batch-result reads also require scientist access; clinician accounts cannot consume those outputs through the API. Responses expose clinical_use_allowed=false and treatment_decision_support_allowed=false. No generated output is a treatment recommendation.
+**Global restriction:** CellForge v2 is research-only. CAR design creation, model-dependent simulation, protocol-draft, batch and end-to-end plan routes require scientist access. Model-derived design, simulation, batch-result and model-metric registry reads also require scientist access; clinician accounts cannot consume those outputs through the API. Responses expose clinical_use_allowed=false and treatment_decision_support_allowed=false. No generated output is a treatment recommendation.
 
 ## Health
 
@@ -43,7 +43,7 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/ml/governance` | Public model-use restrictions; no patient data |
-| GET | `/ml/registry` | Model versions and governance state |
+| GET | `/ml/registry` | Model versions and metrics (scientist+) |
 | POST | `/ml/evaluate` | CV evaluation on a dataset |
 
 ## Audit
