@@ -112,7 +112,7 @@ def create_app() -> FastAPI:
                 "msg": str(error.get("msg", "Invalid value")),
                 "type": str(error.get("type", "value_error")),
             }
-            for error in exc.errors()
+            for error in exc.errors(include_input=False, include_context=False)
         ]
         return JSONResponse(status_code=422, content={"detail": safe_errors})
 
