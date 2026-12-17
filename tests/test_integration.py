@@ -117,7 +117,7 @@ def test_rbac_and_audit(client, monkeypatch):
     admin_headers = {"Authorization": f"Bearer {admin_tok}"}
     assert client.post(
         f"{P}/patients/RB_2/access",
-        json={"user_id": scientist["user_id"], "permission": "read"},
+        json={"user_id": scientist["user_id"], "permission": "manage"},
         headers=admin_headers,
     ).status_code == 201
     assert client.post(
