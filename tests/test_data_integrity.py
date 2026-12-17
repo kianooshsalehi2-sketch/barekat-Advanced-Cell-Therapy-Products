@@ -136,3 +136,20 @@ def test_v2_is_locked_to_research_only_even_with_claimed_approvals(tmp_path):
             promote=True,
             model_dir=tmp_path,
         )
+
+
+def test_v2_stays_research_only_even_with_real_research_provenance(tmp_path):
+    registry = register_model(
+        version="v2",
+        file="response_predictor_v2.pkl",
+        metrics={"data_provenance": "real_research", "independent_validation_passed": False},
+        promote=False,
+        model_dir=tmp_path,
+    )
+    entry = next(item for item in registry["versions"] if item["version"] == "v2")
+    assert entry["status"] == "research_only"
+    assert entry["metrics"]["research_only"] is True
+    assert entry["metrics"]["clinical_use_allowed"] is False
+    assert entry["metrics"]["treatment_decision_support_allowed"] is False
+    assert entry["metrics"]["production_eligible"] is False
+    assert registry["production_version"] is None
