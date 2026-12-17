@@ -7,6 +7,8 @@ from pathlib import Path
 import joblib
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
+from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -91,7 +93,7 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
         "feature_columns": FEATURE_COLUMNS,
     }
 
-    metrics["model_version"] = "v2"
+    metrics["model_version"] = "v1"
     model_path = out / settings.response_model
     joblib.dump({"model": model, "features": FEATURE_COLUMNS, "metrics": metrics}, model_path)
 
@@ -100,7 +102,7 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
     # The registry always lives next to the model file, so training into a scratch
     # directory (tests, validation runs) can never overwrite the production registry.
     register_model(
-        version="v2",
+        version="v1",
         file=settings.response_model,
         metrics={k: v for k, v in metrics.items() if k != "feature_columns"},
         algorithm="standardized_logistic_regression",
