@@ -149,7 +149,7 @@ def test_production_refuses_dev_security_defaults():
         Settings(app_env="production")
     with pytest.raises(ValueError):
         Settings(app_env="production", secret_key="x" * 40, auth_required=False)
-    assert Settings(app_env="production", secret_key="x" * 40, auth_required=True)
+    assert Settings(app_env="production", secret_key="x" * 40, auth_required=True, bootstrap_admin_token="b" * 40)
 
 
 def test_production_startup_blocks_unvalidated_v2(client, monkeypatch):
