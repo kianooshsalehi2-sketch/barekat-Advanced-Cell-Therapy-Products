@@ -190,6 +190,8 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_URL must be a valid authenticated database URL") from exc
             database_password = database_url.password or ""
             if self.app_env == "production":
+                if database_url.get_backend_name() != "postgresql":
+                    raise ValueError("Production requires PostgreSQL for audit append-only controls")
                 if (
                     not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,62}", self.app_database_role)
                     or database_url.username != self.app_database_role
@@ -204,7 +206,8 @@ class Settings(BaseSettings):
                         "MIGRATION_DATABASE_URL must be a valid privileged migration URL"
                     ) from exc
                 if (
-                    not migration_url.host
+                    migration_url.get_backend_name() != "postgresql"
+                    or not migration_url.host
                     or migration_url.host in {"localhost", "127.0.0.1", "::1"}
                     or migration_url.host != database_url.host
                     or migration_url.database != database_url.database
