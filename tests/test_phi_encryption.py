@@ -544,3 +544,42 @@ def test_aws_kms_unwrap_uses_application_and_key_id_encryption_context(monkeypat
             "key_id": key_id,
         },
     }]
+
+
+def test_legacy_kms_wrapped_key_falls_back_only_on_invalid_context(monkeypatch):
+    from botocore.exceptions import ClientError
+
+    wrapped_key = base64.b64encode(b"legacy-context-free-ciphertext").decode("ascii")
+    plaintext_key = bytes(range(32))
+    key_id = "phi-legacy-01"
+    config = SimpleNamespace(
+        phi_encryption_enabled=True,
+        phi_encryption_active_key_id=key_id,
+        phi_encryption_keys_json=json.dumps({key_id: wrapped_key}),
+        phi_encryption_key_provider="aws_kms",
+        phi_encryption_kms_key_id="arn:aws:kms:eu-central-1:123456789012:key/test",
+        aws_region="eu-central-1",
+    )
+    calls = []
+
+    class FakeKMS:
+        def decrypt(self, **kwargs):
+            calls.append(kwargs)
+            if "EncryptionContext" in kwargs:
+                raise ClientError(
+                    {"Error": {"Code": "InvalidCiphertextException", "Message": "legacy key"}},
+                    "Decrypt",
+                )
+            return {"Plaintext": plaintext_key}
+
+    monkeypatch.setattr(encryption, "get_settings", lambda: config)
+    monkeypatch.setattr(encryption.boto3, "client", lambda service, region_name: FakeKMS())
+    encryption._kms_unwrap_data_key.cache_clear()
+    try:
+        assert encryption.validate_keyring() == {key_id: plaintext_key}
+    finally:
+        encryption._kms_unwrap_data_key.cache_clear()
+
+    assert len(calls) == 2
+    assert "EncryptionContext" in calls[0]
+    assert "EncryptionContext" not in calls[1]
