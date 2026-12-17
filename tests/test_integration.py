@@ -91,7 +91,8 @@ def test_rbac_and_audit(client, monkeypatch):
     # Clinicians cannot access the unvalidated model-dependent workflow.
     assert client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
     scientist = login("s@t.test", "scientist", admin_tok)
-    hs = {"Authorization": f"Bearer {scientist[\"access_token\"]}"}
+    scientist_token = scientist["access_token"]
+    hs = {"Authorization": f"Bearer {scientist_token}"}
     research_plan = client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hs)
     assert research_plan.status_code == 201
     assert research_plan.json()["simulation"]["clinical_use_allowed"] is False
