@@ -137,3 +137,18 @@ def test_docker_image_includes_trl5_readiness_register():
 
     assert register.is_file()
     assert "COPY data/trl/TRL5_READINESS.json data/trl/TRL5_READINESS.json" in dockerfile
+
+
+def test_dashboard_shows_latest_exact_head_ci_evidence_and_trusted_run_link():
+    html = (Path(__file__).resolve().parents[1] / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'id="trl5CIStatus"' in html
+    assert 'id="trl5CISummary"' in html
+    assert 'id="trl5CIWorkflowLink"' in html
+    assert 'ci.jobs_passed' in html
+    assert 'ci.unit_tests_passed' in html
+    assert 'ci.api_performance.p95_ms' in html
+    assert 'ci.zap_medium_high_alerts' in html
+    assert "trustedCiUrl" in html
+    assert "ephemeral GitHub-hosted environment" in html

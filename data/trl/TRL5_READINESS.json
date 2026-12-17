@@ -167,13 +167,13 @@
     }
   ],
   "recent_ci": {
-    "validated_commit": "ab0d1b9bbf514de1f5f9ff0c732b85b5f39cec7d",
-    "workflow_run_id": 49943480707,
-    "workflow_run_url": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49943480707",
+    "validated_commit": "f6ced8c24c6860a46e29196120bea4f4f83ea06d",
+    "workflow_run_id": 49946482395,
+    "workflow_run_url": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49946482395",
     "workflow_status": "success",
     "jobs_passed": 9,
     "jobs_total": 9,
-    "unit_tests_passed": 220,
+    "unit_tests_passed": 225,
     "unit_tests_skipped": 1,
     "lint": "PASS",
     "static_security_dependency_audit": "PASS",
@@ -183,7 +183,8 @@
     "zap": "PASS",
     "zap_medium_high_alerts": 0,
     "zap_low_alerts": 1,
-    "zap_low_alert_summary": "Timestamp Disclosure - Unix on GET /api/v1/ml/research/cohorts; review whether timestamp value is required.",
+    "zap_informational_alerts": 3,
+    "zap_low_alert_summary": "Timestamp Disclosure - Unix (one Low alert entry); three informational alert entries (4xx response, authentication request identified, non-storable content). The ZAP insight panel also reports 4xx statistics; these are not vulnerability alert entries.",
     "docker_build": "PASS",
     "dashboard_browser_accessibility": "PASS",
     "trl5_simulation_validation": "PASS",
@@ -192,7 +193,7 @@
     "database_backup_restore": {
       "status": "PASS",
       "bytes": 39694,
-      "sha256": "373c8cdace4f63b52b66aa2551b7113a82eba1c3c77ee2d2b0181e992da9d0d1",
+      "sha256": "b0e6448f10b8e0d6c438156db3390c97cabb0e17c7d3848288997b23834d5c34",
       "alembic_revision_restored": true,
       "patient_row_count_matched": true
     },
@@ -201,15 +202,15 @@
       "successful_requests": 80,
       "failed_requests": 0,
       "concurrency": 8,
-      "median_ms": 17.15,
-      "p95_ms": 22.131,
-      "max_ms": 24.525,
-      "throughput_requests_per_second": 433.826,
-      "wall_time_seconds": 0.184
+      "median_ms": 16.035,
+      "p95_ms": 20.225,
+      "max_ms": 23.29,
+      "throughput_requests_per_second": 471.016,
+      "wall_time_seconds": 0.17
     },
-    "note": "Evidence from an ephemeral GitHub Actions test environment; not a production availability, independent penetration-test or target disaster-recovery certification.",
-    "latest_candidate_branch_head": "a8eaeb0b0e8cfee860d6d465d2b2be60b7f6593d",
-    "ci_with_jci_analysis_step": "pending"
+    "note": "Exact-head PR CI evidence from an ephemeral GitHub-hosted test environment. It does not certify production availability, independent authenticated penetration testing, off-site immutable backup, target-environment RPO/RTO or regulatory authorization.",
+    "latest_candidate_branch_head": "f6ced8c24c6860a46e29196120bea4f4f83ea06d",
+    "ci_with_jci_analysis_step": "PASS"
   },
   "safety": {
     "live_phi_allowed": false,

@@ -42,16 +42,16 @@
 
 ## Exact-head engineering evidence
 
-GitHub Actions run [49943480707](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49943480707) on commit `ab0d1b9bbf514de1f5f9ff0c732b85b5f39cec7d` completed **9/9 jobs successfully**:
-- Unit tests: 220 passed, 1 skipped.
+GitHub Actions PR run [49946482395](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49946482395) on commit `f6ced8c24c6860a46e29196120bea4f4f83ea06d` completed **9/9 jobs successfully**:
+- Unit tests: **225 passed, 1 skipped**.
 - Lint, static security/dependency audit, OpenAPI-driven ZAP, Docker build, dashboard browser/accessibility, TRL-5 simulation validation and real-data cohort audit: PASS.
 - Full Compose: PASS. It exercised PostgreSQL migration, backup/restore into a separate database, API readiness, aggregate-only research response, non-root API/worker, worker liveness, Celery and MinIO round trips.
-- Database restore: 39,694-byte backup; SHA-256 `373c8cdace4f63b52b66aa2551b7113a82eba1c3c77ee2d2b0181e992da9d0d1`; Alembic revision and patient-row count matched after restore.
-- Performance smoke: 80/80 successful requests, 8 concurrent clients, 0 failures, median 17.150 ms, p95 22.131 ms, max 24.525 ms and 433.826 requests/s on the ephemeral CI stack.
-- ZAP found no Medium/High alert entries. One Low timestamp-disclosure alert remains on the cohort-list endpoint; most other entries were informational 401/404 responses from unauthenticated route probing. This is an automated OpenAPI-driven scan, not an independent authenticated penetration test.
-- pip-audit found no known vulnerabilities in the scanned installed dependency set at scan time. Bandit reported two Low notes (B404/B603) in the subprocess-based validation runner; no Medium/High findings.
+- Database restore: 39,694-byte backup; SHA-256 `b0e6448f10b8e0d6c438156db3390c97cabb0e17c7d3848288997b23834d5c34`; Alembic revision and patient-row count matched after restore.
+- Performance smoke: 80/80 successful requests, 8 concurrent clients, 0 failures, median 16.035 ms, p95 20.225 ms, max 23.290 ms and 471.016 requests/s on the ephemeral CI stack.
+- ZAP alert inventory: no Medium/High vulnerability alert entries; one Low Timestamp Disclosure - Unix alert and three informational alert entries (4xx response, authentication request identified, non-storable content). The ZAP insight panel's Medium-level 4xx percentage insight is a scan statistic, not a vulnerability alert. This automated OpenAPI-driven scan is not an independent authenticated penetration test.
+- pip-audit found zero known vulnerabilities in 72 scanned dependency records at scan time. Bandit reported two Low notes (B404/B603) in the subprocess-based validation runner; no Medium/High findings.
 
-The above run validates commit `ab0d1b9`. The branch subsequently added the JCI exploratory analysis script and CI step; tests on predecessor commit `18736f7` reported 225 passed and 1 skipped, while the full CI run on the analysis-enabled head is pending. The exact branch head at report preparation is tracked in the readiness register. These checks do not prove production availability, off-site immutable backup, target-environment RPO/RTO, a signed independent penetration test or regulatory certification.
+This exact-head run includes the JCI207142 WRS analysis step in the real-data audit, and the CI artifact `jci207142-wrs-real-cohort` was produced (artifact ID 17067871380, 1,167,735 bytes). Performance and backup/restore evidence were also archived as artifacts (IDs 17068136713 and 17067639121). These checks do not prove production availability, off-site immutable backup, target-environment RPO/RTO, a signed independent penetration test or regulatory certification.
 
 ## PHI boundary
 
