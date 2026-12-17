@@ -112,3 +112,10 @@ def test_admin_cannot_grant_patient_access_to_self(db):
     with pytest.raises(HTTPException) as denied:
         grant_patient_access(db, "PATIENT_A", "USR_OWNER", "USR_OWNER", "manage")
     assert denied.value.status_code == 403
+
+
+def test_unknown_required_patient_permission_fails_closed(db, monkeypatch):
+    monkeypatch.setattr(get_settings(), "auth_required", True)
+    owner = db.query(User).filter_by(user_id="USR_OWNER").one()
+    with pytest.raises(ValueError, match="Invalid required patient permission"):
+        require_patient_access(db, owner, "PATIENT_A", "write-all")
