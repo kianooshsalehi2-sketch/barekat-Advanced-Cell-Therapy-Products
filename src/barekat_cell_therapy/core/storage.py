@@ -9,6 +9,7 @@ import boto3
 from botocore.client import Config
 
 from barekat_cell_therapy.core.config import get_settings
+from barekat_cell_therapy.core.phi import decrypt_value, encrypt_value
 
 
 class StorageService:
@@ -18,7 +19,8 @@ class StorageService:
         settings = get_settings()
         self.bucket = settings.s3_bucket
         self.local_only = settings.storage_backend == "local"
-        self.production = settings.app_env == "production"
+        self.production = settings.app_env in {"staging", "production"}
+        self.sse_kms_key_id = settings.s3_sse_kms_key_id
         self.local_dir = Path(settings.local_storage_dir)
         self.client = None if self.local_only else boto3.client(
             "s3",
@@ -77,11 +79,15 @@ class StorageService:
             return self._write_local(data, object_key)
         try:
             self.ensure_bucket()
+            extra_args = {"ContentType": content_type}
+            if self.sse_kms_key_id:
+                extra_args["ServerSideEncryption"] = "aws:kms"
+                extra_args["SSEKMSKeyId"] = self.sse_kms_key_id
             self.client.upload_fileobj(
                 io.BytesIO(data),
                 self.bucket,
                 object_key,
-                ExtraArgs={"ContentType": content_type},
+                ExtraArgs=extra_args,
             )
             return f"s3://{self.bucket}/{object_key}"
         except Exception:
@@ -117,6 +123,23 @@ class StorageService:
 
     def download_json(self, object_key: str) -> dict | list:
         return json.loads(self.download_bytes(object_key).decode("utf-8"))
+
+    def upload_phi_json(self, payload: dict | list, object_key: str) -> str:
+        """Store patient-bearing JSON as an authenticated envelope; never plaintext."""
+        safe_key = self._validate_object_key(object_key)
+        context = f"object:{self.bucket}:{safe_key}"
+        serialized = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        encrypted = encrypt_value(serialized, context).encode("utf-8")
+        return self.upload_bytes(
+            encrypted, safe_key, content_type="application/vnd.cellforge.phi-envelope"
+        )
+
+    def download_phi_json(self, object_key: str) -> dict | list:
+        """Decrypt a PHI object using object-key AAD; plaintext fallback is forbidden."""
+        safe_key = self._validate_object_key(object_key)
+        context = f"object:{self.bucket}:{safe_key}"
+        envelope = self.download_bytes(safe_key).decode("utf-8")
+        return json.loads(decrypt_value(envelope, context))
 
     @staticmethod
     def _opaque_component(value: str) -> str:
