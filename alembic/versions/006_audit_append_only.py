@@ -41,12 +41,35 @@ def upgrade() -> None:
             FOR EACH STATEMENT EXECUTE FUNCTION prevent_audit_log_mutation()
             """
         )
-        # A privileged migration identity owns the audit table; the runtime identity is not a member.
+        # This migration must run with a privileged deployment identity, not the API role.
         from barekat_cell_therapy.core.config import get_settings
         settings = get_settings()
-        op.execute("GRANT barekat_audit_owner TO CURRENT_USER")
+        migration_is_superuser = bind.execute(
+            sa.text(
+                "SELECT rolsuper FROM pg_roles WHERE rolname = current_user"
+            )
+        ).scalar_one_or_none()
+        if migration_is_superuser is not True:
+            raise RuntimeError(
+                "Audit ownership migration must run with a privileged migration identity"
+            )
+
+        owner_role = bind.execute(
+            sa.text(
+                "SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, "
+                "rolbypassrls, rolcanlogin FROM pg_roles WHERE rolname = :name"
+            ),
+            {"name": "barekat_audit_owner"},
+        ).first()
+        if owner_role is None:
+            op.execute(
+                "CREATE ROLE barekat_audit_owner NOLOGIN NOSUPERUSER NOCREATEDB "
+                "NOCREATEROLE NOREPLICATION NOBYPASSRLS"
+            )
+        elif any(owner_role):
+            raise RuntimeError("barekat_audit_owner has unsafe role attributes")
+
         op.execute("ALTER TABLE audit_logs OWNER TO barekat_audit_owner")
-        op.execute("REVOKE barekat_audit_owner FROM CURRENT_USER")
         op.execute("REVOKE ALL ON TABLE audit_logs FROM PUBLIC")
         app_role = settings.app_database_role
         if app_role:
