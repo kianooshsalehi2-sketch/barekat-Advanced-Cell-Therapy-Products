@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "product": "CellForge",
+  "policy": {
+    "no_cross_track_feature_imputation": true,
+    "no_transcript_to_surface_protein_conversion_without_calibration": true,
+    "no_hla_expression_to_hla_genotype_inference": true,
+    "no_patient_cohort_merging_without_identity_and_assay_reconciliation": true,
+    "no_training_or_validation_claim_without_same_patient_level_feature_endpoint_linkage": true
+  },
+  "tracks": [
+    {
+      "track_id": "cellforge_v2_legacy_response",
+      "version": "v2",
+      "status": "research_only_locked",
+      "intended_population": "not yet defined by compatible clinical dataset",
+      "input_schema": {
+        "grain": "one patient-level pre-treatment record",
+        "target_antigen_surface_expression_percent": [
+          "HER2_Expression",
+          "EGFR_Expression",
+          "PD-L1_Expression",
+          "CD19_Expression",
+          "CD20_Expression",
+          "BCMA_Expression",
+          "MUC1_Expression",
+          "CEA_Expression"
+        ],
+        "hla_genotype_dosage": [
+          "HLA_A0201",
+          "HLA_DRB10101"
+        ],
+        "car_category": [
+          "CARv1",
+          "CARv2",
+          "CARv3"
+        ],
+        "derived": [
+          "max_expression",
+          "efficacy_x_max_expr"
+        ]
+      },
+      "measurement_semantics": {
+        "antigen": "quantitative, assay-defined surface-protein expression on the relevant tumor specimen; 0–100 percent is the current code assumption and requires assay calibration",
+        "hla": "allele-specific genotype/dosage, not RNA expression",
+        "car": "actual clinical product / construct mapping required; generic CARv1/v2/v3 simulator classes are not clinical product identifiers"
+      },
+      "compatible_real_cohort_identified": false,
+      "production_eligible": false,
+      "clinical_use_allowed": false,
+      "note": "The current model was trained using synthetic simulator data. The generic HLA-positive response boost is not mechanistically established for conventional antibody-derived surface-antigen CARs."
+    },
+    {
+      "track_id": "gse325315_cfrna_lbcl",
+      "version": "cfrna_lbcl_v1",
+      "status": "research_only_evaluated_not_served",
+      "population": "91 LBCL axi-cel patients",
+      "timepoint": "pre-infusion plasma cfRNA, with cohort 1 near leukapheresis and cohorts 2/3 pre-lymphodepletion",
+      "input_schema": {
+        "grain": "one patient sample / library",
+        "raw_matrix": "60,708 Ensembl gene rows x 91 unique patient libraries",
+        "derived_feature_sets": {
+          "LN": 21,
+          "FMAC": 20,
+          "TEX": 20
+        },
+        "target": "study-defined binary response R/NR"
+      },
+      "holdout": {
+        "discovery": [
+          "Cohort 1",
+          "Cohort 2"
+        ],
+        "locked_test": "Cohort 3",
+        "test_n": 35,
+        "type": "within-study cohort holdout, not multicentre external validation"
+      },
+      "measured_primary_result": {
+        "signature": "LN",
+        "train_n": 56,
+        "holdout_n": 35,
+        "auc": 0.772,
+        "auc_bootstrap_95_ci": [
+          0.6,
+          0.924
+        ],
+        "sensitivity_at_0_5": 0.84,
+        "specificity_at_0_5": 0.6,
+        "brier": 0.2064,
+        "prevalence_baseline_brier": 0.2044,
+        "calibration_improvement": false,
+        "ci_run": 50064016026
+      },
+      "compatible_with_v2": false,
+      "clinical_use_allowed": false,
+      "limitations": [
+        "cfRNA transcript counts are not calibrated surface protein abundance",
+        "No HLA genotype is supplied by this schema",
+        "No direct all-eight-antigen panel is supplied",
+        "Small locked holdout and wide confidence interval",
+        "Brier score did not improve on prevalence baseline"
+      ]
+    },
+    {
+      "track_id": "pbmc_immune_state_response",
+      "version": "pbmc_immune_v1",
+      "status": "research_only_exploratory",
+      "input_schema": {
+        "grain": "patient-level PBMC feature export",
+        "features": [
+          "immune_cell_abundance",
+          "myeloid_pathway_scores",
+          "cell_frequency_ratios"
+        ],
+        "target": "study-specific response label"
+      },
+      "compatible_with_v2": false,
+      "note": "GSE267097 and GSE197268/Haradhvala are cell-composition/pathway cohorts. They do not measure v2 tumor surface antigen panel or HLA genotype. Cross-study ID linkage is not established."
+    },
+    {
+      "track_id": "cd19_tumor_antigen",
+      "version": "cd19_antigen_v1_candidate",
+      "status": "acquisition_and_crosswalk_pending",
+      "source": {
+        "publication_doi": "10.1158/2643-3230.BCD-25-0501",
+        "full_clinical_cohort": 301,
+        "rnaseq": {
+          "sample_records": 144,
+          "patients": 127,
+          "patients_in_analysis": 113
+        },
+        "wes": {
+          "sample_records": 145,
+          "patients": 110,
+          "patients_in_analysis": 89
+        }
+      },
+      "input_schema": {
+        "preferred_direct_measurement": "pre-treatment quantitative CD19 flow cytometry with units and assay calibration",
+        "secondary_measurements": [
+          "IHC",
+          "RNA-seq"
+        ],
+        "modalities_must_remain_separate_until_calibration": true,
+        "target": "patient-level 1-year PFS / response only if the permitted crosswalk is available"
+      },
+      "compatible_with_v2": "partial_cd19_only",
+      "blockers": [
+        "No full eight-antigen panel",
+        "No established v2 HLA dosage match",
+        "Full quantitative flow/IHC patient-level values and missing outcome/sample crosswalk need source review or author/institution access"
+      ]
+    },
+    {
+      "track_id": "car_t_product_phenotype",
+      "version": "product_phenotype_v1_candidate",
+      "status": "controlled_access_request_package_prepared_not_submitted",
+      "source": {
+        "publication_doi": "10.1038/s41591-026-04707-w",
+        "discovery_n": 580,
+        "independent_validation_n": 203,
+        "data_request_contact": "medinfo@kitepharma.com"
+      },
+      "input_schema": {
+        "features": "flow-cytometry-derived CAR-T infusion-product phenotype measures",
+        "target": "longitudinal efficacy outcomes such as PFS/ongoing response, subject to data dictionary",
+        "stratification": [
+          "clinical product",
+          "trial",
+          "disease indication",
+          "timepoint",
+          "center"
+        ]
+      },
+      "compatible_with_v2": false,
+      "access": "qualified external researcher request with CV, non-conflict declaration and statistician-led proposal; approval discretionary"
+    }
+  ]
+}
