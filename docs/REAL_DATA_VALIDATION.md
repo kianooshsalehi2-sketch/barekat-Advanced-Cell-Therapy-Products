@@ -63,12 +63,15 @@ python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence
 
 GEO GSE153670 contains 27 pre-infusion bone-marrow bulk RNA-seq samples from relapsed/refractory B-ALL patients treated with CD19 CAR-T. The sample titles provide 19 CR and 8 NR labels. GEO provides a normalized expression matrix (approximately 2.9 MB); the submitter does not provide raw reads because of patient-privacy restrictions. This is a separate B-ALL/tumor-bone-marrow cohort and is not pooled with the DLBCL PBMC cohorts above.
 
-This cohort is registered in `data/real/candidate_studies.json` as `public_processed_matrix_identified_download_and_gene_sample_audit_pending`. It is not yet a completed model evaluation: the workbook's gene/sample layout, normalization, gene identifiers, patient uniqueness and feature availability must be audited before analysis. Its gene expression measurements cannot be treated as direct HLA genotype or surface CD19 antigen density, and therefore cannot directly validate CellForge v2.
+This cohort is registered in `data/real/candidate_studies.json` as `public_processed_matrix_identified_download_and_gene_sample_audit_pending`. It is not yet a completed evaluation by this product: the workbook's gene/sample layout, normalization, gene identifiers, patient uniqueness and feature availability must be audited before analysis. Its gene expression measurements cannot be treated as direct HLA genotype or surface CD19 antigen density, and therefore cannot directly validate CellForge v2.
+
+A separate 2026 paper (Wang et al., *Cancer Medicine*, DOI 10.1002/cam4.72395) used 15 in-house discovery patients (8 good, 7 poor responders) and reported an external AUC of 0.592 (95% CI 0.356-0.828) on GSE153670 for its own seven-gene transcriptomic score. This is a published reference benchmark for that distinct signature, not a result produced by CellForge.
 
 Sources:
 - GEO record: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153670
 - BioProject: https://www.ncbi.nlm.nih.gov/bioproject/PRJNA643584
-- Publication: https://doi.org/10.1038/s41598-022-06830-3
+- Earlier cohort publication: https://doi.org/10.1038/s41598-022-06830-3
+- 2026 external benchmark publication: https://doi.org/10.1002/cam4.72395
 
 The research artifact for run 49987210587 is available at:
 
