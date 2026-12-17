@@ -67,6 +67,11 @@ async def lifespan(app: FastAPI):
                 clinical_use_allowed=False,
             )
 
+    if settings.app_env == "production":
+        from barekat_cell_therapy.core.database import validate_production_database_role
+
+        validate_production_database_role()
+
     rate_limit_redis = None
     if settings.app_env in {"staging", "production"}:
         rate_limit_redis = Redis.from_url(
