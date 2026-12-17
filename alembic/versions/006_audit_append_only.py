@@ -5,6 +5,7 @@ Revises: 005_batch_job_acl
 """
 from typing import Sequence, Union
 
+import sqlalchemy as sa
 from alembic import op
 
 revision: str = "006_audit_append_only"
@@ -41,43 +42,32 @@ def upgrade() -> None:
             """
         )
         # Keep the application database role separate from the audit table owner.
-        op.execute(
-            """
-            DO $
-            BEGIN
-                IF EXISTS (
-                    SELECT 1 FROM pg_roles
-                    WHERE rolname = 'barekat_audit_owner'
-                      AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR
-                           rolreplication OR rolbypassrls)
-                ) THEN
-                    RAISE EXCEPTION 'barekat_audit_owner has unsafe role attributes';
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'barekat_audit_owner') THEN
-                    CREATE ROLE barekat_audit_owner NOLOGIN NOSUPERUSER NOCREATEDB
-                        NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-                END IF;
-            END $
-            """
-        )
+        owner_role = bind.execute(
+            sa.text("SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, rolcanlogin FROM pg_roles WHERE rolname = :name"),
+            {"name": "barekat_audit_owner"},
+        ).first()
+        if owner_role is None:
+            op.execute(
+                "CREATE ROLE barekat_audit_owner NOLOGIN NOSUPERUSER NOCREATEDB "
+                "NOCREATEROLE NOREPLICATION NOBYPASSRLS"
+            )
+        elif any(owner_role):
+            raise RuntimeError("barekat_audit_owner has unsafe role attributes")
+
         op.execute("ALTER TABLE audit_logs OWNER TO barekat_audit_owner")
         op.execute("REVOKE ALL ON TABLE audit_logs FROM PUBLIC")
-        op.execute(
-            """
-            DO $
-            DECLARE
-                app_role name := current_user;
-                audit_seq text := pg_get_serial_sequence('public.audit_logs', 'id');
-            BEGIN
-                EXECUTE format('GRANT SELECT, INSERT ON TABLE public.audit_logs TO %I', app_role);
-                IF audit_seq IS NULL THEN
-                    RAISE EXCEPTION 'audit_logs identity sequence is missing';
-                END IF;
-                EXECUTE format('REVOKE ALL ON SEQUENCE %s FROM PUBLIC', audit_seq);
-                EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE %s TO %I', audit_seq, app_role);
-            END $
-            """
-        )
+        op.execute("GRANT SELECT, INSERT ON TABLE audit_logs TO CURRENT_USER")
+        sequence_name = bind.execute(
+            sa.text(
+                "SELECT format('%I.%I', n.nspname, c.relname) "
+                "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                "WHERE c.oid = pg_get_serial_sequence('public.audit_logs', 'id')::regclass"
+            )
+        ).scalar_one_or_none()
+        if not sequence_name:
+            raise RuntimeError("audit_logs identity sequence is missing")
+        op.execute(f"REVOKE ALL ON SEQUENCE {sequence_name} FROM PUBLIC")
+        op.execute(f"GRANT USAGE, SELECT ON SEQUENCE {sequence_name} TO CURRENT_USER")
     elif bind.dialect.name == "sqlite":
         op.execute(
             """
