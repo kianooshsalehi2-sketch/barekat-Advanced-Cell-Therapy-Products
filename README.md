@@ -1,6 +1,6 @@
 # barekat-Advanced-Cell-Therapy-Products
 
-Platform for designing and simulating personalized cell therapies (CAR-T) — version **0.3** — **TRL 5** (integrated system validated in a simulated operational environment; [evidence](docs/TRL.md)).
+Platform for designing and simulating personalized cell therapies (CAR-T) — version **0.3**. Software-level TRL evidence is provisional: automated M/R/S criteria pass on synthetic cohorts, while the full Compose staging gate and clinical/biological validity remain separate requirements. See [TRL assessment](docs/TRL.md).
 
 ## Features
 
@@ -58,7 +58,7 @@ curl -X POST http://localhost:8000/api/v1/therapy/plan \
 |-----|--------|
 | 1 Scaffold | ✅ |
 | 2 Trust (model, explain, auth, audit, metrics) | ✅ |
-| 2.5 TRL 5 (integrated validation, RBAC, full audit) | ✅ |
+| 2.5 Software TRL evidence (synthetic M/R/S validation; Compose gate pending) | 🟡 |
 | 3 Clinical UX | ⏳ |
 | 4 Strict Compliance | ⏳ |
 
@@ -68,4 +68,4 @@ curl -X POST http://localhost:8000/api/v1/therapy/plan \
 make validate-trl5   # report: docs/validation/TRL5_REPORT.md
 ```
 
-Note: all cohorts are synthetic; no clinical validation has been performed (details and the path to TRL 6 in [docs/TRL.md](docs/TRL.md)).
+Note: the product response model's M1-M6 tests use synthetic cohorts. A separate PBMC research baseline has been evaluated on a small external cohort, but it does not validate the current HLA/antigen model. No clinical validation has been performed. See [real-cohort research report](docs/REAL_DATA_VALIDATION.md) and [TRL assessment](docs/TRL.md).
