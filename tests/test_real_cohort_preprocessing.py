@@ -17,6 +17,7 @@ from scripts.real_data_intake.preprocess import (
     process_gse267097,
     process_gse325315,
     stratified_patient_splits,
+    validate_gse267097_pretreatment_sample,
 )
 
 
@@ -196,3 +197,58 @@ def test_scrna_is_pseudobulked_before_patient_split_and_excludes_controls(tmp_pa
         rows = list(csv.reader(handle))
     assert rows[0] == ["gene_id", "gene_name", "P1", "P2"]
     assert rows[1] == ["ENSG1", "Gene1", "3", "3"]
+
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "pre-treatment PBMCs, Library_6_gene_expression",
+        "pretreatment peripheral blood, sample_1",
+        "baseline PBMCs, patient_2",
+        "Apheresis PBMCs, baseline sample",
+    ],
+)
+def test_gse267097_accepts_explicit_baseline_pbmc_titles(title: str) -> None:
+    validate_gse267097_pretreatment_sample(
+        {
+            "title": title,
+            "source_name_ch1": "Peripheral Blood",
+            "characteristics": "tissue: Peripheral Blood | cell type: PBMCs",
+        },
+        "GSM0001",
+    )
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Infusion product, RNA, CAR122",
+        "PBMCs, Day 7, CAR116",
+        "PBMCs, Day 14, CAR147",
+        "PBMCs, 6mo post-CAR T, P10",
+        "PBMCs, unknown collection",
+    ],
+)
+def test_gse267097_rejects_infusion_post_treatment_and_ambiguous_titles(title: str) -> None:
+    with pytest.raises(ValueError, match="not baseline|does not explicitly identify"):
+        validate_gse267097_pretreatment_sample(
+            {
+                "title": title,
+                "source_name_ch1": "Peripheral Blood",
+                "characteristics": "tissue: Peripheral Blood | cell type: PBMCs",
+            },
+            "GSM0001",
+        )
+
+
+def test_gse267097_rejects_non_pbmc_even_if_title_says_baseline() -> None:
+    with pytest.raises(ValueError, match="not documented as peripheral-blood PBMCs"):
+        validate_gse267097_pretreatment_sample(
+            {
+                "title": "pre-treatment PBMCs, library 1",
+                "source_name_ch1": "Infusion product",
+                "characteristics": "cell type: CART cells",
+            },
+            "GSM0001",
+        )
