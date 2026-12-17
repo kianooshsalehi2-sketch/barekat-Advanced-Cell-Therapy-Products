@@ -162,7 +162,8 @@ def test_production_refuses_development_security_defaults(monkeypatch):
         Settings(app_env="production")
     with pytest.raises(ValueError, match="AUTH_REQUIRED"):
         Settings(app_env="production", secret_key="x" * 40, auth_required=False)
-    secure = {
+
+    base_secure = {
         "app_env": "production",
         "secret_key": "x" * 40,
         "auth_required": True,
@@ -173,22 +174,40 @@ def test_production_refuses_development_security_defaults(monkeypatch):
         "s3_access_key": "cellforge-production",
         "s3_secret_key": "y" * 40,
         "phi_encryption_enabled": True,
-        "phi_secrets_manager_secret_id": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:cellforge-test",
-        "s3_sse_kms_key_id": "arn:aws:kms:eu-central-1:123456789012:key/test-key",
+    }
+    with pytest.raises(ValueError, match="REDIS_URL"):
+        Settings(**base_secure)
+
+    secure = base_secure | {
         "redis_url": "rediss://redis.example.invalid:6380/0",
         "celery_broker_url": "rediss://redis.example.invalid:6380/1",
         "celery_result_backend": "rediss://redis.example.invalid:6380/2",
     }
     with pytest.raises(ValueError, match="PHI_SECRETS_MANAGER_SECRET_ID"):
         Settings(**secure)
-    with pytest.raises(ValueError, match="SECRET_KEY"):
-        Settings(app_env="staging")
+    with pytest.raises(ValueError, match="S3_SSE_KMS_KEY_ID"):
+        Settings(**(secure | {
+            "phi_secrets_manager_secret_id":
+                "arn:aws:secretsmanager:eu-central-1:123456789012:secret:cellforge-test"
+        }))
+
+    secure = secure | {
+        "phi_secrets_manager_secret_id":
+            "arn:aws:secretsmanager:eu-central-1:123456789012:secret:cellforge-test",
+        "s3_sse_kms_key_id":
+            "arn:aws:kms:eu-central-1:123456789012:key/test-key",
+    }
+    monkeypatch.setattr(config_module, "PHI_ENCRYPTION_IMPLEMENTED", False)
+    with pytest.raises(ValueError, match="PHI encryption"):
+        Settings(**secure)
     with pytest.raises(ValueError, match="PHI encryption"):
         Settings(**(secure | {"app_env": "staging"}))
+
     monkeypatch.setattr(config_module, "PHI_ENCRYPTION_IMPLEMENTED", True)
     assert Settings(**secure)
     secure_staging = secure | {"app_env": "staging"}
     assert Settings(**secure_staging)
+
     for secure_environment in (secure, secure_staging):
         for override, expected_error in (
             ({"debug": True}, "DEBUG"),
@@ -198,6 +217,12 @@ def test_production_refuses_development_security_defaults(monkeypatch):
             ({"s3_endpoint": "http://objects.example.invalid"}, "HTTPS"),
             ({"s3_access_key": "barekat"}, "S3 credentials"),
             ({"s3_secret_key": "barekatsecret"}, "S3 credentials"),
+            ({"redis_url": "redis://redis.example.invalid:6379/0"}, "REDIS_URL"),
+            ({"celery_broker_url": "redis://redis.example.invalid:6379/1"}, "Celery"),
+            ({"phi_encryption_enabled": False}, "PHI encryption"),
+            ({"phi_secrets_manager_secret_id": None}, "PHI_SECRETS_MANAGER_SECRET_ID"),
+            ({"s3_sse_kms_key_id": None}, "S3_SSE_KMS_KEY_ID"),
+            ({"phi_keyring_json": '{"keys":{}}'}, "PHI_KEYRING_JSON"),
         ):
             with pytest.raises(ValueError, match=expected_error):
                 Settings(**(secure_environment | override))
