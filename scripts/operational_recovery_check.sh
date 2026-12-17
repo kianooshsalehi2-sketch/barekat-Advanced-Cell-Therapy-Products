@@ -37,13 +37,17 @@ wait_ready "PostgreSQL restart"
 
 echo "Testing worker restart and Celery control-plane recovery..."
 "${COMPOSE[@]}" restart worker
-for _ in $(seq 1 30); do
-  if "${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=5 2>/dev/null | grep -qi pong; then
+last_ping_output=""
+for _ in $(seq 1 20); do
+  last_ping_output="$("${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=5 2>&1 || true)"
+  if grep -qiE 'pong|: OK' <<< "$last_ping_output"; then
     echo "OPERATIONAL RECOVERY PASS: worker restart"
     exit 0
   fi
   sleep 2
 done
+echo "Last Celery inspect response:" >&2
+printf '%s\n' "$last_ping_output" >&2
 "${COMPOSE[@]}" logs --no-color worker >&2 || true
 echo "Celery worker did not recover after restart" >&2
 exit 1
