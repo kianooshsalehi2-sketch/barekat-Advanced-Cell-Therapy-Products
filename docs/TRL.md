@@ -21,7 +21,7 @@ This assessment deliberately separates the software platform's integration matur
 
 ## 2. Numerical acceptance criteria
 
-The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest complete strict M/R/S and Docker Compose staging run is GitHub Actions run 50008438060. Its S2 p95 latency was 0.028 seconds.
+The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest complete strict M/R/S and Docker Compose staging run is GitHub Actions run 50009264502. Its S2 p95 latency was 0.1913 seconds.
 
 ### Model metrics (M1-M6)
 
@@ -52,7 +52,7 @@ The strict M6 calculation includes every declared CAR type. An absent or single-
 | Criterion | Measured | Acceptance rule | Result |
 |---|---:|---:|---|
 | S1 end-to-end plan success | 1.00 | >= 1.00 | Pass |
-| S2 p95 /therapy/plan latency | 0.028 s | <= 2.00 s | Pass |
+| S2 p95 /therapy/plan latency | 0.1913 s | <= 2.00 s | Pass |
 | S3 audit events per plan | 3.0 | >= 3.0 | Pass |
 | S4 RBAC test matrix | 1.00 | >= 1.00 | Pass |
 | S5 trained-model inference fraction | 1.00 | >= 1.00 | Pass |
@@ -119,6 +119,6 @@ The reproducible audit is emitted by scripts/audit_training_data.py; adversarial
 ## 7. Reproduction
 
 Commands: make test; make validate-trl5; python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence; bash scripts/staging_smoke_test.sh.  
-CI evidence: [run 50008438060](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50008438060); TRL evidence artifact: [trl5-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50008438060/artifacts/17094647785); real-cohort research artifact: [real-cohort-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50008438060/artifacts/17093973585); data integrity artifact: [data-integrity-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50008438060/artifacts/17093444014).
+CI evidence: [run 50009264502](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50009264502); TRL evidence artifact: [trl5-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50009264502/artifacts/17094668921); real-cohort research artifact: [real-cohort-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50009264502/artifacts/17094649218); data integrity artifact: [data-integrity-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50009264502/artifacts/17094689167).
 
 The staging command requires Docker Engine and Compose, and writes temporary CI-style credentials to .env; the script restores a pre-existing .env when it exits.
