@@ -7,6 +7,8 @@ import hashlib
 import inspect
 import json
 import re
+
+import joblib
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -139,7 +141,13 @@ def bootstrap_auc(y: np.ndarray, p: np.ndarray, seed: int = 20261217, n: int = 2
     return [round(float(lo), 4), round(float(hi), 4)]
 
 
-def evaluate(X: pd.DataFrame, meta: pd.DataFrame, genes: list[str], train_cohorts: tuple[str, ...]):
+def evaluate(
+    X: pd.DataFrame,
+    meta: pd.DataFrame,
+    genes: list[str],
+    train_cohorts: tuple[str, ...],
+    model_artifact_path: Path | None = None,
+):
     train = meta.cohort.isin(train_cohorts)
     test = meta.cohort.eq("Cohort 3")
     if (train & test).any() or not train.any() or not test.any():
@@ -175,7 +183,7 @@ def evaluate(X: pd.DataFrame, meta: pd.DataFrame, genes: list[str], train_cohort
     auc = float(roc_auc_score(y_test, probabilities))
     brier = float(brier_score_loss(y_test, probabilities))
     prevalence_brier = float(brier_score_loss(y_test, np.repeat(y_train.mean(), len(y_test))))
-    return {
+    metrics = {
         "train_cohorts": list(train_cohorts), "test_cohort": "Cohort 3",
         "train_n": len(y_train), "test_n": len(y_test),
         "train_counts": {"R": int(y_train.sum()), "NR": int(len(y_train) - y_train.sum())},
@@ -195,6 +203,35 @@ def evaluate(X: pd.DataFrame, meta: pd.DataFrame, genes: list[str], train_cohort
         "feature_count": len(genes), "clinical_use_allowed": False,
         "treatment_decision_support_allowed": False, "research_only": True,
     }
+    if model_artifact_path is not None:
+        model_artifact_path.parent.mkdir(parents=True, exist_ok=True)
+        bundle = {
+            "model": search.best_estimator_,
+            "feature_columns": list(genes),
+            "model_family": "L1_logistic_regression",
+            "model_track": "gse325315_cfrna_lbcl_research_only",
+            "training_cohorts": list(train_cohorts),
+            "holdout_cohort_excluded_from_fit_and_tuning": "Cohort 3",
+            "input_transform": "per-sample library-size log2(CPM + 0.5)",
+            "model_input_semantics": "pre-infusion cfRNA gene-level expression; not surface antigen density or HLA genotype",
+            "standardization": "StandardScaler contained inside fitted sklearn Pipeline",
+            "evaluation": metrics,
+            "governance": {
+                "research_only": True,
+                "clinical_use_allowed": False,
+                "treatment_decision_support_allowed": False,
+                "cellforge_v2_validation": False,
+            },
+        }
+        joblib.dump(bundle, model_artifact_path, compress=3)
+        metrics["model_artifact"] = {
+            "file": model_artifact_path.name,
+            "bytes": model_artifact_path.stat().st_size,
+            "sha256": hashlib.sha256(model_artifact_path.read_bytes()).hexdigest(),
+            "serialization": "joblib",
+            "governance": "research_only_not_loaded_by_clinical_api",
+        }
+    return metrics
 
 
 def run(out_dir: Path):
@@ -212,11 +249,20 @@ def run(out_dir: Path):
         )
         expression = log2_cpm(counts)
         expression.index = meta.sample_id.astype(str).tolist()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        model_dir = out_dir / "models"
         evaluations = {}
         for name, genes in gene_sets.items():
-            evaluations[name + "_C1_C2_to_C3"] = evaluate(expression, meta, genes, ("Cohort 1", "Cohort 2"))
-            evaluations[name + "_C2_PRE_only_to_C3"] = evaluate(expression, meta, genes, ("Cohort 2",))
-        out_dir.mkdir(parents=True, exist_ok=True)
+            primary_key = name + "_C1_C2_to_C3"
+            sensitivity_key = name + "_C2_PRE_only_to_C3"
+            evaluations[primary_key] = evaluate(
+                expression, meta, genes, ("Cohort 1", "Cohort 2"),
+                model_artifact_path=model_dir / (primary_key + ".joblib"),
+            )
+            evaluations[sensitivity_key] = evaluate(
+                expression, meta, genes, ("Cohort 2",),
+                model_artifact_path=model_dir / (sensitivity_key + ".joblib"),
+            )
         manifest = {
             "accession": "GSE325315",
             "title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR-T therapy in large B-cell lymphoma",
@@ -226,6 +272,9 @@ def run(out_dir: Path):
             "source_fingerprints": fingerprints,
             "data_audit": audit,
             "normalization": "per-sample library-size log2(CPM + 0.5); a CellForge research adaptation, not exact author TMM reproduction",
+            "model_artifact_policy": "six separate joblib pipelines; trained only on declared discovery cohorts; outputs research_only; never loaded by the production or v2 clinical API",
+            "model_artifact_count": 6,
+            "model_artifacts_research_only": True,
             "raw_files_committed": False,
             "reuse_note": "No raw matrix redistribution by CellForge; review source-data terms before reuse outside research evaluation.",
         }
@@ -253,7 +302,8 @@ def run(out_dir: Path):
                 key, metrics["train_n"], metrics["test_n"], metrics["roc_auc"],
                 metrics["roc_auc_bootstrap_95_ci"], metrics["brier_score"]))
         rows += ["", "## Scope limits", ""] + ["- " + item for item in result["limitations"]]
-        rows += ["", "Raw count files are fetched into a temporary directory and are not committed."]
+        rows += ["", "Six fitted research-only model bundles are written to models/ with SHA-256 hashes in evaluation.json. They are not loaded by the product clinical API."]
+        rows += ["Raw count files are fetched into a temporary directory and are not committed."]
         (out_dir / "evaluation.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
         return result
 
