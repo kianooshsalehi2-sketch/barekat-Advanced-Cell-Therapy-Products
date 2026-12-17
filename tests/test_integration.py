@@ -138,7 +138,12 @@ def test_rbac_and_audit(client, monkeypatch):
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
     actions = {r["action"] for r in rows}
     assert {"patient.create", "patient.read", "user.login"} <= actions
-    created = [r for r in rows if r["action"] == "patient.create" and r["resource_id"] == "RB_2"]
+    from barekat_cell_therapy.core.phi import blind_index
+    created = [
+        r for r in rows
+        if r["action"] == "patient.create"
+        and r["resource_id"] == blind_index("RB_2", "audit_logs.resource_id")
+    ]
     assert created and created[0]["actor_id"] == clin["user_id"]
 
 
