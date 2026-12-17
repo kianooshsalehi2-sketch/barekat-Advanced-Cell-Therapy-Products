@@ -58,7 +58,22 @@ EOF
 mkdir -p data/raw data/models
 "${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/raw/synthetic_patients.csv
 "${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/raw/synthetic_patients.csv --output-dir /data/models
-"${COMPOSE[@]}" up -d postgres redis minio storage-init
+"${COMPOSE[@]}" up -d postgres redis minio
+ready_infra=0
+for _ in $(seq 1 60); do
+  db_ready=0
+  redis_ready=0
+  if "${COMPOSE[@]}" exec -T postgres pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then db_ready=1; fi
+  if "${COMPOSE[@]}" exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then redis_ready=1; fi
+  if [[ "$db_ready" == "1" && "$redis_ready" == "1" ]]; then ready_infra=1; break; fi
+  sleep 2
+done
+if [[ "$ready_infra" != "1" ]]; then
+  "${COMPOSE[@]}" ps
+  "${COMPOSE[@]}" logs --no-color
+  exit 1
+fi
+"${COMPOSE[@]}" up --no-deps storage-init
 "${COMPOSE[@]}" run --rm --no-deps api alembic upgrade head
 "${COMPOSE[@]}" up -d api worker
 
