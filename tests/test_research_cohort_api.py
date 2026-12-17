@@ -173,7 +173,7 @@ def test_maura_and_hosoya_bcma_cohorts_are_modality_limited() -> None:
     assert maura_cohort["wes_sample_count"] == 10
     assert maura_cohort["data_in_repository"] is False
     assert "controlled access" in maura_cohort["data_access"].lower()
-    assert any("do not supply pretreatment plasma cfRNA" in gate.lower() for gate in maura_cohort["quality_gates"])
+    assert any("do not supply pretreatment plasma cfrna" in gate.lower() for gate in maura_cohort["quality_gates"])
 
     hosoya = client.get(
         "/api/v1/ml/research/cohorts/HOSOYA_BCMA_CTDNA_CAR_CFDNA_64_2025"
