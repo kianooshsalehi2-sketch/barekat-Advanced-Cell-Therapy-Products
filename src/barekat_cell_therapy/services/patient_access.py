@@ -48,7 +48,7 @@ def require_patient_access(
             db, "patient.access_denied", "patient", patient_id,
             actor_id=user.user_id, detail={"reason": denial_reason},
         )
-        raise HTTPException(status_code=403, detail="No access to this patient record")
+        raise HTTPException(status_code=404, detail="Patient not found")
 
 
 def grant_patient_access(
@@ -56,6 +56,10 @@ def grant_patient_access(
 ) -> PatientAccess:
     if permission not in {"read", "manage"}:
         raise HTTPException(status_code=422, detail="Invalid patient permission")
+    if user_id == granted_by:
+        raise HTTPException(
+            status_code=403, detail="Self-granting patient access is not permitted"
+        )
     if db.query(Patient).filter(Patient.patient_id == patient_id).first() is None:
         raise HTTPException(status_code=404, detail="Patient not found")
     target = db.query(User).filter(User.user_id == user_id, User.is_active.is_(True)).first()
