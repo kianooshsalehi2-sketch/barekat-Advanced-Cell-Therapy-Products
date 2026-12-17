@@ -324,6 +324,77 @@
       "independent_external_validation_performed": false,
       "clinical_validity_established": false,
       "compatible_with_v2": false
+    },
+    {
+      "track_id": "cd19_cd20_cd22_calibrated_flow_multiantigen",
+      "version": "cd19_cd20_cd22_flow_v1_candidate",
+      "status": "publication_abstract_identified_patient_level_access_not_confirmed",
+      "source": {
+        "publication": "Spiegel et al., Blood 146 (2025), abstract 5882",
+        "doi": "10.1182/blood-2025-5882",
+        "url": "https://doi.org/10.1182/blood-2025-5882",
+        "publication_date": "2025-11-03",
+        "setting": "Stanford University IRB-approved biorepository",
+        "total_patients": 116,
+        "unique_patients": 116,
+        "biopsy_samples": 134,
+        "paired_pre_post_biopsies": 17,
+        "pre_car_t_biopsies": 75,
+        "progression_biopsies": 59,
+        "outcome_analysis_patients": 74,
+        "car_product_counts": {
+          "axi-cel": 107,
+          "liso-cel": 9
+        },
+        "antigen_measurements": [
+          "CD19",
+          "CD20",
+          "CD22"
+        ],
+        "assay": "10-color flow cytometry with BD Quantibrite calibrated fluorochrome beads",
+        "unit": "molecules_per_cell",
+        "reported_pre_treatment_medians": {
+          "CD19": 5493,
+          "CD20": 16286,
+          "CD22": 6019
+        },
+        "endpoints": [
+          "best response",
+          "progression",
+          "progression-free survival",
+          "overall survival"
+        ],
+        "evidence_level": "peer-reviewed Blood conference abstract; one-page abstract record"
+      },
+      "intended_track": "three-antigen calibrated surface-density response research for CD19-directed LBCL CAR-T",
+      "input_schema": {
+        "grain": "one patient-level pre-treatment tumor FNA biopsy",
+        "measurements": [
+          "CD19_molecules_per_cell",
+          "CD20_molecules_per_cell",
+          "CD22_molecules_per_cell"
+        ],
+        "missing_feature_policy": "do not impute absent antigen measurements; assay panel completeness required",
+        "product": [
+          "axi-cel",
+          "liso-cel"
+        ],
+        "indication": "relapsed_or_refractory_LBCL"
+      },
+      "blockers": [
+        "Does not contain HER2, EGFR, PD-L1, BCMA, MUC1 or CEA",
+        "No HLA allele genotype/dosage inputs",
+        "Patient-level data availability and use permission not established from the abstract record",
+        "Only 74 patients in reported pre-treatment outcome analysis",
+        "Single-center source",
+        "Potential participant overlap with the 2026 n=301 CD19 cohort is unknown; identity crosswalk is required before use as an independent cohort"
+      ],
+      "data_acquired": false,
+      "data_permission_obtained": false,
+      "model_trained": false,
+      "independent_external_validation_performed": false,
+      "compatible_with_v2": false,
+      "clinical_validity_established": false
     }
   ]
 }
