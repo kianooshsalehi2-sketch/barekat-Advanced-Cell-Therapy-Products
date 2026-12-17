@@ -14,6 +14,7 @@ _ALLOWED_REASONS = {
     "bootstrap_authorization_failed",
     "bootstrap_role_invalid",
     "missing_patient_grant",
+    "insufficient_patient_permission",
 }
 _MODEL_VERSION = re.compile(r"^[A-Za-z0-9._-]{1,48}$")
 _USER_ID = re.compile(r"^USR_[A-Fa-f0-9]{10}$")
