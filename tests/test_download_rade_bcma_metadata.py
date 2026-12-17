@@ -10,7 +10,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from download_rade_bcma_metadata import IntakeError, SOURCE_FILES, build_report, validate_file  # noqa: E402
+from download_rade_bcma_metadata import (  # noqa: E402
+    IntakeError,
+    SOURCE_FILES,
+    build_report,
+    validate_file,
+)
 
 
 def test_source_manifest_contains_only_small_allowlisted_metadata_files():
@@ -19,7 +24,10 @@ def test_source_manifest_contains_only_small_allowlisted_metadata_files():
         "Table_multiplexing_info.xlsx",
         "featurer_reference_ADT_10x.tar",
     }
-    assert all(item["url"].startswith("https://zenodo.org/records/14732727/files/") for item in SOURCE_FILES)
+    assert all(
+        item["url"].startswith("https://zenodo.org/records/14732727/files/")
+        for item in SOURCE_FILES
+    )
     assert all(item["max_bytes"] <= 50_000 for item in SOURCE_FILES)
 
 
