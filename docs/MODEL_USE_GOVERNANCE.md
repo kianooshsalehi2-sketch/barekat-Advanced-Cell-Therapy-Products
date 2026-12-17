@@ -22,7 +22,7 @@ The numerical response score, predicted class, toxicity simulation, longitudinal
 2. The registry refuses to promote v2 even if supplied with asserted approval flags.
 3. Future production promotion of a non-v2 model requires real-research provenance, compatible independent external validation, clinical endpoint validation, CRS/ICANS/ICAHT validation, clinical safety review, human-factors validation, regulatory review and a non-empty governance approval reference.
 4. Production application startup fails closed unless the loaded model has passed that release gate.
-5. Model-dependent simulation, protocol-draft and composed workflow routes require the scientist role. Clinician-role accounts cannot access these research workflows.
+5. CAR design creation, model-dependent simulation, protocol-draft and composed workflow routes require the scientist role. Clinician-role accounts cannot access these research workflows.
 6. Every simulation API response includes research_only=true, clinical_use_allowed=false, treatment_decision_support_allowed=false, validation_status=not_established and an explicit notice. The legacy clinical_narrative response field remains for compatibility but is always null.
 7. GET /api/v1/ml/governance exposes the non-patient-specific restrictions publicly, and the dashboard displays a persistent warning.
 
