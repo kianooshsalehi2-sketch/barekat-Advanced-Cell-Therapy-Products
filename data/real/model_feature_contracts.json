@@ -207,10 +207,11 @@
       "input_schema": {
         "grain": "one pseudonymous patient and one pre-treatment tumor sample",
         "direct_measurement": "CD19 surface expression by flow cytometry",
-        "units": "percent_positive_tumor_cells",
+        "units": "source-defined explicit quantitative FC unit; one unit per cohort and exact match across development/external cohorts",
         "product": "one named clinical CAR-T product per cohort",
         "outcome": "one prespecified binary response definition and one assessment day",
-        "timing": "pre-lymphodepletion or pre-infusion; sample date must be before infusion"
+        "timing": "pre-lymphodepletion or pre-infusion; sample date must be before infusion",
+        "assay_protocol": "recorded from data dictionary, including gating/normalization and instrument/reagent details where provided"
       },
       "intake_validator": "src/barekat_cell_therapy/ml/clinical_data_contract.py",
       "external_validation_gate": "requires second source study with disjoint patients and centers and matching assay, units, endpoint, timepoint and product scope",
@@ -225,7 +226,8 @@
         "No v2 HLA dosage coverage",
         "Clinical product must be an actual named product, not CARv1/v2/v3 simulator labels",
         "Validator checks eligibility only and does not fit or validate a predictive model"
-      ]
+      ],
+      "publication_data_access_status": "patient-level FC values, exact assay units and sample-outcome crosswalk require corresponding-author reasonable request and institutional approval"
     }
   ]
 }
