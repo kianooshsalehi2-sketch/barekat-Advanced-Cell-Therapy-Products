@@ -17,7 +17,7 @@ def _registry_path(model_dir: str | Path | None = None) -> Path:
 def load_registry(model_dir: str | Path | None = None) -> dict:
     path = _registry_path(model_dir)
     if not path.exists():
-        return {"production_version": "v1", "versions": []}
+        return {"production_version": "v2", "versions": []}
     return json.loads(path.read_text(encoding="utf-8"))
 
 
