@@ -12,9 +12,6 @@ from pathlib import Path
 
 import boto3
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from sqlalchemy.engine import make_url
-
-from barekat_cell_therapy.core.config import get_settings
 
 COMPOSE = ["docker", "compose", "-f", "docker-compose.yml", "-f", "docker-compose.staging.yml"]
 DB_TABLES = ("patients", "patient_access", "car_designs", "simulations", "production_protocols", "batch_jobs", "users", "audit_logs")
@@ -125,7 +122,6 @@ def verify_s3_restore(key: bytes, backup_dir: Path, endpoint: str, access_key: s
 
 
 def main() -> None:
-    settings = get_settings()
     encoded_key = os.environ.get("BACKUP_ENCRYPTION_KEY_B64", "")
     try:
         backup_key = base64.b64decode(encoded_key, validate=True)
@@ -134,11 +130,10 @@ def main() -> None:
     if len(backup_key) != 32:
         raise RuntimeError("BACKUP_ENCRYPTION_KEY_B64 must decode to exactly 32 bytes")
 
-    db_url = make_url(settings.database_url)
-    db_name = db_url.database
-    db_user = db_url.username
+    db_name = os.environ.get("POSTGRES_DB", "")
+    db_user = os.environ.get("POSTGRES_USER", "")
     if not db_name or not db_user:
-        raise RuntimeError("DATABASE_URL must identify a database and user")
+        raise RuntimeError("POSTGRES_DB and POSTGRES_USER are required")
 
     endpoint = os.environ.get("S3_ENDPOINT", "http://127.0.0.1:9000")
     access_key = os.environ.get("S3_ACCESS_KEY") or os.environ.get("MINIO_ROOT_USER", "")
@@ -151,7 +146,8 @@ def main() -> None:
         counts = verify_postgres_restore(backup_key, backup_dir, db_name, db_user)
         object_count = verify_s3_restore(
             backup_key, backup_dir, endpoint, access_key, secret_key,
-            settings.s3_bucket, settings.s3_region,
+            os.environ.get("S3_BUCKET", "barekat-cell-therapy"),
+            os.environ.get("S3_REGION", "us-east-1"),
         )
 
     print("BACKUP RESTORE E2E PASS")
