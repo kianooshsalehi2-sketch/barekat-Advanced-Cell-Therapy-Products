@@ -1,6 +1,7 @@
 """Central settings of the cell therapy platform."""
 
 import base64
+import ipaddress
 import json
 import math
 import re
@@ -84,6 +85,7 @@ class Settings(BaseSettings):
     bootstrap_admin_token: str = ""
     access_token_expire_minutes: int = 60
     auth_required: bool = False
+    trusted_proxy_ips: str = ""
 
     # ML Models
     model_path: str = "data/models"
@@ -104,6 +106,12 @@ class Settings(BaseSettings):
                 )
             if not self.auth_required:
                 raise ValueError("AUTH_REQUIRED must be true in staging and production")
+            try:
+                for network in self.trusted_proxy_ips.split(","):
+                    if network.strip():
+                        ipaddress.ip_network(network.strip(), strict=False)
+            except ValueError as exc:
+                raise ValueError("TRUSTED_PROXY_IPS must contain valid IPs or CIDR networks") from exc
             if self.debug:
                 raise ValueError("DEBUG must be false in staging and production")
             if not _has_secret_entropy(self.bootstrap_admin_token):
