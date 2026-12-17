@@ -101,27 +101,34 @@ This is not a direct v2 input dataset. It is, however, a strong controlled-acces
 
 EBMT states that CAR-T research proposals can be submitted to relevant Working Parties or the GoCART Coalition. If approved, study teams may gain access to data from their centre and, depending on the proposal, other centres/registry data. Registry access and patient-level sharing remain subject to EBMT processes, participating-centre conditions, applicable informed consent, data protection and ethics requirements. This plan records a route to apply; it does not claim that access has been granted.
 
-### Measured GSE325315 result (current-head CI)
+### Measured GSE325315 result (version-aware current-head CI)
 
-The new workflow ran successfully in GitHub Actions:
+The data pipeline has now passed an execution using the scikit-learn 1.10-compatible L1 solver configuration. This run supersedes the earlier first-run metrics recorded in the initial summary.
 
-- CI run: [50064016026](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50064016026)
-- Product commit evaluated: `7e1d19f38ce9472c83df00b9fdb644b07fe15890`
-- Lint, unit tests, Docker/staging smoke, leakage/provenance audit, TRL harness, GSE325315 research job and security workflow: **success**.
-- Exact source data audit: 91 sample records, 60,708 gene rows, exact one-to-one sample-set match, nonnegative finite integer counts, and expected cohort labels/timepoints.
+- CI run: [50064642711](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50064642711)
+- Product commit evaluated: `c94d8978c0b3c935892b4a2599957dac1579cd83`
+- GSE325315 job: **success**.
+- Lint and unit tests: **success**.
+- Data leakage/provenance audit: **success**.
+- TRL software harness: **success**.
+- Existing PBMC real-cohort pipeline: **success**.
+- Security workflow: **success**.
+- Docker Compose job was still in progress at the time of this P0-01 evidence snapshot; do not treat this P0 dataset job result as a completed overall CI run.
+- Exact source data audit: 91 sample records, 60,708 gene rows, exact one-to-one sample-set match, nonnegative finite integer counts and expected cohort labels/timepoints.
 - Raw matrix SHA-256: `7e2e0f336dbdb6cc4571444d179e6e67a6ff2b1880b73e7a4b4233a0e1b9b26a`.
+- Artifact: [GSE325315 evidence artifact 17121263110](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50064642711/artifacts/17121263110), ZIP SHA-256 `2061aa030e4203bb23ef24c52d416f702b687c2e17f4c7884b83dd1010852a6c`.
 - Machine-readable result: `data/real/GSE325315/research_baseline_summary.json`.
 
 | Signature / split | Train n | Holdout n | AUC | Bootstrap 95% CI | Sensitivity | Specificity | Balanced accuracy | Brier | Prevalence Brier |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| LN, Cohorts 1+2 → 3 | 56 | 35 | 0.772 | 0.600–0.924 | 0.84 | 0.60 | 0.72 | 0.2064 | 0.2044 |
-| LN, Cohort 2 → 3 | 28 | 35 | 0.732 | 0.5319–0.9160 | 0.64 | 0.70 | 0.67 | 0.2288 | 0.2092 |
-| FMAC, Cohorts 1+2 → 3 | 56 | 35 | 0.744 | 0.544–0.9161 | 0.60 | 0.80 | 0.70 | 0.2177 | 0.2044 |
-| FMAC, Cohort 2 → 3 | 28 | 35 | 0.692 | 0.500–0.856 | 0.56 | 0.40 | 0.48 | 0.2572 | 0.2092 |
-| TEX, Cohorts 1+2 → 3 | 56 | 35 | 0.488 | 0.280–0.712 | 0.72 | 0.40 | 0.56 | 0.2433 | 0.2044 |
-| TEX, Cohort 2 → 3 | 28 | 35 | 0.488 | 0.276–0.708 | 0.48 | 0.50 | 0.49 | 0.2594 | 0.2092 |
+| LN, Cohorts 1+2 → 3 | 56 | 35 | 0.768 | 0.544–0.952 | 0.92 | 0.70 | 0.81 | 0.1608 | 0.2044 |
+| LN, Cohort 2 → 3 | 28 | 35 | 0.748 | 0.516–0.952 | 0.80 | 0.50 | 0.65 | 0.1680 | 0.2092 |
+| FMAC, Cohorts 1+2 → 3 | 56 | 35 | 0.744 | 0.544–0.9161 | 0.68 | 0.60 | 0.64 | 0.2068 | 0.2044 |
+| FMAC, Cohort 2 → 3 | 28 | 35 | 0.676 | 0.4799–0.852 | 0.64 | 0.40 | 0.52 | 0.2323 | 0.2092 |
+| TEX, Cohorts 1+2 → 3 | 56 | 35 | 0.532 | 0.3119–0.740 | 0.84 | 0.20 | 0.52 | 0.2864 | 0.2044 |
+| TEX, Cohort 2 → 3 | 28 | 35 | 0.480 | 0.264–0.700 | 0.68 | 0.30 | 0.49 | 0.2664 | 0.2092 |
 
-**Interpretation:** LN had the highest observed holdout AUC; its confidence interval is wide and its Brier score did not improve on the prevalence baseline. The small locked holdout and weak calibration mean this remains exploratory. TEX was near chance. The Cohort-2-only split is a same-timepoint sensitivity analysis with only 28 training patients, not independent external validation.
+**Interpretation:** LN had the highest observed locked-holdout AUC; its confidence interval is wide despite a lower Brier score than the training-prevalence baseline in this execution. This is not a full calibration assessment. FMAC is weaker and its Brier scores are close to or worse than the prevalence baseline. TEX is near chance. The holdout has only 35 patients, and Cohort 3 is a within-study holdout, not proof of multi-centre external validity.
 
 ## 4. Implemented safeguards
 
@@ -136,7 +143,7 @@ The new workflow ran successfully in GitHub Actions:
 
 | Item | Owner/action | Status |
 |---|---|---|
-| Run and inspect the new GSE325315 CI evaluation | CellForge engineering | Completed; CI run 50064016026 successful; aggregate results committed |
+| Run and inspect the new GSE325315 CI evaluation | CellForge engineering | Completed; version-aware CI run 50064642711 job successful; current metrics and artifact digest committed |
 | Audit public CD19 study supplements and exact per-patient mapping | CellForge engineering | Pending |
 | Request additional CD19 quantitative flow/IHC data | Corresponding author / institution | External approval required |
 | Prepare and submit Kite IPD request for the 580/203 cohort | Qualified researcher and statistician | Package preparation possible; submission/approval external |
