@@ -31,7 +31,7 @@ def register_model(
     version: str,
     file: str,
     metrics: dict,
-    algorithm: str = "random_forest",
+    algorithm: str = "standardized_logistic_regression",
     promote: bool = True,
     model_dir: str | Path | None = None,
 ) -> dict:
