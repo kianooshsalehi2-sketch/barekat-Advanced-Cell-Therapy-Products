@@ -62,7 +62,7 @@ def evaluate(
         raise HTTPException(status_code=404, detail="Dataset not found")
     if path.stat().st_size > MAX_DATASET_BYTES:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="Dataset exceeds the maximum permitted size",
         )
     try:
@@ -71,7 +71,7 @@ def evaluate(
         raise HTTPException(status_code=422, detail="Dataset is not a valid CSV file") from None
     if len(frame) > MAX_DATASET_ROWS:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="Dataset exceeds the maximum permitted row count",
         )
     return EvaluationResponse(**evaluate_response_model(frame))
