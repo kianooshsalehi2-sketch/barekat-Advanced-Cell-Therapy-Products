@@ -211,6 +211,9 @@ def test_staging_rejects_development_security_defaults():
         redis_url="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/0",
         celery_broker_url="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/1",
         celery_result_backend="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/2",
+        phi_encryption_enabled=True,
+        phi_encryption_active_key_id="test-1",
+        phi_encryption_keys_json='{"test-1":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}',
     )
 
 
