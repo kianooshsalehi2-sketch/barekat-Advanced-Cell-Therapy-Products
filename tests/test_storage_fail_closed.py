@@ -26,7 +26,7 @@ def _settings(tmp_path, app_env):
         "local_storage_dir": str(tmp_path),
         "storage_backend": "s3",
     }
-    if app_env == "production":
+    if app_env in {"staging", "production"}:
         values.update(
             {
                 "secret_key": "s" * 48,
