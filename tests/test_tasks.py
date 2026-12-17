@@ -11,6 +11,8 @@ import barekat_cell_therapy.tasks as task_module
 from barekat_cell_therapy.models.patient import BatchJob
 from barekat_cell_therapy.models.project import Project
 from barekat_cell_therapy.models.workspace import Workspace
+from barekat_cell_therapy.schemas import SimulationRequest
+from barekat_cell_therapy.services import therapy as therapy_service
 
 
 def test_integration_smoke_task_returns_json_safe_payload() -> None:
@@ -90,3 +92,16 @@ def test_batch_task_fails_closed_when_project_is_archived(monkeypatch):
     assert "archived" in job.results_json
     assert db.closed
     assert db.commits == 1
+
+
+
+def test_missing_patient_error_does_not_echo_identifier(monkeypatch):
+    identifier = "SENSITIVE-PATIENT-ID-DO-NOT-LOG"
+    monkeypatch.setattr(therapy_service, "get_patient", lambda *args, **kwargs: None)
+
+    payload = SimulationRequest(patient_id=identifier, design_id="DESIGN_TEST")
+
+    with pytest.raises(ValueError, match="Patient not found in the requested project") as error:
+        therapy_service.run_simulation(object(), payload, project_id="PRJ_TEST")
+
+    assert identifier not in str(error.value)
