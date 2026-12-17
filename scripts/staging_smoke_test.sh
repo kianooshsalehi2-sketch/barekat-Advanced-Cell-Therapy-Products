@@ -180,4 +180,5 @@ print("S3 OBJECT ROUND-TRIP PASS:", sorted(keys))
 PY
 
 "${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=10
+bash scripts/operational_recovery_check.sh
 "${COMPOSE[@]}" ps
