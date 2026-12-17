@@ -1914,7 +1914,7 @@
       "late_neutropenic_icaht_count": 103,
       "data_in_repository": false,
       "metadata_in_repository": false,
-      "status": "publication_only_patient_level_access_unverified_intermitten_landmark_labs",
+      "status": "publication_only_patient_level_access_unverified_intermitttent_landmark_labs",
       "permitted_use": "Candidate for a separate late neutropenia/overall cytopenia research track only after approved patient-level access. Not a T-ICAHT validation cohort: the article explicitly states granular platelet counts were insufficient to assess thrombocytopenic ICAHT.",
       "quality_gates": [
         "The study includes 444 patients across eight centers; 307 had complete hematologic data and 103 met the authors' EHA/EBMT late neutropenic ICAHT definition.",
@@ -1926,7 +1926,7 @@
       ],
       "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13584100/",
       "publication_doi": "10.1182/bloodadvances.2026019953",
-      "geo_url": "https://pubmed.ncbi.nlm.nih.gov/42341321/"
+      "data_access": "Individual-level data access terms were not established from the publication review; request through the Cell Therapy Consortium via an authorized PI and institutional approvals."
     },
     {
       "accession": "IRAJIZAD_PREINFUSION_PROTEOMICS_CRS_ICANS_98_2026",
@@ -1958,7 +1958,7 @@
       ],
       "publication_url": "https://www.medrxiv.org/content/10.64898/2026.03.29.26349664v2.full",
       "publication_doi": "10.64898/2026.03.29.26349664",
-      "geo_url": "https://pubmed.ncbi.nlm.nih.gov/41959837/"
+      "data_access": "Preprint states raw proteomics data are available from the corresponding author on reasonable request and planned for PRIDE deposition at publication. CellForge has not obtained the files."
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",

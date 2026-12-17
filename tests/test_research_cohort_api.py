@@ -63,6 +63,9 @@ def test_cell_therapy_consortium_late_cytopenia_candidate_is_not_ticaht_validati
     assert cohort["metadata_in_repository"] is False
     assert "not a t-icaht validation cohort" in cohort["permitted_use"].lower()
     assert any("granular platelet" in gate.lower() for gate in cohort["quality_gates"])
+    assert cohort["patient_count"] == 444
+    assert cohort["complete_hematology_count"] == 307
+    assert cohort["late_neutropenic_icaht_count"] == 103
 
 
 def test_proteomics_preprint_candidate_is_separate_and_not_acquired() -> None:
@@ -78,6 +81,9 @@ def test_proteomics_preprint_candidate_is_separate_and_not_acquired() -> None:
     assert cohort["metadata_in_repository"] is False
     assert "preprint" in cohort["source_type"].lower()
     assert cohort["reported_external_auc"] == {"CRS": 0.76, "ICANS": 0.67}
+    assert "reasonable request" in cohort["data_access"].lower()
+    assert cohort["discovery_cohort_count"] == 39
+    assert cohort["test_cohort_count"] == 59
     assert any("serum" in gate.lower() and "plasma" in gate.lower() for gate in cohort["quality_gates"])
 
 

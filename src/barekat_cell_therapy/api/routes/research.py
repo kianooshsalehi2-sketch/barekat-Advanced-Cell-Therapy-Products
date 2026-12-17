@@ -74,6 +74,14 @@ PUBLIC_FIELDS = (
     "permitted_use",
     "quality_gates",
     "public_files_inventory",
+    "patient_count",
+    "complete_hematology_count",
+    "late_neutropenic_icaht_count",
+    "discovery_cohort_count",
+    "test_cohort_count",
+    "reported_external_auc",
+    "product_code_mapping",
+    "data_access",
 )
 
 
