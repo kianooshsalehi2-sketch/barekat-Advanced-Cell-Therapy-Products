@@ -22,6 +22,11 @@ from barekat_cell_therapy.services.audit import write_audit
 
 router = APIRouter()
 
+# Constant-cost verifier used for unknown accounts and malformed stored hashes.
+_DUMMY_PASSWORD_HASH = hash_password(
+    "cellforge-invalid-login-dummy-password", salt="cellforge-auth-dummy-salt"
+)
+
 
 @router.post("/auth/register", response_model=UserResponse, status_code=201)
 def register(
@@ -76,7 +81,12 @@ def register(
 def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
-    if user is None or not user.is_active or not verify_password(payload.password, user.hashed_password):
+    candidate_hash = user.hashed_password if user is not None else _DUMMY_PASSWORD_HASH
+    password_valid = verify_password(payload.password, candidate_hash)
+    if not password_valid and candidate_hash != _DUMMY_PASSWORD_HASH:
+        # Pad invalid/malformed stored hashes so account existence is harder to infer by timing.
+        verify_password(payload.password, _DUMMY_PASSWORD_HASH)
+    if user is None or not user.is_active or not password_valid:
         # Record failed authentication without persisting the submitted email/password or IP.
         write_audit(
             db, "auth.login_failed", "auth", actor_id=None,
