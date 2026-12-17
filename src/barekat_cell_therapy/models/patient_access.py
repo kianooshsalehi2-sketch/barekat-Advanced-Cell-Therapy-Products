@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from barekat_cell_therapy.core.database import Base
@@ -12,6 +12,7 @@ class PatientAccess(Base):
     __tablename__ = "patient_access"
     __table_args__ = (
         UniqueConstraint("patient_id", "user_id", name="uq_patient_access_patient_user"),
+        CheckConstraint("permission IN ('read', 'manage')", name="ck_patient_access_permission"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
