@@ -20,7 +20,7 @@ def create_design(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> CarDesignResponse:
-    require_patient_access(db, user, payload.patient_id)
+    require_patient_access(db, user, payload.patient_id, 'manage')
     try:
         return therapy.create_car_design(db, payload, actor_id=user.user_id if user else None)
     except ValueError:
