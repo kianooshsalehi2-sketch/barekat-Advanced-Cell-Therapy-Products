@@ -32,8 +32,7 @@ def run_system_check(model_dir: str, workdir: str) -> dict:
         "METRICS_ENABLED": "true",
         "LOG_LEVEL": "WARNING",
     }
-    # nosec B603 - fixed interpreter/module arguments, no shell, and no caller-controlled command.
-    proc = subprocess.run(
+    proc = subprocess.run(  # nosec B603 - fixed argv, no shell, no request-derived arguments.
         [sys.executable, "-m", "barekat_cell_therapy.validation.system_check"],
         env=env,
         capture_output=True,
