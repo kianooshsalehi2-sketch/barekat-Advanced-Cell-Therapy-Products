@@ -43,7 +43,7 @@ This document distinguishes verified automated controls from controls that still
 - **Audit rows are database records, not tamper-evident/WORM records.** For regulated operation, export to a separately administered immutable log sink and prove retention, access separation, clock integrity and restore procedures.
 - **No independent third-party penetration test has been performed by this CI.** Static analysis, dependency scanning, adversarial unit tests and staging black-box tests do not establish the absence of exploitable vulnerabilities. Commission an independent scoped test before production/PHI use.
 - **No complete TLS, network segmentation, host hardening, backup/restore or disaster-recovery assessment is implied by these repository tests.** Verify those on the actual deployment environment. Backups and exports must be encrypted and restore-tested with the required historical keyring.
-- Rate-limit client identification uses the direct peer address and intentionally does not trust arbitrary `X-Forwarded-For`. Configure a known trusted reverse proxy and a verified client-IP forwarding strategy before placing the API behind a proxy; do not enable blanket trust of client-supplied forwarding headers.
+- Rate-limit client identification uses the direct peer address by default. `X-Forwarded-For` is considered only when the immediate peer belongs to an explicitly configured `TRUSTED_PROXY_IPS` CIDR; forwarded chains are resolved right-to-left and invalid chains fall back to the direct peer. The reverse proxy must overwrite or safely append the header. Do not configure broad or internet-routable trust networks.
 
 ## Release decision
 
