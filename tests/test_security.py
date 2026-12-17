@@ -59,8 +59,8 @@ def test_staging_object_storage_fails_closed(monkeypatch, tmp_path):
         storage_backend="s3",
         s3_access_key="test-minio-user",
         s3_secret_key="m" * 48,
-        database_url="postgresql+psycopg2://cellforge:pass@postgres:5432/cellforge",
-        redis_url="redis://redis:6379/0",
+        database_url="postgresql+psycopg2://cellforge:pppppppppppppppppppppppppppppppppppppppppppppppp@postgres:5432/cellforge",
+        redis_url="redis://:rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr@redis:6379/0",
         local_storage_dir=str(tmp_path),
     )
     monkeypatch.setattr(storage_module, "get_settings", lambda: settings)
