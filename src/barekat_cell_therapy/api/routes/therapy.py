@@ -159,7 +159,7 @@ def get_job(
         if not patient_ids:
             raise HTTPException(status_code=403, detail="Legacy batch job has no verifiable patient scope")
         for patient_id in patient_ids:
-            require_patient_access(db, user, patient_id, 'manage')
+            require_patient_access(db, user, patient_id, 'read')
     results = []
     if job.results_json:
         try:
