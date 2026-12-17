@@ -1,7 +1,7 @@
 # CellForge Isolated Staging DAST and TCP Surface Scan
 
 ## Scope and safety
-This check is executed only inside the ephemeral GitHub Actions runner created for the repository workflow. The staging Compose stack uses synthetic records and randomized ephemeral credentials. The scanner target is fixed to `http://127.0.0.1:8000`; the Nmap target is fixed to `127.0.0.1` and TCP port `8000`. No user production host, public IP, or third-party system is scanned, and no external tester is granted access.
+This check is executed only inside the ephemeral GitHub Actions runner created for the repository workflow. The staging Compose stack uses synthetic records and randomized ephemeral credentials. The passive ZAP target is fixed to `http://127.0.0.1:8000/api/v1/health/ready`, a known HTTP 200 readiness route. The Nmap target is fixed to `127.0.0.1` and TCP port `8000`. No user production host, public IP, or third-party system is scanned, and no external tester is granted access.
 
 ## Checks
 - OWASP ZAP Baseline Scan (`zap-baseline.py`): passive baseline checks against the locally running API; JSON and HTML reports are written under `artifacts/security-dast/`.
