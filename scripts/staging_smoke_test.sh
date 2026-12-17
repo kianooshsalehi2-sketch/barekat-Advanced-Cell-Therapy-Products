@@ -79,6 +79,7 @@ RESPONSE_MODEL=response_predictor_v2.pkl
 EOF
 
 "${COMPOSE[@]}" config --quiet
+"${COMPOSE[@]}" run --rm --no-deps api python -c "from barekat_cell_therapy.core.config import get_settings; s=get_settings(); assert s.s3_access_key == \"cellforge\"; assert len(s.s3_secret_key) >= 32; assert s.phi_encryption_enabled; print(\"STAGING SETTINGS PREFLIGHT PASS: explicit non-default S3 and PHI settings\")"
 "${COMPOSE[@]}" build api worker
 mkdir -p "$STAGING_DATA_DIR/raw" "$STAGING_DATA_DIR/models"
 "${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv
