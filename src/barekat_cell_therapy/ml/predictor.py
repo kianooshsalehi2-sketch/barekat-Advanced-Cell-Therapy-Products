@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+import hashlib
+import hmac
 import math
+import re
 
 import joblib
 import pandas as pd
@@ -79,12 +82,47 @@ def features_from_patient(
     return features
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 @lru_cache
 def load_response_model(model_file: str | None = None) -> dict | None:
     settings = get_settings()
-    path = Path(settings.model_path) / (model_file or settings.response_model)
-    if not path.exists():
+    filename = model_file or settings.response_model
+    if settings.app_env in {"staging", "production"} and filename != settings.response_model:
+        raise RuntimeError("Deployment may load only the configured model artifact")
+
+    path = Path(settings.model_path) / filename
+    if not path.is_file():
         return None
+
+    if settings.app_env in {"staging", "production"}:
+        expected_version = Path(settings.response_model).stem.rsplit("_", 1)[-1]
+        registry = load_registry()
+        matches = [
+            entry for entry in registry.get("versions", [])
+            if entry.get("version") == expected_version
+        ]
+        if len(matches) != 1:
+            raise RuntimeError("Model registry must contain exactly one configured model version")
+        entry = matches[0]
+        expected_digest = entry.get("artifact_sha256")
+        if (
+            entry.get("file") != settings.response_model
+            or not isinstance(expected_digest, str)
+            or not re.fullmatch(r"[a-fA-F0-9]{64}", expected_digest)
+        ):
+            raise RuntimeError("Model registry is missing a valid artifact integrity record")
+        actual_digest = _sha256_file(path)
+        if not hmac.compare_digest(actual_digest.lower(), expected_digest.lower()):
+            raise RuntimeError("Model artifact SHA-256 does not match the trusted registry record")
+
+    # Joblib/pickle deserialization can execute code; never load unverified production artifacts.
     return joblib.load(path)
 
 
