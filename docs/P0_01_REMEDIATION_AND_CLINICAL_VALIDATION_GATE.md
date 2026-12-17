@@ -48,7 +48,7 @@ The validator rejects:
 - RNA-seq or IHC values used as flow-cytometry values;
 - post-infusion samples;
 - generic CARv1/v2/v3 simulator labels;
-- missing measurements, repeated patient rows, invalid units or undefined endpoints;
+- missing measurements, repeated patient rows, inconsistent source-defined units or undefined endpoints;
 - external cohorts that share patients, source studies or centers with development data.
 
 The validator checks schema eligibility only. It does not fit a model, calculate validation metrics, grant data permission or establish clinical validity. Its tests use synthetic schema fixtures strictly to test rejection/acceptance logic; they are not clinical evidence.
