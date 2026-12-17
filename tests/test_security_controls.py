@@ -387,7 +387,9 @@ def test_unknown_login_uses_dummy_password_verifier(monkeypatch):
         checked_hashes.append(password_hash)
         return False
 
+    padding = []
     monkeypatch.setattr(auth, "verify_password", verify_spy)
+    monkeypatch.setattr(auth, "burn_password_work", lambda password, iterations: padding.append(iterations))
     monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
 
     with pytest.raises(HTTPException) as exc:
@@ -395,6 +397,7 @@ def test_unknown_login_uses_dummy_password_verifier(monkeypatch):
 
     assert exc.value.status_code == 401
     assert checked_hashes == [auth._DUMMY_PASSWORD_HASH]
+    assert padding == [400_000]
 
 
 def test_wrong_password_for_existing_account_is_not_double_hashed(monkeypatch):
@@ -419,9 +422,10 @@ def test_wrong_password_for_existing_account_is_not_double_hashed(monkeypatch):
         def query(self, model):
             return Query()
 
+    padding = []
     monkeypatch.setattr(auth, "verify_password",
                         lambda password, value: checked_hashes.append(value) or False)
-    monkeypatch.setattr(auth, "password_hash_is_well_formed", lambda value: True)
+    monkeypatch.setattr(auth, "burn_password_work", lambda password, iterations: padding.append(iterations))
     monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
 
     with pytest.raises(HTTPException) as exc:
@@ -429,6 +433,7 @@ def test_wrong_password_for_existing_account_is_not_double_hashed(monkeypatch):
 
     assert exc.value.status_code == 401
     assert checked_hashes == [stored_hash]
+    assert padding == [400_000]
 
 
 def test_malformed_stored_hash_uses_dummy_timing_padding(monkeypatch):
@@ -452,16 +457,55 @@ def test_malformed_stored_hash_uses_dummy_timing_padding(monkeypatch):
         def query(self, model):
             return Query()
 
+    padding = []
     monkeypatch.setattr(auth, "verify_password",
                         lambda password, value: checked_hashes.append(value) or False)
-    monkeypatch.setattr(auth, "password_hash_is_well_formed", lambda value: False)
+    monkeypatch.setattr(auth, "burn_password_work", lambda password, iterations: padding.append(iterations))
     monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
 
     with pytest.raises(HTTPException) as exc:
         auth.login(UserLogin(email="broken@example.test", password="wrong-password"), FakeDB())
 
     assert exc.value.status_code == 401
-    assert checked_hashes == ["corrupted-hash", auth._DUMMY_PASSWORD_HASH]
+    assert checked_hashes == ["corrupted-hash"]
+    assert padding == [1_000_000]
+
+
+def test_legacy_password_login_failure_is_padded_to_common_kdf_budget(monkeypatch):
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api.routes import auth
+    from barekat_cell_therapy.schemas import UserLogin
+
+    legacy_hash = "legacy-salt$" + "a" * 64
+    account = SimpleNamespace(
+        hashed_password=legacy_hash, is_active=True, user_id="USR_LEGACY", role="viewer"
+    )
+    checked_hashes = []
+    padding = []
+
+    class Query:
+        def filter(self, *args, **kwargs):
+            return self
+
+        def first(self):
+            return account
+
+    class FakeDB:
+        def query(self, model):
+            return Query()
+
+    monkeypatch.setattr(auth, "verify_password",
+                        lambda password, value: checked_hashes.append(value) or False)
+    monkeypatch.setattr(auth, "burn_password_work",
+                        lambda password, iterations: padding.append(iterations))
+    monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
+
+    with pytest.raises(HTTPException) as exc:
+        auth.login(UserLogin(email="legacy@example.test", password="wrong-password"), FakeDB())
+
+    assert exc.value.status_code == 401
+    assert checked_hashes == [legacy_hash]
+    assert padding == [880_000]
 
 
 def test_rate_limit_cannot_be_bypassed_by_changing_patient_ids():
