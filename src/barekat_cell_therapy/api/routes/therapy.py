@@ -23,6 +23,7 @@ from barekat_cell_therapy.schemas import (
 )
 from barekat_cell_therapy.services import therapy
 from barekat_cell_therapy.services.exceptions import ResourceConflictError
+from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.services.patient_access import require_patient_access
 
 router = APIRouter()
@@ -57,6 +58,10 @@ def get_simulation(
     if row is None:
         raise HTTPException(status_code=404, detail="Simulation not found")
     require_patient_access(db, user, row.patient_id)
+    write_audit(
+        db, "simulation.read", "simulation", simulation_id,
+        actor_id=user.user_id if user else None,
+    )
     return therapy.simulation_to_response(row)
 
 
@@ -175,6 +180,10 @@ def get_job(
                 raise HTTPException(status_code=500, detail="Stored batch result is invalid") from exc
         elif job.status != "failed":
             raise HTTPException(status_code=500, detail="Stored batch result is invalid")
+    write_audit(
+        db, "batch_job.read", "batch_job", job.job_id,
+        actor_id=user.user_id if user else None,
+    )
     return BatchJobResponse(
         job_id=job.job_id,
         job_type=job.job_type,
