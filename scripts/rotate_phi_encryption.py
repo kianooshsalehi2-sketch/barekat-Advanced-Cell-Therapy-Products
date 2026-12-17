@@ -79,9 +79,16 @@ def rotate_database(apply: bool) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="rewrite ciphertext using the active key")
+    parser.add_argument(
+        "--confirm-recoverable-backup",
+        action="store_true",
+        help="confirm a recoverable database/object snapshot or bucket versioning exists",
+    )
     parser.add_argument("--local-root", help="rotate local JSON objects instead of S3 objects")
     args = parser.parse_args()
 
+    if args.apply and not args.confirm_recoverable_backup:
+        raise SystemExit("--apply requires --confirm-recoverable-backup after verifying a recoverable snapshot")
     settings = get_settings()
     if not settings.phi_encryption_enabled:
         raise SystemExit("PHI_ENCRYPTION_ENABLED and a valid keyring are required")
