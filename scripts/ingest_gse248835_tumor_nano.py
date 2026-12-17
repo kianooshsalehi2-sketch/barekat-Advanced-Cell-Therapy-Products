@@ -111,6 +111,59 @@ def parse_series_soft(path: Path, expected_features: int | None = EXPECTED_FEATU
         raise ValueError(f"Expected {expected_features} features, observed {len(features)}")
     return samples, features
 
+def parse_series_matrix(path: Path, expected_features: int | None = EXPECTED_FEATURES):
+    """Parse legacy GEO series-matrix fixtures; production intake uses family SOFT."""
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace", newline="") as stream:
+        lines = stream.read().splitlines()
+    metadata_rows = {}
+    table_lines = []
+    in_table = False
+    for line in lines:
+        if line == "!series_matrix_table_begin":
+            in_table = True
+            continue
+        if line == "!series_matrix_table_end":
+            in_table = False
+            continue
+        if in_table:
+            table_lines.append(line)
+        elif line.startswith("!Sample_"):
+            cells = next(_rows_from_tsv_text(line))
+            if len(cells) >= 2:
+                metadata_rows.setdefault(cells[0], []).append(cells[1:])
+    accessions = (metadata_rows.get("!Sample_geo_accession") or [[]])[0]
+    if not accessions:
+        raise ValueError("Series matrix missing sample accessions")
+    samples = [{"geo_accession": accession.strip().strip('"')} for accession in accessions]
+    for key, rows in metadata_rows.items():
+        normalized_key = key[len("!Sample_"):]
+        values_list = rows
+        for row_idx, values in enumerate(values_list):
+            if len(values) != len(samples):
+                raise ValueError(f"metadata has {len(values)} values for {len(samples)} samples")
+            for sample, value in zip(samples, values):
+                val = value.strip().strip('"')
+                if normalized_key == "characteristics_ch1" and ":" in val:
+                    characteristic, characteristic_value = val.split(":", 1)
+                    sample[re.sub(r"[^a-z0-9]", "", characteristic.lower())] = characteristic_value.strip()
+                else:
+                    sample[re.sub(r"[^a-z0-9]", "", normalized_key.lower())] = val
+    table = list(_rows_from_tsv_text("\\n".join(table_lines)))
+    if len(table) < 2:
+        raise ValueError("Series matrix expression table is empty")
+    header = table[0]
+    if header[0].strip('"') not in {"ID_REF", "ID"} or len(header) != len(samples) + 1:
+        raise ValueError("Expression table columns do not align with sample metadata")
+    features = []
+    for row in table[1:]:
+        if len(row) != len(header):
+            raise ValueError("Malformed expression table row")
+        features.append((row[0].strip('"'), [value.strip('"') for value in row[1:]]))
+    if expected_features is not None and len(features) != expected_features:
+        raise ValueError(f"Expected {expected_features} features, observed {len(features)}")
+    return samples, features
+
+
 def parse_platform_soft(path: Path) -> list[dict[str, str]]:
     with gzip.open(path, "rt", encoding="utf-8", errors="replace") as stream:
         text = stream.read()
