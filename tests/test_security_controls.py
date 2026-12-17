@@ -618,3 +618,88 @@ def test_audit_read_redacts_legacy_details_and_records_audit_access():
     assert len(db.added) == 1
     assert db.added[0].action == "audit.read"
     assert db.added[0].actor_id == "USR_ADMIN"
+
+
+def test_redis_rate_limit_is_shared_between_two_api_instances(monkeypatch):
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware,
+        "get_settings",
+        lambda: SimpleNamespace(
+            app_env="staging",
+            secret_key="CellForgeAppKey2026_7qM9xT4pR2vA",
+            api_prefix="/api/v1",
+        ),
+    )
+
+    class SharedRedis:
+        def __init__(self):
+            self.counts = {}
+
+        async def eval(self, script, key_count, key, window):
+            self.counts[key] = self.counts.get(key, 0) + 1
+            return [self.counts[key], window]
+
+    shared_redis = SharedRedis()
+    apps = []
+    clients = []
+    for _ in range(2):
+        app = FastAPI()
+        app.state.auth_rate_limit_redis = shared_redis
+        app.add_middleware(middleware.AuthRateLimitMiddleware)
+
+        @app.post("/api/v1/auth/login")
+        def login():
+            return {"ok": True}
+
+        apps.append(app)
+        clients.append(TestClient(app))
+
+    for index in range(10):
+        response = clients[index % 2].post("/api/v1/auth/login")
+        assert response.status_code == 200
+    assert clients[0].post("/api/v1/auth/login").status_code == 429
+    assert len(shared_redis.counts) == 1
+
+
+def test_client_cannot_evade_ip_limit_by_spoofing_forwarded_for():
+    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+
+    app = FastAPI()
+    app.add_middleware(AuthRateLimitMiddleware)
+
+    @app.post("/api/v1/auth/login")
+    def login():
+        return {"ok": True}
+
+    client = TestClient(app)
+    for index in range(10):
+        response = client.post(
+            "/api/v1/auth/login",
+            headers={"X-Forwarded-For": f"198.51.100.{index + 1}"},
+        )
+        assert response.status_code == 200
+    assert client.post(
+        "/api/v1/auth/login",
+        headers={"X-Forwarded-For": "203.0.113.99"},
+    ).status_code == 429
+
+
+def test_validation_error_never_reflects_submitted_patient_identifier():
+    from barekat_cell_therapy.api.main import create_app
+
+    sentinel = "PHI-SECRET-CANARY-DO-NOT-REFLECT"
+    response = TestClient(create_app()).post(
+        "/api/v1/patients/",
+        json={
+            "patient_id": sentinel,
+            "hla_profile": [],
+            "antigen_expression": [
+                {"antigen": "CD19", "expression_pct": 1000}
+            ],
+        },
+    )
+    assert response.status_code == 422
+    assert sentinel not in response.text
+    assert "input" not in response.json()["detail"][0]
