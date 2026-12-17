@@ -23,7 +23,12 @@ def main() -> None:
     for cohort_name, cohort in report["model"]["cohorts"].items():
         print(f"\nDIAGNOSTICS [{cohort_name}] n={cohort['n']} prevalence={cohort['prevalence']}")
         for car_type, auc in sorted(cohort["subgroup_auc"].items()):
-            print(f"  CAR subgroup {car_type}: ROC-AUC={auc}")
+            counts = cohort["subgroup_counts"][car_type]
+            print(
+                f"  CAR subgroup {car_type}: ROC-AUC={auc} "
+                f"n={counts['n']} responders={counts['responders']} "
+                f"non_responders={counts['non_responders']}"
+            )
         print(f"  calibration ECE={cohort['ece']} Brier-minus-baseline={cohort['brier_minus_baseline']}")
 
     ok = report["evaluation"]["all_passed"]
