@@ -162,6 +162,21 @@ jobs:
             data/real/candidate_studies.json
           retention-days: 90
 
+      - name: Evaluate locked Haradhvala PBMC shared-feature transfer baseline
+        run: >-
+          python scripts/validate_haradhvala_external_baseline.py
+          --training-data data/real/GSE267097/250126_Features_for_model.csv
+          --validation-data data/real/Haradhvala/haradvala_cell_type_abundance_by_response.csv
+          --output data/real/Haradhvala/derived/haradhvala_pbmc_transfer_report.json
+          --bootstrap-iterations 5000
+
+      - name: Upload Haradhvala research-only external transfer evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: haradhvala-pbmc-transfer-evaluation
+          path: data/real/Haradhvala/derived/
+          retention-days: 90
+
       - name: Reconcile GSE325315 subjects and evaluate locked Cohort 3 holdout
         run: python scripts/train_gse325315_cfrna_baseline.py --data-dir data/real/GSE325315 --output-dir data/real/GSE325315 --bootstrap-iterations 2000 --save-model
 
