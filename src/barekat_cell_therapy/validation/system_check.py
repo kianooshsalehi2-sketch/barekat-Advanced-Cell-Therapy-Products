@@ -82,6 +82,13 @@ def main() -> None:
         )
     else:
         viewer_grant = scientist_grant = None
+    grant_diagnostics = {
+        "patient_create_status": patient_created.status_code,
+        "viewer_grant_status": viewer_grant.status_code if viewer_grant is not None else None,
+        "scientist_grant_status": scientist_grant.status_code if scientist_grant is not None else None,
+        "viewer_grant_detail": viewer_grant.json() if viewer_grant is not None else None,
+        "scientist_grant_detail": scientist_grant.json() if scientist_grant is not None else None,
+    }
     bad_antigen = {
         "patient_id": "X",
         "antigen_expression": [{"antigen": "CD19", "expression_pct": 500}],
@@ -193,6 +200,7 @@ def main() -> None:
         json.dumps(
             {
                 "rbac_checks": checks,
+                "grant_diagnostics": grant_diagnostics,
                 "rbac_pass_fraction": sum(checks.values()) / len(checks),
                 "n_plans": n,
                 "success_rate": ok / n,
