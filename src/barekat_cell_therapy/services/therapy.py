@@ -192,6 +192,10 @@ def run_simulation(
     design_row = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id).first()
     if design_row is None:
         raise ValueError(f"CAR design not found: {payload.design_id}")
+    if design_row.patient_id != payload.patient_id:
+        from barekat_cell_therapy.services.exceptions import ResourceConflictError
+
+        raise ResourceConflictError("CAR design does not belong to the requested patient")
 
     result = simulate_therapy(
         patient_id=payload.patient_id,
@@ -344,6 +348,10 @@ def create_protocol(
     design_row = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id).first()
     if design_row is None:
         raise ValueError(f"CAR design not found: {payload.design_id}")
+    if design_row.patient_id != payload.patient_id:
+        from barekat_cell_therapy.services.exceptions import ResourceConflictError
+
+        raise ResourceConflictError("CAR design does not belong to the requested patient")
 
     protocol = generate_protocol(
         patient_id=payload.patient_id,
