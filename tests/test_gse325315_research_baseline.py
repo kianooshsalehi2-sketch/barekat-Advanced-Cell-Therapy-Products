@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 
@@ -48,7 +49,7 @@ def test_bootstrap_auc_interval_is_reproducible_and_ordered():
     assert 0.0 <= first[0] <= first[1] <= 1.0
 
 
-def test_holdout_evaluation_keeps_cohort_three_out_of_training():
+def test_holdout_evaluation_keeps_cohort_three_out_of_training_and_saves_research_model(tmp_path):
     rng = np.random.default_rng(42)
     genes = [f"ENSG_TEST_{i}" for i in range(8)]
     train_n, test_n = 40, 20
@@ -68,7 +69,10 @@ def test_holdout_evaluation_keeps_cohort_three_out_of_training():
         "cohort": ["Cohort 1"] * train_n + ["Cohort 3"] * test_n,
         "response": ["R" if value else "NR" for value in np.r_[y_train, y_test]],
     })
-    result = MODULE.evaluate(expression, metadata, genes, ("Cohort 1",))
+    artifact_path = tmp_path / "ln_model.joblib"
+    result = MODULE.evaluate(
+        expression, metadata, genes, ("Cohort 1",), model_artifact_path=artifact_path
+    )
     assert result["train_cohorts"] == ["Cohort 1"]
     assert result["test_cohort"] == "Cohort 3"
     assert result["train_n"] == train_n
@@ -78,3 +82,13 @@ def test_holdout_evaluation_keeps_cohort_three_out_of_training():
     assert result["clinical_use_allowed"] is False
     assert result["treatment_decision_support_allowed"] is False
     assert 0.0 <= result["roc_auc"] <= 1.0
+    assert artifact_path.exists() and artifact_path.stat().st_size > 0
+    assert result["model_artifact"]["sha256"]
+    bundle = joblib.load(artifact_path)
+    assert bundle["feature_columns"] == genes
+    assert bundle["training_cohorts"] == ["Cohort 1"]
+    assert bundle["holdout_cohort_excluded_from_fit_and_tuning"] == "Cohort 3"
+    assert bundle["governance"]["research_only"] is True
+    assert bundle["governance"]["clinical_use_allowed"] is False
+    assert bundle["governance"]["treatment_decision_support_allowed"] is False
+    assert bundle["governance"]["cellforge_v2_validation"] is False
