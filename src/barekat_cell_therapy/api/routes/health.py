@@ -7,6 +7,8 @@ from barekat_cell_therapy import __version__
 from barekat_cell_therapy.core.database import engine
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.ml.predictor import load_response_model
+from barekat_cell_therapy.ml.governance import model_governance
+from barekat_cell_therapy.ml.registry import load_registry
 from barekat_cell_therapy.core.storage import get_storage
 from barekat_cell_therapy.schemas import HealthResponse
 
@@ -22,7 +24,10 @@ def _check_model() -> str:
             return "unavailable"
         actual_version = bundle.get("metrics", {}).get("model_version")
         expected_version = settings.response_model.rsplit("_", 1)[-1].removesuffix(".pkl")
-        return "healthy" if actual_version == expected_version else "version_mismatch"
+        if actual_version != expected_version:
+            return "version_mismatch"
+        governance = model_governance(load_registry(), version=actual_version)
+        return "healthy" if governance["clinical_use_allowed"] else "research_only"
     except Exception:
         return "unhealthy"
 
@@ -60,9 +65,14 @@ def readiness(response: Response) -> dict:
     model_status = _check_model()
     storage_status = _check_storage()
     strict_services = settings.app_env in {"staging", "production"}
+    model_ready = (
+        model_status == "healthy"
+        if settings.app_env == "production"
+        else model_status in {"healthy", "research_only"} or not strict_services
+    )
     healthy = (
         db_status == "healthy"
-        and (model_status == "healthy" or not strict_services)
+        and model_ready
         and (storage_status in {"healthy", "local"} or not strict_services)
     )
     overall = "healthy" if healthy else "unhealthy"
@@ -86,9 +96,14 @@ def health_check(response: Response) -> HealthResponse:
     model_status = _check_model()
     storage_status = _check_storage()
     strict_services = settings.app_env in {"staging", "production"}
+    model_ready = (
+        model_status == "healthy"
+        if settings.app_env == "production"
+        else model_status in {"healthy", "research_only"} or not strict_services
+    )
     healthy = (
         db_status == "healthy"
-        and (model_status == "healthy" or not strict_services)
+        and model_ready
         and (storage_status in {"healthy", "local"} or not strict_services)
     )
     overall = "healthy" if healthy else "unhealthy"
