@@ -453,3 +453,49 @@ def test_storage_service_rejects_path_traversal_and_unapproved_namespaces(tmp_pa
             service.download_bytes(invalid_key)
 
     assert not (tmp_path.parent / "escape.json").exists()
+
+
+def test_local_storage_rejects_symlink_escape_and_symlink_leaf(tmp_path, monkeypatch):
+    from barekat_cell_therapy.core import storage
+
+    cfg = SimpleNamespace(
+        phi_encryption_enabled=True,
+        phi_encryption_active_key_id="storage-key",
+        phi_encryption_keys_json=(
+            '{"storage-key":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}'
+        ),
+        storage_backend="local",
+        app_env="development",
+        local_storage_dir=str(tmp_path / "storage"),
+        s3_bucket="cellforge-test",
+        s3_endpoint="http://unused",
+        s3_access_key="unused",
+        s3_secret_key="unused",
+        s3_region="us-east-1",
+    )
+    monkeypatch.setattr(storage, "get_settings", lambda: cfg)
+    service = storage.StorageService()
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    storage_root = Path(cfg.local_storage_dir)
+    storage_root.mkdir()
+
+    (storage_root / "profiles").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ValueError, match="escapes"):
+        service.upload_bytes(b"outside", "profiles/ESCAPE.json")
+    with pytest.raises(ValueError, match="escapes"):
+        service.download_bytes("profiles/ESCAPE.json")
+    assert not (outside / "ESCAPE.json").exists()
+
+    (storage_root / "profiles").unlink()
+    (storage_root / "profiles").mkdir()
+    secret_file = outside / "secret.json"
+    secret_file.write_text("external", encoding="utf-8")
+    (storage_root / "profiles" / "LEAF.json").symlink_to(secret_file)
+
+    with pytest.raises(ValueError, match="symlink"):
+        service.upload_bytes(b"overwrite", "profiles/LEAF.json")
+    with pytest.raises(ValueError, match="symlink"):
+        service.download_bytes("profiles/LEAF.json")
+    assert secret_file.read_text(encoding="utf-8") == "external"
