@@ -9,7 +9,6 @@ import secrets
 import subprocess
 import tempfile
 from pathlib import Path
-from urllib.parse import quote
 
 import boto3
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -18,7 +17,7 @@ from sqlalchemy.engine import make_url
 from barekat_cell_therapy.core.config import get_settings
 
 COMPOSE = ["docker", "compose", "-f", "docker-compose.yml", "-f", "docker-compose.staging.yml"]
-DB_TABLES = ("patients", "car_designs", "simulations", "production_protocols", "users", "audit_logs")
+DB_TABLES = ("patients", "patient_access", "car_designs", "simulations", "production_protocols", "batch_jobs", "users", "audit_logs")
 MAX_OBJECTS = 5000
 
 
@@ -73,7 +72,7 @@ def verify_postgres_restore(key: bytes, backup_dir: Path, db_name: str, db_user:
         )
         run(COMPOSE + [
             "exec", "-T", "postgres", "pg_restore", "-U", db_user, "-d", restore_db,
-            "--no-owner", "--no-acl", "-",
+            "--no-owner", "--no-acl", "--exit-on-error",
         ], input_bytes=restored_dump)
         restored_counts = {table: _pg_count(restore_db, table, db_user) for table in DB_TABLES}
         if original_counts != restored_counts:
@@ -115,11 +114,13 @@ def verify_s3_restore(key: bytes, backup_dir: Path, endpoint: str, access_key: s
     finally:
         restored_keys = [item["Key"] for page in paginator.paginate(Bucket=restore_bucket)
                          for item in page.get("Contents", [])]
-        if restored_keys:
-            client.delete_objects(
-                Bucket=restore_bucket,
-                Delete={"Objects": [{"Key": item} for item in restored_keys], "Quiet": True},
-            )
+        for offset in range(0, len(restored_keys), 1000):
+            batch = restored_keys[offset:offset + 1000]
+            if batch:
+                client.delete_objects(
+                    Bucket=restore_bucket,
+                    Delete={"Objects": [{"Key": item} for item in batch], "Quiet": True},
+                )
         client.delete_bucket(Bucket=restore_bucket)
 
 
