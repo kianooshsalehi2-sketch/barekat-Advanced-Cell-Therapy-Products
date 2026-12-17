@@ -64,6 +64,7 @@ def main() -> None:
 
     pl = _patient_payload(rng, "RBAC_1")
     hc, hv, hs = _hdr(clin["access_token"]), _hdr(evil["access_token"]), _hdr(sci["access_token"])
+    ha = _hdr(admin["access_token"])
     bad_antigen = {
         "patient_id": "X",
         "antigen_expression": [{"antigen": "CD19", "expression_pct": 500}],
@@ -77,7 +78,8 @@ def main() -> None:
         == 201,
         "viewer_can_read": client.get(f"{P}/patients/RBAC_1", headers=hv).status_code == 200,
         "clinician_blocked_from_audit": client.get(f"{P}/audit/", headers=hc).status_code == 403,
-        "scientist_reads_audit": client.get(f"{P}/audit/", headers=hs).status_code == 200,
+        "scientist_blocked_from_audit": client.get(f"{P}/audit/", headers=hs).status_code == 403,
+        "admin_reads_audit": client.get(f"{P}/audit/", headers=ha).status_code == 200,
         "bad_token_rejected": client.get(
             f"{P}/patients/RBAC_1", headers=_hdr("garbage")
         ).status_code
