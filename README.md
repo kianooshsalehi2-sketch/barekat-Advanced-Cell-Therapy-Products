@@ -140,3 +140,10 @@ Run `make validate-toxicity-metadata` after metadata acquisition to verify the I
 Historical CI snapshot (superseded by the current-head evidence below): [run 49559340906](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49559340906) validated source commit `e5ea23893659fe4d1da1d18bfc59dde635ac490c`. At that point the product had not yet passed the later controlled-environment integration gates. The current bounded research-software product acceptance is TRL 4, as documented in [docs/TRL.md](docs/TRL.md) and [the TRL 4 acceptance matrix](docs/trl/TRL4_ACCEPTANCE_MATRIX.md). Biological predictive validity remains exploratory and is not implied by software TRL 4.
 
 The independent validation report contract is documented in [the JSON Schema](data/models/independent_validation_report.schema.json). It requires separate training/external cohorts, zero patient overlap, prespecified acceptance criteria, performance metrics with 95% confidence intervals, and data/code provenance hashes.
+
+
+## Additional research-only toxicity engineering (2026-12-17)
+
+- A non-API T-ICAHT computation utility is available at src/barekat_cell_therapy/research/icaht.py. It operates on de-identified longitudinal platelet data and is tested for thresholds, duration, interpolation, censoring, invalid inputs and incomplete windows.
+- The utility follows the public Shouval Lab README/R-code variant and exposes an unresolved discrepancy with the published table (late-window observation counts and strict versus inclusive thresholds). Hematology adjudication is required; the code is not clinical decision support.
+- A seven-center, 245-patient Dutch CD19/axi-cel hematotoxicity cohort is registered as a controlled-access candidate only. No patient-level data, permission or daily platelet-series availability is claimed.

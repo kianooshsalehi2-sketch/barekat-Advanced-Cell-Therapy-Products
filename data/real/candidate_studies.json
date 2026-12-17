@@ -1869,6 +1869,32 @@
         "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
         "https://www.jci.org/articles/view/207142"
       ]
+    },
+    {
+      "accession": "DEBOER_NETHERLANDS_245_CD19_ICAHT_2025",
+      "role": "independent_external_CD19_LBCL_hematotoxicity_validation_candidate",
+      "source_type": "Population-based multicenter Dutch CAR-T cohort; Blood Advances 2025",
+      "study_title": "Population-based validation of the CAR-HEMATOTOX for hematotoxicity, infections, and survival after CART in R/R LBCL",
+      "population": "245 relapsed/refractory LBCL patients treated with standard-of-care axi-cel across seven adult CAR-T centers in the Netherlands",
+      "assay": "Clinical laboratory and toxicity records; row-level day-relative platelet series not yet verified",
+      "endpoint": "Clinically significant neutropenia, early/late grade >=3 N-ICAHT, severe infection, PFS and OS; T-ICAHT requires separate platelet-record review",
+      "timepoint": "Baseline and post-infusion follow-up; exact CBC collection-day coverage must be requested",
+      "multi_center": true,
+      "patient_count": 245,
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "status": "controlled_access_candidate_patient_level_permission_and_platelet_time_series_unverified",
+      "permitted_use": "Candidate for a separate CD19/LBCL clinical hematotoxicity research-validation track only after lawful access, source reconciliation and locked endpoint review. Not a current CellForge validation cohort.",
+      "quality_gates": [
+        "The publication externally validates CAR-HEMATOTOX in a seven-center population-based cohort; this is not a validation result for CellForge.",
+        "The public article's row-level patient-data access terms were not confirmed in this review; contact the corresponding author through an authorized institutional PI.",
+        "Daily or infusion-day-relative platelet records for days 0-100 have not been verified. Monthly/landmark categorical grades are not sufficient for the dynamic T-ICAHT implementation.",
+        "Obtain site, product, pseudonymous subject key, infusion-relative laboratory days, platelet units, transfusion/support interventions, progression/death censoring and missingness data.",
+        "Keep this CD19/LBCL axi-cel cohort separate from BCMA/multiple-myeloma ICAHT data and separate from cfRNA/proteomics assays."
+      ],
+      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12848356/",
+      "doi": "10.1182/bloodadvances.2025016689",
+      "geo_url": "https://pubmed.ncbi.nlm.nih.gov/40668622/"
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",

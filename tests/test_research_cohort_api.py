@@ -34,6 +34,22 @@ def test_research_cohort_detail_preserves_unsuitable_toxicity_cohort_guardrails(
     assert "exploratory" in cohort["permitted_use"].lower()
 
 
+def test_deboer_dutch_icaht_candidate_is_visible_as_not_acquired() -> None:
+    client = TestClient(create_app())
+
+    response = client.get("/api/v1/ml/research/cohorts")
+
+    assert response.status_code == 200
+    cohort = next(
+        item for item in response.json()["cohorts"]
+        if item["accession"] == "DEBOER_NETHERLANDS_245_CD19_ICAHT_2025"
+    )
+    assert cohort["data_in_repository"] is False
+    assert cohort["metadata_in_repository"] is False
+    assert "unverified" in cohort["status"]
+    assert any("day-relative" in gate for gate in cohort["quality_gates"])
+
+
 def test_research_cohort_catalog_returns_404_for_unknown_accession() -> None:
     client = TestClient(create_app())
 
