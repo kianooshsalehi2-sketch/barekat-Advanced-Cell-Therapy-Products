@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "product": "CellForge",
+  "evidence_type": "ci_generated_research_only_evaluation",
+  "source": {
+    "accession": "GSE325315",
+    "repository": "https://github.com/conorloy/cfRNA_CAR_T",
+    "commit": "d77d13bd58171b93383536d457bae50777a0755e",
+    "doi": "10.1016/j.xcrm.2026.103176"
+  },
+  "execution": {
+    "workflow_run_id": 50064016026,
+    "workflow_run_url": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50064016026",
+    "product_branch": "security/stage-9-hardening",
+    "product_commit": "7e1d19f38ce9472c83df00b9fdb644b07fe15890",
+    "job": "GSE325315 cfRNA research baseline (separate from v2)",
+    "conclusion": "success",
+    "lint": "success",
+    "unit_tests": "success",
+    "docker_compose_staging_smoke": "success",
+    "security_workflow": "success"
+  },
+  "dataset_audit": {
+    "patients": 91,
+    "gene_rows": 60708,
+    "exact_sample_set_match": true,
+    "duplicate_sample_ids": false,
+    "raw_counts_nonnegative_integer_finite": true,
+    "cohort_counts": {
+      "Cohort 1": {
+        "n": 28,
+        "R": 17,
+        "NR": 11,
+        "timepoint": "near_leukapheresis"
+      },
+      "Cohort 2": {
+        "n": 28,
+        "R": 22,
+        "NR": 6,
+        "timepoint": "pre_lymphodepletion"
+      },
+      "Cohort 3": {
+        "n": 35,
+        "R": 25,
+        "NR": 10,
+        "timepoint": "pre_lymphodepletion"
+      }
+    },
+    "raw_matrix_sha256": "7e2e0f336dbdb6cc4571444d179e6e67a6ff2b1880b73e7a4b4233a0e1b9b26a",
+    "metadata_sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
+    "gene_sets_sha256": "7659786bc9abe25d1aa1b830087cec8a7a916bade49860d4deb1180673fdff5e"
+  },
+  "evaluation": {
+    "test_cohort": "Cohort 3",
+    "holdout_n": 35,
+    "split_type": "locked_within_study_cohort_holdout",
+    "not_multicenter_external_validation": true,
+    "results": {
+      "LN_C1_C2_to_C3": {
+        "train_n": 56,
+        "test_n": 35,
+        "auc": 0.772,
+        "auc_bootstrap_95_ci": [
+          0.6,
+          0.924
+        ],
+        "sensitivity_at_0_5": 0.84,
+        "specificity_at_0_5": 0.6,
+        "balanced_accuracy_at_0_5": 0.72,
+        "brier": 0.2064,
+        "train_prevalence_brier_baseline": 0.2044,
+        "confusion_matrix": {
+          "tn": 6,
+          "fp": 4,
+          "fn": 4,
+          "tp": 21
+        }
+      },
+      "LN_C2_PRE_only_to_C3": {
+        "train_n": 28,
+        "test_n": 35,
+        "auc": 0.732,
+        "auc_bootstrap_95_ci": [
+          0.5319,
+          0.916
+        ],
+        "sensitivity_at_0_5": 0.64,
+        "specificity_at_0_5": 0.7,
+        "balanced_accuracy_at_0_5": 0.67,
+        "brier": 0.2288,
+        "train_prevalence_brier_baseline": 0.2092,
+        "confusion_matrix": {
+          "tn": 7,
+          "fp": 3,
+          "fn": 9,
+          "tp": 16
+        }
+      },
+      "FMAC_C1_C2_to_C3": {
+        "train_n": 56,
+        "test_n": 35,
+        "auc": 0.744,
+        "auc_bootstrap_95_ci": [
+          0.544,
+          0.9161
+        ],
+        "sensitivity_at_0_5": 0.6,
+        "specificity_at_0_5": 0.8,
+        "balanced_accuracy_at_0_5": 0.7,
+        "brier": 0.2177,
+        "train_prevalence_brier_baseline": 0.2044,
+        "confusion_matrix": {
+          "tn": 8,
+          "fp": 2,
+          "fn": 10,
+          "tp": 15
+        }
+      },
+      "FMAC_C2_PRE_only_to_C3": {
+        "train_n": 28,
+        "test_n": 35,
+        "auc": 0.692,
+        "auc_bootstrap_95_ci": [
+          0.5,
+          0.856
+        ],
+        "sensitivity_at_0_5": 0.56,
+        "specificity_at_0_5": 0.4,
+        "balanced_accuracy_at_0_5": 0.48,
+        "brier": 0.2572,
+        "train_prevalence_brier_baseline": 0.2092,
+        "confusion_matrix": {
+          "tn": 4,
+          "fp": 6,
+          "fn": 11,
+          "tp": 14
+        }
+      },
+      "TEX_C1_C2_to_C3": {
+        "train_n": 56,
+        "test_n": 35,
+        "auc": 0.488,
+        "auc_bootstrap_95_ci": [
+          0.28,
+          0.712
+        ],
+        "sensitivity_at_0_5": 0.72,
+        "specificity_at_0_5": 0.4,
+        "balanced_accuracy_at_0_5": 0.56,
+        "brier": 0.2433,
+        "train_prevalence_brier_baseline": 0.2044,
+        "confusion_matrix": {
+          "tn": 4,
+          "fp": 6,
+          "fn": 7,
+          "tp": 18
+        }
+      },
+      "TEX_C2_PRE_only_to_C3": {
+        "train_n": 28,
+        "test_n": 35,
+        "auc": 0.488,
+        "auc_bootstrap_95_ci": [
+          0.276,
+          0.708
+        ],
+        "sensitivity_at_0_5": 0.48,
+        "specificity_at_0_5": 0.5,
+        "balanced_accuracy_at_0_5": 0.49,
+        "brier": 0.2594,
+        "train_prevalence_brier_baseline": 0.2092,
+        "confusion_matrix": {
+          "tn": 5,
+          "fp": 5,
+          "fn": 13,
+          "tp": 12
+        }
+      }
+    },
+    "interpretation": [
+      "LN signature has the highest observed locked-holdout AUC among the evaluated signatures.",
+      "Bootstrap intervals remain wide because the holdout contains only 35 patients.",
+      "LN and FMAC Brier scores are not better than the training-prevalence baseline in this evaluation.",
+      "TEX signature performance is near chance in the locked holdout.",
+      "Cohort-2-only analysis is a small timepoint-matched sensitivity analysis, not a separately recruited external cohort."
+    ]
+  },
+  "governance": {
+    "model_scope": "separate_cfRNA_research_baseline",
+    "clinical_use_allowed": false,
+    "treatment_decision_support_allowed": false,
+    "validates_cellforge_v2": false,
+    "replaces_cellforge_v2": false,
+    "production_promotion": "blocked",
+    "raw_patient_level_files_committed": false
+  }
+}
