@@ -15,7 +15,7 @@ from typing import Iterable
 SERIES = "GSE248835"
 PLATFORM = "GPL33963"
 SERIES_MATRIX_URL = "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/matrix/GSE248835_series_matrix.txt.gz"
-PLATFORM_SOFT_URL = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GPL33963&targ=self&form=text&view=full"
+PLATFORM_SOFT_URL = "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPL33nnn/GPL33963/soft/GPL33963_family.soft.gz"
 EXPECTED_SAMPLES, EXPECTED_FEATURES = 256, 817
 EXPECTED_AXI_CEL, EXPECTED_SOC = 134, 122
 
@@ -188,8 +188,16 @@ def _write_csv(path: Path, header: list[str], rows: Iterable[list[str]]) -> None
 def run(data_dir: Path, out_dir: Path) -> dict:
     raw_dir = data_dir / "raw"
     matrix_path = raw_dir / "GSE248835_series_matrix.txt.gz"
+    platform_gzip_path = raw_dir / "GPL33963_family.soft.gz"
     platform_path = raw_dir / "GPL33963_family.soft"
-    downloads = [_download(SERIES_MATRIX_URL, matrix_path), _download(PLATFORM_SOFT_URL, platform_path)]
+    downloads = [
+        _download(SERIES_MATRIX_URL, matrix_path),
+        _download(PLATFORM_SOFT_URL, platform_gzip_path),
+    ]
+    try:
+        platform_path.write_bytes(gzip.decompress(platform_gzip_path.read_bytes()))
+    except (OSError, EOFError) as exc:
+        raise ValueError("Official GPL33963 platform archive is not a valid gzip file") from exc
     samples, features = parse_series_matrix(matrix_path)
     platform_rows = parse_platform_soft(platform_path)
     matrix_ids = [feature_id for feature_id, _ in features]
