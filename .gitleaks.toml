@@ -4,7 +4,7 @@ title = "CellForge repository secret scanning policy"
 useDefault = true
 
 [allowlist]
-description = "Narrowly scoped historical commits containing non-production dummy Settings values in unit tests. Active test fixtures generate random credentials at runtime. Commit ca6afb40 contains a static secret_key mock used only by an in-memory Redis rate-limit unit test; it is not an environment credential. Exact commits are allowlisted because Gitleaks reports commit-level findings; all other history and all default detector rules remain scanned."
+description = "Narrowly scoped historical commits containing non-production dummy Settings values in unit tests plus one deterministic placeholder key in .env.example where PHI encryption is disabled. Active test fixtures generate random credentials at runtime. Commit ca6afb40 contains a static secret_key mock used only by an in-memory Redis rate-limit unit test; it is not an environment credential. Exact commits are allowlisted because Gitleaks reports commit-level findings; all other history and all default detector rules remain scanned."
 commits = [
   "f088f95753e37ee77710551a8865fd73c905f4ff",
   "e1de1c5075d9c608e33245c6401c62ed38e8ebf4",
@@ -15,5 +15,6 @@ commits = [
   "fa301bc467b1e2f643081efac358e2c99ef579e2",
   "7b57d147da02d967078dddce960aaa704f214f32",
   "ff18ecee4cfba50c44ab2055d799ac206bf56a05",
-  "ca6afb40db5ef4d9f39e222e3198193dceec5a8f"
+  "ca6afb40db5ef4d9f39e222e3198193dceec5a8f",
+  "596f61c08cfc8a61a9ebc28362e1542b79a1324a"
 ]
