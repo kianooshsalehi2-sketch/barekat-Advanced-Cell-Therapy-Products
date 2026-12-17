@@ -17,7 +17,7 @@ class APIInputModel(BaseModel):
 
 
 class HealthResponse(BaseModel):
-    status: str
+    status: Literal["healthy", "unhealthy"]
     version: str
     services: dict[str, str] = {}
 
@@ -51,7 +51,7 @@ class PatientCreate(APIInputModel):
 
 class PatientResponse(BaseModel):
     patient_id: str
-    status: str
+    status: Literal["registered", "profiled"]
     best_target_antigen: str | None = None
     hla_profile: list[HlaAllele] = Field(default_factory=list)
     antigen_expression: list[AntigenExpression] = Field(default_factory=list)
@@ -79,7 +79,7 @@ class CarDesignResponse(BaseModel):
     patient_id: str
     target_antigen: str
     car_version: str
-    scfv_affinity: float | None = None
+    scfv_affinity: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
     costimulatory_domains: list[str] = Field(default_factory=list)
     design_summary: dict = Field(default_factory=dict)
     research_only: bool = True
@@ -92,15 +92,15 @@ class CarDesignResponse(BaseModel):
 
 class FeatureContribution(BaseModel):
     feature: str
-    value: float
-    contribution: float
+    value: float = Field(allow_inf_nan=False)
+    contribution: float = Field(allow_inf_nan=False)
     direction: Literal["positive", "negative"]
 
 
 class ModelExplanation(BaseModel):
     model_version: str
-    predicted_outcome: str
-    confidence: float
+    predicted_outcome: Literal["responder", "non_responder"]
+    confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
     top_features: list[FeatureContribution] = Field(default_factory=list)
     method: str = "feature_importance"
 
@@ -113,22 +113,22 @@ class SimulationRequest(APIInputModel):
 
 
 class LongitudinalPoint(BaseModel):
-    day: int
+    day: int = Field(ge=1, le=90)
     response: bool
-    tumor_burden_pct: float | None = None
+    tumor_burden_pct: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
 
 
 class SimulationResponse(BaseModel):
     simulation_id: str
     patient_id: str
     design_id: str
-    status: str
-    response_probability: float | None = None
+    status: Literal["pending", "running", "completed", "failed"]
+    response_probability: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
     predicted_response: bool | None = None
-    crs_grade: int | None = None
-    neurotoxicity_risk: float | None = None
-    efficacy_score: float | None = None
-    safety_score: float | None = None
+    crs_grade: int | None = Field(default=None, ge=0, le=4)
+    neurotoxicity_risk: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
+    efficacy_score: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
+    safety_score: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
     longitudinal: list[LongitudinalPoint] = Field(default_factory=list)
     explanation: ModelExplanation | None = None
     clinical_narrative: str | None = None
@@ -153,8 +153,8 @@ class ProtocolResponse(BaseModel):
     patient_id: str
     design_id: str
     vector_type: str
-    transduction_efficiency: float | None = None
-    target_cell_dose: float | None = None
+    transduction_efficiency: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
+    target_cell_dose: float | None = Field(default=None, gt=0, le=1e12, allow_inf_nan=False)
     steps: list[dict] = Field(default_factory=list)
     research_only: bool = True
     clinical_use_allowed: bool = False
@@ -249,15 +249,15 @@ class AuditLogResponse(BaseModel):
 
 
 class EvaluationResponse(BaseModel):
-    accuracy: float
+    accuracy: float = Field(ge=0, le=1, allow_inf_nan=False)
     sensitivity: dict
     specificity: dict
-    precision: float
-    f1_score: float
-    roc_auc: float
+    precision: float = Field(ge=0, le=1, allow_inf_nan=False)
+    f1_score: float = Field(ge=0, le=1, allow_inf_nan=False)
+    roc_auc: float = Field(ge=0, le=1, allow_inf_nan=False)
     confusion_matrix: dict
     cross_validation: list[dict] = Field(default_factory=list)
-    n_samples: int
+    n_samples: int = Field(ge=1)
     feature_columns: list[str] = Field(default_factory=list)
 
 
