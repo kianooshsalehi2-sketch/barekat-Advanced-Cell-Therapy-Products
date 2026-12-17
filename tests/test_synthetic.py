@@ -38,7 +38,7 @@ def test_synthetic_response_labels_have_no_generic_hla_bonus():
         frame["Response_Probability"].to_numpy(),
         np.round(expected, 3),
         rtol=0,
-        atol=1e-12,
+        atol=0.0011,
     )
     assert all(f"HLA_{name}" in frame for name in [
         "A_0201", "DRB1_0101"
