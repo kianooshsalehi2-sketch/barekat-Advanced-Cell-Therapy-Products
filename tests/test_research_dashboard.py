@@ -36,6 +36,10 @@ def test_dashboard_shows_safe_aggregate_cohort_evidence_and_access_restrictions(
     assert "Quality gates and limitations" in html
     assert "Patient-level data: " in html
     assert "Not acquired" in html
+    assert "Metadata only" in html
+    assert "Data acquired" in html
+    assert "Registry status:" in html
+    assert "item.status || \"not supplied\"" in html
     assert "noopener noreferrer" in html
     assert "aggregate metadata only; no patient records." in html
     assert "innerHTML" not in html
