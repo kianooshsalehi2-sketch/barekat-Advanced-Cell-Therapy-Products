@@ -3,8 +3,12 @@ import pandas as pd
 import pytest
 
 from barekat_cell_therapy.ml.clinical_data_contract import (
+    V2_ANTIGEN_COLUMNS,
+    V2_HLA_COLUMNS,
     validate_cd19_surface_expression_cohort,
     validate_independent_cd19_cohorts,
+    validate_independent_v2_cohorts,
+    validate_legacy_v2_clinical_cohort,
 )
 
 
@@ -151,14 +155,6 @@ def test_mixed_preinfusion_timepoints_within_cohort_are_rejected():
     frame.loc[1, "Collection_Timepoint"] = "pre_infusion"
     with pytest.raises(ValueError, match="one pre-treatment collection timepoint"):
         validate_cd19_surface_expression_cohort(frame)
-
-
-from barekat_cell_therapy.ml.clinical_data_contract import (
-    V2_ANTIGEN_COLUMNS,
-    V2_HLA_COLUMNS,
-    validate_independent_v2_cohorts,
-    validate_legacy_v2_clinical_cohort,
-)
 
 
 def _legacy_v2_cohort(study: str, center: str, prefix: str) -> pd.DataFrame:
