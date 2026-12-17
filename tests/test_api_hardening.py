@@ -196,19 +196,19 @@ def test_staging_rejects_development_security_defaults():
     with pytest.raises(ValueError, match="SECRET_KEY"):
         Settings(app_env="staging", auth_required=True)
     with pytest.raises(ValueError, match="AUTH_REQUIRED"):
-        Settings(app_env="staging", secret_key="s" * 40, auth_required=False)
+        Settings(app_env="staging", secret_key="CellForgeAppKey2026_7qM9xT4pR2v", auth_required=False)
     with pytest.raises(ValueError, match="BOOTSTRAP_ADMIN_TOKEN"):
-        Settings(app_env="staging", secret_key="s" * 40, auth_required=True)
+        Settings(app_env="staging", secret_key="CellForgeAppKey2026_7qM9xT4pR2v", auth_required=True)
     assert Settings(
         app_env="staging",
-        secret_key="s" * 40,
+        secret_key="CellForgeAppKey2026_7qM9xT4pR2v",
         auth_required=True,
-        bootstrap_admin_token="b" * 40,
+        bootstrap_admin_token="CellForgeBootstrap2026_8nQ4zY7pK3",
         storage_backend="s3",
         s3_access_key="cellforge-test",
-        s3_secret_key="m" * 48,
-        database_url="postgresql+psycopg2://cellforge:pppppppppppppppppppppppppppppppppppppppppppppppp@postgres:5432/cellforge",
-        redis_url="redis://:rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr@redis:6379/0",
+        s3_secret_key="CellForgeMinioSecret2026_6rW2xP9kN4",
+        database_url="postgresql+psycopg2://cellforge:DbSecretCellForge2026_8Kq3mT5vX9@postgres:5432/cellforge",
+        redis_url="redis://:RedisSecretCellForge2026_9Lp4xR7wZ@redis:6379/0",
     )
 
 
