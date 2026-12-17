@@ -155,6 +155,81 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+
+class RequestBodyLimitMiddleware:
+    """Reject oversized HTTP bodies before they reach JSON/Pydantic parsing."""
+
+    def __init__(self, app, max_body_bytes: int = 1_048_576):
+        self.app = app
+        self.max_body_bytes = max_body_bytes
+
+    async def _reject(self, send) -> None:
+        body = b'{"detail":"Request body too large"}'
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 413,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode("ascii")),
+                    (b"cache-control", b"no-store"),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": body, "more_body": False})
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        content_length = None
+        for name, value in scope.get("headers", []):
+            if name.lower() == b"content-length":
+                try:
+                    content_length = int(value)
+                except (TypeError, ValueError):
+                    await self._reject(send)
+                    return
+                break
+        if content_length is not None and (
+            content_length < 0 or content_length > self.max_body_bytes
+        ):
+            await self._reject(send)
+            return
+
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            if message["type"] != "http.request":
+                continue
+            chunk = message.get("body", b"")
+            total += len(chunk)
+            if total > self.max_body_bytes:
+                await self._reject(send)
+                return
+            chunks.append(chunk)
+            if not message.get("more_body", False):
+                break
+
+        remaining = list(chunks)
+
+        async def replay_receive():
+            if remaining:
+                chunk = remaining.pop(0)
+                return {
+                    "type": "http.request",
+                    "body": chunk,
+                    "more_body": bool(remaining),
+                }
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        await self.app(scope, replay_receive, send)
+
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Set conservative response headers without assuming TLS termination location."""
 
