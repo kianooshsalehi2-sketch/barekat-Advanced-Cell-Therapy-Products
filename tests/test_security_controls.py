@@ -919,8 +919,13 @@ def _valid_production_settings_values():
     base.update({
         "app_env": "production",
         "database_url": (
-            "postgresql+psycopg2://cellforge:"
+            "postgresql+psycopg2://cellforge_app:"
             f"{database_password}@db.example.test/cellforge?sslmode=verify-full"
+        ),
+        "app_database_role": "cellforge_app",
+        "migration_database_url": (
+            "postgresql+psycopg2://cellforge_migrator:"
+            f"{secrets.token_urlsafe(40)}@db.example.test/cellforge?sslmode=verify-full"
         ),
         "redis_url": f"rediss://:{redis_password}@redis.example.test:6380/0",
         "celery_broker_url": f"rediss://:{redis_password}@redis.example.test:6380/1",
