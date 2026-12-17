@@ -192,7 +192,12 @@ def test_production_refuses_dev_security_defaults():
         s3_access_key="cellforge-test",
         s3_secret_key=secrets.token_urlsafe(48),
         database_url=(
-            "postgresql+psycopg2://cellforge:"
+            "postgresql+psycopg2://cellforge_app:"
+            f"{secrets.token_urlsafe(40)}@db.example.test:5432/cellforge?sslmode=verify-full"
+        ),
+        app_database_role="cellforge_app",
+        migration_database_url=(
+            "postgresql+psycopg2://cellforge_migrator:"
             f"{secrets.token_urlsafe(40)}@db.example.test:5432/cellforge?sslmode=verify-full"
         ),
         redis_url=f"rediss://:{redis_password}@redis.example.test:6380/0",
