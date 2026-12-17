@@ -240,6 +240,12 @@ def test_deployment_rejects_default_s3_and_database_credentials():
         _valid_staging_settings(
             database_url="postgresql+psycopg2://barekat:barekat@localhost/db"
         )
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        _valid_staging_settings(
+            database_url="postgresql+psycopg2://cellforge:short@postgres/db"
+        )
+    with pytest.raises(ValueError, match="REDIS_URL"):
+        _valid_staging_settings(redis_url="redis://redis:6379/0")
     with pytest.raises(ValueError, match="STORAGE_BACKEND"):
         _valid_staging_settings(storage_backend="local")
 
