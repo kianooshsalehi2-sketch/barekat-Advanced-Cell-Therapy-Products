@@ -1401,10 +1401,10 @@
       "publication_model_result": {
         "feature_set": "lymph-node-like TME archetype cfRNA signature",
         "method": "101 Monte Carlo training iterations",
-        "note": "Published study result; not a CellForge result and not necessarily the Cohort-3 external AUC.",
+        "note": "The article reports median test AUC 0.73 over 101 Monte Carlo training iterations for the authors' LN archetype cfRNA signature. This is the authors' internal study result, not a second cohort, not a multicenter external validation estimate, and not directly comparable to CellForge's locked 35-patient same-institution Cohort 3 holdout AUC 0.616 (95% patient-bootstrap CI 0.404-0.808).",
         "reported_median_test_auc": 0.73
       },
-      "publication_url": "https://pubmed.ncbi.nlm.nih.gov/43051164/",
+      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13015665/",
       "quality_gates": [
         "Retain the third cohort as a locked external validation set.",
         "91 unique public pseudonymous subject aliases in GEO sample titles match one-to-one to matrix libraries and GSM accessions; this is alias reconciliation, not a direct-identity crosswalk.",
@@ -1413,7 +1413,9 @@
         "The paper's binary response definition and author-supplement PFS event/time fields are retained. The capped KM plotting time is not treated as exact follow-up, and no time-to-event model is fitted pending endpoint-specific review.",
         "The distinct response_pd_new field is UNK for four Cohort-3 responders; it is kept separate and does not overwrite the primary response field used by the authors' loader.",
         "The authors' normalized counts_norm_cart_paper.tsv.gz matrix passes the authors-compatible pandas audit with 91/91 author sample IDs and finite numeric values. CellForge uses raw GEO counts with fold-local TMM/log2-CPM so normalization is fitted within each training fold; this is a research adaptation, not an exact reproduction of the authors' normalized-matrix model.",
-        "The authors' normalized counts_norm_cart_paper.tsv.gz matrix passes the authors-compatible pandas audit with 91/91 author sample IDs and finite numeric values. CellForge's baseline nevertheless starts from raw GEO counts and fits TMM/log2-CPM within each training fold to keep normalization inside the validation pipeline; this is a research adaptation, not an exact reproduction of the authors' normalized-matrix model."
+        "The authors' normalized counts_norm_cart_paper.tsv.gz matrix passes the authors-compatible pandas audit with 91/91 author sample IDs and finite numeric values. CellForge's baseline nevertheless starts from raw GEO counts and fits TMM/log2-CPM within each training fold to keep normalization inside the validation pipeline; this is a research adaptation, not an exact reproduction of the authors' normalized-matrix model.",
+        "The final article record lists publication date 2026-03-18; this is the same GSE325315 91-patient cohort already staged, not an additional independent cohort.",
+        "The authors' reported median AUC 0.73 across 101 Monte Carlo training iterations belongs to their LN signature/model protocol; it must not be conflated with CellForge's locked Cohort-3 35-patient holdout AUC 0.616 or counted as independent external evidence."
       ],
       "research_baseline_evaluation": {
         "clinical_use": false,
@@ -1483,7 +1485,9 @@
       "series_matrix_sample_count": 91,
       "status": "author_supplement_reconciled_cohort3_holdout_evaluated_research_only",
       "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
-      "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split."
+      "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split.",
+      "publication_date": "2026-03-18",
+      "publication_date_source": "Final article page publication date: 18 March 2026."
     },
     {
       "accession": "Haematologica-2026-miRNA-53",
@@ -2040,6 +2044,228 @@
         "Single center and request-only; no individual-level data or approvals are held by CellForge."
       ],
       "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13570221/"
+    },
+    {
+      "accession": "RADE_BCMA_SINGLE_CELL_ATLAS_61_2026",
+      "role": "open_mechanistic_longitudinal_single_cell_BCMA_response_toxicity_candidate",
+      "source_type": "Peer-reviewed Cancer Cell 2026; open Zenodo data package and linked GEO subset",
+      "study_title": "A longitudinal single-cell atlas to predict outcome and toxicity after BCMA-directed CAR T cell therapy in multiple myeloma",
+      "publication_date": "2026-03-09",
+      "publication_url": "https://pubmed.ncbi.nlm.nih.gov/41349540/",
+      "publication_doi": "10.1016/j.ccell.2025.10.014",
+      "population": "61 relapsed/refractory multiple myeloma patients receiving ide-cel (n=34) or cilta-cel (n=27)",
+      "patient_count": 61,
+      "specimen_count": 135,
+      "assay": "Longitudinal single-cell multi-omics from blood, including single-cell gene expression and antibody-derived tag surface-protein measurements, with TCR/BCR profiling in the source study",
+      "endpoint": "Complete response, progression-free survival, CAR T expansion/persistence, and immune-related toxicities; orthogonal BCMA cell-state and mechanism research",
+      "timepoint": "135 longitudinal blood samples across pre-/post-infusion sampling; use source sample metadata to distinguish patients, tissue, time point and assay modality",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "public_repository": "Zenodo",
+      "dataset_doi": "10.5281/zenodo.14732727",
+      "dataset_url": "https://zenodo.org/records/14732727",
+      "public_package_size_gb": 25.9,
+      "linked_geo_accessions": [
+        "GSE234261"
+      ],
+      "linked_geo_sample_record_count": 100,
+      "linked_geo_interpretation": "GSE234261 is a linked earlier GEO subset, not an additional cohort. GEO has 100 sample records across assay/library types; a 2026 secondary analysis identifies 25 gene-expression specimens from 10 patients. Do not treat 100 GEO records as 100 unique patients or sum them with the 61-patient Cancer Cell cohort.",
+      "status": "open_public_zenodo_package_not_yet_ingested_in_cellforge",
+      "data_access": "The Zenodo v1 dataset is openly downloadable and contains processed Seurat objects (10.8 GB), CellRanger GEX/ADT outputs (6.0 GB), multiplexing and QC tables, and supporting files (25.9 GB total). To protect privacy, TCR/BCR nucleotide/amino-acid clone sequences and the corresponding CellRanger TCR/BCR outputs were removed or pseudonymized. CellForge has not downloaded or validated the package.",
+      "permitted_use": "Separate mechanistic and longitudinal single-cell BCMA response/toxicity research only after download, integrity/QC review and sample-to-patient/timepoint reconciliation. This is not pretreatment plasma cfRNA and cannot directly validate the GSE325315 LBCL cfRNA classifier.",
+      "quality_gates": [
+        "The article reports 61 patients (ide-cel 34, cilta-cel 27) and 135 longitudinal blood samples; specimen count is not patient count.",
+        "Zenodo marks the 25.9 GB dataset as Open and lists processed Seurat objects, CellRanger RNA/ADT outputs, multiplexing and QC tables. These files are not currently in the CellForge repository.",
+        "TCR/BCR nucleotide and amino-acid clone sequences are removed/pseudonymized in the public package; CellRanger TCR/BCR output is also removed for privacy.",
+        "GSE234261 is a linked subset from the source research program, not a new independent cohort. GEO records include multiple assay types; 2026 secondary analysis describes 25 gene-expression specimens from 10 patients.",
+        "BCMA-targeted multiple myeloma, cellular blood assays and longitudinal post-infusion measurements differ from pretreatment plasma cfRNA in LBCL. Do not merge or claim direct external validation.",
+        "Preserve patient-level clustering and repeated measures; never treat 135 specimens or GEO assay records as independent patients.",
+        "The package is large (25.9 GB); ingestion requires checksum verification, sample manifest review, modality-specific QC and storage-capacity assessment before download."
+      ],
+      "related_accessions": [
+        "GSE234261"
+      ],
+      "public_files_inventory": [
+        {
+          "file": "seurat_objects.tar.gz",
+          "role": "processed_Seurat_objects",
+          "size_gb": 10.8,
+          "md5": "44b5342c9c2783549a6969a3a526dd55"
+        },
+        {
+          "file": "cellranger_gex_adt.tar.gz",
+          "role": "CellRanger_GEX_ADT_outputs",
+          "size_gb": 6,
+          "md5": "94c5724f45e5be5ac34b7fee3a5e4dd3"
+        },
+        {
+          "file": "Table_multiplexing_info.xlsx",
+          "role": "multiplexing_sample_cell_counts",
+          "size_kb": 35
+        },
+        {
+          "file": "Table_cellranger_multi_omics.xlsx",
+          "role": "CellRanger_QC",
+          "size_kb": 33.9
+        }
+      ]
+    },
+    {
+      "accession": "MAURA_BCMA_IDENTITY_ESCAPE_102_2026",
+      "role": "controlled_access_mechanistic_BCMA_resistance_multiomics_candidate",
+      "source_type": "Peer-reviewed Nature Genetics 2026; controlled-access WGS/WES and scRNA-seq",
+      "study_title": "Plasma cell identity escape is associated with resistance to anti-BCMA T cell-redirecting therapy in multiple myeloma",
+      "publication_date": "2026-12-08",
+      "publication_url": "https://www.nature.com/articles/s41588-026-02869-4",
+      "publication_doi": "10.1038/s41588-026-02869-4",
+      "population": "102 relapsed/refractory multiple myeloma patients receiving anti-BCMA CAR-T (n=77) and/or T-cell engager (n=26); one individual appears in both treatment groups after sequential therapy",
+      "patient_count": 102,
+      "sample_count": 114,
+      "wgs_sample_count": 114,
+      "wes_sample_count": 10,
+      "scRNA_patient_count": 16,
+      "car_t_patient_count": 77,
+      "tce_patient_count": 26,
+      "assay": "Bone marrow plasma-cell whole-genome and whole-exome sequencing plus single-cell RNA sequencing; not plasma cfRNA",
+      "endpoint": "Primary resistance, progression-free survival, BCMA/TNFRSF17 escape, plasma-cell identity programs, immune-cell activation/exhaustion and clonal evolution",
+      "timepoint": "98 pretreatment samples within one year of therapy; serial progression and selected day-30 samples are available for subsets",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "status": "controlled_access_candidate_not_acquired",
+      "data_access": "Sequencing resources are controlled access through EGA/dbGaP and institutional data-access committees; access is not available as an unrestricted public patient-level download. CellForge has not requested or received these files.",
+      "permitted_use": "Mechanistic research on BCMA resistance and plasma-cell identity only after qualified institutional approvals and access. This is multiple-myeloma bone-marrow tumor genomics/scRNA-seq, not LBCL plasma cfRNA and not direct validation of CellForge's cfRNA model.",
+      "quality_gates": [
+        "The study includes 102 patients, 114 WGS samples and 10 WES samples; 77 received CAR-T and 26 TCE, with one patient represented in both sequential treatment groups.",
+        "The article reports 16 patients with scRNA-seq; its CAR-T immune analysis includes 11 patients. Preserve this distinction rather than treating cells or samples as independent patients.",
+        "The study's main assays are sorted bone-marrow plasma-cell WGS/WES and scRNA-seq; they do not supply pretreatment plasma cfRNA expression.",
+        "Data access is controlled through genomic repositories/institutional review; no files or access authorization are held by CellForge.",
+        "This BCMA/MM cohort is biologically orthogonal to CD19/LBCL response and cannot be pooled with GSE325315 or used as its external validation."
+      ],
+      "related_accessions": [
+        "EGAS50000001817",
+        "EGAS50000000546",
+        "phs004878",
+        "pcm_msk_2026"
+      ]
+    },
+    {
+      "accession": "HOSOYA_BCMA_CTDNA_CAR_CFDNA_64_2025",
+      "role": "orthogonal_liquid_biopsy_DNA_response_monitoring_candidate",
+      "source_type": "Peer-reviewed Nature Communications 2025; public processed source data with protected raw genomic data",
+      "study_title": "Deciphering response dynamics and treatment resistance from circulating tumor DNA after CAR T-cells in multiple myeloma",
+      "publication_date": "2025-02-20",
+      "publication_url": "https://www.nature.com/articles/s41467-025-56486-6",
+      "publication_doi": "10.1038/s41467-025-56486-6",
+      "population": "64 patients with newly diagnosed or relapsed/refractory multiple myeloma across 412 specimens; 36 patients underwent BCMA CAR-T (ide-cel or cilta-cel)",
+      "patient_count": 64,
+      "specimen_count": 412,
+      "bcma_car_t_patient_count": 36,
+      "assay": "Plasma cell-free DNA/ctDNA with CAPP-Seq and CAR-specific cell-free DNA (CAR-cfDNA) tracking; not RNA",
+      "endpoint": "Tumor burden, molecular residual disease, post-infusion response, time to progression, early relapse and genomic mechanisms of BCMA resistance",
+      "timepoint": "Pretreatment genomic characterization plus serial post-BCMA-CAR ctDNA/CAR-cfDNA monitoring, including post-infusion day-28 and later timepoints",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "status": "processed_source_data_public_raw_genomic_data_protected_not_ingested",
+      "data_access": "Genotyping data are deposited in Figshare (10.6084/m9.figshare.24803172), and processed genomic tables are provided in Supplementary/Source Data. Raw genomic data are protected by patient-consent and institutional-review restrictions. CellForge has not downloaded or reconciled the files.",
+      "dataset_doi": "10.6084/m9.figshare.24803172",
+      "dataset_url": "https://doi.org/10.6084/m9.figshare.24803172",
+      "permitted_use": "Separate cfDNA/ctDNA and CAR-cfDNA longitudinal mechanistic research only after source-data review and patient/timepoint mapping. The assay is DNA, not cfRNA; disease is myeloma, not LBCL; most endpoints are post-infusion monitoring, not pretreatment cfRNA prediction.",
+      "quality_gates": [
+        "The paper reports 412 specimens from 64 patients overall; the BCMA-CAR subgroup comprises 36 patients. The total 64-patient cohort is not synonymous with the CAR-T subgroup.",
+        "The paper reports post-BCMA-CAR ctDNA and CAR-cfDNA monitoring and correlates ctDNA levels after day 28 with time to progression; this is not a pretreatment plasma RNA classifier.",
+        "Processed source data/genotyping tables are available through the publication and Figshare, but raw genomic data are restricted due to patient confidentiality and consent.",
+        "The cohort is single-center and small; it is an orthogonal DNA liquid-biopsy candidate, not an external validation cohort for GSE325315 cfRNA or CD19 CAR-T LBCL.",
+        "A patient-level timepoint manifest, sample-to-patient mapping, CAR product and event/censoring definitions are required before any reanalysis."
+      ]
+    },
+    {
+      "accession": "ATANACKOVIC_BCMA_CAR_T_BIOMONITORING_39_2025",
+      "role": "post_infusion_BCMA_CAR_T_cell_response_and_toxicity_mechanistic_candidate",
+      "source_type": "Peer-reviewed Nature Communications 2025; prospective real-world biomonitoring cohort with linked GEO/SRA subset",
+      "study_title": "Immune correlates of anti-BCMA CAR-T products idecabtagene vicleucel and ciltacabtagene autoleucel in a real-world cohort of patients with multiple myeloma",
+      "publication_date": "2025-07-04",
+      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229333/",
+      "publication_doi": "10.1038/s41467-025-60980-2",
+      "population": "39 patients with multiple myeloma: cilta-cel n=23 and ide-cel n=16",
+      "patient_count": 39,
+      "ide_cel_count": 16,
+      "cilta_cel_count": 23,
+      "assay": "Post-infusion sorted CAR-T T-cell RNA-seq and PBMC/CSF single-cell RNA-seq; not pretreatment plasma cfRNA",
+      "endpoint": "Clinical response, CAR expansion/persistence, atypical neurotoxicity and infections",
+      "timepoint": "Post-infusion blood and cerebrospinal fluid; GEO series includes day-28 sorted T-cell populations and one severe-neurotoxicity case's CSF/PBMC",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "linked_geo_accessions": [
+        "GSE298011",
+        "GSE298012"
+      ],
+      "repository_sample_count": 5,
+      "repository_sample_type": "Selected post-infusion GEO sample records: GSE298011 n=3 sorted CAR+/CAR- T-cell RNA-seq records; GSE298012 n=2 CSF/PBMC scRNA-seq records for one severe-neurotoxicity case",
+      "status": "linked_GEO_subset_public_full_clinical_data_request_only_not_ingested",
+      "data_access": "Raw RNA-seq for five listed GEO samples is public through SRA BioProject PRJNA1261997; participant-level de-identified clinical and additional source data are available by request consistent with informed consent. CellForge has not received or reconciled the complete 39-patient dataset.",
+      "permitted_use": "Mechanistic research on BCMA product-specific CAR-T expansion, T-cell states and post-treatment toxicity only after sample-level reconciliation. GEO has five selected sample records, not full transcriptomic coverage of all 39 patients. Not pretreatment plasma cfRNA and not direct GSE325315 validation.",
+      "quality_gates": [
+        "The clinical cohort is 39 patients (cilta-cel 23, ide-cel 16); GEO exposes only five selected sample records across GSE298011 (3) and GSE298012 (2). Do not report the five GEO records as the full 39-patient molecular dataset.",
+        "The study collected blood and CSF after treatment; GSE298011 includes day-28 sorted T-cell populations and GSE298012 contains CSF/PBMC from one severe-neurotoxicity case.",
+        "The source paper says individual de-identified participant data may be shared on request consistent with patient consent; no request or patient-level files are held by CellForge.",
+        "BCMA-targeted myeloma, post-infusion cellular RNA and selected samples are different from pretreatment plasma cfRNA in CD19 LBCL."
+      ],
+      "related_accessions": [
+        "PRJNA1261997"
+      ]
+    },
+    {
+      "accession": "GSE290061",
+      "role": "small_n_longitudinal_BCMA_CAR_T_single_cell_mechanistic_dataset",
+      "source_type": "Public GEO single-cell multi-omics series, 2026",
+      "study_title": "Single-cell multi-omics provide insights into molecular drivers of CAR T cell persistence and function in multiple myeloma",
+      "publication_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290061",
+      "population": "3 relapsed/refractory multiple myeloma patients with longitudinal CAR-T infusion-product, bone-marrow and peripheral-blood samples",
+      "patient_count": 3,
+      "repository_sample_count": 22,
+      "assay": "Single-cell RNA-seq and TCR-seq from CAR-T cells isolated from infusion product, bone marrow and peripheral blood",
+      "endpoint": "CAR-T transcriptional heterogeneity, persistence, exhaustion, clonal evolution and one partial-response hyperexpanded clone",
+      "timepoint": "Paired infusion product and longitudinal BM/PB sampling across post-infusion timepoints",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "status": "public_GEO_raw_and_processed_data_not_ingested_small_n_mechanistic_only",
+      "data_access": "Public GEO/SRA series GSE290061 / BioProject PRJNA1226131; GEO lists 22 assay sample records and a 558.8 MB processed RAW tar. CellForge has not downloaded the files.",
+      "permitted_use": "Exploratory mechanistic single-cell/TCR analysis only. Three biological patients are far too few for independent model validation; GEO sample records and cells must not be treated as independent patients.",
+      "quality_gates": [
+        "GEO lists 22 sample records from three patients; some records represent different modalities or timepoints from the same person.",
+        "The series includes infusion product, bone marrow and peripheral blood CAR-T cells, with single-cell RNA and TCR sequencing.",
+        "This is BCMA-targeted multiple myeloma cellular data, not plasma cfRNA and not a patient-level response validation cohort."
+      ],
+      "related_accessions": [
+        "PRJNA1226131"
+      ]
+    },
+    {
+      "accession": "EGA_CD19_CAR_T_INFUSION_PRODUCT_59_LBCL",
+      "role": "controlled_access_CD19_LBCL_CAR_T_product_single_cell_transcriptomics",
+      "source_type": "EGA controlled-access single-cell full-transcriptome dataset; study EGAS00001004576",
+      "study_title": "Single-cell RNA sequencing of CD19 CAR T-cell infusion products",
+      "population": "59 infusion-product samples from standard-of-care CD19 CAR-T treatment for relapsed/refractory large B-cell lymphoma",
+      "repository_sample_count": 59,
+      "assay": "Single-cell full-transcriptome RNA-seq of CD19 CAR-T infusion products (10x 5-prime GEX); cellular product data, not patient plasma",
+      "endpoint": "Infusion-product cell-state and product-composition associations with published efficacy/toxicity context; patient-level clinical crosswalk requires separate approval",
+      "timepoint": "CAR-T manufacturing/infusion product, before infusion",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "status": "controlled_access_EGA_not_ingested",
+      "data_access": "Controlled access through the MD Anderson Lymphoma & Myeloma Data Access Committee (EGAC00001001685). EGA study EGAS00001004576 links the 59-sample dataset EGAD50000000201 with related 24-sample full-transcriptome and 24-sample targeted-sequencing datasets. Do not sum related dataset sample counts as unique patients without an accession-level crosswalk.",
+      "permitted_use": "Product-mechanism and infusion-cell composition research after EGA approval and sample mapping. It is not a pretreatment plasma assay, not patient tumour expression, and not a direct cfRNA response validation cohort.",
+      "quality_gates": [
+        "EGA lists 59 samples in EGAD50000000201; the same study also lists two related 24-sample datasets (EGAD00001006325 and EGAD00001006327). The related dataset records must not be summed as unique patients.",
+        "Data are controlled through the MD Anderson Lymphoma & Myeloma DAC; no CellForge access has been granted.",
+        "Single-cell CAR-T infusion-product RNA is an orthogonal cellular product assay, not plasma cfRNA or tumor antigen expression."
+      ],
+      "related_accessions": [
+        "EGAD50000000201",
+        "EGAD00001006325",
+        "EGAD00001006327",
+        "EGAS00001004576"
+      ]
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
