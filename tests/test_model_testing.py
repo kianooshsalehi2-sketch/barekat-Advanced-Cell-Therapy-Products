@@ -1,18 +1,23 @@
-"""Model-level regression tests: input contracts, predictions, calibration, CAR subgroups, reproducibility.
-
-All generated cohort checks in this module are software/simulator tests and do not establish
-biological or clinical validity.
-"""
+"""Model-level regression tests; simulator-based checks are not clinical validation."""
 from __future__ import annotations
 
+import tempfile
+
+import joblib
 import numpy as np
-import pandas as pd
 import pytest
 
 from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, generate_cell_therapy_data
 from barekat_cell_therapy.ml.predictor import features_from_patient, predict_response
 from barekat_cell_therapy.ml.trainer import prepare_features, train_response_model
 from barekat_cell_therapy.validation.model_validation import _ece, _metrics
+
+
+def _fit_in_temp_dir(df):
+    temp_dir = tempfile.TemporaryDirectory()
+    train_response_model(df, output_dir=temp_dir.name)
+    bundle = joblib.load(f"{temp_dir.name}/response_predictor_v2.pkl")
+    return temp_dir, bundle["model"]
 
 
 def test_invalid_antigen_inputs_are_rejected():
@@ -84,22 +89,28 @@ def test_calibration_error_on_perfect_and_miscalibrated_probabilities():
 
 def test_car_subgroup_metrics_cover_all_car_types():
     df = generate_cell_therapy_data(n_patients=360, seed=2026)
-    X, y = prepare_features(df)
-    model = train_response_model(df, output_dir=None)["model"]
-    metrics = _metrics(model, df)
-    assert set(metrics["subgroup_auc"]) == set(CAR_EFFICIENCY)
-    assert set(metrics["subgroup_counts"]) == set(CAR_EFFICIENCY)
-    assert all(metrics["subgroup_counts"][car]["n"] > 0 for car in CAR_EFFICIENCY)
-    assert all(0.0 <= auc <= 1.0 for auc in metrics["subgroup_auc"].values())
-    assert metrics["worst_subgroup_auc"] == min(metrics["subgroup_auc"].values())
+    temp_dir, model = _fit_in_temp_dir(df)
+    try:
+        metrics = _metrics(model, df)
+        assert set(metrics["subgroup_auc"]) == set(CAR_EFFICIENCY)
+        assert set(metrics["subgroup_counts"]) == set(CAR_EFFICIENCY)
+        assert all(metrics["subgroup_counts"][car]["n"] > 0 for car in CAR_EFFICIENCY)
+        assert all(0.0 <= auc <= 1.0 for auc in metrics["subgroup_auc"].values())
+        assert metrics["worst_subgroup_auc"] == min(metrics["subgroup_auc"].values())
+    finally:
+        temp_dir.cleanup()
 
 
 def test_training_and_prediction_are_reproducible_on_seeded_simulator_data():
     train = generate_cell_therapy_data(n_patients=240, seed=17)
     probe = generate_cell_therapy_data(n_patients=40, seed=18)
-    model_a = train_response_model(train, output_dir=None)["model"]
-    model_b = train_response_model(train, output_dir=None)["model"]
-    X_probe, _ = prepare_features(probe)
-    pred_a = model_a.predict_proba(X_probe)[:, 1]
-    pred_b = model_b.predict_proba(X_probe)[:, 1]
-    np.testing.assert_allclose(pred_a, pred_b, rtol=0.0, atol=1e-12)
+    temp_a, model_a = _fit_in_temp_dir(train)
+    temp_b, model_b = _fit_in_temp_dir(train)
+    try:
+        X_probe, _ = prepare_features(probe)
+        pred_a = model_a.predict_proba(X_probe)[:, 1]
+        pred_b = model_b.predict_proba(X_probe)[:, 1]
+        np.testing.assert_allclose(pred_a, pred_b, rtol=0.0, atol=1e-12)
+    finally:
+        temp_a.cleanup()
+        temp_b.cleanup()
