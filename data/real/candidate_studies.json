@@ -1255,9 +1255,26 @@
         "The 27 records are from a B-ALL population receiving CD19 CAR-T and are not directly poolable with DLBCL PBMC or tumor-biopsy cohorts.",
         "Inspect repeated patient identifiers, trial/site differences, prior therapy, missing clinical covariates, and label definitions before modeling.",
         "Use patient-level nested validation or leave-one-patient-out evaluation; with n=27, confidence intervals will be wide and the result must remain exploratory.",
-        "No explicit permission to redistribute source data into this product repository has been established; download at runtime and retain source URL and SHA-256 only."
+        "No explicit permission to redistribute source data into this product repository has been established; download at runtime and retain source URL and SHA-256 only.",
+        "A 2026 independent paper reports external AUC 0.592 (95% CI 0.356-0.828) on GSE153670 using a separate seven-gene transcriptomic score; treat this as contextual benchmark only, not a result of this product."
       ],
-      "publication_doi": "10.1038/s41598-022-06830-3"
+      "publication_doi": "10.1038/s41598-022-06830-3",
+      "independent_published_benchmark": {
+        "publication": "Wang et al., Cancer Medicine 2026;15(10):e72395",
+        "doi": "10.1002/cam4.72395",
+        "discovery_cohort_patients": 15,
+        "discovery_response_groups": {
+          "good": 8,
+          "poor": 7
+        },
+        "external_cohort": "GSE153670",
+        "reported_external_auc": 0.592,
+        "reported_external_auc_95pct_ci": [
+          0.356,
+          0.828
+        ],
+        "interpretation": "Published benchmark for a separate seven-gene transcriptomic score; not CellForge v2 validation."
+      }
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
