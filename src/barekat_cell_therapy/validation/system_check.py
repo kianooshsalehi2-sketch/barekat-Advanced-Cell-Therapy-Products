@@ -92,6 +92,18 @@ def main() -> None:
             f"{P}/therapy/plan", json={"patient_id": "RBAC_1"}, headers=hc
         ).status_code
         == 403,
+        "clinician_blocked_from_design_read": client.get(
+            f"{P}/designs/NO_SUCH_DESIGN", headers=hc
+        ).status_code
+        == 403,
+        "clinician_blocked_from_simulation_read": client.get(
+            f"{P}/simulations/NO_SUCH_SIMULATION", headers=hc
+        ).status_code
+        == 403,
+        "clinician_blocked_from_job_read": client.get(
+            f"{P}/jobs/NO_SUCH_JOB", headers=hc
+        ).status_code
+        == 403,
         "invalid_payload_422": client.post(
             f"{P}/patients/", json=bad_antigen, headers=hc
         ).status_code
@@ -108,7 +120,7 @@ def main() -> None:
         lat.append(time.perf_counter() - t)
         if r.status_code == 201:
             sim = r.json()["simulation"]
-            got = client.get(f"{P}/simulations/{sim['simulation_id']}", headers=hc)
+            got = client.get(f"{P}/simulations/{sim['simulation_id']}", headers=hs)
             if got.status_code == 200:
                 ok += 1
             ml += sim["inference_source"] == "ml_model_research_only"
