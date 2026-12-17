@@ -296,6 +296,51 @@ def _read_tar_gzip_rows(
         return [row for row in csv.reader(handle, delimiter=delimiter)]
 
 
+def validate_gse267097_pretreatment_sample(
+    sample_record: dict[str, str],
+    geo_accession: str,
+) -> None:
+    """Require GEO source metadata to explicitly identify baseline PBMC samples.
+
+    The study design includes more than one biological sampling phase. Only
+    matrix libraries whose GEO title explicitly identifies a pre-treatment or
+    baseline PBMC sample may enter this prediction baseline.
+    """
+    source_name = sample_record.get("source_name_ch1", "").strip().lower()
+    characteristics = sample_record.get("characteristics", "").strip().lower()
+    title = sample_record.get("title", "").strip().lower()
+    normalized_title = re.sub(r"[^a-z0-9]+", " ", title).strip()
+    if "peripheral blood" not in source_name or "pbmcs" not in characteristics:
+        raise ValueError(
+            f"GSE267097 matrix sample is not documented as peripheral-blood PBMCs: {geo_accession}"
+        )
+
+    pre_treatment_markers = ("pre treatment", "pretreatment", "baseline", "apheresis")
+    post_treatment_markers = (
+        "infusion product",
+        "post treatment",
+        "post infusion",
+        "day 7",
+        "day 14",
+        "4 week",
+        "4wk",
+        "6 month",
+        "6mo",
+        "12 month",
+        "12mo",
+    )
+    if any(marker in normalized_title for marker in post_treatment_markers):
+        raise ValueError(
+            f"GSE267097 matrix sample is post-treatment/infusion-product, not baseline: "
+            f"{geo_accession} ({title})"
+        )
+    if not any(marker in normalized_title for marker in pre_treatment_markers):
+        raise ValueError(
+            f"GSE267097 matrix sample title does not explicitly identify a pre-treatment/baseline "
+            f"timepoint: {geo_accession} ({title})"
+        )
+
+
 def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
     try:
         from scipy.io import mmread
@@ -395,17 +440,13 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
             sample_record = sample_by_accession.get(geo_accession)
             if sample_record is None:
                 raise ValueError(f"10x matrix has no GEO SOFT sample record: {geo_accession}")
-            source_name = sample_record.get("source_name_ch1", "").lower()
-            characteristics = sample_record.get("characteristics", "").lower()
-            if "peripheral blood" not in source_name or "pbmcs" not in characteristics:
-                raise ValueError(
-                    f"10x matrix sample is not documented as peripheral-blood PBMCs: {geo_accession}"
-                )
+            validate_gse267097_pretreatment_sample(sample_record, geo_accession)
             matrix_sample_evidence.append({
                 "geo_accession": geo_accession,
                 "library": library,
                 "title": sample_record.get("title", ""),
                 "source_name": sample_record.get("source_name_ch1", ""),
+                "timepoint_gate": "pre-treatment/baseline PASS",
             })
             barcode_name = f"{prefix}_barcodes.tsv.gz"
             feature_name = f"{prefix}_features.tsv.gz"
@@ -575,6 +616,8 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
         "matrix_libraries_processed": len(matrix_names),
         "matrix_sample_evidence": matrix_sample_evidence,
         "sample_type_validation": "all processed 10x samples cross-checked against GEO SOFT as peripheral-blood PBMCs",
+        "sample_timepoint_validation": "all processed GEO sample titles explicitly passed the pre-treatment/baseline gate; infusion-product and post-treatment titles are rejected",
+        "matrix_sample_timepoint": "pre-treatment/baseline only",
         "matrix_cells_processed": matrix_cell_count,
         "annotated_cell_rows": len(metadata_rows),
         "matched_annotation_cells": len(observed_cell_keys),
