@@ -977,3 +977,17 @@ def test_production_requires_aws_kms_for_phi_data_keys():
         Settings(**{**values, "phi_encryption_key_provider": "env"})
     with pytest.raises(ValueError, match="PHI_ENCRYPTION_KMS_KEY_ID and AWS_REGION"):
         Settings(**{**values, "aws_region": ""})
+
+
+def test_settings_use_secure_defaults_without_environment_overrides(monkeypatch):
+    monkeypatch.delenv("AUTH_REQUIRED", raising=False)
+    monkeypatch.delenv("DEBUG", raising=False)
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+
+    first = Settings(_env_file=None)
+    second = Settings(_env_file=None)
+
+    assert first.auth_required is True
+    assert first.debug is False
+    assert len(first.secret_key) >= 32
+    assert first.secret_key != second.secret_key
