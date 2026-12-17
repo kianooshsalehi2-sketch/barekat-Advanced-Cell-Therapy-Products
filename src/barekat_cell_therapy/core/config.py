@@ -5,13 +5,14 @@ import ipaddress
 import json
 import math
 import re
+import secrets
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
 from sqlalchemy.engine import make_url
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -86,10 +87,10 @@ class Settings(BaseSettings):
     audit_log_enabled: bool = True
 
     # Auth
-    secret_key: str = "barekat-cell-therapy-dev-secret-change-me"
+    secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
     bootstrap_admin_token: str = ""
     access_token_expire_minutes: int = 60
-    auth_required: bool = False
+    auth_required: bool = True
     trusted_proxy_ips: str = ""
 
     # ML Models
