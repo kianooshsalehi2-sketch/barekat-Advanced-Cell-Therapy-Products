@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
 import pandas as pd
 
 from barekat_cell_therapy.ml.clinical_data_contract import (
-    validate_cd19_surface_expression_cohort,
     validate_independent_cd19_cohorts,
 )
 
@@ -25,8 +25,16 @@ def main() -> None:
     external = pd.read_csv(args.external_csv, dtype={"Patient_ID": "string"})
     report = validate_independent_cd19_cohorts(development, external)
     report["input_files"] = {
-        "development": str(args.development_csv),
-        "external_validation": str(args.external_csv),
+        "development": {
+            "path": str(args.development_csv),
+            "sha256": hashlib.sha256(args.development_csv.read_bytes()).hexdigest(),
+            "bytes": args.development_csv.stat().st_size,
+        },
+        "external_validation": {
+            "path": str(args.external_csv),
+            "sha256": hashlib.sha256(args.external_csv.read_bytes()).hexdigest(),
+            "bytes": args.external_csv.stat().st_size,
+        },
     }
     report["purpose"] = "schema/independence intake gate; no model training or performance claims"
     args.out.parent.mkdir(parents=True, exist_ok=True)
