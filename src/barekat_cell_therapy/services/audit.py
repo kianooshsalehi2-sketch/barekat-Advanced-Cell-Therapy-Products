@@ -13,6 +13,7 @@ _ALLOWED_REASONS = {
     "invalid_credentials",
     "bootstrap_authorization_failed",
     "bootstrap_role_invalid",
+    "missing_patient_grant",
 }
 _MODEL_VERSION = re.compile(r"^[A-Za-z0-9._-]{1,48}$")
 
@@ -31,6 +32,9 @@ def _safe_detail(detail: dict | None) -> dict:
     count = detail.get("count")
     if isinstance(count, int) and 0 <= count <= 1_000_000:
         safe["count"] = count
+    permission = detail.get("permission")
+    if isinstance(permission, str) and permission in {"read", "manage"}:
+        safe["permission"] = permission
     status = detail.get("status")
     if isinstance(status, int) and 100 <= status <= 599:
         safe["status"] = status
