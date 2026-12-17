@@ -18,7 +18,7 @@ router = APIRouter()
 def get_registry(_: User | None = Depends(require_role("viewer"))) -> ModelRegistryResponse:
     reg = load_registry()
     return ModelRegistryResponse(
-        production_version=reg.get("production_version", "v1"),
+        production_version=reg.get("production_version", "v2"),
         versions=reg.get("versions", []),
     )
 
