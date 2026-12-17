@@ -1,0 +1,63 @@
+name: Real CAR-T cohort data intake
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/real-data-intake.yml"
+      - "scripts/real_data_intake/**"
+      - "data/real/cohort_intake_manifest.json"
+  workflow_dispatch:
+    inputs:
+      include_gse267097_raw_tar:
+        description: "Download the approximately 2.3 GB GSE267097 10x matrix archive"
+        required: false
+        type: boolean
+        default: false
+      include_gse267097_seurat_rds:
+        description: "Download the approximately 1.6 GB annotated Seurat RDS object"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-data-intake-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  intake:
+    name: Download, hash, and QC public GEO cohorts
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and inspect cohorts
+        shell: bash
+        run: |
+          ARGS=()
+          if [[ "\${{ inputs.include_gse267097_raw_tar }}" == "true" ]]; then
+            ARGS+=(--include-gse267097-raw-tar)
+          fi
+          if [[ "\${{ inputs.include_gse267097_seurat_rds }}" == "true" ]]; then
+            ARGS+=(--include-gse267097-seurat-rds)
+          fi
+          python scripts/real_data_intake/intake.py --output-root real-data-intake-output "\${ARGS[@]}"
+
+      - name: Upload source files, processed tables, hashes, and QC report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellforge-real-data-intake-\${{ github.run_id }}
+          path: real-data-intake-output/
+          if-no-files-found: warn
+          retention-days: 14
