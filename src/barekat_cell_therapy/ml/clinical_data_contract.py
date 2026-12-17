@@ -188,21 +188,23 @@ def validate_independent_cd19_cohorts(
             raise ValueError(f"Development and external cohorts differ on {field}")
 
     return {
-        "eligible_for_independent_validation": True,
+        "structural_compatibility_passed": True,
+        "eligible_for_independent_validation": False,
         "development": dev,
         "external_validation": ext,
         "patient_identifier_overlap": 0,
         "study_overlap": False,
         "center_overlap": False,
+        "assay_endpoint_product_compatibility_passed": True,
         "cross_study_identity_crosswalk_required": True,
         "cross_study_identity_independence_verified": False,
         "validation_metrics_calculated": False,
         "clinical_validity_established": False,
         "clinical_use_allowed": False,
         "note": (
-            "Structural checks passed. Direct patient-ID overlap is zero, but IDs may be "
-            "study-local; an approved cross-study identity crosswalk is required to verify "
-            "no repeated participants. A locked model, prespecified analysis plan, "
-            "metrics and clinical review are still required."
+            "Structural checks passed only. Direct patient-ID overlap is zero, but IDs may be "
+            "study-local; validation eligibility remains false until an approved cross-study "
+            "identity crosswalk verifies no repeated participants. A locked model, "
+            "prespecified analysis plan, metrics and clinical review are still required."
         ),
     }
