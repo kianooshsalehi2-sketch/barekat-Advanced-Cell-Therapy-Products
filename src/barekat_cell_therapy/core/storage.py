@@ -8,6 +8,7 @@ import boto3
 from botocore.client import Config
 
 from barekat_cell_therapy.core.config import get_settings
+from barekat_cell_therapy.core.encryption import decrypt_text, encrypt_text, is_encrypted
 
 
 class StorageService:
@@ -69,10 +70,16 @@ class StorageService:
         return str(local_path.resolve())
 
     def upload_json(self, payload: dict | list, object_key: str) -> str:
+        settings = get_settings()
+        serialized = json.dumps(payload, ensure_ascii=False)
+        if settings.phi_encryption_enabled:
+            serialized = encrypt_text(
+                serialized, f"s3-json:{self.bucket}:{object_key}"
+            )
         return self.upload_bytes(
-            json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            serialized.encode("utf-8"),
             object_key,
-            content_type="application/json",
+            content_type="application/octet-stream" if settings.phi_encryption_enabled else "application/json",
         )
 
     def download_bytes(self, object_key: str) -> bytes:
@@ -88,7 +95,15 @@ class StorageService:
             return (self.local_dir / object_key).read_bytes()
 
     def download_json(self, object_key: str) -> dict | list:
-        return json.loads(self.download_bytes(object_key).decode("utf-8"))
+        raw = self.download_bytes(object_key).decode("utf-8")
+        if is_encrypted(raw):
+            raw = decrypt_text(raw, f"s3-json:{self.bucket}:{object_key}")
+        elif get_settings().phi_encryption_enabled:
+            raise ValueError(
+                "Plaintext object found while PHI encryption is enabled; "
+                "migrate stored objects before enabling protected access."
+            )
+        return json.loads(raw)
 
     def profile_key(self, patient_id: str) -> str:
         return f"profiles/{patient_id}.json"
