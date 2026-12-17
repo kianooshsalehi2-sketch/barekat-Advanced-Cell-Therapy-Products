@@ -1,6 +1,7 @@
 """Train the therapeutic response prediction model."""
 from __future__ import annotations
 from pathlib import Path
+from inspect import signature
 import joblib
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -24,10 +25,16 @@ def add_derived_features(X: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_response_estimator():
-    return make_pipeline(
-        StandardScaler(),
-        LogisticRegression(C=1.0, max_iter=2000, solver="lbfgs", random_state=42),
-    )
+    # scikit-learn 1.10+ deprecates C in favor of alpha; retain older-version support.
+    parameters = signature(LogisticRegression).parameters
+    regularization_parameter = "alpha" if "alpha" in parameters else "C"
+    estimator_kwargs = {
+        regularization_parameter: 1.0,
+        "max_iter": 2000,
+        "solver": "lbfgs",
+        "random_state": 42,
+    }
+    return make_pipeline(StandardScaler(), LogisticRegression(**estimator_kwargs))
 
 
 def _prepare_features_validated(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
