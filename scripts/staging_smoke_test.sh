@@ -49,15 +49,15 @@ POSTGRES_DB=${POSTGRES_DB}
 MINIO_ROOT_USER=${MINIO_ROOT_USER}
 MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
 STORAGE_BACKEND=s3
-MODEL_PATH=/data/models
+MODEL_PATH=/data/staging/models
 RESPONSE_MODEL=response_predictor_v2.pkl
 EOF
 
 "${COMPOSE[@]}" config --quiet
 "${COMPOSE[@]}" build api worker
-mkdir -p data/raw data/models
-"${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/raw/synthetic_patients.csv
-"${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/raw/synthetic_patients.csv --output-dir /data/models
+mkdir -p data/staging/raw data/staging/models
+"${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/staging/raw/synthetic_patients.csv
+"${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/staging/raw/synthetic_patients.csv --output-dir /data/staging/models
 "${COMPOSE[@]}" up -d postgres redis minio
 ready_infra=0
 for _ in $(seq 1 60); do
