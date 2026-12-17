@@ -26,23 +26,9 @@ logger = structlog.get_logger(__name__)
 async def lifespan(app: FastAPI):
     settings = get_settings()
     logger.info("starting_app", env=settings.app_env, version=__version__)
-    rate_limit_redis = None
-    if settings.app_env in {"staging", "production"}:
-        rate_limit_redis = Redis.from_url(
-            settings.redis_url,
-            encoding="utf-8",
-            decode_responses=True,
-            socket_connect_timeout=3,
-            socket_timeout=3,
-        )
-        try:
-            await rate_limit_redis.ping()
-        except Exception as exc:
-            await rate_limit_redis.aclose()
-            raise RuntimeError(
-                "Redis is required for shared request-rate protection in staging/production"
-            ) from exc
-    app.state.auth_rate_limit_redis = rate_limit_redis
+
+    # Validate release governance before infrastructure checks so a clinically
+    # blocked model cannot be hidden behind unrelated dependency failures.
     if settings.app_env in {"staging", "production"}:
         from barekat_cell_therapy.ml.predictor import load_response_model
 
@@ -65,12 +51,31 @@ async def lifespan(app: FastAPI):
                     "Production startup blocked: no model has passed independent biological, "
                     "clinical and governance release gates."
                 )
-        elif settings.app_env == "staging":
+        else:
             logger.warning(
                 "research_only_model_loaded",
                 model_version=actual_version,
                 clinical_use_allowed=False,
             )
+
+    rate_limit_redis = None
+    if settings.app_env in {"staging", "production"}:
+        rate_limit_redis = Redis.from_url(
+            settings.redis_url,
+            encoding="utf-8",
+            decode_responses=True,
+            socket_connect_timeout=3,
+            socket_timeout=3,
+        )
+        try:
+            await rate_limit_redis.ping()
+        except Exception as exc:
+            await rate_limit_redis.aclose()
+            raise RuntimeError(
+                "Redis is required for shared request-rate protection in staging/production"
+            ) from exc
+
+    app.state.auth_rate_limit_redis = rate_limit_redis
     try:
         yield
     finally:
