@@ -29,8 +29,10 @@ def test_haradhvala_labels_are_responder_not_relapsed(tmp_path):
     pd.DataFrame(
         {
             "sample_id": [
-                "Patient1-Baseline", "Patient2-Baseline",
-                "Patient3-Baseline", "Patient4-Baseline",
+                "Patient1-Baseline",
+                "Patient2-Baseline",
+                "Patient3-Baseline",
+                "Patient4-Baseline",
             ],
             "Product": [0, 1, 0, 1],
             "A": [0.1, 0.2, 0.15, 0.25],
@@ -40,7 +42,7 @@ def test_haradhvala_labels_are_responder_not_relapsed(tmp_path):
 
     features, labels, metadata = load_haradhvala(path)
 
-    assert labels.tolist() == [1, 0]
+    assert labels.tolist() == [1, 1, 0, 0]
     assert metadata["response_semantics"]["R"] == "Responder"
     assert metadata["response_semantics"]["NR"] == "Non-responder"
     assert list(features.columns) == ["A"]
@@ -50,10 +52,15 @@ def test_haradhvala_rejects_ambiguous_or_unknown_response(tmp_path):
     path = tmp_path / "haradhvala.csv"
     pd.DataFrame(
         {
-            "sample_id": ["Patient1-Baseline", "Patient2-Baseline"],
-            "Product": [0, 1],
-            "A": [0.1, 0.2],
-            "response": ["Relapsed", "NR"],
+            "sample_id": [
+                "Patient1-Baseline",
+                "Patient2-Baseline",
+                "Patient3-Baseline",
+                "Patient4-Baseline",
+            ],
+            "Product": [0, 1, 0, 1],
+            "A": [0.1, 0.2, 0.15, 0.25],
+            "response": ["Relapsed", "NR", "R", "NR"],
         }
     ).to_csv(path, index=False)
 
