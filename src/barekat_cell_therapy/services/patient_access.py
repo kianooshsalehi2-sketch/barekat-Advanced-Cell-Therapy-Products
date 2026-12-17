@@ -19,6 +19,8 @@ def require_patient_access(
     required_permission: str = "read",
 ) -> None:
     """Fail closed for authenticated deployments when no active patient grant exists."""
+    if required_permission not in {"read", "manage"}:
+        raise ValueError("Invalid required patient permission")
     if user is None:
         if get_settings().auth_required:
             raise HTTPException(status_code=401, detail="Authentication required")
@@ -37,8 +39,10 @@ def require_patient_access(
         )
         .first()
     )
-    permission_ok = grant is not None and (
-        required_permission == "read" or grant.permission == "manage"
+    permission_ok = (
+        grant is not None
+        and grant.permission in {"read", "manage"}
+        and (required_permission == "read" or grant.permission == "manage")
     )
     if not permission_ok:
         denial_reason = (
