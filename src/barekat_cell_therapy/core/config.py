@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     phi_encryption_enabled: bool = False
     phi_encryption_active_key_id: str = ""
     phi_encryption_keys_json: str = ""
+    phi_encryption_key_provider: Literal["env", "aws_kms"] = "env"
+    phi_encryption_kms_key_id: str = ""
+    aws_region: str = ""
     audit_log_enabled: bool = True
 
     # Auth
@@ -132,6 +135,12 @@ class Settings(BaseSettings):
                 raise ValueError("PHI_ENCRYPTION_KEYS_JSON must contain at least one key")
             if self.phi_encryption_active_key_id not in keyring:
                 raise ValueError("PHI_ENCRYPTION_ACTIVE_KEY_ID must name a key in the keyring")
+            if self.app_env == "production" and self.phi_encryption_key_provider != "aws_kms":
+                raise ValueError("Production requires PHI_ENCRYPTION_KEY_PROVIDER=aws_kms")
+            if self.phi_encryption_key_provider == "aws_kms" and (
+                not self.phi_encryption_kms_key_id.strip() or not self.aws_region.strip()
+            ):
+                raise ValueError("AWS KMS provider requires PHI_ENCRYPTION_KMS_KEY_ID and AWS_REGION")
             for key_id, encoded_key in keyring.items():
                 if not isinstance(key_id, str) or not re.fullmatch("[A-Za-z0-9._-]{1,32}", key_id):
                     raise ValueError("PHI encryption key IDs must be 1-32 safe characters")
@@ -139,8 +148,11 @@ class Settings(BaseSettings):
                     decoded_key = base64.b64decode(encoded_key, validate=True)
                 except (TypeError, ValueError) as exc:
                     raise ValueError("PHI encryption keys must be valid Base64") from exc
-                if len(decoded_key) != 32:
-                    raise ValueError("Every PHI encryption key must decode to exactly 32 bytes")
+                if self.phi_encryption_key_provider == "aws_kms":
+                    if len(decoded_key) < 32:
+                        raise ValueError("KMS encrypted PHI data key is too short")
+                elif len(decoded_key) != 32:
+                    raise ValueError("Every plaintext PHI encryption key must decode to exactly 32 bytes")
             if not 1 <= self.access_token_expire_minutes <= 60:
                 raise ValueError(
                     "ACCESS_TOKEN_EXPIRE_MINUTES must be between 1 and 60 in staging/production"
