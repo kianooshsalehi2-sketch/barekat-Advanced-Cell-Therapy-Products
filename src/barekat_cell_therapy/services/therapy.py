@@ -85,7 +85,21 @@ def create_patient(
     )
     db.add(patient)
     if actor_id:
-        db.add(PatientAccess(patient_id=payload.patient_id, user_id=actor_id, permission="manage", granted_by=actor_id))
+        db.add(PatientAccess(
+            patient_id=payload.patient_id,
+            user_id=actor_id,
+            permission="manage",
+            granted_by=actor_id,
+        ))
+    write_audit(
+        db,
+        action="patient.create",
+        resource_type="patient",
+        resource_id=payload.patient_id,
+        actor_id=actor_id,
+        detail={"best_target": best},
+        commit=False,
+    )
     db.commit()
     db.refresh(patient)
     try:
@@ -96,14 +110,6 @@ def create_patient(
         # Metrics are non-critical, but instrumentation failures must remain observable.
         logger.warning("patient_counter_update_failed", error_type=type(exc).__name__)
 
-    write_audit(
-        db,
-        action="patient.create",
-        resource_type="patient",
-        resource_id=payload.patient_id,
-        actor_id=actor_id,
-        detail={"best_target": best},
-    )
     return patient_to_response(patient)
 
 
@@ -156,8 +162,6 @@ def create_car_design(
         design_object_key=object_key,
     )
     db.add(row)
-    db.commit()
-    db.refresh(row)
     write_audit(
         db,
         "design.create",
@@ -165,7 +169,10 @@ def create_car_design(
         row.design_id,
         actor_id=actor_id,
         detail={"patient_id": row.patient_id, "target": row.target_antigen},
+        commit=False,
     )
+    db.commit()
+    db.refresh(row)
     return design_to_response(row, design)
 
 
@@ -241,16 +248,6 @@ def run_simulation(
         completed_at=datetime.now(timezone.utc),
     )
     db.add(row)
-    db.commit()
-    db.refresh(row)
-    try:
-        from barekat_cell_therapy.core.metrics import SIMULATION_COUNTER
-
-        outcome = "responder" if result.get("predicted_response") else "non_responder"
-        SIMULATION_COUNTER.labels(outcome=outcome).inc()
-    except Exception as exc:
-        # Keep the clinical research workflow available while exposing telemetry failures.
-        logger.warning("simulation_counter_update_failed", error_type=type(exc).__name__)
     write_audit(
         db,
         "simulation.run",
@@ -263,7 +260,18 @@ def run_simulation(
             "inference_source": result.get("inference_source"),
             "model_version": result["explanation"].get("model_version"),
         },
+        commit=False,
     )
+    db.commit()
+    db.refresh(row)
+    try:
+        from barekat_cell_therapy.core.metrics import SIMULATION_COUNTER
+
+        outcome = "responder" if result.get("predicted_response") else "non_responder"
+        SIMULATION_COUNTER.labels(outcome=outcome).inc()
+    except Exception as exc:
+        # Keep the clinical research workflow available while exposing telemetry failures.
+        logger.warning("simulation_counter_update_failed", error_type=type(exc).__name__)
     return simulation_to_response(row, result)
 
 
@@ -388,8 +396,6 @@ def create_protocol(
         protocol_object_key=object_key,
     )
     db.add(row)
-    db.commit()
-    db.refresh(row)
     write_audit(
         db,
         "protocol.create",
@@ -397,7 +403,10 @@ def create_protocol(
         row.protocol_id,
         actor_id=actor_id,
         detail={"patient_id": row.patient_id, "design_id": row.design_id},
+        commit=False,
     )
+    db.commit()
+    db.refresh(row)
     return ProtocolResponse(
         protocol_id=row.protocol_id,
         patient_id=row.patient_id,
