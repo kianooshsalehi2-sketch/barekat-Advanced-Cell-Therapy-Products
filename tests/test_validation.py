@@ -4,7 +4,7 @@ import numpy as np
 
 from barekat_cell_therapy.validation.criteria import MODEL_CRITERIA, SYSTEM_CRITERIA
 from barekat_cell_therapy.validation.model_validation import _ece
-from barekat_cell_therapy.validation.runner import evaluate
+from barekat_cell_therapy.validation.runner import build_maturity_assessment, evaluate
 
 
 def test_ece_perfect_and_worst():
@@ -17,6 +17,15 @@ def test_criteria_ids_unique_and_directional():
     ids = [c.id for c in MODEL_CRITERIA + SYSTEM_CRITERIA]
     assert len(ids) == len(set(ids))
     assert MODEL_CRITERIA[0].check(0.7) and not MODEL_CRITERIA[0].check(0.5)
+
+
+def test_synthetic_validation_never_closes_overall_trl5_gate():
+    assessment = build_maturity_assessment({"all_passed": True})
+    assert assessment["supporting_software_verification"] == "PASS"
+    assert assessment["overall_software_trl5_status"] == "NOT_VERIFIED"
+    assert assessment["predictive_validity_status"] == "NOT_ESTABLISHED"
+    assert assessment["overall_software_trl5_open_gates"]
+    assert assessment["predictive_validity_open_gates"]
 
 
 def test_evaluate_flags_a_failing_system():
