@@ -30,7 +30,6 @@ CD19_REQUIRED_COLUMNS = {
 CD19_ALLOWED_SPECIMENS = {"tumor_biopsy", "tumor_tissue"}
 CD19_ALLOWED_TIMEPOINTS = {"pre_lymphodepletion", "pre_infusion"}
 CD19_ASSAY_METHOD = "flow_cytometry"
-CD19_ASSAY_UNITS = "percent_positive_tumor_cells"
 GENERIC_CAR_LABELS = {"CARv1", "CARv2", "CARv3"}
 
 
@@ -87,8 +86,8 @@ def validate_cd19_surface_expression_cohort(
         raise ValueError("Only pre-lymphodepletion or pre-infusion samples are accepted")
     if not data["CD19_Assay_Method"].eq(CD19_ASSAY_METHOD).all():
         raise ValueError("Only flow_cytometry is accepted; RNA-seq and IHC remain separate tracks")
-    if not data["CD19_Assay_Units"].eq(CD19_ASSAY_UNITS).all():
-        raise ValueError("CD19 assay units must be percent_positive_tumor_cells")
+    if data["CD19_Assay_Units"].nunique() != 1:
+        raise ValueError("Each CD19 cohort must use one explicit source-defined flow-cytometry unit")
 
     days = pd.to_numeric(data["Days_From_Infusion"], errors="coerce")
     expression = pd.to_numeric(data["CD19_Surface_Expression_Pct"], errors="coerce")
@@ -121,7 +120,7 @@ def validate_cd19_surface_expression_cohort(
         "car_products": sorted(data["CAR_Product"].unique().tolist()),
         "target": "CD19",
         "assay_method": CD19_ASSAY_METHOD,
-        "assay_units": CD19_ASSAY_UNITS,
+        "assay_units": str(data["CD19_Assay_Units"].iloc[0]),
         "timepoints": sorted(data["Collection_Timepoint"].unique().tolist()),
         "response_definition": sorted(data["Response_Definition"].unique().tolist()),
         "response_counts": {
