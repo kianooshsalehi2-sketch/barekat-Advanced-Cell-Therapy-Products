@@ -94,7 +94,7 @@ def test_registry_blocks_unsupported_production_promotion(tmp_path):
             version="v-test",
             file="model.pkl",
             metrics={
-                "data_provenance": "synthetic_simulator",
+                "data_provenance": "real_research",
                 "independent_validation_passed": False,
             },
             promote=True,
