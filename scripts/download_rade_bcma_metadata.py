@@ -23,7 +23,10 @@ SOURCE_FILES: tuple[dict[str, Any], ...] = (
     {
         "file": "Table_cellranger_multi_omics.xlsx",
         "role": "cellranger_library_qc",
-        "url": "https://zenodo.org/records/14732727/files/Table_cellranger_multi_omics.xlsx?download=1",
+        "url": (
+            "https://zenodo.org/records/14732727/files/"
+            "Table_cellranger_multi_omics.xlsx?download=1"
+        ),
         "md5": "f94e2c63238209199b2b765301d6c4e6",
         "max_bytes": 50_000,
         "reported_size_bytes": 33_900,
@@ -39,7 +42,10 @@ SOURCE_FILES: tuple[dict[str, Any], ...] = (
     {
         "file": "featurer_reference_ADT_10x.tar",
         "role": "antibody_derived_tag_feature_reference",
-        "url": "https://zenodo.org/records/14732727/files/featurer_reference_ADT_10x.tar?download=1",
+        "url": (
+            "https://zenodo.org/records/14732727/files/"
+            "featurer_reference_ADT_10x.tar?download=1"
+        ),
         "md5": "adc58148bdd04180020a7273d91f23a3",
         "max_bytes": 40_000,
         "reported_size_bytes": 26_100,
@@ -186,10 +192,22 @@ def build_report(output_dir: Path, files: list[dict[str, Any]]) -> dict[str, Any
         "cell_level_data_ingested": False,
         "output_directory": str(output_dir),
         "limitations": [
-            "The 135 blood specimens are repeated/longitudinal samples from 61 patients, not 135 independent patients.",
-            "GSE234261 is a linked subset from the same source research program, not an additional independent cohort.",
-            "This BCMA/MM single-cell dataset is not pretreatment plasma cfRNA and cannot directly validate the GSE325315 cfRNA response model.",
-            "Only three small QC/multiplexing/reference files are downloaded by this intake step; no expression matrices or cell-level objects are included.",
+            (
+                "The 135 blood specimens are repeated/longitudinal samples from "
+                "61 patients, not 135 independent patients."
+            ),
+            (
+                "GSE234261 is a linked subset from the same source research program, "
+                "not an additional independent cohort."
+            ),
+            (
+                "This BCMA/MM single-cell dataset is not pretreatment plasma cfRNA "
+                "and cannot directly validate the GSE325315 cfRNA response model."
+            ),
+            (
+                "Only three small QC/multiplexing/reference files are downloaded by "
+                "this intake step; no expression matrices or cell-level objects are included."
+            ),
         ],
     }
 
