@@ -92,3 +92,17 @@ def test_read_grant_cannot_perform_write_operations(db, monkeypatch):
     with pytest.raises(HTTPException) as denied:
         require_patient_access(db, reader, "PATIENT_A", "manage")
     assert denied.value.status_code == 403
+
+
+def test_patient_grant_audit_keeps_only_safe_target_identity_and_permission():
+    from barekat_cell_therapy.services.audit import _safe_detail
+
+    assert _safe_detail({
+        "target_user_id": "USR_0123456789",
+        "permission": "manage",
+        "patient_name": "PHI must be dropped",
+        "email": "private@example.test",
+    }) == {
+        "target_user_id": "USR_0123456789",
+        "permission": "manage",
+    }
