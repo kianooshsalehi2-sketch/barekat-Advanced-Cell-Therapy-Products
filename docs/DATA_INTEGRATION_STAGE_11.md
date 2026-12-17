@@ -54,7 +54,14 @@ Run:
 python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence
 ```
 
-The CI job uploads this report as an evidence artifact. Input CSVs are not committed because redistribution terms are not verified. The standard directory structure for future rights-cleared data is `data/real/<GEO accession>/`; only metadata extracts, source inventories, licenses/terms records, SHA manifests, and explicitly redistribution-cleared data should be committed.
+The CI job uploads this report as an evidence artifact. Input CSVs are not committed because redistribution terms are not verified. The download workspace is accession-organized (created transiently under the temporary run directory):
+
+- `data/real/GSE267097/processed/250126_Features_for_model.csv`
+- `data/real/GSE197268/derived/haradhvala_cell_type_abundance_by_response.csv`
+- `data/real/GSE197268/derived/Haradhvala_cell_group_abundance_by_response.csv`
+- `data/real/GSE197268/derived/Myeloid_Modulescore_all_pathways5genes.csv`
+
+Each manifest entry records both the canonical relative path and the original source URL, byte count and SHA-256. Only metadata extracts, source inventories, licenses/terms records, SHA manifests, and explicitly redistribution-cleared data should be committed; raw/derived input CSVs are transient until their redistribution rights are confirmed.
 
 ## Quality gates and acceptance
 
