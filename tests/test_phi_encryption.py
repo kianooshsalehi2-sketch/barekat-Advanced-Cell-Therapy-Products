@@ -1,0 +1,157 @@
+"""PHI encryption, authenticated context binding, storage and key rotation tests."""
+from __future__ import annotations
+
+import base64
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import Column, Integer, MetaData, Table, create_engine, select, text
+
+from barekat_cell_therapy.core import encryption
+from barekat_cell_therapy.core.encryption import EncryptedValueError, decrypt_text, encrypt_text
+from barekat_cell_therapy.models.encrypted_types import (
+    EncryptedBoolean,
+    EncryptedFloat,
+    EncryptedInteger,
+    EncryptedText,
+)
+
+
+def _settings(keys: dict[str, bytes], active: str, enabled: bool = True):
+    import json
+
+    return SimpleNamespace(
+        phi_encryption_enabled=enabled,
+        phi_encryption_active_key_id=active,
+        phi_encryption_keys_json=json.dumps(
+            {key_id: base64.b64encode(key).decode("ascii") for key_id, key in keys.items()}
+        ),
+    )
+
+
+def test_aes_gcm_encrypts_and_authenticates_context(monkeypatch):
+    cfg = _settings({"key-a": bytes(range(32))}, "key-a")
+    monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
+
+    envelope = encrypt_text("patient-linked data", "patients.hla_profile_json")
+    assert envelope.startswith("cfenc:v1:key-a:")
+    assert "patient-linked data" not in envelope
+    assert decrypt_text(envelope, "patients.hla_profile_json") == "patient-linked data"
+
+    with pytest.raises(EncryptedValueError):
+        decrypt_text(envelope, "patients.antigen_expression_json")
+
+    parts = envelope.split(":")
+    corrupted = parts[0] + ":" + parts[1] + ":" + parts[2] + ":" + parts[3] + ":" + (
+        "A" + parts[4][1:]
+    )
+    with pytest.raises(EncryptedValueError):
+        decrypt_text(corrupted, "patients.hla_profile_json")
+
+
+def test_key_rotation_reads_old_key_and_writes_with_new_active_key(monkeypatch):
+    old_key = bytes(range(32))
+    new_key = bytes(range(32, 64))
+    cfg = _settings({"key-old": old_key}, "key-old")
+    monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
+
+    old_ciphertext = encrypt_text("rotating patient data", "simulations.explanation_json")
+    assert old_ciphertext.startswith("cfenc:v1:key-old:")
+
+    cfg = _settings({"key-old": old_key, "key-new": new_key}, "key-new")
+    assert decrypt_text(old_ciphertext, "simulations.explanation_json") == "rotating patient data"
+
+    new_ciphertext = encrypt_text("rotating patient data", "simulations.explanation_json")
+    assert new_ciphertext.startswith("cfenc:v1:key-new:")
+    assert decrypt_text(new_ciphertext, "simulations.explanation_json") == "rotating patient data"
+
+
+def test_encrypted_sqlalchemy_types_store_ciphertext_and_return_typed_values(monkeypatch):
+    from barekat_cell_therapy.models import encrypted_types
+
+    cfg = _settings({"test-key": bytes(range(32))}, "test-key")
+    monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
+    monkeypatch.setattr(encrypted_types, "get_settings", lambda: cfg)
+
+    engine = create_engine("sqlite://")
+    metadata = MetaData()
+    records = Table(
+        "encrypted_records",
+        metadata,
+        Column("id", Integer, primary_key=True),
+        Column("profile", EncryptedText("records.profile")),
+        Column("response_probability", EncryptedFloat("records.response_probability")),
+        Column("crs_grade", EncryptedInteger("records.crs_grade")),
+        Column("predicted_response", EncryptedBoolean("records.predicted_response")),
+    )
+    metadata.create_all(engine)
+
+    with engine.begin() as connection:
+        connection.execute(
+            records.insert().values(
+                id=1,
+                profile='{"hla":"HLA-A*02:01"}',
+                response_probability=0.73,
+                crs_grade=2,
+                predicted_response=True,
+            )
+        )
+        raw = connection.execute(
+            text(
+                "SELECT profile, response_probability, crs_grade, predicted_response "
+                "FROM encrypted_records WHERE id=1"
+            )
+        ).one()
+        assert all(value.startswith("cfenc:v1:") for value in raw)
+
+        restored = connection.execute(select(records).where(records.c.id == 1)).one()
+        assert restored.profile == '{"hla":"HLA-A*02:01"}'
+        assert restored.response_probability == pytest.approx(0.73)
+        assert restored.crs_grade == 2
+        assert restored.predicted_response is True
+
+
+def test_local_json_storage_encrypts_on_disk_and_decrypts_on_read(tmp_path, monkeypatch):
+    from barekat_cell_therapy.core import storage
+
+    cfg = SimpleNamespace(
+        phi_encryption_enabled=True,
+        phi_encryption_active_key_id="storage-key",
+        phi_encryption_keys_json=(
+            '{"storage-key":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}'
+        ),
+        storage_backend="local",
+        app_env="development",
+        local_storage_dir=str(tmp_path),
+        s3_bucket="cellforge-test",
+        s3_endpoint="http://unused",
+        s3_access_key="unused",
+        s3_secret_key="unused",
+        s3_region="us-east-1",
+    )
+    monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
+    monkeypatch.setattr(storage, "get_settings", lambda: cfg)
+
+    service = storage.StorageService()
+    payload = {"patient_id": "PSEUDO_1", "hla": [{"allele": "HLA-A*02:01"}]}
+    object_key = service.profile_key("PSEUDO_1")
+    service.upload_json(payload, object_key)
+
+    stored = (Path(tmp_path) / object_key).read_text(encoding="utf-8")
+    assert stored.startswith("cfenc:v1:storage-key:")
+    assert "HLA-A*02:01" not in stored
+    assert service.download_json(object_key) == payload
+
+
+def test_staging_rejects_disabled_or_invalid_phi_keyring():
+    from tests.test_security_controls import _valid_staging_settings
+
+    with pytest.raises(ValueError, match="PHI_ENCRYPTION_ENABLED"):
+        _valid_staging_settings(phi_encryption_enabled=False)
+    with pytest.raises(ValueError, match="PHI_ENCRYPTION_KEYS_JSON"):
+        _valid_staging_settings(phi_encryption_keys_json="not-json")
+    with pytest.raises(ValueError, match="PHI encryption key"):
+        _valid_staging_settings(
+            phi_encryption_keys_json='{"test-1":"c2hvcnQ="}'
+        )
