@@ -211,7 +211,9 @@
         "product": "one named clinical CAR-T product per cohort",
         "outcome": "one prespecified binary response definition and one assessment day",
         "timing": "pre-lymphodepletion or pre-infusion; sample date must be before infusion",
-        "assay_protocol": "recorded from data dictionary, including gating/normalization and instrument/reagent details where provided"
+        "assay_protocol": "recorded from data dictionary, including gating/normalization and instrument/reagent details where provided",
+        "value_column": "CD19_Surface_Expression_Value",
+        "measurement_unit_policy": "Units must be source-defined and explicit. Percent scales enforce 0–100; MFI/normalized MFI/molecules-per-cell retain their native scale. Exact same unit and protocol required across cohorts."
       },
       "intake_validator": "src/barekat_cell_therapy/ml/clinical_data_contract.py",
       "external_validation_gate": "requires second source study with disjoint patients and centers and matching assay, units, endpoint, timepoint and product scope",
@@ -228,6 +230,98 @@
         "Validator checks eligibility only and does not fit or validate a predictive model"
       ],
       "publication_data_access_status": "patient-level FC values, exact assay units and sample-outcome crosswalk require corresponding-author reasonable request and institutional approval"
+    },
+    {
+      "track_id": "bcma_surface_flow_rrmm_candidate",
+      "version": "bcma_surface_flow_v1_candidate",
+      "status": "author_request_required_not_acquired",
+      "source": {
+        "publication": "Rana et al., Blood Cancer Journal 16, 79 (2026)",
+        "doi": "10.1038/s41408-026-01474-2",
+        "url": "https://www.nature.com/articles/s41408-026-01474-2",
+        "single_center": "Stanford University",
+        "products": [
+          "cilta-cel",
+          "ide-cel"
+        ],
+        "total_patients_with_baseline_and_or_relapse_assessment": 76,
+        "baseline_measurement_patients": 70,
+        "relapse_measurement_patients": 26,
+        "both_timepoints_patients": 20,
+        "baseline_assay_split": {
+          "flow_cytometry_only": 43,
+          "ihc_only": 13,
+          "both_flow_and_ihc": 14
+        },
+        "follow_up_median_months": 16.4,
+        "baseline_flow_measurement": {
+          "assay": "BD FACSLyric 12-color flow cytometry",
+          "metric": "normalized MFI = abnormal plasma-cell BCMA MFI minus background lymphocyte MFI",
+          "median": 1512,
+          "range": [
+            40,
+            9299
+          ]
+        },
+        "baseline_ihc_measurement": {
+          "metric": "H-score",
+          "median": 200,
+          "range": [
+            10,
+            300
+          ]
+        },
+        "published_outcomes": [
+          "IMWG response VGPR/CR",
+          "time to progression",
+          "overall survival",
+          "CRS",
+          "ICANS"
+        ],
+        "publication_findings": {
+          "flow_high_expression_associated_with_VGPR_CR": "p=0.007",
+          "flow_high_expression_associated_with_longer_TTP": "p=0.005",
+          "fc_ihc_baseline_correlation": "Spearman 0.007; Cohen kappa 0.0",
+          "baseline_expression_association_with_CRS": "not statistically significant",
+          "baseline_expression_association_with_ICANS": "not statistically significant"
+        },
+        "data_access": {
+          "status": "reasonable_request",
+          "corresponding_author": "surbhi.sidana@stanford.edu",
+          "approval_granted": false
+        }
+      },
+      "intended_track": "single-target BCMA response/antigen-density research in RRMM",
+      "input_schema": {
+        "grain": "one patient-level pre-infusion bone-marrow sample",
+        "direct_flow_feature": "normalized_BCMA_MFI",
+        "ihc_feature": "BCMA_H_score",
+        "modalities_must_remain_separate": true,
+        "actual_product": [
+          "cilta-cel",
+          "ide-cel"
+        ],
+        "disease_indication": "RRMM",
+        "outcome": [
+          "IMWG response",
+          "TTP",
+          "OS"
+        ],
+        "timepoint": "pre-infusion baseline; relapse samples belong to a longitudinal track"
+      },
+      "blockers": [
+        "Single-center cohort; it is not an independent multicenter validation cohort",
+        "Flow and IHC are discordant and must not be merged or converted",
+        "Patient-level values and outcome crosswalk are available only on reasonable request",
+        "Not the eight-antigen/HLA v2 schema",
+        "Published association is not independent validation of CellForge"
+      ],
+      "model_trained": false,
+      "data_acquired": false,
+      "data_permission_obtained": false,
+      "independent_external_validation_performed": false,
+      "clinical_validity_established": false,
+      "compatible_with_v2": false
     }
   ]
 }
