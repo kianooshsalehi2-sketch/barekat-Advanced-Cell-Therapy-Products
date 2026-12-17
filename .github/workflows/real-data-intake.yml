@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   intake:
-    name: Download, hash, reconcile, and QC public GEO cohorts
+    name: Download, hash, reconcile, preprocess, and QC public GEO cohorts
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -40,6 +40,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Install sparse-matrix preprocessing dependencies
+        run: python -m pip install --upgrade pip "numpy>=2.1.0" "scipy>=1.14.0"
 
       - name: Download and inspect cohorts
         env:
@@ -59,6 +62,9 @@ jobs:
 
       - name: Reconcile patient, sample, and response labels
         run: python scripts/real_data_intake/reconcile.py --root real-data-intake-output
+
+      - name: Preprocess assays and freeze patient-level splits
+        run: python scripts/real_data_intake/preprocess.py --root real-data-intake-output
 
       - name: Upload source files, processed tables, SHA-256, crosswalks, and QC reports
         if: always()
