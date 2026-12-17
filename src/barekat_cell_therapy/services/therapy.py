@@ -192,6 +192,10 @@ def run_simulation(
     design_row = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id).first()
     if design_row is None:
         raise ValueError(f"CAR design not found: {payload.design_id}")
+    if design_row.patient_id != payload.patient_id:
+        from barekat_cell_therapy.services.exceptions import ResourceConflictError
+
+        raise ResourceConflictError("CAR design does not belong to the requested patient")
 
     result = simulate_therapy(
         patient_id=payload.patient_id,
@@ -256,6 +260,35 @@ def run_simulation(
     return simulation_to_response(row, result)
 
 
+RESEARCH_USE_NOTICE = (
+    "RESEARCH ONLY: exploratory simulation output; not validated for diagnosis, "
+    "treatment selection, CAR-T dosing, or CRS/ICANS/ICAHT clinical management."
+)
+
+
+def _research_inference_source(source: str | None) -> str:
+    if source in {"ml_model_research_only", "heuristic_research_only"}:
+        return source
+    if source and source.startswith("ml_model"):
+        return "ml_model_research_only"
+    if source and source.startswith("heuristic"):
+        return "heuristic_research_only"
+    return "legacy_research_only"
+
+
+def research_only_simulation_response(payload: dict) -> SimulationResponse:
+    """Sanitize current or historical queued output before returning it to a caller."""
+    safe = dict(payload)
+    safe["clinical_narrative"] = None
+    safe["inference_source"] = _research_inference_source(safe.get("inference_source"))
+    safe["research_only"] = True
+    safe["clinical_use_allowed"] = False
+    safe["treatment_decision_support_allowed"] = False
+    safe["validation_status"] = "not_established"
+    safe["use_notice"] = RESEARCH_USE_NOTICE
+    return SimulationResponse(**safe)
+
+
 def simulation_to_response(row: Simulation, result: dict | None = None) -> SimulationResponse:
     data = result or {}
     longitudinal = data.get("longitudinal")
@@ -263,12 +296,11 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
         longitudinal = json.loads(row.longitudinal_json)
 
     explanation = data.get("explanation")
-    narrative = data.get("clinical_narrative")
+    # Historical rows may contain legacy clinical prose; never re-expose it.
     inference_source = data.get("inference_source")
 
     if row.explanation_json and explanation is None:
         stored = json.loads(row.explanation_json)
-        narrative = narrative or stored.get("clinical_narrative")
         inference_source = inference_source or stored.get("inference_source")
         explanation = {
             k: stored[k]
@@ -299,8 +331,13 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
         safety_score=row.safety_score,
         longitudinal=[LongitudinalPoint(**p) for p in (longitudinal or [])],
         explanation=expl,
-        clinical_narrative=narrative,
-        inference_source=inference_source,
+        clinical_narrative=None,
+        inference_source=_research_inference_source(inference_source),
+        research_only=True,
+        clinical_use_allowed=False,
+        treatment_decision_support_allowed=False,
+        validation_status="not_established",
+        use_notice=RESEARCH_USE_NOTICE,
         created_at=row.created_at,
     )
 
@@ -311,6 +348,10 @@ def create_protocol(
     design_row = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id).first()
     if design_row is None:
         raise ValueError(f"CAR design not found: {payload.design_id}")
+    if design_row.patient_id != payload.patient_id:
+        from barekat_cell_therapy.services.exceptions import ResourceConflictError
+
+        raise ResourceConflictError("CAR design does not belong to the requested patient")
 
     protocol = generate_protocol(
         patient_id=payload.patient_id,

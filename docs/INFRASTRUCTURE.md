@@ -11,7 +11,7 @@
                     ┌─────────────┼─────────────┐
                     ▼             ▼             ▼
              ┌──────────┐  ┌──────────┐  ┌─────────────┐
-             │  Celery  │  │  MinIO   │  │  ML Model   │
+             │  Celery  │  │  SILO    │  │  ML Model   │
              │  Worker  │  │  (S3)    │  │  (sklearn)  │
              └──────────┘  └──────────┘  └─────────────┘
                     │
@@ -23,7 +23,7 @@
 
 ```bash
 cp .env.example .env
-docker compose up -d postgres redis minio minio-init
+docker compose up -d postgres redis minio storage-init
 pip install -e ".[dev]"
 alembic upgrade head
 python scripts/generate_data.py --patients 300
@@ -32,7 +32,7 @@ uvicorn barekat_cell_therapy.api.main:app --reload
 ```
 
 - API Docs: http://localhost:8000/docs
-- MinIO Console: http://localhost:9001
+- S3-compatible object-store console: http://localhost:9001
 
 ## Services
 
@@ -110,3 +110,6 @@ make test           # run tests
 
 The trained model in inference, explainability, evaluation, JWT/audit, `/metrics` and the `/dashboard/` dashboard are active.
 Details: [ARCHITECTURE.md](ARCHITECTURE.md) and [API.md](API.md).
+
+
+The Compose service keeps the internal name `minio` for the existing S3 endpoint (`http://minio:9000`), but uses the maintained SILO image because the upstream MinIO Community image was withdrawn from Docker Hub. The `storage-init` one-shot service creates the bucket through the S3 API before the API and worker start.

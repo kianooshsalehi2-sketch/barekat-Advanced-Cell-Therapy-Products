@@ -1,13 +1,14 @@
-# barekat-Advanced-Cell-Therapy-Products
+# CellForge — Research Platform
 
-Platform for designing and simulating personalized cell therapies (CAR-T) — version **0.3** — **TRL 5** (integrated system validated in a simulated operational environment; [evidence](docs/TRL.md)).
+Research-only software for exploring CAR-T design concepts and reproducible in-silico workflows — version **0.3**. Software integration tests have passed in a simulated CI staging environment. The v2 response model has **not** been validated on a compatible independent biological cohort or clinically validated; it is not a production model or a treatment-decision tool. No output may be used for diagnosis, treatment selection, CAR-T dose selection, or clinical management of CRS, ICANS or ICAHT. See [Model-use governance](docs/MODEL_USE_GOVERNANCE.md) and [TRL assessment](docs/TRL.md).
 
 ## Features
 
 - Recording HLA profiles and tumor antigen expression
 - Target selection and CAR construct design
-- Response simulation with a **trained model**, CRS, neurotoxicity and Explainability
-- Clinical narrative understandable to physicians
+- Exploratory response simulation with an explicitly research-only model status
+- Synthetic CRS/neurotoxicity scenario outputs for software testing only
+- Model explainability and version/provenance metadata
 - Model evaluation (CV, Se/Sp with CI) and version registry
 - Auth (JWT) + RBAC + Audit trail
 - Prometheus metrics and operator dashboard
@@ -28,7 +29,7 @@ make api
 - API Docs: http://localhost:8000/docs
 - Dashboard: http://localhost:8000/dashboard/
 - Metrics: http://localhost:8000/metrics
-- MinIO: http://localhost:9001
+- S3-compatible object store (SILO/MinIO API): http://localhost:9001
 
 ## Example
 
@@ -58,7 +59,7 @@ curl -X POST http://localhost:8000/api/v1/therapy/plan \
 |-----|--------|
 | 1 Scaffold | ✅ |
 | 2 Trust (model, explain, auth, audit, metrics) | ✅ |
-| 2.5 TRL 5 (integrated validation, RBAC, full audit) | ✅ |
+| 2.5 Software TRL-5 evidence (CI simulated staging and M/R/S checks passed) | ✅ |
 | 3 Clinical UX | ⏳ |
 | 4 Strict Compliance | ⏳ |
 
@@ -68,4 +69,9 @@ curl -X POST http://localhost:8000/api/v1/therapy/plan \
 make validate-trl5   # report: docs/validation/TRL5_REPORT.md
 ```
 
-Note: all cohorts are synthetic; no clinical validation has been performed (details and the path to TRL 6 in [docs/TRL.md](docs/TRL.md)).
+Model-use restriction: v2 is locked to research_only; its outputs are not available to the clinician role. The API exposes a public /api/v1/ml/governance endpoint and marks every simulation response with clinical_use_allowed=false and treatment_decision_support_allowed=false. Production startup is blocked until a future, non-v2 model passes the independent biological, clinical endpoint, safety, human-factors and regulatory release gates. A separate PBMC baseline does not validate v2. See [Model-use governance](docs/MODEL_USE_GOVERNANCE.md), [real-cohort research report](docs/REAL_DATA_VALIDATION.md) and [TRL assessment](docs/TRL.md).
+
+
+## Model testing suite
+
+`tests/test_model_testing.py` covers inference input validation (finite values, antigen-expression bounds, supported CAR versions and HLA dosage), zero-filled incomplete feature maps, prediction output/governance flags, Expected Calibration Error behavior, CAR-type subgroup metric coverage, and deterministic training/predictions on seeded simulator cohorts. Simulator-derived checks are engineering regression tests only; they do not establish biological independence, clinical calibration, or clinical validity.

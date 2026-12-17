@@ -1,4 +1,4 @@
-"""Model validation on independent cohorts in a simulated operational environment."""
+"""Model validation on seed-separated synthetic cohorts in a simulated environment."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
-from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
+from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, generate_cell_therapy_data
 from barekat_cell_therapy.ml.evaluation import _wilson_ci
 from barekat_cell_therapy.ml.trainer import (
     add_derived_features,
@@ -18,8 +18,8 @@ from barekat_cell_therapy.ml.trainer import (
 )
 
 DEV = {"n_patients": 1000, "seed": 42}
-# Independent "relevant environment" cohorts: new seeds; second one has covariate shift
-# (lower antigen density, different CAR mix) to mimic a different treatment centre.
+# Seed-separated simulator partitions; the second has covariate shift. These are not
+# independent biological cohorts and must never be reported as clinical external validation.
 COHORTS = {
     "same_distribution": {"n_patients": 1000, "seed": 2024},
     "shifted_site": {
@@ -59,10 +59,23 @@ def _metrics(model, df: pd.DataFrame) -> dict:
     oracle = float(roc_auc_score(yv, df["Response_Probability"]))
     prev = float(yv.mean())
     sub = {}
-    for car, g in df.groupby("CAR_Type"):
+    subgroup_counts = {}
+    for car in sorted(CAR_EFFICIENCY):
+        g = df.loc[df["CAR_Type"] == car]
         gy = g["Treatment_Response"].to_numpy()
-        if len(set(gy)) == 2:
-            sub[car] = round(float(roc_auc_score(gy, _predict(model, prepare_features(g)[0]))), 4)
+        subgroup_counts[car] = {
+            "n": int(len(g)),
+            "responders": int((gy == 1).sum()),
+            "non_responders": int((gy == 0).sum()),
+        }
+        # A missing class or empty subgroup is a validation failure, never silently
+        # excluded from the worst-subgroup metric.
+        if len(g) == 0 or len(np.unique(gy)) != 2:
+            sub[car] = 0.0
+        else:
+            sub[car] = round(
+                float(roc_auc_score(gy, _predict(model, prepare_features(g)[0]))), 4
+            )
     return {
         "n": int(len(yv)),
         "prevalence": round(prev, 4),
@@ -76,6 +89,7 @@ def _metrics(model, df: pd.DataFrame) -> dict:
         "specificity": {"value": round(spec, 4), "ci": _wilson_ci(tn, neg)},
         "balanced_accuracy": round((sens + spec) / 2, 4),
         "subgroup_auc": sub,
+        "subgroup_counts": subgroup_counts,
         "worst_subgroup_auc": min(sub.values()) if sub else 0.0,
     }
 
@@ -112,7 +126,7 @@ def _reproducibility(dev: pd.DataFrame, probe: pd.DataFrame) -> dict:
     for _ in range(2):
         with tempfile.TemporaryDirectory() as d:
             train_response_model(dev, output_dir=d)
-            bundle = joblib.load(f"{d}/response_predictor_v1.pkl")
+            bundle = joblib.load(f"{d}/response_predictor_v2.pkl")
             preds.append(_predict(bundle["model"], prepare_features(probe)[0]))
     return {"prediction_mismatches": int((~np.isclose(preds[0], preds[1])).sum())}
 
@@ -120,16 +134,49 @@ def _reproducibility(dev: pd.DataFrame, probe: pd.DataFrame) -> dict:
 def run_model_validation(model_dir: str) -> dict:
     dev = generate_cell_therapy_data(**DEV)
     train_metrics = train_response_model(dev, output_dir=model_dir)
-    model = joblib.load(f"{model_dir}/response_predictor_v1.pkl")["model"]
+    model = joblib.load(f"{model_dir}/response_predictor_v2.pkl")["model"]
     cohorts = {}
     frames = {}
     for name, kw in COHORTS.items():
         frames[name] = generate_cell_therapy_data(**kw)
         cohorts[name] = _metrics(model, frames[name])
+    all_frames = {"development": dev, **frames}
+    patient_ids = {
+        name: set(frame["Patient_ID"].astype(str))
+        for name, frame in all_frames.items()
+    }
+    overlaps = {}
+    names = sorted(patient_ids)
+    for i, left in enumerate(names):
+        for right in names[i + 1:]:
+            overlap = patient_ids[left].intersection(patient_ids[right])
+            overlaps[f"{left}__{right}"] = len(overlap)
+            if overlap:
+                raise RuntimeError(
+                    f"Synthetic cohort identifier overlap detected: {left} vs {right}"
+                )
+    simulation_partition_audit = {
+        "cohorts": {
+            name: {
+                "rows": int(len(frame)),
+                "unique_synthetic_patient_ids": int(frame["Patient_ID"].nunique()),
+                "seed": int(frame.attrs.get("generator_seed", -1)),
+            }
+            for name, frame in all_frames.items()
+        },
+        "pairwise_patient_id_overlap": overlaps,
+        "id_namespaces_disjoint": all(count == 0 for count in overlaps.values()),
+        "biological_independence_established": False,
+        "interpretation": (
+            "Seed-separated simulator partitions only; disjoint synthetic IDs do not "
+            "establish independent biological cohorts."
+        ),
+    }
     rob = _robustness(model, frames["shifted_site"])
     rob.update(_reproducibility(dev, frames["same_distribution"].head(200)))
     return {
         "development_cohort": DEV,
+        "simulation_partition_audit": simulation_partition_audit,
         "internal_holdout": {k: train_metrics[k] for k in ("accuracy", "f1_score", "roc_auc")},
         "cohorts": cohorts,
         "robustness": rob,

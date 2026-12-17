@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>barekat Cell Therapy — Console</title>
+  <title>CellForge — Research Console</title>
   <style>
     :root {
       --bg: #0f1c24;
@@ -68,6 +68,17 @@
       overflow: auto;
       color: #c9e2ea;
     }
+    .notice {
+      margin: 1rem 2rem 0;
+      padding: 1rem 1.2rem;
+      border: 1px solid #a56d38;
+      border-right: 5px solid var(--warn);
+      border-radius: 10px;
+      background: #332719;
+      color: #ffe2bd;
+      line-height: 1.7;
+      font-weight: 600;
+    }
     .badge {
       display: inline-block;
       padding: 0.15rem 0.5rem;
@@ -80,9 +91,12 @@
 </head>
 <body>
   <header>
-    <h1>barekat Advanced Cell Therapy</h1>
-    <p>Clinical console — CAR design, response simulation and Explainability <span class="badge">v0.2</span></p>
+    <h1>CellForge — Research Platform</h1>
+    <p>CAR-T design sandbox, exploratory model evaluation and reproducible research <span class="badge">v0.3</span></p>
   </header>
+  <aside class="notice" id="governanceNotice" role="alert">
+    وضعیت مدل: فقط پژوهشی (Research Only). اعتبار زیستی و بالینی مدل v2 اثبات نشده است. خروجی‌ها برای تشخیص، انتخاب درمان، تعیین دوز CAR-T یا مدیریت عوارض CRS/ICANS/ICAHT مجاز نیستند.
+  </aside>
   <main>
     <section>
       <h2>Register Patient</h2>
@@ -94,21 +108,31 @@
       <button onclick="registerPatient()">Register profile</button>
     </section>
     <section>
-      <h2>Full Therapy Plan</h2>
+      <h2>Research Workflow (Non-clinical)</h2>
       <label>Patient ID</label>
       <input id="planPatient" value="CT_DEMO_001" />
-      <button onclick="runPlan()">Run Plan</button>
+      <button onclick="runPlan()">Run Research Simulation</button>
     </section>
     <section style="grid-column: 1 / -1;">
-      <h2>Result / Clinical Narrative</h2>
+      <h2>Research Output — Not a Clinical Narrative</h2>
       <pre id="out">Ready.</pre>
     </section>
   </main>
   <script>
     const API = "/api/v1";
+    async function loadGovernance() {
+      try {
+        const res = await fetch(API + "/ml/governance");
+        const data = await res.json();
+        document.getElementById("governanceNotice").textContent = data.notice || "RESEARCH ONLY: clinical validity is not established.";
+      } catch (_) {
+        document.getElementById("governanceNotice").textContent = "RESEARCH ONLY: governance status could not be refreshed; do not use outputs for treatment decisions.";
+      }
+    }
     function show(data) {
       document.getElementById("out").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
     }
+    loadGovernance();
     async function registerPatient() {
       const patient_id = document.getElementById("patientId").value;
       const antigen = document.getElementById("antigen").value;

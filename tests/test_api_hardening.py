@@ -1,0 +1,358 @@
+"""API security, input-contract, error-handling and cross-resource regression tests."""
+
+from datetime import datetime, timedelta, timezone
+import uuid
+
+import jwt
+import pytest
+from fastapi.testclient import TestClient
+
+from barekat_cell_therapy.api.main import create_app
+from barekat_cell_therapy.core.config import Settings, get_settings
+from barekat_cell_therapy.core.database import Base, SessionLocal, engine
+from barekat_cell_therapy.core.security import (
+    TokenDecodeError,
+    create_access_token,
+    hash_password,
+    verify_access_token,
+)
+from barekat_cell_therapy.models import patient as _patient_models  # noqa: F401
+from barekat_cell_therapy.models.user import User
+from barekat_cell_therapy.schemas import SimulationResponse
+
+P = "/api/v1"
+
+
+@pytest.fixture(scope="module")
+def api_client():
+    Base.metadata.create_all(engine)
+    with TestClient(create_app()) as client:
+        yield client
+
+
+def _patient_payload(patient_id: str) -> dict:
+    return {
+        "patient_id": patient_id,
+        "hla_profile": [{"allele": "HLA-A*02:01", "copies": 1}],
+        "antigen_expression": [{"antigen": "CD19", "expression_pct": 75.0}],
+    }
+
+
+def test_patient_endpoint_rejects_path_traversal_and_unknown_hla(api_client):
+    traversal = api_client.post(f"{P}/patients/", json=_patient_payload("../outside"))
+    assert traversal.status_code == 422
+    assert "../outside" not in traversal.text
+    assert api_client.post(
+        f"{P}/patients/",
+        json={
+            "patient_id": f"API_HLA_{uuid.uuid4().hex[:8]}",
+            "hla_profile": [{"allele": "HLA-B*07:02", "copies": 1}],
+        },
+    ).status_code == 422
+
+
+def test_patient_endpoint_rejects_duplicate_features_and_unknown_fields(api_client):
+    patient_id = f"API_DUP_{uuid.uuid4().hex[:8]}"
+    duplicate = {
+        "patient_id": patient_id,
+        "antigen_expression": [
+            {"antigen": "CD19", "expression_pct": 20},
+            {"antigen": "CD19", "expression_pct": 80},
+        ],
+    }
+    assert api_client.post(f"{P}/patients/", json=duplicate).status_code == 422
+
+    invalid = _patient_payload(f"API_EXTRA_{uuid.uuid4().hex[:8]}")
+    invalid["secret_note"] = "must-not-be-reflected"
+    response = api_client.post(f"{P}/patients/", json=invalid)
+    assert response.status_code == 422
+    assert "must-not-be-reflected" not in response.text
+
+
+def test_cross_patient_design_reuse_is_rejected(api_client):
+    patient_a = f"API_A_{uuid.uuid4().hex[:8]}"
+    patient_b = f"API_B_{uuid.uuid4().hex[:8]}"
+    assert api_client.post(f"{P}/patients/", json=_patient_payload(patient_a)).status_code == 201
+    assert api_client.post(f"{P}/patients/", json=_patient_payload(patient_b)).status_code == 201
+
+    created = api_client.post(
+        f"{P}/designs/",
+        json={"patient_id": patient_a, "target_antigen": "CD19", "car_version": "CARv2"},
+    )
+    assert created.status_code == 201
+    design_id = created.json()["design_id"]
+
+    simulation = api_client.post(
+        f"{P}/simulations/",
+        json={"patient_id": patient_b, "design_id": design_id},
+    )
+    assert simulation.status_code == 409
+
+    protocol = api_client.post(
+        f"{P}/protocols/",
+        json={"patient_id": patient_b, "design_id": design_id},
+    )
+    assert protocol.status_code == 409
+
+
+def test_ml_evaluation_cannot_read_paths_outside_data_raw(api_client):
+    response = api_client.post(
+        f"{P}/ml/evaluate",
+        params={"csv_path": "../../etc/passwd"},
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Dataset path must be inside data/raw"
+
+
+def test_ml_evaluation_accepts_default_and_filename_paths_inside_data_raw(
+    api_client, monkeypatch, tmp_path
+):
+    import pandas as pd
+
+    monkeypatch.chdir(tmp_path)
+    raw_dir = tmp_path / "data" / "raw"
+    raw_dir.mkdir(parents=True)
+    pd.DataFrame({"value": [1, 2, 3]}).to_csv(raw_dir / "synthetic_patients.csv", index=False)
+    pd.DataFrame({"value": [4, 5, 6]}).to_csv(raw_dir / "cohort.csv", index=False)
+    expected_metrics = {
+        "accuracy": 0.5,
+        "sensitivity": {},
+        "specificity": {},
+        "precision": 0.5,
+        "f1_score": 0.5,
+        "roc_auc": 0.5,
+        "confusion_matrix": {},
+        "n_samples": 3,
+    }
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.routes.ml.evaluate_response_model",
+        lambda frame: expected_metrics,
+    )
+
+    default_response = api_client.post(f"{P}/ml/evaluate")
+    filename_response = api_client.post(
+        f"{P}/ml/evaluate",
+        params={"csv_path": "cohort.csv"},
+    )
+    repository_relative_response = api_client.post(
+        f"{P}/ml/evaluate",
+        params={"csv_path": "data/raw/cohort.csv"},
+    )
+
+    assert default_response.status_code == 200
+    assert filename_response.status_code == 200
+    assert repository_relative_response.status_code == 200
+
+
+def test_api_query_bounds_and_batch_identifier_uniqueness(api_client):
+    assert api_client.get(f"{P}/audit/", params={"limit": 0}).status_code == 422
+    assert api_client.get(f"{P}/audit/", params={"limit": 201}).status_code == 422
+    duplicate_ids = ["API_BATCH_1", "API_BATCH_1"]
+    assert api_client.post(
+        f"{P}/simulations/batch",
+        json={"patient_ids": duplicate_ids},
+    ).status_code == 422
+
+
+def test_invalid_bearer_tokens_are_rejected_not_downgraded(api_client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "auth_required", True)
+    headers = {"Authorization": "Bearer not-a-valid-jwt"}
+    assert api_client.get(f"{P}/ml/registry", headers=headers).status_code == 401
+    assert api_client.post(
+        f"{P}/auth/register",
+        json={"email": f"bad-token-{uuid.uuid4().hex[:8]}@example.test", "password": "password-123"},
+        headers=headers,
+    ).status_code == 401
+
+
+def test_inactive_accounts_cannot_login(api_client):
+    email = f"inactive-{uuid.uuid4().hex[:8]}@example.test"
+    with SessionLocal() as db:
+        db.add(
+            User(
+                user_id=f"USR_{uuid.uuid4().hex[:10].upper()}",
+                email=email,
+                full_name="Inactive test account",
+                hashed_password=hash_password("password-123"),
+                role="scientist",
+                is_active=False,
+            )
+        )
+        db.commit()
+
+    try:
+        response = api_client.post(
+            f"{P}/auth/login",
+            json={"email": email, "password": "password-123"},
+        )
+        assert response.status_code == 401
+    finally:
+        with SessionLocal() as db:
+            db.query(User).filter(User.email == email).delete(synchronize_session=False)
+            db.commit()
+
+
+def test_staging_rejects_development_security_defaults():
+    with pytest.raises(ValueError, match="SECRET_KEY"):
+        Settings(app_env="staging", auth_required=True)
+    with pytest.raises(ValueError, match="AUTH_REQUIRED"):
+        Settings(app_env="staging", secret_key="s" * 40, auth_required=False)
+    with pytest.raises(ValueError, match="BOOTSTRAP_ADMIN_TOKEN"):
+        Settings(app_env="staging", secret_key="s" * 40, auth_required=True)
+    assert Settings(
+        app_env="staging",
+        secret_key="s" * 40,
+        auth_required=True,
+        bootstrap_admin_token="b" * 40,
+    )
+
+
+def test_staging_first_admin_requires_bootstrap_header(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "staging")
+    monkeypatch.setattr(settings, "auth_required", True)
+    monkeypatch.setattr(settings, "bootstrap_admin_token", "bootstrap-secret-1234567890-abcdefgh")
+    email = f"bootstrap-{uuid.uuid4().hex[:8]}@example.test"
+    payload = {"email": email, "password": "password-123", "role": "admin"}
+    try:
+        assert api_client.post(f"{P}/auth/register", json=payload).status_code == 403
+        assert api_client.post(
+            f"{P}/auth/register",
+            json=payload,
+            headers={"X-Bootstrap-Token": "wrong-token"},
+        ).status_code == 403
+        registered = api_client.post(
+            f"{P}/auth/register",
+            json=payload,
+            headers={"X-Bootstrap-Token": "bootstrap-secret-1234567890-abcdefgh"},
+        )
+        assert registered.status_code == 201
+        assert registered.json()["role"] == "admin"
+    finally:
+        with SessionLocal() as db:
+            db.query(User).filter(User.email == email).delete(synchronize_session=False)
+            db.commit()
+
+
+def test_jwt_requires_subject_and_expiration():
+    token = jwt.encode(
+        {"exp": datetime.now(timezone.utc) + timedelta(minutes=5)},
+        get_settings().secret_key,
+        algorithm="HS256",
+    )
+    with pytest.raises(TokenDecodeError):
+        verify_access_token(token)
+
+
+def test_simulation_response_contract_rejects_invalid_model_outputs():
+    base = {
+        "simulation_id": "SIM_TEST_001",
+        "patient_id": "API_TEST_001",
+        "design_id": "CAR_TEST_001",
+        "status": "completed",
+    }
+    with pytest.raises(ValueError):
+        SimulationResponse(**base, response_probability=1.01)
+    with pytest.raises(ValueError):
+        SimulationResponse(**base, neurotoxicity_risk=float("nan"))
+    with pytest.raises(ValueError):
+        SimulationResponse(**base, crs_grade=5)
+
+
+def test_endpoint_authentication_matrix_for_public_and_restricted_routes(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "auth_required", True)
+
+    restricted = [
+        ("GET", "/auth/me", None),
+        ("POST", "/patients/", {"patient_id": f"AUTH_{uuid.uuid4().hex[:8]}"}),
+        ("GET", f"/patients/AUTH_{uuid.uuid4().hex[:8]}", None),
+        ("POST", "/designs/", {"patient_id": "AUTH_PATIENT"}),
+        ("GET", "/designs/NO_SUCH_DESIGN", None),
+        ("POST", "/simulations/", {"patient_id": "AUTH_PATIENT", "design_id": "AUTH_DESIGN"}),
+        ("GET", "/simulations/NO_SUCH_SIMULATION", None),
+        ("POST", "/protocols/", {"patient_id": "AUTH_PATIENT", "design_id": "AUTH_DESIGN"}),
+        ("POST", "/therapy/plan", {"patient_id": "AUTH_PATIENT"}),
+        ("POST", "/simulations/batch", {"patient_ids": ["AUTH_PATIENT"]}),
+        ("GET", "/jobs/NO_SUCH_JOB", None),
+        ("GET", "/ml/registry", None),
+        ("POST", "/ml/evaluate", None),
+        ("GET", "/audit/", None),
+    ]
+    for method, path, payload in restricted:
+        response = api_client.request(method, P + path, json=payload)
+        assert response.status_code == 401, (method, path, response.status_code, response.text)
+
+    # These endpoints are intentionally public and disclose no patient-specific data.
+    assert api_client.get(f"{P}/health/live").status_code == 200
+    governance = api_client.get(f"{P}/ml/governance")
+    assert governance.status_code == 200
+    assert governance.json()["clinical_use_allowed"] is False
+
+
+def test_viewer_role_cannot_call_scientist_or_clinician_endpoints(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "auth_required", True)
+    email = f"viewer-matrix-{uuid.uuid4().hex[:8]}@example.test"
+    user_id = f"USR_{uuid.uuid4().hex[:10].upper()}"
+    with SessionLocal() as db:
+        db.add(
+            User(
+                user_id=user_id,
+                email=email,
+                full_name="API matrix viewer",
+                hashed_password=hash_password("password-123"),
+                role="viewer",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+    # A forged elevated role claim must not override the database-backed viewer role.
+    token = create_access_token(user_id, "admin", email)
+    headers = {"Authorization": f"Bearer {token}"}
+    try:
+        cases = [
+            ("POST", "/patients/", {"patient_id": f"VIEWER_{uuid.uuid4().hex[:8]}"}),
+            ("POST", "/designs/", {"patient_id": "VIEWER_PATIENT"}),
+            ("GET", "/designs/NO_SUCH_DESIGN", None),
+            ("POST", "/simulations/", {"patient_id": "VIEWER_PATIENT", "design_id": "VIEWER_DESIGN"}),
+            ("GET", "/simulations/NO_SUCH_SIMULATION", None),
+            ("POST", "/protocols/", {"patient_id": "VIEWER_PATIENT", "design_id": "VIEWER_DESIGN"}),
+            ("POST", "/therapy/plan", {"patient_id": "VIEWER_PATIENT"}),
+            ("POST", "/simulations/batch", {"patient_ids": ["VIEWER_PATIENT"]}),
+            ("GET", "/jobs/NO_SUCH_JOB", None),
+            ("GET", "/ml/registry", None),
+            ("POST", "/ml/evaluate", None),
+            ("GET", "/audit/", None),
+        ]
+        for method, path, payload in cases:
+            response = api_client.request(method, P + path, json=payload, headers=headers)
+            assert response.status_code == 403, (
+                method,
+                path,
+                response.status_code,
+                response.text,
+            )
+
+        # Viewer is allowed to perform the read-only patient lookup; absence is 404, not 403.
+        missing_patient = api_client.get(f"{P}/patients/VIEWER_NONEXISTENT", headers=headers)
+        assert missing_patient.status_code == 404
+    finally:
+        with SessionLocal() as db:
+            db.query(User).filter(User.user_id == user_id).delete(synchronize_session=False)
+            db.commit()
+
+
+def test_unhandled_api_errors_do_not_leak_exception_details():
+    app = create_app()
+
+    @app.get("/__test/internal-error")
+    def internal_error():
+        raise RuntimeError("database password must never appear in the response")
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.get("/__test/internal-error")
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Internal server error"}
+    assert "database password" not in response.text

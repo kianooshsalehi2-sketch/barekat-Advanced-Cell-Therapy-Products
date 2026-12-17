@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from barekat_cell_therapy.api.main import create_app
 from barekat_cell_therapy.core.config import Settings, get_settings
-from barekat_cell_therapy.core.database import Base, engine
+from barekat_cell_therapy.core.database import Base, SessionLocal, engine
 from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
 from barekat_cell_therapy.ml.predictor import load_response_model
 from barekat_cell_therapy.ml.trainer import train_response_model
@@ -44,7 +44,20 @@ def test_end_to_end_plan_uses_trained_model(client):
     r = client.post(f"{P}/therapy/plan", json={"patient_id": "E2E_1"})
     assert r.status_code == 201
     body = r.json()
-    assert body["simulation"]["inference_source"] == "ml_model"
+    assert body["simulation"]["inference_source"] == "ml_model_research_only"
+    assert body["simulation"]["research_only"] is True
+    assert body["simulation"]["clinical_use_allowed"] is False
+    assert body["simulation"]["treatment_decision_support_allowed"] is False
+    assert body["simulation"]["clinical_narrative"] is None
+    assert body["design"]["research_only"] is True
+    assert body["design"]["clinical_use_allowed"] is False
+    assert body["design"]["treatment_decision_support_allowed"] is False
+    assert body["protocol"]["research_only"] is True
+    assert body["protocol"]["clinical_use_allowed"] is False
+    assert body["protocol"]["treatment_decision_support_allowed"] is False
+    assert body["research_only"] is True
+    assert body["clinical_use_allowed"] is False
+    assert body["treatment_decision_support_allowed"] is False
     assert body["simulation"]["explanation"]["method"] == "occlusion"
     assert 0 <= body["simulation"]["response_probability"] <= 1
     assert body["protocol"]["steps"]
@@ -84,6 +97,24 @@ def test_rbac_and_audit(client, monkeypatch):
     clin = login("c@t.test", "clinician", admin_tok)
     hc = {"Authorization": f"Bearer {clin['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=hc).status_code == 201
+    assert client.post(f"{P}/designs/", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
+    # Clinicians cannot access the unvalidated model-dependent workflow.
+    assert client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
+    scientist = login("s@t.test", "scientist", admin_tok)
+    scientist_token = scientist["access_token"]
+    hs = {"Authorization": f"Bearer {scientist_token}"}
+    research_plan = client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hs)
+    assert research_plan.status_code == 201
+    plan_body = research_plan.json()
+    assert plan_body["simulation"]["clinical_use_allowed"] is False
+    design_id = plan_body["design"]["design_id"]
+    simulation_id = plan_body["simulation"]["simulation_id"]
+    assert client.get(f"{P}/designs/{design_id}", headers=hc).status_code == 403
+    assert client.get(f"{P}/simulations/{simulation_id}", headers=hc).status_code == 403
+    assert client.get(f"{P}/simulations/{simulation_id}", headers=hs).status_code == 200
+    assert client.get(f"{P}/jobs/NO_SUCH_JOB", headers=hc).status_code == 403
+    assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
+    assert client.get(f"{P}/ml/registry", headers=hs).status_code == 200
     assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 200
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
@@ -101,9 +132,71 @@ def test_missing_antigens_do_not_crash(client):
     assert json.dumps(r.json())  # serialisable, finite
 
 
+def test_public_model_governance_endpoint_discloses_research_only_status(client):
+    response = client.get(f"{P}/ml/governance")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_version"] == "v2"
+    assert body["model_status"] == "research_only"
+    assert body["production_version"] is None
+    assert body["clinical_use_allowed"] is False
+    assert body["treatment_decision_support_allowed"] is False
+    assert body["release_blocked"] is True
+
+
 def test_production_refuses_dev_security_defaults():
     with pytest.raises(ValueError):
         Settings(app_env="production")
     with pytest.raises(ValueError):
         Settings(app_env="production", secret_key="x" * 40, auth_required=False)
-    assert Settings(app_env="production", secret_key="x" * 40, auth_required=True)
+    assert Settings(app_env="production", secret_key="x" * 40, auth_required=True, bootstrap_admin_token="b" * 40)
+
+
+def test_production_startup_blocks_unvalidated_v2(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "app_env", "production")
+    with pytest.raises(RuntimeError, match="Production startup blocked"):
+        with TestClient(create_app()):
+            pass
+
+
+
+def test_legacy_simulation_record_never_reexposes_clinical_narrative(client):
+    from barekat_cell_therapy.models.patient import Simulation
+
+    row = Simulation(
+        simulation_id="LEGACY_SIM_001",
+        patient_id="LEGACY_PATIENT_001",
+        design_id="LEGACY_DESIGN_001",
+        status="completed",
+        response_probability=0.82,
+        predicted_response=True,
+        crs_grade=2,
+        neurotoxicity_risk=0.05,
+        efficacy_score=0.7,
+        safety_score=0.6,
+        longitudinal_json="[]",
+        explanation_json=json.dumps({
+            "model_version": "v1",
+            "predicted_outcome": "responder",
+            "confidence": 0.82,
+            "top_features": [],
+            "method": "feature_importance",
+            "clinical_narrative": "Legacy clinical recommendation must not be shown",
+            "inference_source": "ml_model",
+            "clinical_use_allowed": True,
+            "treatment_decision_support_allowed": True,
+        }),
+    )
+    with SessionLocal() as db:
+        db.add(row)
+        db.commit()
+
+    response = client.get(f"{P}/simulations/LEGACY_SIM_001")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["clinical_narrative"] is None
+    assert payload["inference_source"] == "ml_model_research_only"
+    assert payload["research_only"] is True
+    assert payload["clinical_use_allowed"] is False
+    assert payload["treatment_decision_support_allowed"] is False
+    assert payload["validation_status"] == "not_established"

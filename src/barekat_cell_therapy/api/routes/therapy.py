@@ -1,7 +1,9 @@
 """Simulation and therapy plan endpoints."""
 
+import json
 import uuid
 
+import structlog
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -20,18 +22,22 @@ from barekat_cell_therapy.schemas import (
     TherapyPlanResponse,
 )
 from barekat_cell_therapy.services import therapy
+from barekat_cell_therapy.services.exceptions import ResourceConflictError
 
 router = APIRouter()
+logger = structlog.get_logger(__name__)
 
 
 @router.post("/simulations/", response_model=SimulationResponse, status_code=201)
 def create_simulation(
     payload: SimulationRequest,
     db: Session = Depends(get_db),
-    user: User | None = Depends(require_role("clinician")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> SimulationResponse:
     try:
         return therapy.run_simulation(db, payload, actor_id=user.user_id if user else None)
+    except ResourceConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -40,7 +46,7 @@ def create_simulation(
 def get_simulation(
     simulation_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("viewer")),
+    _: User | None = Depends(require_role("scientist")),
 ) -> SimulationResponse:
     row = db.query(Simulation).filter(Simulation.simulation_id == simulation_id).first()
     if row is None:
@@ -52,10 +58,12 @@ def get_simulation(
 def create_protocol(
     payload: ProtocolRequest,
     db: Session = Depends(get_db),
-    user: User | None = Depends(require_role("clinician")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> ProtocolResponse:
     try:
         return therapy.create_protocol(db, payload, actor_id=user.user_id if user else None)
+    except ResourceConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -64,10 +72,12 @@ def create_protocol(
 def create_therapy_plan(
     payload: TherapyPlanRequest,
     db: Session = Depends(get_db),
-    user: User | None = Depends(require_role("clinician")),
+    user: User | None = Depends(require_role("scientist")),
 ) -> TherapyPlanResponse:
     try:
         return therapy.create_therapy_plan(db, payload, actor_id=user.user_id if user else None)
+    except ResourceConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -76,7 +86,7 @@ def create_therapy_plan(
 def batch_simulate(
     payload: BatchSimulateRequest,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("clinician")),
+    _: User | None = Depends(require_role("scientist")),
 ) -> BatchJobResponse:
     job_id = str(uuid.uuid4())
     job = BatchJob(
@@ -89,19 +99,23 @@ def batch_simulate(
     db.add(job)
     db.commit()
 
-    queued = False
+    from barekat_cell_therapy.tasks import batch_simulate_task
+
     try:
-        from barekat_cell_therapy.tasks import batch_simulate_task
-
         async_result = batch_simulate_task.delay(job_id, payload.patient_ids)
-        queued = async_result is not None
-    except Exception:
-        queued = False
-
-    if not queued:
-        from barekat_cell_therapy.tasks import batch_simulate_task
-
-        batch_simulate_task(job_id, payload.patient_ids)
+        if async_result is None:
+            raise RuntimeError("Task queue did not return a job handle")
+    except Exception as queue_error:
+        logger.warning("batch_queue_unavailable", job_id=job_id, error_type=type(queue_error).__name__)
+        try:
+            batch_simulate_task(job_id, payload.patient_ids)
+        except Exception as task_error:
+            db.refresh(job)
+            logger.error("batch_fallback_failed", job_id=job_id, error_type=type(task_error).__name__)
+            raise HTTPException(
+                status_code=503,
+                detail="Batch simulation could not be scheduled; inspect the job status",
+            ) from task_error
         db.refresh(job)
 
     return BatchJobResponse(
@@ -117,19 +131,26 @@ def batch_simulate(
 def get_job(
     job_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("viewer")),
+    _: User | None = Depends(require_role("scientist")),
 ) -> BatchJobResponse:
-    import json
-
     job = db.query(BatchJob).filter(BatchJob.job_id == job_id).first()
     if job is None:
         raise HTTPException(status_code=404, detail="Job not found")
     results = []
     if job.results_json:
         try:
-            results = [SimulationResponse(**r) for r in json.loads(job.results_json)]
-        except Exception:
-            results = []
+            decoded = json.loads(job.results_json)
+        except json.JSONDecodeError as exc:
+            logger.error("batch_result_json_invalid", job_id=job_id)
+            raise HTTPException(status_code=500, detail="Stored batch result is invalid") from exc
+        if isinstance(decoded, list):
+            try:
+                results = [therapy.research_only_simulation_response(item) for item in decoded]
+            except (TypeError, ValueError) as exc:
+                logger.error("batch_result_schema_invalid", job_id=job_id)
+                raise HTTPException(status_code=500, detail="Stored batch result is invalid") from exc
+        elif job.status != "failed":
+            raise HTTPException(status_code=500, detail="Stored batch result is invalid")
     return BatchJobResponse(
         job_id=job.job_id,
         job_type=job.job_type,

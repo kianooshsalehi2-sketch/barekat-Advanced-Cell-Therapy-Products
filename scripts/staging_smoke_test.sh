@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ENV_BACKUP=""
+HAD_ENV=0
+if [[ -f .env ]]; then
+  ENV_BACKUP="$(mktemp)"
+  cp .env "$ENV_BACKUP"
+  HAD_ENV=1
+fi
+COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
+STAGING_RUN_ID="${BASHPID}-$(date +%s)"
+STAGING_DATA_DIR="data/staging-smoke-test-${STAGING_RUN_ID}"
+export STAGING_MODEL_PATH="/data/${STAGING_DATA_DIR#data/}/models"
+restore_env() {
+  if [[ "$HAD_ENV" == "1" ]]; then
+    cp "$ENV_BACKUP" .env
+    rm -f "$ENV_BACKUP"
+  else
+    rm -f .env
+  fi
+}
+cleanup() {
+  "${COMPOSE[@]}" down -v --remove-orphans || true
+}
+on_exit() {
+  local status=$?
+  if [[ "$status" -ne 0 ]]; then
+    "${COMPOSE[@]}" logs --no-color || true
+  fi
+  cleanup
+  case "${STAGING_DATA_DIR:-}" in
+    data/staging-smoke-test-*)
+      rm -rf -- "$STAGING_DATA_DIR"
+      ;;
+  esac
+  restore_env
+}
+trap on_exit EXIT
+
+export SECRET_KEY="$(openssl rand -hex 32)"
+export POSTGRES_USER="cellforge"
+export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+export POSTGRES_DB="cellforge_staging"
+export MINIO_ROOT_USER="cellforge"
+export MINIO_ROOT_PASSWORD="$(openssl rand -hex 24)"
+export AUTH_TEST_PASSWORD="$(openssl rand -hex 18)"
+export BOOTSTRAP_ADMIN_TOKEN="$(openssl rand -hex 32)"
+
+cat > .env <<EOF
+APP_ENV=staging
+DEBUG=false
+AUTH_REQUIRED=true
+SECRET_KEY=${SECRET_KEY}
+BOOTSTRAP_ADMIN_TOKEN=${BOOTSTRAP_ADMIN_TOKEN}
+POSTGRES_USER=${POSTGRES_USER}
+POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+POSTGRES_DB=${POSTGRES_DB}
+MINIO_ROOT_USER=${MINIO_ROOT_USER}
+MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+STORAGE_BACKEND=s3
+MODEL_PATH=${STAGING_MODEL_PATH}
+RESPONSE_MODEL=response_predictor_v2.pkl
+EOF
+
+"${COMPOSE[@]}" config --quiet
+"${COMPOSE[@]}" build api worker
+mkdir -p "$STAGING_DATA_DIR/raw" "$STAGING_DATA_DIR/models"
+"${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv
+"${COMPOSE[@]}" run --rm --no-deps api python scripts/train_model.py --input /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv --output-dir ${STAGING_MODEL_PATH} --data-provenance synthetic_simulator
+"${COMPOSE[@]}" up -d postgres redis minio
+ready_infra=0
+for _ in $(seq 1 60); do
+  db_ready=0
+  redis_ready=0
+  if "${COMPOSE[@]}" exec -T postgres pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then db_ready=1; fi
+  if "${COMPOSE[@]}" exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then redis_ready=1; fi
+  if [[ "$db_ready" == "1" && "$redis_ready" == "1" ]]; then ready_infra=1; break; fi
+  sleep 2
+done
+if [[ "$ready_infra" != "1" ]]; then
+  "${COMPOSE[@]}" ps
+  "${COMPOSE[@]}" logs --no-color
+  exit 1
+fi
+"${COMPOSE[@]}" up --no-deps storage-init
+"${COMPOSE[@]}" run --rm --no-deps api alembic upgrade head
+"${COMPOSE[@]}" up -d api worker
+
+ready=0
+for _ in $(seq 1 60); do
+  if curl --fail --silent http://127.0.0.1:8000/api/v1/health/ready > /tmp/cellforge-ready.json; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+if [[ "$ready" != "1" ]]; then
+  "${COMPOSE[@]}" ps
+  "${COMPOSE[@]}" logs --no-color
+  exit 1
+fi
+
+USER_EMAIL="cellforge-stage-$(date +%s)@example.test"
+REGISTER_PAYLOAD=$(printf '{"email":"%s","password":"%s","role":"admin"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
+curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/register \
+  -H "X-Bootstrap-Token: $BOOTSTRAP_ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' -d "$REGISTER_PAYLOAD" >/tmp/cellforge-register.json
+LOGIN_PAYLOAD=$(printf '{"email":"%s","password":"%s"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
+LOGIN=$(curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/login -H 'Content-Type: application/json' -d "$LOGIN_PAYLOAD")
+TOKEN=$(python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])' <<< "$LOGIN")
+
+curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/patients/ \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"patient_id":"STAGING_E2E_1","hla_profile":[{"allele":"HLA-A*02:01","copies":1}],"antigen_expression":[{"antigen":"CD19","expression_pct":80.0},{"antigen":"HER2","expression_pct":20.0}]}' >/tmp/cellforge-patient.json
+curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/therapy/plan \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"patient_id":"STAGING_E2E_1","car_version":"CARv2"}' >/tmp/cellforge-plan.json
+
+python - <<'PY'
+import json
+with open('/tmp/cellforge-ready.json', encoding='utf-8') as f:
+    ready = json.load(f)
+assert ready['status'] == 'healthy', ready
+assert ready['services']['response_model'] == 'research_only', ready
+with open('/tmp/cellforge-plan.json', encoding='utf-8') as f:
+    plan = json.load(f)
+sim = plan['simulation']
+assert sim['inference_source'] == 'ml_model_research_only', sim
+assert sim['research_only'] is True and sim['clinical_use_allowed'] is False, sim
+assert sim['treatment_decision_support_allowed'] is False, sim
+assert sim['clinical_narrative'] is None, sim
+assert plan['design']['research_only'] is True and plan['design']['clinical_use_allowed'] is False, plan
+assert plan['protocol']['research_only'] is True and plan['protocol']['clinical_use_allowed'] is False, plan
+assert plan['research_only'] is True and plan['treatment_decision_support_allowed'] is False, plan
+assert sim['explanation']['model_version'] == 'v2', sim
+assert 0.0 <= sim['response_probability'] <= 1.0, sim
+assert plan['protocol']['steps'], plan
+print('STAGING E2E PASS: PostgreSQL + S3-backed research API + v2 research-only model; clinical use blocked')
+PY
+
+"${COMPOSE[@]}" exec -T api python - <<'PY'
+import os
+import boto3
+from botocore.client import Config
+
+client = boto3.client(
+    "s3",
+    endpoint_url=os.environ["S3_ENDPOINT"],
+    aws_access_key_id=os.environ["S3_ACCESS_KEY"],
+    aws_secret_access_key=os.environ["S3_SECRET_KEY"],
+    region_name=os.environ.get("S3_REGION", "us-east-1"),
+    config=Config(signature_version="s3v4"),
+)
+bucket = os.environ.get("S3_BUCKET", "barekat-cell-therapy")
+keys = {item["Key"] for item in client.list_objects_v2(Bucket=bucket).get("Contents", [])}
+expected = [
+    "profiles/STAGING_E2E_1.json",
+    "car-designs/",
+    "simulations/",
+    "protocols/STAGING_E2E_1/",
+]
+missing = [prefix for prefix in expected if not any(key.startswith(prefix) for key in keys)]
+assert not missing, {"missing_object_prefixes": missing, "observed_keys": sorted(keys)}
+print("S3 OBJECT ROUND-TRIP PASS:", sorted(keys))
+PY
+
+"${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=10
+"${COMPOSE[@]}" ps

@@ -1,17 +1,21 @@
-"""FastAPI application — maturity phase 2."""
+"""FastAPI application — research-only CAR-T design and simulation API."""
 
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import structlog
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from barekat_cell_therapy import __version__
 from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, therapy
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.metrics import metrics_payload
+from barekat_cell_therapy.ml.governance import model_governance
+from barekat_cell_therapy.ml.registry import load_registry
 
 logger = structlog.get_logger(__name__)
 
@@ -20,6 +24,34 @@ logger = structlog.get_logger(__name__)
 async def lifespan(app: FastAPI):
     settings = get_settings()
     logger.info("starting_app", env=settings.app_env, version=__version__)
+    if settings.app_env in {"staging", "production"}:
+        from barekat_cell_therapy.ml.predictor import load_response_model
+
+        bundle = load_response_model()
+        if bundle is None:
+            raise RuntimeError(
+                "A trained response model artifact is required in staging/production"
+            )
+        actual_version = bundle.get("metrics", {}).get("model_version")
+        expected_version = Path(settings.response_model).stem.rsplit("_", 1)[-1]
+        if actual_version != expected_version:
+            raise RuntimeError(
+                f"Model artifact version mismatch: expected {expected_version}, "
+                f"found {actual_version}"
+            )
+        if settings.app_env == "production":
+            release = model_governance(load_registry(), version=actual_version)
+            if not release["clinical_use_allowed"]:
+                raise RuntimeError(
+                    "Production startup blocked: no model has passed independent biological, "
+                    "clinical and governance release gates."
+                )
+        elif settings.app_env == "staging":
+            logger.warning(
+                "research_only_model_loaded",
+                model_version=actual_version,
+                clinical_use_allowed=False,
+            )
     yield
     logger.info("shutting_down_app")
 
@@ -28,12 +60,44 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     app = FastAPI(
-        title="barekat-Advanced-Cell-Therapy-Products",
-        description="Platform for designing and simulating personalized cell therapies (CAR-T)",
+        title="CellForge Research Platform",
+        description=(
+            "Research-only CAR-T design and simulation platform. Model outputs are not "
+            "clinically validated and must not be used for treatment decisions."
+        ),
         version=__version__,
         lifespan=lifespan,
         docs_url="/docs" if settings.debug else None,
     )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        """Return field-level validation details without reflecting submitted PHI."""
+        safe_errors = [
+            {
+                "loc": [str(part) for part in error.get("loc", ())],
+                "msg": str(error.get("msg", "Invalid value")),
+                "type": str(error.get("type", "value_error")),
+            }
+            for error in exc.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": safe_errors})
+
+    @app.exception_handler(Exception)
+    async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
+        """Log technical context server-side; never expose exception details to API callers."""
+        logger.exception(
+            "unhandled_api_exception",
+            path=request.url.path,
+            method=request.method,
+            error_type=type(exc).__name__,
+        )
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error"},
+        )
 
     app.add_middleware(
         CORSMiddleware,
@@ -61,7 +125,11 @@ def create_app() -> FastAPI:
 
     static_dir = Path(__file__).resolve().parents[3] / "static"
     if static_dir.exists():
-        app.mount("/dashboard", StaticFiles(directory=str(static_dir), html=True), name="dashboard")
+        app.mount(
+            "/dashboard",
+            StaticFiles(directory=str(static_dir), html=True),
+            name="dashboard",
+        )
 
     return app
 

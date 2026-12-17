@@ -1,10 +1,10 @@
-.PHONY: validate-trl5 setup infra generate-data train evaluate api worker test lint migrate
+.PHONY: validate-trl5 validate-real-cohort staging-smoke-test setup infra generate-data train evaluate api worker test lint migrate
 
 setup:
 	pip install -e ".[dev]"
 
 infra:
-	docker compose up -d postgres redis minio minio-init
+	docker compose up -d postgres redis minio storage-init
 
 generate-data:
 	python scripts/generate_data.py --patients 300
@@ -32,3 +32,9 @@ lint:
 
 validate-trl5:
 	python scripts/validate_trl5.py
+
+validate-real-cohort:
+	python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence
+
+staging-smoke-test:
+	bash scripts/staging_smoke_test.sh

@@ -11,7 +11,7 @@ def explain_prediction(
     model,
     feature_columns: list[str],
     features: dict[str, float],
-    model_version: str = "v1",
+    model_version: str = "v2",
     top_k: int = 5,
 ) -> ModelExplanation:
     """Extract feature contributions for a single prediction."""

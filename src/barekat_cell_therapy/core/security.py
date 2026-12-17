@@ -22,7 +22,9 @@ def hash_password(password: str, salt: str | None = None) -> str:
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
         salt, digest = hashed_password.split("$", 1)
-    except ValueError:
+        if not salt or len(digest) != 64:
+            return False
+    except (AttributeError, ValueError):
         return False
     check = hashlib.pbkdf2_hmac("sha256", plain_password.encode(), salt.encode(), 120_000).hex()
     return secrets.compare_digest(check, digest)
@@ -40,8 +42,17 @@ class TokenDecodeError(Exception):
 
 
 def verify_access_token(token: str) -> dict:
+    """Verify signature, expiry, and required identity claims before RBAC lookup."""
     settings = get_settings()
     try:
-        return jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            token,
+            settings.secret_key,
+            algorithms=[ALGORITHM],
+            options={"require": ["exp", "sub"]},
+        )
     except jwt.PyJWTError as exc:
         raise TokenDecodeError("Invalid or expired token") from exc
+    if not isinstance(payload, dict) or not isinstance(payload.get("sub"), str) or not payload["sub"].strip():
+        raise TokenDecodeError("Invalid or expired token")
+    return payload

@@ -10,7 +10,6 @@ from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, TIME_POINTS
 from barekat_cell_therapy.ml.explainability import explain_prediction
 from barekat_cell_therapy.ml.predictor import predict_response
-from barekat_cell_therapy.pipeline.clinical_narrative import build_clinical_narrative
 
 
 def _hla_boost(hla_profile: dict[str, int]) -> float:
@@ -65,7 +64,7 @@ def simulate_therapy(
             model_version=ml_result["model_version"],
         )
         explanation_payload = explanation.model_dump()
-        inference_source = "ml_model"
+        inference_source = "ml_model_research_only"
     else:
         response_prob, dose_factor = _heuristic_probability(
             target_antigen, car_version, antigen_expression, hla_profile, dose_cells
@@ -92,7 +91,7 @@ def simulate_therapy(
             ],
             "method": "heuristic",
         }
-        inference_source = "heuristic"
+        inference_source = "heuristic_research_only"
 
     if predicted_response and response_prob > settings.crs_risk_threshold:
         crs_grade = int(rng.choice([0, 1, 2, 3, 4], p=[0.3, 0.3, 0.2, 0.15, 0.05]))
@@ -124,16 +123,6 @@ def simulate_therapy(
 
     efficacy = response_prob * (1 - crs_grade / 10)
     safety = 1.0 - (crs_grade / 4.0) * 0.5 - neurotoxicity_risk * 0.3
-    narrative = build_clinical_narrative(
-        target_antigen=target_antigen,
-        car_version=car_version,
-        response_probability=response_prob,
-        predicted_response=predicted_response,
-        crs_grade=crs_grade,
-        neurotoxicity_risk=neurotoxicity_risk,
-        explanation=explanation_payload,
-    )
-
     return {
         "simulation_id": f"SIM_{uuid.uuid4().hex[:12].upper()}",
         "patient_id": patient_id,
@@ -147,6 +136,11 @@ def simulate_therapy(
         "safety_score": round(float(np.clip(safety, 0, 1)), 3),
         "longitudinal": longitudinal,
         "explanation": explanation_payload,
-        "clinical_narrative": narrative,
+        "clinical_narrative": None,
         "inference_source": inference_source,
+        "research_only": True,
+        "clinical_use_allowed": False,
+        "treatment_decision_support_allowed": False,
+        "validation_status": "not_established",
+        "use_notice": "RESEARCH ONLY: exploratory simulation output; not validated for diagnosis, treatment selection, CAR-T dosing, or CRS/ICANS/ICAHT clinical management.",
     }

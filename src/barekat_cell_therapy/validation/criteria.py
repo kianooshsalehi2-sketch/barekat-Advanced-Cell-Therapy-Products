@@ -21,7 +21,7 @@ class Criterion:
 
 
 MODEL_CRITERIA = [
-    Criterion("M1", "ROC-AUC on independent cohort (absolute floor)", ">=", 0.60),
+    Criterion("M1", "ROC-AUC on seed-separated synthetic evaluation cohort (absolute floor)", ">=", 0.60),
     Criterion("M2", "AUC / oracle AUC (ceiling set by outcome noise)", ">=", 0.90),
     Criterion("M3", "Expected calibration error", "<=", 0.10),
     Criterion("M4", "Brier score minus prevalence baseline", "<=", 0.0),

@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
 
     # Database
-    database_url: str = "postgresql://barekat:barekat@localhost:5432/barekat_cell_therapy"
+    database_url: str = "postgresql+psycopg2://barekat:barekat@localhost:5432/barekat_cell_therapy"
 
     # Redis & Celery
     redis_url: str = "redis://localhost:6379/0"
@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     s3_secret_key: str = "barekatsecret"
     s3_bucket: str = "barekat-cell-therapy"
     s3_region: str = "us-east-1"
-    # "s3" tries MinIO/S3 and falls back to local disk; "local" never touches the network
+    # Development may fall back to local disk when S3 is unavailable; staging/production fail closed. "local" never touches the network.
     storage_backend: Literal["s3", "local"] = "s3"
     local_storage_dir: str = "data/uploads"
 
@@ -59,12 +59,13 @@ class Settings(BaseSettings):
 
     # Auth
     secret_key: str = "barekat-cell-therapy-dev-secret-change-me"
+    bootstrap_admin_token: str = ""
     access_token_expire_minutes: int = 480
     auth_required: bool = False
 
     # ML Models
     model_path: str = "data/models"
-    response_model: str = "response_predictor_v1.pkl"
+    response_model: str = "response_predictor_v2.pkl"
 
     # Observability
     metrics_enabled: bool = True
@@ -72,13 +73,22 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     @model_validator(mode="after")
-    def _production_guards(self) -> "Settings":
-        """Refuse to boot a production deployment with development security defaults."""
-        if self.app_env == "production":
+    def _deployment_security_guards(self) -> "Settings":
+        """Fail closed when staging or production use development security defaults."""
+        if self.app_env in {"staging", "production"}:
             if "change-me" in self.secret_key or len(self.secret_key) < 32:
-                raise ValueError("SECRET_KEY must be a strong non-default value in production")
+                raise ValueError(
+                    "SECRET_KEY must be a strong non-default value in staging and production"
+                )
             if not self.auth_required:
-                raise ValueError("AUTH_REQUIRED must be true in production")
+                raise ValueError("AUTH_REQUIRED must be true in staging and production")
+            if self.debug:
+                raise ValueError("DEBUG must be false in staging and production")
+            if len(self.bootstrap_admin_token) < 32:
+                raise ValueError(
+                    "BOOTSTRAP_ADMIN_TOKEN must be configured with at least 32 characters "
+                    "in staging and production"
+                )
         return self
 
     @property

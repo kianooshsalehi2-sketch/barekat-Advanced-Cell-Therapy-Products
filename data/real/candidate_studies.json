@@ -185,7 +185,7 @@
           "role": "independent_validation"
         }
       },
-      "data_in_repository": true,
+      "data_in_repository": false,
       "direct_matrix_id_to_geo_accession_overlap_count": 0,
       "discovery_validation": "Cohorts 1 and 2 were used for discovery; Cohort 3 was reserved as an independent validation set for transcript differential-abundance analysis.",
       "downloaded_files": [
@@ -377,7 +377,8 @@
         "GEO library IDs map one-to-one to GSM accessions through exact title/description aliases. The author supplement uses a distinct sample_id with the exact terminal _bp150x150 assay suffix; removing only that suffix reconciles all 91 IDs one-to-one. PFS event/time fields are retained separately for endpoint-specific review.",
         "The paper's binary response definition and author-supplement PFS event/time fields are retained. The capped KM plotting time is not treated as exact follow-up, and no time-to-event model is fitted pending endpoint-specific review.",
         "The distinct response_pd_new field is UNK for four Cohort-3 responders; it is kept separate and does not overwrite the primary response field used by the authors' loader.",
-        "The authors' normalized counts_norm_cart_paper.tsv.gz matrix passes the authors-compatible pandas audit with 91/91 author sample IDs and finite numeric values. CellForge uses raw GEO counts with fold-local TMM/log2-CPM so normalization is fitted within each training fold; this is a research adaptation, not an exact reproduction of the authors' normalized-matrix model."
+        "The authors' normalized counts_norm_cart_paper.tsv.gz matrix passes the authors-compatible pandas audit with 91/91 author sample IDs and finite numeric values. CellForge uses raw GEO counts with fold-local TMM/log2-CPM so normalization is fitted within each training fold; this is a research adaptation, not an exact reproduction of the authors' normalized-matrix model.",
+        "Current Git tree contains only the study catalog; source matrices and supplements are not tracked here. Re-fetch from the official GEO/supplement sources and re-run integrity checks before claiming a reproducible CellForge holdout."
       ],
       "research_baseline_evaluation": {
         "clinical_use": false,
@@ -445,14 +446,14 @@
         "title_description_aliases_consistent": true
       },
       "series_matrix_sample_count": 91,
-      "status": "author_supplement_reconciled_cohort3_holdout_evaluated_research_only",
+      "status": "author_supplement_reconciled_but_source_files_not_checked_into_current_repository",
       "study_title": "Cell-free RNA signatures derived from the tumor microenvironment predict outcomes of CAR T therapy in large B cell lymphoma",
       "validation_design": "The publication describes two discovery cohorts and a third validation cohort; preserve cohort identity and do not pool before reproducing the published split."
     },
     {
       "accession": "GSE267097",
       "assay": "Pretreatment peripheral-blood and CAR-T infusion-product single-cell RNA sequencing; the staged feature CSV is a derived patient-level export.",
-      "data_in_repository": true,
+      "data_in_repository": false,
       "endpoint": "response_1m_or_3m; source analysis maps R to 1 and NR to 0.",
       "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE267097",
       "permitted_use": "Exploratory research baseline and internal leave-one-patient-out evaluation only. Not a clinical model and not evidence of independent external validation.",
@@ -471,7 +472,8 @@
         "The paper reports 57 patients while the derived feature CSV contains 58 unique patient IDs; the source notebook excludes six low-quality IDs, leaving 52 rows for the reproduced baseline. Preserve this discrepancy in all reports.",
         "Reconcile the derived CSV against GEO and the publication supplement before describing it as the full cohort.",
         "Use the patient identifier as the grouping unit; this file has one row per patient after the published exclusions.",
-        "The feature schema describes immune-cell composition, cell ratios, B-cell category, and a TNF/NF-kB pathway score. It is not interchangeable with the synthetic CAR_Type/HLA/antigen schema."
+        "The feature schema describes immune-cell composition, cell ratios, B-cell category, and a TNF/NF-kB pathway score. It is not interchangeable with the synthetic CAR_Type/HLA/antigen schema.",
+        "The derived author feature table is fetched at runtime from the source research repository for a separate PBMC assay baseline. It is not checked into this product repository; the HLA/antigen CellForge v2 model cannot consume it directly."
       ],
       "research_baseline_outcome_counts_after_source_exclusions": {
         "NR": 14,
@@ -483,13 +485,13 @@
       "source_repository": "https://github.com/AmitLab/CAR_T",
       "staged_records": 58,
       "staged_unique_patient_ids": 58,
-      "status": "research_only_internal_baseline_allowed_external_validation_pending",
+      "status": "author_feature_table_available_for_runtime_research_download_only",
       "study_title": "Distinct Cellular and Molecular Patterns in Pretreatment Peripheral Blood Are Associated with CAR T-cell Outcomes in Diffuse Large B-cell Lymphoma"
     },
     {
       "accession": "GSE197268",
       "assay": "Longitudinal PBMC and CAR-T infusion-product single-cell RNA sequencing",
-      "data_in_repository": true,
+      "data_in_repository": false,
       "derived_feature_file": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/haradvala_cell_type_abundance_by_response_complete_renamed_NEW.csv",
       "derived_records_in_repository": 20,
       "endpoint": "The source study and subsequent analyses distinguish durable response, relapse, and non-response categories.",
@@ -502,10 +504,11 @@
         "The staged derived table contains 20 baseline rows, not all 32 donors or 109 GEO sample records.",
         "Do not interpret the binary R label until each derived patient ID is mapped to the source outcome categories; the source literature distinguishes long-term responders, relapsed patients, and non-responders.",
         "Verify the binary reduction and the Product 0/1 coding from the supplementary patient-level metadata.",
-        "Use only after feature definitions, units, and cell annotations are harmonized with GSE267097."
+        "Use only after feature definitions, units, and cell annotations are harmonized with GSE267097.",
+        "No GSE197268 patient-level table is tracked in the current Git tree; keep this study quarantined until the files and patient-label mapping are independently re-audited."
       ],
       "role": "external_response_validation_candidate",
-      "status": "external_validation_blocked_until_patient_label_mapping",
+      "status": "source_files_not_checked_into_current_repository_patient_label_mapping_pending",
       "study_title": "Distinct cellular dynamics associated with response to CAR-T therapy for refractory B-cell lymphoma"
     },
     {
@@ -518,7 +521,7 @@
         "crs grade: CRS grade 3",
         "crs grade: CRS grade 4"
       ],
-      "data_in_repository": true,
+      "data_in_repository": false,
       "downloaded_files": [
         {
           "bytes": 409600,
@@ -883,7 +886,8 @@
         "Map each GEO sample to patient identity, treatment product and exact CRS grade using source metadata; do not infer a label from the filename.",
         "The source publication reports 40 CRS and only 3 no-CRS samples; this imbalance is insufficient for a reliable stand-alone occurrence predictor. Keep for exploratory feature analysis only.",
         "Do not use as an ICANS or ICAHT endpoint.",
-        "Public RCC files, raw-count matrix and GEO annotations were downloaded and SHA-256 checked. Counts are unnormalized. Preserve raw CRS annotation strings; patient-level label mapping, product metadata reconciliation and independent validation remain required."
+        "Public RCC files, raw-count matrix and GEO annotations were downloaded and SHA-256 checked. Counts are unnormalized. Preserve raw CRS annotation strings; patient-level label mapping, product metadata reconciliation and independent validation remain required.",
+        "No GSE200296 count matrix or metadata file is tracked in the current Git tree; prior candidate descriptions are not a reproducible local-data validation."
       ],
       "raw_counts_feature_count": 794,
       "raw_counts_normalization": "NOT_PERFORMED",
@@ -895,7 +899,7 @@
       },
       "role": "crs_mechanistic_cohort",
       "series_matrix_sample_count": 43,
-      "status": "downloaded_raw_counts_and_metadata_integrity_verified_endpoint_review_pending",
+      "status": "source_files_not_checked_into_current_repository_endpoint_review_pending",
       "study_title": "Gene expression profile of CD22 CAR T-cell products"
     },
     {
@@ -1192,6 +1196,85 @@
         "Extract Supplementary Table 1 and Table 2, verify patient IDs, expression values, endpoint labels and product covariates, and compute SHA-256 before any model training.",
         "Small cohort size and class imbalance preclude claiming a qualified clinical predictor; keep clinical_use=false."
       ]
+    },
+    {
+      "accession": "GSE153670",
+      "source_type": "Public GEO bulk RNA-seq series; pre-treatment bone marrow samples from ENSIGN/ELIANA CART19 cohorts",
+      "assay": "Pre-infusion bone-marrow bulk RNA-seq; submitter-provided normalized read-count matrix",
+      "data_in_repository": false,
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153670",
+      "bio_project_url": "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA643584",
+      "population": "27 relapsed/refractory B-ALL patients receiving CD19 CAR-T; samples collected before infusion",
+      "cohort_design": {
+        "total_samples": 27,
+        "complete_response": 19,
+        "no_response": 8,
+        "treatment_setting": "ENSIGN and ELIANA clinical trials",
+        "sample_type": "pre-treatment bone marrow",
+        "raw_reads_available": false,
+        "normalized_expression_matrix_available": true,
+        "sample_ids": [
+          "GSM4649064",
+          "GSM4649065",
+          "GSM4649066",
+          "GSM4649067",
+          "GSM4649068",
+          "GSM4649069",
+          "GSM4649070",
+          "GSM4649071",
+          "GSM4649072",
+          "GSM4649073",
+          "GSM4649074",
+          "GSM4649075",
+          "GSM4649076",
+          "GSM4649077",
+          "GSM4649078",
+          "GSM4649079",
+          "GSM4649080",
+          "GSM4649081",
+          "GSM4649082",
+          "GSM4649083",
+          "GSM4649084",
+          "GSM4649085",
+          "GSM4649086",
+          "GSM4649087",
+          "GSM4649088",
+          "GSM4649089",
+          "GSM4649090"
+        ],
+        "label_counts_source": "GEO sample titles: 19 CR and 8 NR among 27 GSM samples"
+      },
+      "endpoint": "Complete response (CR) versus no response (NR) as submitted in GEO sample names",
+      "timepoint": "Pre-infusion bone marrow",
+      "role": "independent_tumor_transcriptome_response_validation_candidate",
+      "status": "public_processed_matrix_identified_download_and_gene_sample_audit_pending",
+      "permitted_use": "Exploratory external validation of a separately specified pre-treatment tumor transcriptome response baseline. Not direct validation of CellForge v2 because the product model's engineered HLA/antigen feature schema does not match normalized bulk RNA-seq counts; no clinical-use or treatment decision claim.",
+      "quality_gates": [
+        "GEO reports 27 samples, pre-infusion bone-marrow bulk RNA-seq, and CR/NR labels; raw sequencing reads are not publicly supplied by the submitter because of privacy constraints.",
+        "A normalized read-count matrix is available; confirm its exact sheet structure, gene identifiers, normalization and sample ordering before analysis.",
+        "The 27 records are from a B-ALL population receiving CD19 CAR-T and are not directly poolable with DLBCL PBMC or tumor-biopsy cohorts.",
+        "Inspect repeated patient identifiers, trial/site differences, prior therapy, missing clinical covariates, and label definitions before modeling.",
+        "Use patient-level nested validation or leave-one-patient-out evaluation; with n=27, confidence intervals will be wide and the result must remain exploratory.",
+        "No explicit permission to redistribute source data into this product repository has been established; download at runtime and retain source URL and SHA-256 only.",
+        "A 2026 independent paper reports external AUC 0.592 (95% CI 0.356-0.828) on GSE153670 using a separate seven-gene transcriptomic score; treat this as contextual benchmark only, not a result of this product."
+      ],
+      "publication_doi": "10.1038/s41598-022-06830-3",
+      "independent_published_benchmark": {
+        "publication": "Wang et al., Cancer Medicine 2026;15(10):e72395",
+        "doi": "10.1002/cam4.72395",
+        "discovery_cohort_patients": 15,
+        "discovery_response_groups": {
+          "good": 8,
+          "poor": 7
+        },
+        "external_cohort": "GSE153670",
+        "reported_external_auc": 0.592,
+        "reported_external_auc_95pct_ci": [
+          0.356,
+          0.828
+        ],
+        "interpretation": "Published benchmark for a separate seven-gene transcriptomic score; not CellForge v2 validation."
+      }
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
