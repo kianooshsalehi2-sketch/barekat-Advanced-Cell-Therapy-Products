@@ -23,6 +23,8 @@ This document distinguishes verified automated controls from controls that still
 | PHI at rest | AES-256-GCM encryption for patient HLA/antigen fields, CAR design fields, simulation outcomes/longitudinal/explanations, protocols, batch results, and JSON objects in S3/local storage; key ID, 96-bit nonce and column/object AAD are stored in the ciphertext envelope | Encrypted SQLAlchemy type tests, key-rotation tests, and live staging raw-DB/S3 verification |
 | Key rotation | Versioned keyring reads historical keys and encrypts new writes with the active key; database/object-store rotation utility supports dry-run and apply | Key-rotation regression tests and scripts |
 
+See `docs/THREAT_MODEL_STAGE_9.md` for the asset inventory, trust boundaries, threat scenarios, mitigations and residual risks.
+
 ## Required deployment procedure
 
 1. Generate unique high-entropy values for `SECRET_KEY`, `BOOTSTRAP_ADMIN_TOKEN`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, and `MINIO_ROOT_PASSWORD`. Do not reuse the development values in `.env.example`.
@@ -39,6 +41,7 @@ This document distinguishes verified automated controls from controls that still
 
 - **External KMS/secret-vault integration is not wired into the application.** The app validates and consumes a versioned keyring supplied through environment injection, but centralized key generation, access policy, automated rotation, revocation and HSM-backed custody must be provided and verified by the deployment platform. The development default remains PHI encryption disabled; staging/production startup rejects that default.
 - **Patient IDs and account identifiers remain lookup/index fields.** They must be pseudonymous opaque identifiers, never names, government IDs, dates of birth, email addresses or hospital record numbers. Direct identifiers must be tokenized upstream. These identifiers also appear in audit linkage fields; review the local data-protection policy before handling identifiable patient records.
+- **User account PII is not application-encrypted.** User email and full name are stored as ordinary account fields for authentication/display. They are not patient clinical PHI, but remain personal data; apply strict database access controls and complete the applicable privacy review, or implement an encrypted-field plus keyed-lookup design before deployments requiring account-PII encryption.
 - **Existing S3/local JSON objects require the separate migration utility.** Do not enable PHI encryption against a non-empty legacy object store until `scripts/migrate_phi_storage_objects.py` completes; keep versioning/backup enabled so rollback and recovery are possible.
 - **Audit rows are database records, not tamper-evident/WORM records.** For regulated operation, export to a separately administered immutable log sink and prove retention, access separation, clock integrity and restore procedures.
 - **No independent third-party penetration test has been performed by this CI.** Static analysis, dependency scanning, adversarial unit tests and staging black-box tests do not establish the absence of exploitable vulnerabilities. Commission an independent scoped test before production/PHI use.
