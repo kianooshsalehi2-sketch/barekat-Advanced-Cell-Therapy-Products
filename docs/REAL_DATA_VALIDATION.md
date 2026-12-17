@@ -1,6 +1,6 @@
 # Real-cohort research validation (research-only)
 
-**Generated evidence:** GitHub Actions run 49989342453  
+**Generated evidence:** GitHub Actions run 50008438060  
 **Script:** `scripts/validate_real_immune_cohort.py`  
 **Scope:** separate PBMC immune-cell-composition response baseline. This is not a validation of CellForge v2.
 
@@ -15,7 +15,7 @@
 - Analysis set: 51 patient-level records, 37 responders and 14 non-responders.
 - Feature table: 26 numerical immune-cell abundance / derived features.
 
-The primary-cohort performance estimate uses nested, stratified, patient-level five-fold cross-validation. All imputation, scaling, feature selection and model tuning occur inside the training folds.
+The primary-cohort performance estimate uses nested, stratified, patient-grouped five-fold cross-validation. The same patient grouping is passed to outer evaluation and inner GridSearchCV tuning; imputation, scaling and feature selection are fitted only within each training fold.
 
 ### External cohort
 
@@ -31,10 +31,10 @@ The source repository's notebook explicitly treats this Haradhvala material as a
 
 | Feature configuration | Primary nested CV AUC | Haradhvala external AUC | Stratified bootstrap 95% CI |
 |---|---:|---:|---:|
-| Cell frequencies only | 0.5560 | 0.5300 | 0.2600–0.8000 |
-| Cell frequencies + TNF/NF-κB CD16-monocyte pathway | 0.8012 | 0.7000 | 0.4400–0.9200 |
+| Cell frequencies only | 0.5058 | 0.3400 | 0.1000–0.6100 |
+| Cell frequencies + TNF/NF-κB CD16-monocyte pathway | 0.7239 | 0.7300 | 0.4800–0.9400 |
 
-The second configuration has a higher point estimate on this 20-patient external sample, but its confidence interval is wide and includes materially weaker performance. Both configurations are exploratory; neither supports clinical use.
+With patient-grouped nested tuning, the pathway-augmented configuration has the higher point estimate on this 20-patient external sample, but its confidence interval remains wide. Both configurations are exploratory; neither supports clinical use.
 
 ## Why this does not validate CellForge v2
 
@@ -73,6 +73,6 @@ Sources:
 - Earlier cohort publication: https://doi.org/10.1038/s41598-022-06830-3
 - 2026 external benchmark publication: https://doi.org/10.1002/cam4.72395
 
-The research artifact for run 49989342453 is available at:
+The research artifact for run 50008438060 is available at:
 
-https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49989342453/artifacts/17085864751
+https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50008438060/artifacts/17093973585

@@ -4,7 +4,7 @@
 **Assessment date:** 2026-12-17  
 **Scope:** software decision-support platform only. This is not a TRL assessment of a CAR-T therapeutic product, nor clinical validation of response, CRS, ICANS or ICAHT models.
 
-**Current assessment:** the software platform's automated TRL-5 acceptance suite and full multi-service Compose staging smoke test passed in GitHub Actions run 49989342453. The simulated stack validated model loading/inference in Docker, PostgreSQL migrations, Redis, the S3-compatible object store, API readiness, an authenticated end-to-end therapy plan, persisted object keys, and a live Celery worker. This is CI-based simulated operational evidence, not a persistent deployment at a partner site. Clinical and biological validity remain unestablished.
+**Current assessment:** the software platform's automated TRL-5 acceptance suite and full multi-service Compose staging smoke test passed in GitHub Actions run 50008438060. The simulated stack validated model loading/inference in Docker, PostgreSQL migrations, Redis, the S3-compatible object store, API readiness, an authenticated end-to-end therapy plan, persisted object keys, and a live Celery worker. This is CI-based simulated operational evidence, not a persistent deployment at a partner site. Clinical and biological validity remain unestablished.
 
 ## 1. Level definitions and current evidence
 
@@ -21,20 +21,20 @@ This assessment deliberately separates the software platform's integration matur
 
 ## 2. Numerical acceptance criteria
 
-The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest complete strict M/R/S and Docker Compose staging run is GitHub Actions run 49989342453. Its S2 p95 latency was 0.0359 seconds.
+The prespecified criteria are defined in src/barekat_cell_therapy/validation/criteria.py. The latest complete strict M/R/S and Docker Compose staging run is GitHub Actions run 50008438060. Its S2 p95 latency was 0.028 seconds.
 
 ### Model metrics (M1-M6)
 
 | Criterion | Acceptance rule | Same-distribution | Shifted-site |
 |---|---:|---:|---:|
-| M1 ROC-AUC | >= 0.60 | 0.6941 | 0.6419 |
-| M2 AUC / oracle AUC | >= 0.90 | 0.9883 | 0.9789 |
-| M3 expected calibration error | <= 0.10 | 0.0176 | 0.0362 |
-| M4 Brier minus prevalence baseline | <= 0.00 | -0.0275 | -0.0141 |
-| M5 balanced accuracy at 0.5 | >= 0.55 | 0.6408 | 0.5901 |
-| M6 worst CAR-type subgroup AUC | >= 0.58 | 0.6783 | 0.6062 |
+| M1 ROC-AUC on seed-separated synthetic evaluation cohort | >= 0.60 | 0.6971 | 0.6479 |
+| M2 AUC / oracle AUC | >= 0.90 | 0.9926 | 0.9882 |
+| M3 expected calibration error | <= 0.10 | 0.0333 | 0.0297 |
+| M4 Brier minus prevalence baseline | <= 0.00 | -0.0288 | -0.0164 |
+| M5 balanced accuracy at 0.5 | >= 0.55 | 0.6521 | 0.5941 |
+| M6 worst CAR-type subgroup AUC | >= 0.58 | 0.6849 | 0.6135 |
 
-The strict M6 calculation includes every declared CAR type. An absent or single-class subgroup is treated as a failure rather than silently omitted. In the shifted cohort the subgroup sizes were CARv1 n=387 (143 responders, 244 non-responders), CARv2 n=411 (178/233), and CARv3 n=202 (102/100). Their AUC values were 0.6329, 0.6062 and 0.6765 respectively.
+The strict M6 calculation includes every declared CAR type. An absent or single-class subgroup is treated as a failure rather than silently omitted. In the shifted cohort the subgroup sizes were CARv1 n=387 (143 responders, 244 non-responders), CARv2 n=411 (178/233), and CARv3 n=202 (102/100). Their AUC values were 0.6456, 0.6135 and 0.6741 respectively.
 
 **Acceptance-criteria revision disclosure:** the first validation run did not meet the earlier M1 ROC-AUC floor of 0.65 and M5 balanced-accuracy floor of 0.60 on the shifted synthetic cohort; its simulator oracle AUC was approximately 0.656. The criteria were revised to M1 >= 0.60 and M5 >= 0.55 before the v2 evaluation, while retaining the ceiling-relative M2 threshold >= 0.90. M6 remained >= 0.58 throughout the CARv2 correction and was not reduced to pass. The audit threshold S3 was adjusted from four to three events because the measured per-plan audit contract is design, simulation and protocol; patient creation is not a per-plan event. These are engineering acceptance thresholds for this synthetic harness, not clinical or regulatory performance standards.
 
@@ -43,7 +43,7 @@ The strict M6 calculation includes every declared CAR type. An absent or single-
 | Criterion | Measured | Acceptance rule | Result |
 |---|---:|---:|---|
 | R1 AUC drop under 10% input noise | 0.0035 | <= 0.05 | Pass |
-| R2 AUC drop with 20% antigen values missing | 0.0204 | <= 0.08 | Pass |
+| R2 AUC drop with 20% antigen values missing | 0.0221 | <= 0.08 | Pass |
 | R3 invalid predictions | 0 | = 0 | Pass |
 | R4 reproducibility prediction mismatches | 0 | = 0 | Pass |
 
@@ -52,7 +52,7 @@ The strict M6 calculation includes every declared CAR type. An absent or single-
 | Criterion | Measured | Acceptance rule | Result |
 |---|---:|---:|---|
 | S1 end-to-end plan success | 1.00 | >= 1.00 | Pass |
-| S2 p95 /therapy/plan latency | 0.0359 s | <= 2.00 s | Pass |
+| S2 p95 /therapy/plan latency | 0.028 s | <= 2.00 s | Pass |
 | S3 audit events per plan | 3.0 | >= 3.0 | Pass |
 | S4 RBAC test matrix | 1.00 | >= 1.00 | Pass |
 | S5 trained-model inference fraction | 1.00 | >= 1.00 | Pass |
@@ -64,7 +64,7 @@ The strict M6 calculation includes every declared CAR type. An absent or single-
 
 ## 4.1 Multi-service Compose staging integration result
 
-The full CI Compose smoke test passed on run 49989342453. It applied Alembic migrations on PostgreSQL, connected to Redis, initialized the S3-compatible bucket, started API and worker containers, verified readiness, registered and authenticated a bootstrap administrator, created a patient and end-to-end therapy plan using model v2, checked the expected profile/design/simulation/protocol object-key prefixes in S3, and received a Celery worker ping response. This is a disposable GitHub Actions staging environment, not a long-lived staging deployment at a hospital, partner site or production server.
+The full CI Compose smoke test passed on run 50008438060. It applied Alembic migrations on PostgreSQL, connected to Redis, initialized the S3-compatible bucket, started API and worker containers, verified readiness, registered and authenticated a bootstrap administrator, created a patient and end-to-end therapy plan using model v2, checked the expected profile/design/simulation/protocol object-key prefixes in S3, and received a Celery worker ping response. This is a disposable GitHub Actions staging environment, not a long-lived staging deployment at a hospital, partner site or production server.
 
 ## 3. Model and Docker integration corrections
 
@@ -83,7 +83,7 @@ The full Compose acceptance test confirmed PostgreSQL migrations, Redis connecti
 
 A separate research-only evaluation is documented in docs/REAL_DATA_VALIDATION.md. It uses a 51-patient primary PBMC feature cohort derived from GSE267097 and a 20-patient Haradhvala external PBMC cohort.
 
-The cell-frequency plus TNF/NF-kB pathway baseline achieved external AUC 0.70 with a stratified bootstrap 95% interval of 0.44-0.92. The cell-frequency-only baseline achieved AUC 0.53 (95% interval 0.26-0.80). These are small-sample, exploratory results.
+With patient-grouped nested tuning, the cell-frequency plus TNF/NF-kB pathway baseline achieved external AUC 0.73 (stratified bootstrap 95% interval 0.48-0.94). The cell-frequency-only baseline achieved AUC 0.34 (95% interval 0.10-0.61). These are small-sample, exploratory results.
 
 These datasets contain immune-cell abundance and pathway-score features, not the current v2 HLA/tumor-antigen feature schema. They therefore do not externally validate v2 and cannot be used to replace its synthetic M1-M6 evaluation. The data are not used to make clinical predictions or treatment recommendations.
 
@@ -91,11 +91,11 @@ These datasets contain immune-cell abundance and pathway-score features, not the
 
 The 2026-12-17 data integrity audit adds patient-level duplicate detection, strict binary label validation, finite/range checks for all required antigen/HLA inputs, supported CAR-product validation, and a stratified holdout grouped by Patient_ID. The response-model feature set is a pre-treatment allowlist. Response labels/probabilities, CRS grade, neurological toxicity, best-target metadata and longitudinal post-treatment response columns are excluded from predictors.
 
-Evaluation uses patient-grouped stratified cross-validation. StandardScaler remains inside the estimator pipeline and is fitted separately within each training partition. The separate PBMC research workflow also rejects duplicate primary patient IDs and external sample IDs, checks feature/label alignment, and uses patient-grouped nested validation. Public source aliases do not share a canonical key, so cross-study patient identity reconciliation remains unverified.
+Evaluation uses patient-grouped stratified cross-validation. StandardScaler remains inside the estimator pipeline and is fitted separately within each training partition. Synthetic development, same-distribution and shifted-site partitions have seed-qualified, non-overlapping synthetic IDs; the report explicitly does not treat them as independent biological cohorts. The separate PBMC research workflow also rejects duplicate primary patient IDs and external sample IDs, checks feature/label alignment, and uses patient-grouped nested validation. Public source aliases do not share a canonical key, so cross-study patient identity reconciliation remains unverified.
 
 **Model lifecycle correction:** v2 M1-M6 cohorts are generated by the same simulator that defines the labels. Changing seeds or applying synthetic covariate shift does not establish independent biological evidence. The repository model registry therefore has no production version: artifacts trained on synthetic/provenance-unknown data are marked research_only; real research training is candidate-only. A production promotion requires an explicit independent-validation gate. This is a conservative software lifecycle control, not a finding of clinical validity.
 
-The reproducible audit is emitted by scripts/audit_training_data.py; adversarial checks are in tests/test_data_integrity.py. CI publishes the report as data-integrity-evidence.
+The reproducible audit is emitted by scripts/audit_training_data.py; adversarial checks are in tests/test_data_integrity.py. CI publishes the report as data-integrity-evidence. Synthetic generator IDs are seed-qualified, and the run audits zero identifier overlap between simulation partitions while explicitly recording that biological independence is not established.
 
 ## 5. What this assessment does not establish
 
@@ -119,6 +119,6 @@ The reproducible audit is emitted by scripts/audit_training_data.py; adversarial
 ## 7. Reproduction
 
 Commands: make test; make validate-trl5; python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence; bash scripts/staging_smoke_test.sh.  
-CI evidence: [run 49989342453](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49989342453); TRL evidence artifact: [trl5-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49989342453/artifacts/17086192111); real-cohort research artifact: [real-cohort-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49989342453/artifacts/17085864751).
+CI evidence: [run 50008438060](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50008438060); TRL evidence artifact: [trl5-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50008438060/artifacts/17094647785); real-cohort research artifact: [real-cohort-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50008438060/artifacts/17093973585); data integrity artifact: [data-integrity-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50008438060/artifacts/17093444014).
 
 The staging command requires Docker Engine and Compose, and writes temporary CI-style credentials to .env; the script restores a pre-existing .env when it exits.
