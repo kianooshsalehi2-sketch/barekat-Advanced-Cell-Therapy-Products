@@ -129,9 +129,10 @@ def render_markdown(report: dict) -> str:
         f"**Supporting software verification: {verdict}**\n",
         "**Overall software TRL-5 status: NOT VERIFIED.** Passing this automated harness does not close external evidence gates.\n",
         "**Predictive validity: NOT ESTABLISHED.** The synthetic cohorts are not independent biological or clinical validation data.\n",
-        "> Scope: in-silico validation of an integrated decision-support system in a simulated "
-        "operational environment, on *synthetic* cohorts. It is evidence for TRL 5 of the "
-        "software system; it is NOT clinical validation. See docs/TRL.md for the limits.\n",
+        "> Scope: in-silico verification of an integrated software workflow in a simulated "
+        "operational environment, on *synthetic* cohorts. These measurements are supporting "
+        "engineering evidence only; they do NOT determine overall TRL 5 or clinical validity. "
+        "See docs/TRL.md for the limits.\n",
         "| Scope | ID | Criterion | Rule | Measured | Result |",
         "|---|---|---|---|---|---|",
     ]
