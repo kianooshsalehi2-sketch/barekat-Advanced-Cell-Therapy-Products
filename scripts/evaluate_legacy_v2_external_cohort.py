@@ -26,7 +26,6 @@ from sklearn.metrics import (
 
 from barekat_cell_therapy.ml.clinical_data_contract import (
     V2_ANTIGEN_COLUMNS,
-    V2_HLA_COLUMNS,
     validate_legacy_v2_clinical_cohort,
 )
 from barekat_cell_therapy.ml.predictor import features_from_patient
