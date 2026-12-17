@@ -168,8 +168,13 @@ def main() -> None:
                 ok += 1
             ml += sim["inference_source"] == "ml_model_research_only"
 
+    # Use a fresh development middleware instance so this capacity check measures
+    # concurrent application handling rather than exhausting the per-IP minute bucket
+    # with all setup/read requests made earlier in this same validation process.
+    concurrent_client = TestClient(create_app())
+
     def concurrent_plan(i):
-        response = client.post(
+        response = concurrent_client.post(
             f"{P}/therapy/plan",
             json={"patient_id": f"VAL_{i % n:03d}"},
             headers=hs,
