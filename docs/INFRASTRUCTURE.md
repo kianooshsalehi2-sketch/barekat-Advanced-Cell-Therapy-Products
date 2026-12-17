@@ -23,7 +23,7 @@
 
 ```bash
 cp .env.example .env
-docker compose up -d postgres redis minio minio-init
+docker compose up -d postgres redis minio storage-init
 pip install -e ".[dev]"
 alembic upgrade head
 python scripts/generate_data.py --patients 300
