@@ -3,21 +3,17 @@
 from __future__ import annotations
 
 import json
-
-import structlog
 from datetime import datetime, timezone
 
+import structlog
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.storage import get_storage
-from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.models.patient import CarDesign, Patient, ProductionProtocol, Simulation
 from barekat_cell_therapy.pipeline.car_design import design_car
 from barekat_cell_therapy.pipeline.protocol import generate_protocol
 from barekat_cell_therapy.pipeline.simulation import simulate_therapy
 from barekat_cell_therapy.pipeline.target_selection import select_best_target
-logger = structlog.get_logger(__name__)
-
 from barekat_cell_therapy.schemas import (
     AntigenExpression,
     CarDesignRequest,
@@ -35,6 +31,9 @@ from barekat_cell_therapy.schemas import (
     TherapyPlanRequest,
     TherapyPlanResponse,
 )
+from barekat_cell_therapy.services.audit import write_audit
+
+logger = structlog.get_logger(__name__)
 
 
 def _parse_hla(raw: str | None) -> list[HlaAllele]:
