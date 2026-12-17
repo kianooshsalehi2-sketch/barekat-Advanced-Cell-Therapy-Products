@@ -114,7 +114,20 @@ def verify_phi_at_rest() -> None:
     from sqlalchemy.engine import URL
     import boto3
     from botocore.client import Config
-    from barekat_cell_therapy.core.encryption import decrypt_text
+    from barekat_cell_therapy.core.config import Settings
+    from barekat_cell_therapy.core import encryption as encryption_module
+
+    # The GitHub host reads the same .env file as Docker Compose, which also contains
+    # infrastructure-only variables not modeled by the application Settings class.
+    # Build an isolated, explicit decryption settings object without reading that .env.
+    phi_settings = Settings(
+        _env_file=None,
+        phi_encryption_enabled=True,
+        phi_encryption_active_key_id=os.environ["PHI_ENCRYPTION_ACTIVE_KEY_ID"],
+        phi_encryption_keys_json=os.environ["PHI_ENCRYPTION_KEYS_JSON"],
+    )
+    encryption_module.get_settings = lambda: phi_settings
+    decrypt_text = encryption_module.decrypt_text
 
     patient_id = f"PHI_{RUN_ID.replace('-', '_')}"
     status, _, body = request(
