@@ -18,6 +18,14 @@ def main() -> None:
             f"{status}  [{c['scope']}] {c['id']} {c['description']}: "
             f"{c['measured']} (need {c['rule']})"
         )
+    # Emit subgroup-level evidence in CI logs so a failing aggregate criterion is
+    # diagnosable without downloading the artifact.
+    for cohort_name, cohort in report["model"]["cohorts"].items():
+        print(f"\nDIAGNOSTICS [{cohort_name}] n={cohort['n']} prevalence={cohort['prevalence']}")
+        for car_type, auc in sorted(cohort["subgroup_auc"].items()):
+            print(f"  CAR subgroup {car_type}: ROC-AUC={auc}")
+        print(f"  calibration ECE={cohort['ece']} Brier-minus-baseline={cohort['brier_minus_baseline']}")
+
     ok = report["evaluation"]["all_passed"]
     print("\nTRL-5 criteria:", "ALL MET" if ok else "NOT MET")
     sys.exit(0 if ok else 1)
