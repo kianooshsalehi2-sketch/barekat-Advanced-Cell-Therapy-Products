@@ -10,7 +10,7 @@ import jwt
 from barekat_cell_therapy.core.config import get_settings
 
 ALGORITHM = "HS256"
-PASSWORD_HASH_ALGORITHM = "pbkdf2_sha256"
+HASH_SCHEME = "pbkdf2_sha256"
 PASSWORD_HASH_ITERATIONS = 600_000
 LEGACY_PASSWORD_HASH_ITERATIONS = 120_000
 MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS = 1_000_000
@@ -22,7 +22,7 @@ def hash_password(password: str, salt: str | None = None) -> str:
     digest = hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), salt.encode("utf-8"), PASSWORD_HASH_ITERATIONS
     )
-    return f"{PASSWORD_HASH_ALGORITHM}${PASSWORD_HASH_ITERATIONS}${salt}${digest.hex()}"
+    return f"{HASH_SCHEME}${PASSWORD_HASH_ITERATIONS}${salt}${digest.hex()}"
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -31,7 +31,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         if not isinstance(hashed_password, str):
             return False
         parts = hashed_password.split("$")
-        if len(parts) == 4 and parts[0] == PASSWORD_HASH_ALGORITHM:
+        if len(parts) == 4 and parts[0] == HASH_SCHEME:
             iterations = int(parts[1])
             salt, expected_digest = parts[2], parts[3]
             if not LEGACY_PASSWORD_HASH_ITERATIONS <= iterations <= MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS:
@@ -58,7 +58,7 @@ def password_hash_iteration_count(hashed_password: str) -> int:
         if not isinstance(hashed_password, str):
             return 0
         parts = hashed_password.split("$")
-        if len(parts) == 4 and parts[0] == PASSWORD_HASH_ALGORITHM:
+        if len(parts) == 4 and parts[0] == HASH_SCHEME:
             iterations = int(parts[1])
             if (
                 LEGACY_PASSWORD_HASH_ITERATIONS <= iterations <= MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS
@@ -82,13 +82,14 @@ def burn_password_work(password: str, iterations: int) -> None:
         "sha256", password.encode("utf-8"), b"cellforge-login-timing-padding", iterations
     )
 
+
 def password_hash_is_well_formed(hashed_password: str) -> bool:
     """Check stored hash syntax and work factor before a timing-padding decision."""
     try:
         if not isinstance(hashed_password, str):
             return False
         parts = hashed_password.split("$")
-        if len(parts) == 4 and parts[0] == PASSWORD_HASH_ALGORITHM:
+        if len(parts) == 4 and parts[0] == HASH_SCHEME:
             iterations = int(parts[1])
             salt, digest = parts[2], parts[3]
             return (
@@ -115,7 +116,7 @@ def password_hash_needs_upgrade(hashed_password: str) -> bool:
         parts = hashed_password.split("$")
         return not (
             len(parts) == 4
-            and parts[0] == PASSWORD_HASH_ALGORITHM
+            and parts[0] == HASH_SCHEME
             and int(parts[1]) == PASSWORD_HASH_ITERATIONS
         )
     except (AttributeError, TypeError, ValueError):
