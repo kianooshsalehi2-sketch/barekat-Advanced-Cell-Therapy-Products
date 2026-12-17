@@ -14,7 +14,7 @@ from barekat_cell_therapy.core.security import TokenDecodeError, verify_access_t
 def _valid_staging_settings(**overrides):
     values = {
         "app_env": "staging",
-        "secret_key": "CellForgeAppKey2026_7qM9xT4pR2v",
+        "secret_key": "CellForgeAppKey2026_7qM9xT4pR2vA",
         "auth_required": True,
         "debug": False,
         "bootstrap_admin_token": "CellForgeBootstrap2026_8nQ4zY7pK3",
