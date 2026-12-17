@@ -462,7 +462,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-            - name: Initialize object-storage bucket
+      - name: Initialize object-storage bucket
         run: docker compose run --rm minio-init
 
       - name: Start API and worker
