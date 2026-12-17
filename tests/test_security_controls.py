@@ -512,6 +512,8 @@ def test_password_hash_well_formedness_bounds_and_digest_validation():
 
 def test_deployment_rejects_long_but_low_entropy_secrets():
     with pytest.raises(ValueError, match="SECRET_KEY"):
+        _valid_staging_settings(secret_key="0123456789abcdef" * 2)
+    with pytest.raises(ValueError, match="SECRET_KEY"):
         _valid_staging_settings(secret_key="s" * 48)
     with pytest.raises(ValueError, match="BOOTSTRAP_ADMIN_TOKEN"):
         _valid_staging_settings(bootstrap_admin_token="b" * 48)
