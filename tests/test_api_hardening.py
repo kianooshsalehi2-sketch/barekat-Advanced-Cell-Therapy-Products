@@ -1,6 +1,8 @@
 """API security, input-contract, error-handling and cross-resource regression tests."""
 
+import base64
 from datetime import datetime, timedelta, timezone
+import json
 import secrets
 import uuid
 
