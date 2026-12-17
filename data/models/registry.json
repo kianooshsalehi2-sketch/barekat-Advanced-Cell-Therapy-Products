@@ -1,5 +1,5 @@
 {
-  "production_version": "v2",
+  "production_version": null,
   "versions": [
     {
       "version": "v1",
@@ -21,7 +21,7 @@
       "version": "v2",
       "file": "response_predictor_v2.pkl",
       "algorithm": "standardized_logistic_regression",
-      "status": "production",
+      "status": "research_only",
       "metrics": {
         "accuracy": 0.64,
         "f1_score": 0.6786,
@@ -29,8 +29,9 @@
         "n_train": 750,
         "n_test": 250,
         "model_version": "v2",
-        "validation_data": "synthetic development cohort; 75/25 stratified holdout",
-        "validation_scope": "development training smoke-test metrics only; not clinical validation"
+        "data_provenance": "synthetic_simulator",
+        "validation_scope": "Synthetic development holdout only; no independent real-cohort validation of the v2 HLA/antigen feature schema.",
+        "production_eligible": false
       },
       "created_at": "2026-12-17T05:53:53Z"
     }

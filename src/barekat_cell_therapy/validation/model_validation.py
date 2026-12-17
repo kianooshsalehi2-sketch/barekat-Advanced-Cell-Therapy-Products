@@ -1,4 +1,4 @@
-"""Model validation on independent cohorts in a simulated operational environment."""
+"""Model validation on seed-separated synthetic cohorts in a simulated environment."""
 
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from barekat_cell_therapy.ml.trainer import (
 )
 
 DEV = {"n_patients": 1000, "seed": 42}
-# Independent "relevant environment" cohorts: new seeds; second one has covariate shift
-# (lower antigen density, different CAR mix) to mimic a different treatment centre.
+# Seed-separated simulator partitions; the second has covariate shift. These are not
+# independent biological cohorts and must never be reported as clinical external validation.
 COHORTS = {
     "same_distribution": {"n_patients": 1000, "seed": 2024},
     "shifted_site": {
@@ -140,10 +140,43 @@ def run_model_validation(model_dir: str) -> dict:
     for name, kw in COHORTS.items():
         frames[name] = generate_cell_therapy_data(**kw)
         cohorts[name] = _metrics(model, frames[name])
+    all_frames = {"development": dev, **frames}
+    patient_ids = {
+        name: set(frame["Patient_ID"].astype(str))
+        for name, frame in all_frames.items()
+    }
+    overlaps = {}
+    names = sorted(patient_ids)
+    for i, left in enumerate(names):
+        for right in names[i + 1:]:
+            overlap = patient_ids[left].intersection(patient_ids[right])
+            overlaps[f"{left}__{right}"] = len(overlap)
+            if overlap:
+                raise RuntimeError(
+                    f"Synthetic cohort identifier overlap detected: {left} vs {right}"
+                )
+    simulation_partition_audit = {
+        "cohorts": {
+            name: {
+                "rows": int(len(frame)),
+                "unique_synthetic_patient_ids": int(frame["Patient_ID"].nunique()),
+                "seed": int(frame.attrs.get("generator_seed", -1)),
+            }
+            for name, frame in all_frames.items()
+        },
+        "pairwise_patient_id_overlap": overlaps,
+        "id_namespaces_disjoint": all(count == 0 for count in overlaps.values()),
+        "biological_independence_established": False,
+        "interpretation": (
+            "Seed-separated simulator partitions only; disjoint synthetic IDs do not "
+            "establish independent biological cohorts."
+        ),
+    }
     rob = _robustness(model, frames["shifted_site"])
     rob.update(_reproducibility(dev, frames["same_distribution"].head(200)))
     return {
         "development_cohort": DEV,
+        "simulation_partition_audit": simulation_partition_audit,
         "internal_holdout": {k: train_metrics[k] for k in ("accuracy", "f1_score", "roc_auc")},
         "cohorts": cohorts,
         "robustness": rob,

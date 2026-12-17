@@ -25,7 +25,7 @@ The primary-cohort performance estimate uses nested, stratified, patient-level f
 - Product labels are retained as metadata for cohort description, not predictors.
 - An external prediction is produced only after model fitting and tuning on the primary cohort.
 
-The source repository's notebook explicitly treats this Haradhvala material as a hard external test. Its patient aliases use a separate namespace; an independent source-level patient identity reconciliation was not available, so the report does not claim a formal cross-study de-duplication audit.
+The source repository's notebook explicitly treats this Haradhvala material as a hard external test. Its patient aliases use a separate namespace; independent source-level canonical patient identity reconciliation was not available. The analysis reports exact identifier collisions but does not claim a complete cross-study de-duplication audit.
 
 ## Results
 

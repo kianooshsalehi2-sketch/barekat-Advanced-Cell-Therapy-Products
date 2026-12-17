@@ -30,7 +30,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -76,6 +76,17 @@ def prepare_primary(path: Path) -> tuple[pd.DataFrame, pd.Series, dict]:
     source = pd.read_csv(path).drop(columns=["Unnamed: 0"], errors="ignore")
     if "Patient_ID" not in source or "response_1m_or_3m" not in source:
         raise ValueError("Primary cohort schema differs from the published feature table")
+    patient_ids = source["Patient_ID"].astype("string").str.strip()
+    if patient_ids.isna().any() or patient_ids.eq("").any():
+        raise ValueError("Primary cohort contains a missing or blank Patient_ID")
+    if patient_ids.duplicated().any():
+        raise ValueError("Primary cohort contains repeated patient identifiers")
+    source["Patient_ID"] = patient_ids
+    source["response_1m_or_3m"] = source["response_1m_or_3m"].astype("string").str.strip()
+    if source["response_1m_or_3m"].isna().any() or not set(
+        source["response_1m_or_3m"].unique()
+    ).issubset(CLASS_MAP):
+        raise ValueError("Primary cohort contains missing or unmapped response labels")
     source = source.set_index("Patient_ID")
     source = source.loc[~source.index.isin(BAD_PRIMARY_IDS)].copy()
     y = source["response_1m_or_3m"].map(CLASS_MAP)
@@ -109,9 +120,16 @@ def prepare_external(
     primary_columns: list[str],
     include_pathway: bool,
 ) -> tuple[pd.DataFrame, pd.Series, dict]:
-    freq = pd.read_csv(frequency_path).set_index("sample_id")
-    if not freq.index.is_unique:
+    freq = pd.read_csv(frequency_path)
+    if "sample_id" not in freq.columns:
+        raise ValueError("External cohort is missing sample_id")
+    sample_ids = freq["sample_id"].astype("string").str.strip()
+    if sample_ids.isna().any() or sample_ids.eq("").any():
+        raise ValueError("External cohort contains a missing or blank sample_id")
+    if sample_ids.duplicated().any():
         raise ValueError("External cohort has duplicate sample_id values")
+    freq["sample_id"] = sample_ids
+    freq = freq.set_index("sample_id")
     y = freq["response"].map(CLASS_MAP)
     if y.isna().any():
         raise ValueError("External cohort has an unmapped response label")
@@ -203,6 +221,8 @@ def prepare_external(
     y = y.loc[X.index].astype(int)
     if X.index.nunique() != len(X) or y.nunique() != 2:
         raise ValueError("External cohort is not patient-unique or lacks both classes")
+    if set(X.index.astype(str)) != set(y.index.astype(str)):
+        raise ValueError("External features and response labels are not aligned one-to-one")
     return X, y, {
         "analysis_rows": int(len(X)),
         "class_counts": {"NR": int((y == 0).sum()), "R": int((y == 1).sum())},
@@ -223,7 +243,7 @@ def make_search(n_features: int, random_state: int) -> GridSearchCV:
             ("classifier", LogisticRegression(solver="liblinear", max_iter=5000)),
         ]
     )
-    inner_cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=random_state)
+    inner_cv = StratifiedGroupKFold(n_splits=4, shuffle=True, random_state=random_state)
     return GridSearchCV(
         estimator=pipeline,
         param_grid={
@@ -239,11 +259,16 @@ def make_search(n_features: int, random_state: int) -> GridSearchCV:
 
 
 def nested_primary_auc(X: pd.DataFrame, y: pd.Series, random_state: int) -> float:
-    outer = StratifiedKFold(n_splits=5, shuffle=True, random_state=random_state)
+    outer = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=random_state)
     probabilities = np.full(len(y), np.nan, dtype=float)
-    for train_idx, test_idx in outer.split(X, y):
+    groups = X.index.astype(str)
+    for train_idx, test_idx in outer.split(X, y, groups=groups):
+        if set(groups[train_idx]).intersection(set(groups[test_idx])):
+            raise RuntimeError("Patient-level leakage detected in primary-cohort CV")
         search = make_search(X.shape[1], random_state + int(train_idx[0]))
-        search.fit(X.iloc[train_idx], y.iloc[train_idx])
+        search.fit(
+            X.iloc[train_idx], y.iloc[train_idx], groups=groups[train_idx]
+        )
         probabilities[test_idx] = search.predict_proba(X.iloc[test_idx])[:, 1]
     if not np.isfinite(probabilities).all():
         raise RuntimeError("Nested cross-validation did not produce all patient predictions")
@@ -286,17 +311,27 @@ def evaluate_configuration(
 ) -> dict:
     internal_auc = nested_primary_auc(X, y, random_state=42)
     search = make_search(X.shape[1], random_state=42)
-    search.fit(X, y)
+    search.fit(X, y, groups=X.index.astype(str))
     probability = search.predict_proba(X_external)[:, 1]
     predicted = (probability >= 0.5).astype(int)
     tn, fp, fn, tp = confusion_matrix(
         y_external, predicted, labels=[0, 1]
     ).ravel()
+    exact_id_overlap = set(X.index.astype(str)).intersection(
+        set(X_external.index.astype(str))
+    )
     return {
         "feature_set": (
             "cell_frequencies_plus_TNFA_pathway"
             if include_pathway else "cell_frequencies_only"
         ),
+        "cohort_independence_audit": {
+            "exact_normalized_id_overlap_count": int(len(exact_id_overlap)),
+            "canonical_cross_study_identity_reconciliation": (
+                "not_verified; public source aliases do not share a canonical patient key"
+            ),
+            "interpretation": "zero exact string collisions are not proof of no cross-study patient overlap",
+        },
         "n_features": int(X.shape[1]),
         "features": list(X.columns),
         "nested_primary_patient_level_cv_auc": round(internal_auc, 4),
@@ -354,7 +389,9 @@ def render_markdown(report: dict) -> str:
         f"- Primary response counts: {report['cohorts']['primary']['class_counts']}.",
         f"- External Haradhvala cohort: {report['cohorts']['external']['analysis_rows']} unique patients.",
         f"- External response counts: {report['cohorts']['external']['class_counts']}.",
-        "- Patient identifiers are the grouping unit; source-derived files are not committed.",
+        "- Primary patient IDs and external sample IDs are checked for missingness and duplicates.",
+        "- External features and labels must align one-to-one; nested primary CV is grouped by patient.",
+        "- Exact normalized ID collisions are counted, but canonical cross-study identity reconciliation remains unverified.",
         "- Source repository licensing/redistribution terms were not identified; use is restricted "
         "to this research workflow pending rights review.",
         "",
@@ -369,8 +406,10 @@ def render_markdown(report: dict) -> str:
             f"- Features: {result['n_features']}",
             f"- Nested patient-level primary-cohort CV AUC: "
             f"{result['nested_primary_patient_level_cv_auc']}",
-            f"- Independent Haradhvala ROC-AUC: {ext['roc_auc']} "
+            f"- Haradhvala external ROC-AUC: {ext['roc_auc']} "
             f"(stratified bootstrap 95% CI {ext['roc_auc_stratified_bootstrap_95pct_ci']})",
+            f"- Exact sample-ID collision count: {result['cohort_independence_audit']['exact_normalized_id_overlap_count']}; "
+            "canonical cross-study de-duplication is not verified.",
             f"- Balanced accuracy at 0.5: {ext['balanced_accuracy_at_0_5']}",
             f"- Brier score: {ext['brier_score']}",
             f"- Confusion matrix: {ext['confusion_matrix']}",
@@ -381,6 +420,7 @@ def render_markdown(report: dict) -> str:
         "",
         "- These are small, research-only cohorts and results are exploratory.",
         "- The external cohort has 20 patients; confidence intervals are expected to be wide.",
+        "- Zero exact alias collisions do not prove cross-study patient independence; canonical identity reconciliation is unavailable.",
         "- This assay-specific model is not interchangeable with the synthetic HLA/antigen model.",
         "- No clinical-use claim, medical alert, or treatment recommendation is supported.",
         "",
@@ -437,7 +477,7 @@ def main() -> None:
         "study": {
             "primary_accession": "GSE267097",
             "primary_publication_doi": "10.1158/0008-5472.CAN-25-3596",
-            "external_cohort": "Haradhvala et al. independent 20-patient PBMC cohort",
+            "external_cohort": "Haradhvala et al. 20-patient PBMC cohort; canonical identity reconciliation not verified",
             "source_repository": "https://github.com/AmitLab/CAR_T",
             "data_license": (
                 "No explicit license identified in the source repository; "
