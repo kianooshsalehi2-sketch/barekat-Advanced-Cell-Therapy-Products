@@ -190,6 +190,42 @@ assert not missing, {"missing_object_prefixes": missing, "observed_keys": sorted
 print("S3 OBJECT ROUND-TRIP PASS:", sorted(keys))
 PY
 
+"${COMPOSE[@]}" exec -T api python - <<'PY'
+from sqlalchemy import delete, text, update
+from sqlalchemy.exc import SQLAlchemyError
+from barekat_cell_therapy.core.database import SessionLocal
+from barekat_cell_therapy.models.user import AuditLog
+
+db = SessionLocal()
+try:
+    first = db.query(AuditLog.id).order_by(AuditLog.id.asc()).first()
+    assert first is not None, 'audit log should contain staging E2E events'
+    audit_id = first[0]
+    statements = [
+        update(AuditLog).where(AuditLog.id == audit_id).values(detail_json='tampered'),
+        delete(AuditLog).where(AuditLog.id == audit_id),
+        text('TRUNCATE TABLE audit_logs'),
+    ]
+    for statement in statements:
+        try:
+            db.execute(statement)
+            db.commit()
+        except SQLAlchemyError as exc:
+            db.rollback()
+            if 'audit_logs is append-only' not in str(exc):
+                raise
+        else:
+            raise AssertionError('Audit mutation unexpectedly succeeded')
+    assert db.query(AuditLog).filter(AuditLog.id == audit_id).count() == 1
+    db.add(AuditLog(
+        actor_id=None, action='audit.append_test', resource_type='security_test',
+        resource_id=None, detail_json='{}',
+    ))
+    db.commit()
+    print('AUDIT APPEND-ONLY PASS: UPDATE, DELETE and TRUNCATE blocked; INSERT allowed')
+finally:
+    db.close()
+PY
 python scripts/backup_restore_e2e.py
 "${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=10
 bash scripts/operational_recovery_check.sh
