@@ -84,7 +84,19 @@ These candidates are added to the Gate 1 screening queue, not accepted as compat
 - **2026 tumor-CD19 expression study:** public supplementary WES/RNA-seq resources include sample-level CD19 alteration/expression data across a larger LBCL population. Assess exact patient/outcome crosswalk, assay definition and reuse rights. RNA expression is not automatically equivalent to calibrated surface antigen density or HLA genotype.
 - **EBMT Registry:** controlled clinical-data access route to investigate through a formal research proposal/working-party route. Patient-level sharing is conditional on governance, applicable consent and approvals; registry access must not be assumed.
 
-**Gate 1 exit:** at least one fully rights-reviewed, reproducibly retrievable real dataset is selected for the stated research workflow; each intended model has an explicit compatible feature/endpoint map. If no compatible patient-level v2 cohort is available, v2 stays research-only and a separate model/workflow is designed around the assay that is actually available. No synthetic conversion of incompatible features is permitted.
+### P0-01 execution record (2026-12-17)
+
+- The exact current v2 feature contract was audited: eight antigen percentage fields, two HLA dosage fields, a generic CAR category and simulator-derived interaction features.
+- No public cohort was identified that supplies all these fields as a coherent patient-level, pre-treatment, product-mapped and outcome-linked dataset.
+- Scientific design review identified a specific concern: conventional surface-antigen CAR recognition is generally MHC/HLA-independent. The current generic positive HLA response boost needs mechanistic justification or a new versioned feature schema; it must not be presented as an established biomarker.
+- GSE325315 has been selected for an independently versioned **cfRNA research baseline**, not for v2. A new validator, locked Cohort-3 design, Cohort-2 pre-lymphodepletion sensitivity analysis, offline tests and CI evidence job have been added:
+  - `scripts/validate_gse325315_cfrna_candidate.py`
+  - `tests/test_gse325315_research_baseline.py`
+  - CI job: `GSE325315 cfRNA research baseline (separate from v2)`
+- Data compatibility and access routes are recorded in `data/real/p001_feature_compatibility.json` and `docs/P0_01_FEATURE_COMPATIBILITY_AND_DATA_PLAN.md`.
+- Controlled-access request package prepared in `docs/P0_01_CONTROLLED_DATA_ACCESS_REQUEST_PACKAGE.md` for the CD19 quantitative cohort, Kite 580/203 multi-trial cohort and EBMT registry route. No external request has been sent and no patient-level access is claimed.
+
+**Gate 1 exit:** at least one fully rights-reviewed, reproducibly retrievable real dataset is selected for the stated research workflow; each intended model has an explicit compatible feature/endpoint map. If no compatible patient-level v2 cohort is available, v2 stays research-only and a separate model/workflow is designed around the assay that is actually available. No synthetic conversion of incompatible features is permitted. For P0-01 specifically, the separate GSE325315 cfRNA pipeline is an implemented fallback pending CI validation; direct v2 compatibility remains open pending source data and scientific schema review.
 
 ### Gate 2 — Model and scientific evidence
 
