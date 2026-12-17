@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from barekat_cell_therapy import __version__
+from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
 from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, therapy
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.metrics import metrics_payload
@@ -98,6 +99,8 @@ def create_app() -> FastAPI:
             status_code=500,
             content={"detail": "Internal server error"},
         )
+
+    app.add_middleware(AuthRateLimitMiddleware)
 
     app.add_middleware(
         CORSMiddleware,
