@@ -11,6 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from barekat_cell_therapy import __version__
 from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, projects, research, therapy, workspaces
 from barekat_cell_therapy.core.config import get_settings
+from barekat_cell_therapy.core.database import engine
+from barekat_cell_therapy.core.phi import assert_phi_migration_complete
 from barekat_cell_therapy.core.metrics import metrics_payload
 from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.models.user import User
@@ -21,6 +23,8 @@ logger = structlog.get_logger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
+    if settings.app_env in {"staging", "production"}:
+        assert_phi_migration_complete(engine)
     logger.info("starting_app", env=settings.app_env, version=__version__)
     yield
     logger.info("shutting_down_app")
