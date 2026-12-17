@@ -2,6 +2,7 @@
 import gzip
 from pathlib import Path
 import pytest
+from scripts import ingest_gse248835_tumor_nano as intake
 from scripts.ingest_gse248835_tumor_nano import audit_cohort, parse_series_matrix
 
 
@@ -40,3 +41,32 @@ def test_series_matrix_parser_rejects_misaligned_sample_columns(tmp_path):
 def test_cohort_audit_refuses_unmatched_cohort_size():
     with pytest.raises(ValueError, match="Expected 256 samples"):
         audit_cohort([{"geo_accession": "GSM1"}], [("1", ["1.0"])])
+
+
+def test_platform_parser_preserves_all_declared_rows(tmp_path, monkeypatch):
+    monkeypatch.setattr(intake, "EXPECTED_FEATURES", 2)
+    platform = tmp_path / "GPL33963_family.soft"
+    platform.write_text(
+        "!platform_table_begin\n"
+        "ID\\tGene_Signature_Name\\tORF\\tGB_ACC\\tNS Probe ID\\tAnalyte Type\\tSPOT_ID\n"
+        "1\\tGENE_A\\tORF_A\\tACC_A\\tPROBE_A\\tmRNA\\tSPOT_A\n"
+        "2\\tGENE_B\\tORF_B\\tACC_B\\tPROBE_B\\tmRNA\\tSPOT_B\n"
+        "!platform_table_end\n",
+        encoding="utf-8",
+    )
+    rows = intake.parse_platform_soft(platform)
+    assert [row["ID"] for row in rows] == ["1", "2"]
+
+
+def test_platform_parser_fails_closed_on_missing_annotation_row(tmp_path, monkeypatch):
+    monkeypatch.setattr(intake, "EXPECTED_FEATURES", 2)
+    platform = tmp_path / "incomplete.soft"
+    platform.write_text(
+        "!platform_table_begin\n"
+        "ID\\tGene_Signature_Name\\tORF\\tGB_ACC\\tNS Probe ID\\tAnalyte Type\\tSPOT_ID\n"
+        "1\\tGENE_A\\tORF_A\\tACC_A\\tPROBE_A\\tmRNA\\tSPOT_A\n"
+        "!platform_table_end\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Expected 2 platform annotations"):
+        intake.parse_platform_soft(platform)
