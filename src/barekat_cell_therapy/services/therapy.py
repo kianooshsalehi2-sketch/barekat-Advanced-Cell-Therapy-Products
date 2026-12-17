@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.storage import get_storage
 from barekat_cell_therapy.models.patient import CarDesign, Patient, ProductionProtocol, Simulation
+from barekat_cell_therapy.models.patient_access import PatientAccess
 from barekat_cell_therapy.pipeline.car_design import design_car
 from barekat_cell_therapy.pipeline.protocol import generate_protocol
 from barekat_cell_therapy.pipeline.simulation import simulate_therapy
@@ -83,6 +84,8 @@ def create_patient(
         profile_object_key=object_key,
     )
     db.add(patient)
+    if actor_id:
+        db.add(PatientAccess(patient_id=payload.patient_id, user_id=actor_id, permission="manage", granted_by=actor_id))
     db.commit()
     db.refresh(patient)
     try:
