@@ -1,0 +1,553 @@
+{
+  "accession": "GSE325315",
+  "analysis": "research_only_cfRNA_response_baseline",
+  "clinical_use": false,
+  "data_split": {
+    "discovery_NR": 17,
+    "discovery_R": 39,
+    "discovery_cohorts": [
+      "Cohort 1",
+      "Cohort 2"
+    ],
+    "discovery_n": 56,
+    "holdout_NR": 10,
+    "holdout_R": 25,
+    "holdout_n": 35,
+    "locked_holdout_cohort": "Cohort 3",
+    "multi_site_external_validation": false,
+    "patient_overlap": 0,
+    "same_institution": true
+  },
+  "endpoint": "Study-provided R/NR label: CR/PR by PET at one year, or latest available follow-up for patients with less than one year of follow-up.",
+  "follow_up_and_censoring": "Author-supplement PFS fields are retained in the patient manifest; time-to-event modeling is not performed in this binary response baseline.",
+  "holdout_metrics": {
+    "accuracy": 0.6571,
+    "average_precision": 0.8143,
+    "balanced_accuracy": 0.52,
+    "brier_score": 0.2762,
+    "confusion_matrix": {
+      "fn": 4,
+      "fp": 8,
+      "tn": 2,
+      "tp": 21
+    },
+    "roc_auc": 0.616,
+    "roc_auc_stratified_patient_bootstrap_95_ci": [
+      0.404,
+      0.808
+    ],
+    "sensitivity": 0.84,
+    "specificity": 0.2
+  },
+  "methodological_limits": [
+    "Cohort 3 is a patient-independent cohort holdout from the same institution, not multi-site external validation.",
+    "The published study used Cohort 3 to validate differential-abundance findings; this CellForge classifier analysis is separate.",
+    "Author-supplement PFS event/time fields are retained as source fields, but no time-to-event model is fitted in this binary-response baseline.",
+    "Model selection and feature selection are limited to discovery Cohorts 1+2; Cohort 3 is not used for tuning.",
+    "This is a CellForge research adaptation, not an exact reproduction of the authors' published normalized-matrix pipeline. The author-normalized matrix passes the authors-compatible pandas audit with complete 91/91 sample coverage and finite numeric values. CellForge nevertheless starts from raw GEO counts and fits TMM/log2-CPM within each training fold to avoid normalization leakage.",
+    "The study contains 91 participants from one institution; uncertainty and transportability remain substantial."
+  ],
+  "model_scope": "research_only",
+  "model_selection": {
+    "best_C": 100.0,
+    "inner_cv_mean_roc_auc": 0.6032,
+    "selected_feature_count": 91,
+    "top_selected_features": [
+      {
+        "coefficient": -0.894746,
+        "feature_id": "ENSG00000163596.17"
+      },
+      {
+        "coefficient": -0.893502,
+        "feature_id": "ENSG00000282826.2"
+      },
+      {
+        "coefficient": 0.863843,
+        "feature_id": "ENSG00000172728.16"
+      },
+      {
+        "coefficient": 0.787764,
+        "feature_id": "ENSG00000164683.18"
+      },
+      {
+        "coefficient": -0.77178,
+        "feature_id": "ENSG00000074696.13"
+      },
+      {
+        "coefficient": 0.76826,
+        "feature_id": "ENSG00000160321.15"
+      },
+      {
+        "coefficient": 0.703012,
+        "feature_id": "ENSG00000173320.12"
+      },
+      {
+        "coefficient": 0.674142,
+        "feature_id": "ENSG00000166595.12"
+      },
+      {
+        "coefficient": -0.671503,
+        "feature_id": "ENSG00000149531.15"
+      },
+      {
+        "coefficient": -0.659589,
+        "feature_id": "ENSG00000171943.12"
+      },
+      {
+        "coefficient": 0.629456,
+        "feature_id": "ENSG00000100151.16"
+      },
+      {
+        "coefficient": -0.596192,
+        "feature_id": "ENSG00000229127.2"
+      },
+      {
+        "coefficient": 0.58744,
+        "feature_id": "ENSG00000175866.16"
+      },
+      {
+        "coefficient": -0.577797,
+        "feature_id": "ENSG00000168778.13"
+      },
+      {
+        "coefficient": 0.576478,
+        "feature_id": "ENSG00000151240.17"
+      },
+      {
+        "coefficient": 0.555048,
+        "feature_id": "ENSG00000251593.1"
+      },
+      {
+        "coefficient": -0.535906,
+        "feature_id": "ENSG00000118412.13"
+      },
+      {
+        "coefficient": 0.480347,
+        "feature_id": "ENSG00000250565.7"
+      },
+      {
+        "coefficient": 0.475835,
+        "feature_id": "ENSG00000156738.18"
+      },
+      {
+        "coefficient": 0.45941,
+        "feature_id": "ENSG00000245954.8"
+      },
+      {
+        "coefficient": 0.404406,
+        "feature_id": "ENSG00000260804.3"
+      },
+      {
+        "coefficient": 0.389407,
+        "feature_id": "ENSG00000185338.7"
+      },
+      {
+        "coefficient": -0.376307,
+        "feature_id": "ENSG00000173821.19"
+      },
+      {
+        "coefficient": -0.348543,
+        "feature_id": "ENSG00000156162.16"
+      },
+      {
+        "coefficient": -0.347981,
+        "feature_id": "ENSG00000214389.2"
+      }
+    ]
+  },
+  "preprocessing": {
+    "candidate_C": [
+      0.01,
+      0.01373823795883263,
+      0.018873918221350976,
+      0.02592943797404667,
+      0.035622478902624426,
+      0.04893900918477494,
+      0.06723357536499334,
+      0.09236708571873861,
+      0.12689610031679222,
+      0.17433288221999882,
+      0.2395026619987486,
+      0.32903445623126676,
+      0.4520353656360243,
+      0.6210169418915616,
+      0.8531678524172805,
+      1.1721022975334805,
+      1.6102620275609392,
+      2.212216291070448,
+      3.039195382313198,
+      4.175318936560401,
+      5.736152510448681,
+      7.880462815669913,
+      10.82636733874054,
+      14.873521072935118,
+      20.433597178569418,
+      28.072162039411758,
+      38.56620421163472,
+      52.98316906283707,
+      72.78953843983146,
+      100.0
+    ],
+    "classifier": "L1-regularized LogisticRegression (liblinear, class_weight=balanced)",
+    "count_input": "GEO raw non-negative integer cfRNA gene counts (91 samples)",
+    "decision_threshold": 0.5,
+    "feature_selection": "fold-contained expression filter (>0.25 log2-CPM in at least 25% of training samples), variance filter and ANOVA top-1000 selection",
+    "hyperparameter_search": "5x5 repeated stratified CV within discovery Cohorts 1+2 only",
+    "normalization": "training-fold-fitted TMM effective library size followed by log2 CPM"
+  },
+  "prespecified_signature_analysis": {
+    "clinical_use": false,
+    "feature_set_file_sha256": "c7063f8a5fc2f9590a81b727916bdbffee5f1186ab1f5911c652cd3e05cf7792",
+    "feature_set_source": {
+      "commit": "d77d13bd58171b93383536d457bae50777a0755e",
+      "file": "utils/genesets.yaml",
+      "genome_annotation": "GENCODE GRCh38 v38; versioned Ensembl gene IDs",
+      "license": "MIT",
+      "repository": "conorloy/cfRNA_CAR_T"
+    },
+    "interpretation": "Prespecified biological signatures are evaluated as separate models; they are not direct clinical validation and are not merged with the all-transcript baseline.",
+    "normalization": "TMM/log2-CPM fitted independently inside each training fold",
+    "scope": "research_only",
+    "signatures": {
+      "FMAC": {
+        "feature_count": 20,
+        "feature_ids": [
+          "ENSG00000066056.14",
+          "ENSG00000099260.11",
+          "ENSG00000128052.10",
+          "ENSG00000187678.10",
+          "ENSG00000135218.19",
+          "ENSG00000159167.12",
+          "ENSG00000173269.14",
+          "ENSG00000134817.11",
+          "ENSG00000154133.15",
+          "ENSG00000176435.7",
+          "ENSG00000184916.9",
+          "ENSG00000140416.23",
+          "ENSG00000179776.19",
+          "ENSG00000161940.11",
+          "ENSG00000259207.9",
+          "ENSG00000167772.12",
+          "ENSG00000101384.12",
+          "ENSG00000124216.4",
+          "ENSG00000100311.17",
+          "ENSG00000147113.17"
+        ],
+        "holdout_metrics": {
+          "accuracy": 0.5143,
+          "average_precision": 0.8533,
+          "balanced_accuracy": 0.57,
+          "brier_score": 0.2385,
+          "confusion_matrix": {
+            "fn": 14,
+            "fp": 3,
+            "tn": 7,
+            "tp": 11
+          },
+          "roc_auc": 0.712,
+          "roc_auc_stratified_patient_bootstrap_95_ci": [
+            0.504,
+            0.896
+          ],
+          "sensitivity": 0.44,
+          "specificity": 0.7
+        },
+        "label": "fibroblast-macrophage-endothelial",
+        "model_selection": {
+          "best_C": 0.32903445623126676,
+          "inner_cv_mean_roc_auc": 0.6922
+        },
+        "selected_nonzero_features": [
+          {
+            "coefficient": 0.104389,
+            "feature_id": "ENSG00000187678.10"
+          },
+          {
+            "coefficient": -0.025354,
+            "feature_id": "ENSG00000135218.19"
+          },
+          {
+            "coefficient": 0.404664,
+            "feature_id": "ENSG00000159167.12"
+          },
+          {
+            "coefficient": 0.035245,
+            "feature_id": "ENSG00000134817.11"
+          },
+          {
+            "coefficient": 0.101214,
+            "feature_id": "ENSG00000154133.15"
+          },
+          {
+            "coefficient": 0.397198,
+            "feature_id": "ENSG00000184916.9"
+          },
+          {
+            "coefficient": -0.18567,
+            "feature_id": "ENSG00000259207.9"
+          }
+        ]
+      },
+      "LN": {
+        "feature_count": 21,
+        "feature_ids": [
+          "ENSG00000215788.11",
+          "ENSG00000171608.16",
+          "ENSG00000158481.13",
+          "ENSG00000122224.18",
+          "ENSG00000072694.21",
+          "ENSG00000188404.10",
+          "ENSG00000058085.15",
+          "ENSG00000152256.14",
+          "ENSG00000227507.3",
+          "ENSG00000185697.17",
+          "ENSG00000137077.8",
+          "ENSG00000106804.8",
+          "ENSG00000023445.16",
+          "ENSG00000149311.20",
+          "ENSG00000111796.4",
+          "ENSG00000172349.18",
+          "ENSG00000268500.6",
+          "ENSG00000105501.12",
+          "ENSG00000160223.17",
+          "ENSG00000049768.17",
+          "ENSG00000102245.8"
+        ],
+        "holdout_metrics": {
+          "accuracy": 0.6857,
+          "average_precision": 0.8303,
+          "balanced_accuracy": 0.66,
+          "brier_score": 0.2385,
+          "confusion_matrix": {
+            "fn": 7,
+            "fp": 4,
+            "tn": 6,
+            "tp": 18
+          },
+          "roc_auc": 0.68,
+          "roc_auc_stratified_patient_bootstrap_95_ci": [
+            0.448,
+            0.88
+          ],
+          "sensitivity": 0.72,
+          "specificity": 0.6
+        },
+        "label": "lymph-node-like",
+        "model_selection": {
+          "best_C": 0.8531678524172805,
+          "inner_cv_mean_roc_auc": 0.772
+        },
+        "selected_nonzero_features": [
+          {
+            "coefficient": 0.641332,
+            "feature_id": "ENSG00000122224.18"
+          },
+          {
+            "coefficient": 0.236126,
+            "feature_id": "ENSG00000072694.21"
+          },
+          {
+            "coefficient": 0.051451,
+            "feature_id": "ENSG00000188404.10"
+          },
+          {
+            "coefficient": 1.129036,
+            "feature_id": "ENSG00000227507.3"
+          },
+          {
+            "coefficient": 0.905371,
+            "feature_id": "ENSG00000137077.8"
+          },
+          {
+            "coefficient": -1.022178,
+            "feature_id": "ENSG00000149311.20"
+          },
+          {
+            "coefficient": 0.573513,
+            "feature_id": "ENSG00000111796.4"
+          },
+          {
+            "coefficient": -0.002612,
+            "feature_id": "ENSG00000172349.18"
+          },
+          {
+            "coefficient": 0.451248,
+            "feature_id": "ENSG00000268500.6"
+          },
+          {
+            "coefficient": 0.23869,
+            "feature_id": "ENSG00000160223.17"
+          },
+          {
+            "coefficient": 0.295981,
+            "feature_id": "ENSG00000049768.17"
+          }
+        ]
+      },
+      "TEX": {
+        "feature_count": 20,
+        "feature_ids": [
+          "ENSG00000173372.17",
+          "ENSG00000173369.17",
+          "ENSG00000117228.11",
+          "ENSG00000150337.14",
+          "ENSG00000026751.17",
+          "ENSG00000122223.13",
+          "ENSG00000117560.8",
+          "ENSG00000172215.6",
+          "ENSG00000160791.13",
+          "ENSG00000113088.6",
+          "ENSG00000145649.8",
+          "ENSG00000131203.13",
+          "ENSG00000180644.8",
+          "ENSG00000089692.9",
+          "ENSG00000100450.13",
+          "ENSG00000100453.13",
+          "ENSG00000275302.2",
+          "ENSG00000105374.10",
+          "ENSG00000101916.12",
+          "ENSG00000153563.16"
+        ],
+        "holdout_metrics": {
+          "accuracy": 0.6,
+          "average_precision": 0.8123,
+          "balanced_accuracy": 0.57,
+          "brier_score": 0.3561,
+          "confusion_matrix": {
+            "fn": 9,
+            "fp": 5,
+            "tn": 5,
+            "tp": 16
+          },
+          "roc_auc": 0.632,
+          "roc_auc_stratified_patient_bootstrap_95_ci": [
+            0.424,
+            0.828
+          ],
+          "sensitivity": 0.64,
+          "specificity": 0.5
+        },
+        "label": "T-cell-exhausted",
+        "model_selection": {
+          "best_C": 100.0,
+          "inner_cv_mean_roc_auc": 0.5962
+        },
+        "selected_nonzero_features": [
+          {
+            "coefficient": 0.017307,
+            "feature_id": "ENSG00000173372.17"
+          },
+          {
+            "coefficient": 4.567677,
+            "feature_id": "ENSG00000173369.17"
+          },
+          {
+            "coefficient": -20.369729,
+            "feature_id": "ENSG00000117228.11"
+          },
+          {
+            "coefficient": -5.097557,
+            "feature_id": "ENSG00000150337.14"
+          },
+          {
+            "coefficient": 8.445844,
+            "feature_id": "ENSG00000026751.17"
+          },
+          {
+            "coefficient": -4.349984,
+            "feature_id": "ENSG00000122223.13"
+          },
+          {
+            "coefficient": 2.701479,
+            "feature_id": "ENSG00000117560.8"
+          },
+          {
+            "coefficient": 0.805253,
+            "feature_id": "ENSG00000172215.6"
+          },
+          {
+            "coefficient": -0.86604,
+            "feature_id": "ENSG00000160791.13"
+          },
+          {
+            "coefficient": -0.658096,
+            "feature_id": "ENSG00000113088.6"
+          },
+          {
+            "coefficient": 9.011937,
+            "feature_id": "ENSG00000145649.8"
+          },
+          {
+            "coefficient": 11.542804,
+            "feature_id": "ENSG00000131203.13"
+          },
+          {
+            "coefficient": -7.080009,
+            "feature_id": "ENSG00000180644.8"
+          },
+          {
+            "coefficient": -3.171321,
+            "feature_id": "ENSG00000089692.9"
+          },
+          {
+            "coefficient": -9.367442,
+            "feature_id": "ENSG00000100450.13"
+          },
+          {
+            "coefficient": 3.272532,
+            "feature_id": "ENSG00000100453.13"
+          },
+          {
+            "coefficient": -5.534642,
+            "feature_id": "ENSG00000275302.2"
+          },
+          {
+            "coefficient": 5.346219,
+            "feature_id": "ENSG00000105374.10"
+          },
+          {
+            "coefficient": 2.999915,
+            "feature_id": "ENSG00000101916.12"
+          },
+          {
+            "coefficient": 9.95621,
+            "feature_id": "ENSG00000153563.16"
+          }
+        ]
+      }
+    },
+    "validation_design": "Cohorts 1+2 train; locked Cohort 3 holdout; same institution"
+  },
+  "production_promotion": "blocked; no multi-site external validation or clinical qualification",
+  "provenance": {
+    "candidate_model_artifact_file": "GSE325315_cfRNA_research_candidate.joblib",
+    "candidate_model_artifact_schema_version": 1,
+    "candidate_model_artifact_sha256": "89130690279905b294e537575bc3df446efe175e527a843d7e9e1b6027036038",
+    "code_revision": "611272a3830839608c49d7cbf96a907b62a8c1dc",
+    "official_author_metadata_sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1",
+    "official_author_repository_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+    "official_normalized_matrix_sha256": "d432f659587f96bb595dc2c111f5c6ac3437896fb7fc6982d8836d2b2188d6f7",
+    "patient_manifest_sha256": "e651a0fec75bd738e1d3dd0b6189ad183f3499642a193d9be1ebdf7662f18ea1",
+    "raw_geo_count_matrix_sha256": "48ff29898dc06e391c5c0e9f97d230b032032b063e6822362ec0b9f293de2eb0",
+    "sample_mapping_sha256": "442abc7c9aeb470aa5da55a12f65833b42f24f1c717053ebfd5550b018572e21",
+    "sample_metadata_sha256": "f48537bc140744cf9025bdba6efbab7a0d5c8e98e7e986bfe14d55c0cd54b697"
+  },
+  "software_version": "1.7.2",
+  "source_matrix_audit": {
+    "all_values_finite_numeric": true,
+    "expected_author_sample_count": 91,
+    "feature_row_count": 60708,
+    "matrix_integrity_valid": true,
+    "missing_author_sample_ids": [],
+    "normalization_source": "author-provided counts_norm_cart_paper.tsv.gz",
+    "row_width_audit": "not_separately_counted; pandas parser matches the authors' published loader",
+    "row_width_error_count": null,
+    "sample_count": 91,
+    "sample_set_complete": true,
+    "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+    "status": "valid",
+    "unexpected_sample_ids": [],
+    "unique_feature_ids": 60708
+  },
+  "status": "cohort_held_out_evaluation_completed"
+}

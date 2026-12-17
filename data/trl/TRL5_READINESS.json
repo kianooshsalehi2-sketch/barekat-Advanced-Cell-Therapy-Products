@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-17",
+  "product": "CellForge",
+  "whole_product_trl": "TRL 4",
+  "target_trl": "TRL 5",
+  "acceptance_decision": "NOT_ACCEPTED",
+  "scope": "research_only",
+  "clinical_use": false,
+  "patient_level_data_returned": false,
+  "summary": "CellForge's integrated research software remains at TRL 4. The feature branch has an evidence-driven five-gate dashboard, AES-256-GCM field/object encryption, blind indexes and fail-closed deployment guards. Exact-head CI run 49943480707 passed all 9 jobs. TRL 5 remains unaccepted because independent assay-matched response data, adequately powered separate toxicity cohorts, real-user demonstration, independent penetration testing and target-environment key/migration evidence remain outstanding. A seven-center 245-patient Dutch CD19/axi-cel hematotoxicity cohort is now registered as a request-only candidate; no patient-level data or permission has been received.",
+  "gates": [
+    {
+      "id": "response_external_validation",
+      "title": "اعتبارسنجی مستقل چندمرکزی و هم‌نوع با دادهٔ پاسخ",
+      "status": "BLOCKED",
+      "progress": "GSE325315 has a same-institution Cohort-3 holdout only. The current CellForge result is weak and non-promotable: n=35, ROC-AUC 0.616, 95% patient-bootstrap CI 0.404–0.808, specificity 0.20.",
+      "evidence": [
+        "GSE325315 contains 91 axi-cel patients in three internal cohorts (28/28/35) from one institution; Cohort 3 is a same-center holdout, not multicenter external validation.",
+        "The Cohort-3 CellForge holdout is weak and non-promotable: n=35, ROC-AUC 0.616, 95% patient-bootstrap CI 0.404–0.808, specificity 0.20.",
+        "GSE290722 is baseline PBMC single-cell RNA/TCR, not plasma cfRNA; intake mapped 32 baseline aliases to 156,548 cells, but cross-study patient overlap and feature/endpoint harmonization remain pending.",
+        "GSE273170 has 81 GEO samples but only 10 public subject aliases compared with 50 patients in the publication; the 40-patient discrepancy remains unresolved.",
+        "GSE307358 has four paired PBMC RNA-seq samples from two patients in the same JCI207142 paper; it is mechanistic context, not an independent clinical response cohort or plasma cfRNA validation.",
+        "ImmunoCAR Atlas provides interactive cellular single-cell discovery across 43 datasets/16 atlases, but it is not plasma cfRNA and the dedicated bulk-download page still displays a downloads-pending banner.",
+        "Haradhvala/GSE197268 has 14 exact-name PBMC feature columns in common with GSE267097, but the 20-row derived export's R/NR reduction is not reconciled to the original three groups (LtR, relapsed R, NR). The follow-up article defines R as relapsed; the binary model notebook maps R=1 without defining its meaning. This cohort is now restricted to feature-compatibility audit only; no score is computed.",
+        "Final publication for the existing GSE325315 91-patient cfRNA cohort was verified as published 18 March 2026 (Cell Reports Medicine, DOI 10.1016/j.xcrm.2026.103176). This is the same 91-patient three-cohort source already staged, not a newly identified independent cohort. The authors' median test AUC 0.73 across 101 Monte Carlo iterations is a separate internal study protocol and not directly comparable to CellForge's locked 35-patient Cohort-3 holdout AUC 0.616.",
+        "Final GSE325315 article date has been normalized to 18 March 2026 (DOI 10.1016/j.xcrm.2026.103176). The authors' reported median AUC 0.73 over 101 Monte Carlo iterations is explicitly separated from CellForge's Cohort-3 holdout AUC 0.616 and is not treated as an additional independent cohort."
+      ],
+      "blocking_gaps": [
+        "No second independent, patient-level, pre-infusion plasma cfRNA CAR-T response cohort with harmonized endpoint and verified access has been staged.",
+        "The same-center holdout has already been inspected; do not retune against it or claim multicenter generalization.",
+        "Cellular PBMC/infusion-product and tumor-tissue assays are not interchangeable with pre-infusion plasma cfRNA without a prespecified transportability study.",
+        "The Haradhvala derived outcome labels cannot be safely scored: the 20-row R/NR file has no patient-level mapping to the source cohort's LtR/R/NR clinical categories, and cross-study identity overlap is unresolved.",
+        "A broad search through December 2026 did not identify a second independent, patient-level, pretreatment plasma cfRNA CAR-T cohort with compatible LBCL response labels. Newly catalogued BCMA single-cell, ctDNA/CAR-cfDNA, post-infusion T-cell RNA and CAR-product datasets are distinct modalities/disease contexts and cannot satisfy this direct-validation gate."
+      ],
+      "next_actions": [
+        "Keep the GSE325315 Cohort-3 evaluation locked and seek an independent multi-center pretreatment LBCL plasma cfRNA cohort through published data-access channels or institutional collaboration; do not substitute BCMA, PBMC, ctDNA or cellular-product assays for cfRNA.",
+        "Reconcile all 20 Haradhvala sample aliases with Supplementary Tables 1-2 and the 2025 follow-up's three clinical outcome groups; document any binary reduction and check overlap with GSE267097 before any frozen external scoring.",
+        "Obtain a licensed, patient-level, independent multicenter pre-infusion plasma cfRNA response dataset; verify assay, timepoint, endpoint and subject overlap.",
+        "Pre-register the feature contract, endpoint, analysis and external-validation plan before opening the independent cohort.",
+        "Treat ImmunoCAR Atlas and GSE307358 only as exploratory cellular-signature sources; do not substitute them for matched cfRNA validation."
+      ],
+      "references": [
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290722",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE273170",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
+        "https://car-t-atlas.igib.res.in/",
+        "https://www.nature.com/articles/s41591-022-01959-0",
+        "https://www.nature.com/articles/s41467-025-59904-x",
+        "https://github.com/AmitLab/CAR_T/blob/main/fig4/prediction_notebooks/CAR_T_experiment_rev.ipynb",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13015665/",
+        "https://pubmed.ncbi.nlm.nih.gov/41349540/",
+        "https://www.nature.com/articles/s41467-025-56486-6"
+      ]
+    },
+    {
+      "id": "toxicity_cohorts",
+      "title": "مجموعه‌های بالینی مستقل برای CRS، ICANS و ICAHT",
+      "status": "PARTIAL",
+      "progress": "A 41-row anonymous WRS/CRS/ICANS supporting-value cohort from a three-center JCI207142 study is acquired by the CI workflow and has a reproducible exploratory analysis. It is useful for source-reproduction and post-infusion association discovery only; seven ICANS-positive observations, no patient/site/product crosswalk and post-infusion timing prevent model validation. The 245-patient BCMA-ICAHT cohort remains a protected data request; CIBMTR's 927-patient publication is aggregate-only because individual-level access is explicitly unavailable. A 245-patient seven-center Dutch CD19/axi-cel population-based CAR-HEMATOTOX external-validation cohort is now registered as an acquisition candidate; row-level data permission and daily platelet time series remain unverified. Two additional external candidates are catalogued but not acquired: an eight-center 444-patient CD19/LBCL cohort supports late neutropenic ICAHT but explicitly lacks granular platelet data for T-ICAHT; a 98-patient two-center preprint reports external proteomic panels for grade >=2 CRS/ICANS (Moffitt AUC 0.76/0.67), with raw mass-spectrometry data available on reasonable request but not yet obtained. The highest-priority platelet-specific T-ICAHT source is now registered: the published 744-patient, four-center CD19 development cohort plus three independent external cohorts totaling 599 patients. The authors make supporting datasets available on reasonable request subject to ethics/institutional approval. A second 169-patient CHU Rennes longitudinal ICAHT cohort is also registered; its platelet-series availability is unconfirmed. The T-ICAHT utility now pins the exact public Shouval Lab README commit 138280d674cf3bc518057daae2f464b5f397ef4f and uses the source's endpoint-mean imputation. Two intentional safety deviations are explicit: CellForge gates late-window observations after PFS censoring (the public R README counts before censoring) and rejects duplicate patient/day rows rather than silently dropping those days. Six additional orthogonal datasets are now catalogued: a 61-patient/135-sample BCMA single-cell atlas with open Zenodo files, a 102-patient anti-BCMA resistance genomics/scRNA study under controlled access, a 64-patient ctDNA/CAR-cfDNA study (36 BCMA-CAR subset), a 39-patient post-infusion BCMA biomonitoring cohort with only five selected GEO records, a 3-patient/22-record single-cell/TCR series, and a 59-sample controlled-access CD19 CAR-T infusion-product dataset. None is directly equivalent to pretreatment plasma cfRNA or a validated CRS/ICANS/ICAHT cohort.",
+      "evidence": [
+        "JCI207142: a 41-patient plasma WRS cohort recruited across three clinical centers. The CI downloader pins the supplemental XLSX by exact byte-size/SHA-256 and emits 41 anonymous ordered observations; no publisher patient ID or row-level center/product/indication crosswalk is supplied.",
+        "Reproducible analysis in scripts/analyze_jci207142_wrs.py (5,000 deterministic row bootstrap): post-infusion WRS vs CRS grade Spearman rho=0.663 (95% CI 0.460–0.797); vs ICANS grade rho=0.563 (95% CI 0.349–0.717).",
+        "Exploratory apparent AUCs from the same source cohort: CRS grade≥2 0.818 (22/41 positive), CRS grade≥3 0.905 (9/41 positive), any ICANS 0.931 (7/41 positive). These are not independent validation or prospective clinical performance and are prohibited from model training/promotion.",
+        "JCI source grade counts: CRS grade 0=6, 1=13, 2=13, 3=8, 4=1; ICANS grade 0=34, grade 3=3, grade 4=4. Only seven ICANS-positive observations are available.",
+        "GSE307358 is a separate mechanistic PBMC RNA-seq series of four paired samples from two patients in the same JCI207142 paper; it is not the 41-person plasma WRS cohort and is not independent.",
+        "The 245-patient multi-institutional BCMA-ICAHT study is a genuine data-request candidate; de-identified values may be considered upon reasonable request subject to IRB approval, DUA and institutional policies. No individual-level file has been received.",
+        "CIBMTR's 927-patient/87-center CRS/ICANS study is aggregate-only; its own data-availability statement says individual patient-level data are not available.",
+        "Other candidate cohorts remain insufficient: GSE200296 has 40 CRS vs 3 no-CRS samples; Haematologica has a 61-to-53 sample/subject discrepancy and no staged patient-level expression matrix; GSE269379 is ICANS-enriched without adequate controls.",
+        "de Boer et al. (Blood Advances 2025) report a population-based Dutch cohort of 245 R/R LBCL patients treated with axi-cel across seven centers; this is an independent clinical hematotoxicity candidate, not CellForge evidence. Public sources reviewed here do not establish authorized row-level access or daily platelet coverage needed for T-ICAHT.",
+        "Cell Therapy Consortium 2026 late-cytopenia study: 444 patients across eight centers; 307 with complete hematologic data and 103 late neutropenic ICAHT cases. Authors explicitly state granular platelet data were insufficient to assess thrombocytopenic ICAHT. This is not a T-ICAHT validation set.",
+        "Irajizad et al. medRxiv preprint (posted 2 May 2026): 98 prospectively followed patients across MD Anderson (39 plasma, discovery) and Moffitt (59 serum, test) with grade >=2 CRS/ICANS outcomes. Reported Moffitt AUCs: 0.76 CRS, 0.67 ICANS. Raw proteomics data are available from the corresponding author on reasonable request and have not been acquired.",
+        "Rejeski et al., Blood 2025: 744 adult patients across four centers used to develop T-ICAHT, with three independent external validation cohorts totaling 599 (Sheba NHL n=135, BCMA-MM n=191, adult/pediatric B-ALL n=273). The paper states patient-level datasets are available on reasonable request from corresponding author Roni Shouval subject to institutional and ethical approvals.",
+        "CHU Rennes 2026 cohort: 169 adult patients with at least two blood tests/month for at least 90 days; published endpoints include ANC-based early/late ICAHT and ASTCT CRS/ICANS. The paper says individual data are available on request; platelet availability in the raw CBC series is not verified.",
+        "Pinned source concordance review: public Shouval Lab T-ICAHT README commit 138280d674cf3bc518057daae2f464b5f397ef4f. The Python utility matches endpoint-mean imputation and six-day internal gap bridging; it deliberately differs on late eligibility (post-censor gate) and duplicate same-day handling, both recorded in each output.",
+        "Rade et al., Cancer Cell 2026: 61 RRMM patients (ide-cel 34, cilta-cel 27), 135 longitudinal blood samples. A 25.9 GB open Zenodo package provides processed Seurat objects and CellRanger GEX/ADT outputs; TCR/BCR sequence files were removed/pseudonymized for privacy. Linked GEO GSE234261 is a subset and not an independent extra cohort.",
+        "Maura et al., Nature Genetics 2026: 102 RRMM patients; 77 anti-BCMA CAR-T, 26 TCE, one patient overlapping sequentially; 114 WGS and 10 WES samples, with scRNA-seq in 16 patients. This is controlled-access marrow/tumor genomics and mechanistic resistance evidence, not plasma cfRNA.",
+        "Hosoya et al., Nature Communications 2025: 412 specimens from 64 MM patients, including a 36-patient BCMA-CAR subgroup. The assay is plasma ctDNA/CAR-cfDNA (DNA), with serial post-infusion MRD/relapse monitoring; raw genomic data are protected and processed source data are available through the publication/Figshare.",
+        "Atanackovic et al., Nature Communications 2025: 39 BCMA-CAR patients (cilta-cel 23, ide-cel 16); linked GEO exposes five selected records across GSE298011/GSE298012, not full molecular coverage of all 39.",
+        "GSE290061: public single-cell RNA/TCR series from three BCMA-CAR MM patients with 22 assay/timepoint records; mechanistic only, too small for model validation.",
+        "EGA study EGAS00001004576 includes 59 CD19 CAR-T infusion-product single-cell transcriptome samples in EGAD50000000201 under controlled DAC access; related 24+24 sample datasets are linked assays and must not be summed as unique patients.",
+        "Rade et al. BCMA single-cell atlas: 61 RRMM patients and 135 longitudinal blood samples; 25.9 GB open Zenodo package, but only processed single-cell GEX/ADT data are publicly released with TCR/BCR sequences removed/pseudonymized. Linked GSE234261 is a related subset, not an independent extra cohort.",
+        "The EGA CD19 CAR-T infusion-product single-cell source is controlled access: primary dataset EGAD50000000201 has 59 sample records under DAC EGAC00001002990; linked 24+24 sample datasets have distinct access conditions and overlap unresolved. These are product-cell assays, not plasma assays."
+      ],
+      "blocking_gaps": [
+        "The JCI207142 source is a small post-infusion monitoring cohort; its anonymous row keys cannot support center-held-out validation, cross-study patient de-duplication or product-stratified assessment.",
+        "Only seven ICANS-positive observations are present in the JCI supporting-value set; separate ICANS model validation remains underpowered.",
+        "No patient-level ICAHT dataset has been received. The 245-patient BCMA-ICAHT data are protected and require request/IRB/DUA.",
+        "CIBMTR's 927-patient publication does not provide individual patient-level data; only aggregate context is usable.",
+        "CRS, ICANS and ICAHT require distinct endpoints, time origins, grading rules, assay types and adequately powered cohorts.",
+        "The Dutch 245-patient cohort's row-level data access route and day-relative platelet observation coverage have not been confirmed.",
+        "The 444-patient consortium cohort does not contain granular platelet time series and cannot be used to validate the dynamic T-ICAHT platelet algorithm.",
+        "The 98-patient proteomics cohort's patient-level data and raw matrix are not in the repository; it is a preprint and the Moffitt serum/MD Anderson plasma matrix shift needs review before transfer analysis.",
+        "The T-ICAHT 744 + 599 dataset has not been requested or received; raw platelet day series, source algorithm version, transfusion events and censoring fields require author confirmation.",
+        "The Rennes 169 cohort is single-center and its publication focuses on ANC; raw day-level platelet availability and suitability for platelet T-ICAHT remain unconfirmed.",
+        "New BCMA single-cell, ctDNA/CAR-cfDNA and infusion-product datasets are orthogonal research sources only; they do not provide adequately harmonized independent CRS/ICANS/ICAHT patient-level validation for current CellForge models.",
+        "The open Rade BCMA package has not been downloaded or validated; its 61-patient MM cellular data are an orthogonal modality, not a cfRNA or clinically validated toxicity cohort.",
+        "The 59-sample CD19 infusion-product dataset and related EGA sample collections remain controlled access; dataset overlap and patient-level outcome crosswalk are not verified."
+      ],
+      "next_actions": [
+        "For the Rade Zenodo package, perform a storage-capacity decision, record-level checksum verification, sample/timepoint manifest audit and modality-specific QC before ingestion; do not treat 135 specimens as 135 patients.",
+        "For the 59-sample EGA infusion-product dataset, verify DAC EGAC00001002990 and the linked dataset overlap map before requesting institutional access.",
+        "Prioritize a non-clinical secondary analysis of the open Rade Zenodo 25.9 GB package only after checksum, sample-manifest and repeated-measures QC; keep BCMA-MM response/toxicity results in a separate exploratory track.",
+        "Use the Hosoya ctDNA/CAR-cfDNA source data and Atanackovic selected GEO records only for separate mechanism and longitudinal liquid-biopsy research after assay/timepoint reconciliation; do not feed them into the plasma cfRNA model.",
+        "Submit a formal institutional data-access request to Roni Shouval (shouvalr@mskcc.org) for the 744-patient T-ICAHT development cohort and all three separate external-validation cohorts (n=599), requesting raw de-identified platelet time series, source labels, same-day repeats, transfusions, censoring, center/product and author-code version.",
+        "Request the de-identified longitudinal CBC dataset from the CHU Rennes corresponding author; first confirm whether raw platelet counts and infusion-relative sample-day offsets are included before classifying it as a T-ICAHT validation candidate.",
+        "Request de-identified longitudinal clinical data from the Cell Therapy Consortium through an authorized PI only for late neutropenia/overall cytopenia; explicitly exclude T-ICAHT because granular platelet data were not available in the published analysis.",
+        "Request the proteomic data and exact panel-scoring specification from the corresponding author; verify PRIDE deposit, raw matrix availability, ASTCT labels, product and assay-batch metadata before a separate locked replication.",
+        "Through an authorized institutional PI, contact the Dutch cohort authors/registry to ask for de-identified longitudinal CBC/platelet records, site/product metadata and the approved access process; do not ingest until DUA/ethics approval and day-coverage audit pass.",
+        "Submit a formal de-identified data request for the 245-patient BCMA-ICAHT cohort and obtain IRB/DUA and institutional data-transfer approvals before ingestion.",
+        "Find a second adequately powered independent patient-level CRS/ICANS cohort with outcome grades, timing, product and center labels; do not use CIBMTR aggregate counts as row-level data.",
+        "Keep JCI WRS analysis as post-infusion descriptive evidence only; do not train, tune, promote or build clinical alert thresholds from it.",
+        "Harmonize ASTCT/ICAHT grades, time origin, sample timing, product, disease and missingness before any cross-cohort analysis."
+      ],
+      "references": [
+        "https://www.jci.org/articles/view/207142",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13781861/",
+        "https://www.sciencedirect.com/science/article/abs/pii/S2666636726005919",
+        "https://haematologica.org/article/view/14143",
+        "https://car-t-atlas.igib.res.in/help",
+        "https://car-t-atlas.igib.res.in/download",
+        "https://pubmed.ncbi.nlm.nih.gov/40668622/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12848356/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13584100/",
+        "https://pubmed.ncbi.nlm.nih.gov/42341321/",
+        "https://www.medrxiv.org/content/10.64898/2026.03.29.26349664v2.full",
+        "https://pubmed.ncbi.nlm.nih.gov/41959837/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12783514/",
+        "https://github.com/Shouval-Lab/T-ICAHT-Grading",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13570221/",
+        "https://pubmed.ncbi.nlm.nih.gov/41349540/",
+        "https://zenodo.org/records/14732727",
+        "https://www.nature.com/articles/s41588-026-02869-4",
+        "https://www.nature.com/articles/s41467-025-56486-6",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229333/",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290061",
+        "https://ega-archive.org/studies/EGAS00001004576",
+        "https://zenodo.org/records/14732727",
+        "https://ega-archive.org/studies/EGAS00001004576"
+      ]
+    },
+    {
+      "id": "research_user_demonstration",
+      "title": "نمایش محصول در محیط تحقیقاتی با کاربران واقعی",
+      "status": "NOT_STARTED",
+      "progress": "The frozen research-user pilot protocol and a 42-task/session evidence CSV template are prepared. The gate remains NOT_STARTED because no real researcher sessions, consent, task observations or feedback have been recorded.",
+      "evidence": [
+        "docs/trl/TRL5_RESEARCH_USER_PILOT_PROTOCOL.md defines a minimum of three real users (bioinformatician, research scientist, operator/research engineer), two sessions per user, seven observed tasks, anonymized evidence and no PHI.",
+        "data/trl/TRL5_RESEARCH_USER_SESSION_TEMPLATE.csv contains blank placeholders for the required 6 sessions × 7 tasks. Placeholder codes/roles are scaffolding only, not real participants or test results.",
+        "No user participation, consent, observed task outcomes, task times, feedback, or external stakeholder review is claimed."
+      ],
+      "blocking_gaps": [
+        "No verified participation from three real researchers (bioinformatics, research scientist and operator roles).",
+        "No observed task-completion, timing, error, usability or qualitative-feedback records."
+      ],
+      "next_actions": [
+        "Secure institutional approval and informed consent for the research usability demonstration.",
+        "Recruit three real research users spanning the protocol's roles; complete two sessions per participant on the same frozen build.",
+        "Record task completion, duration, observed errors/severity and unsafe-action blocking in the supplied CSV without names, emails, patient identifiers or PHI.",
+        "Have the product owner and an independent research stakeholder review anonymized evidence; hash the final evidence bundle and add its ID to this readiness register."
+      ],
+      "references": [
+        "docs/trl/TRL5_RESEARCH_USER_PILOT_PROTOCOL.md",
+        "data/trl/TRL5_RESEARCH_USER_SESSION_TEMPLATE.csv"
+      ]
+    },
+    {
+      "id": "operations_security",
+      "title": "شواهد عملیاتی، بازیابی، امنیت و آزمون نفوذ مستقل",
+      "status": "PARTIAL",
+      "progress": "Exact-head CI run 49943480707 on ab0d1b9 completed all 9/9 jobs successfully: 220 tests passed (1 skipped), lint, SAST/dependency audit, OpenAPI-driven ZAP, Docker, dashboard E2E/accessibility, simulation validation, real-data cohort audit and Full Compose. Full Compose verified migrations, PostgreSQL backup/restore, non-root API/worker, Celery/MinIO round-trips and 80-request API performance (8 concurrent, zero failures, p95 22.131 ms). Independent authenticated penetration testing and target-environment DR evidence remain outstanding.",
+      "evidence": [
+        "Exact-head GitHub Actions run 49943480707 (commit ab0d1b9bbf514de1f5f9ff0c732b85b5f39cec7d) completed 9/9 jobs successfully.",
+        "Unit tests: 220 passed, 1 skipped. Lint, static security/dependency audit, OpenAPI-driven ZAP, Docker build, dashboard browser/accessibility, TRL-5 simulation validation and real-data cohort audit all passed.",
+        "Full Compose passed PostgreSQL migrations, dump/restore into a separate database, matching Alembic revision and patient-row counts, object-store initialization, API readiness, aggregate-only response evidence, non-root API/worker, worker liveness, Celery task round-trip and MinIO object round-trip.",
+        "Database restore evidence: PASS; backup 39,694 bytes; SHA-256 373c8cdace4f63b52b66aa2551b7113a82eba1c3c77ee2d2b0181e992da9d0d1; Alembic revision and patient-row count matched after restore.",
+        "Performance smoke: 80/80 successful requests, 8 concurrent clients, zero failures, median 17.150 ms, p95 22.131 ms, max 24.525 ms and 433.826 requests/second on the ephemeral CI stack.",
+        "ZAP active scan: no Medium/High alert entries; one Low Timestamp Disclosure - Unix alert on the cohort-list route remains for review. Other alerts are informational 401/404 responses from unauthenticated route probing, authentication-discovery and non-storable-content notes.",
+        "pip-audit found no known vulnerabilities in the scanned installed dependency set at scan time. Bandit reported two Low notes (B404/B603) in the subprocess-based validation runner; no Medium/High findings."
+      ],
+      "blocking_gaps": [
+        "No independent authenticated penetration test and signed external remediation report are available; automated OpenAPI-driven ZAP is not an independent certification.",
+        "No target production/staging backup policy, off-site immutable backup, measured RPO/RTO or target-environment restore drill is evidenced.",
+        "No incident-response tabletop, operational monitoring/alerting validation or target-environment security review is evidenced."
+      ],
+      "next_actions": [
+        "Commission an independent authenticated penetration test with written scope, severity, remediation and closure criteria.",
+        "Conduct a target-environment recovery exercise from off-site immutable backup and record measured RPO/RTO.",
+        "Complete an incident-response tabletop and verify alert delivery, escalation and audit-trace retention.",
+        "Review the single Low ZAP timestamp disclosure; confirm whether it is a benign epoch-like metadata value or remove unnecessary timestamp precision."
+      ],
+      "references": [
+        "../security/THREAT_MODEL.md",
+        "../security/INCIDENT_RESPONSE.md",
+        "../SECURITY.md",
+        "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49943480707"
+      ]
+    },
+    {
+      "id": "phi_encryption",
+      "title": "رمزنگاری PHI و مدیریت کلید قابل‌راستی‌آزمایی",
+      "status": "PARTIAL",
+      "progress": "Application-layer AES-256-GCM, context-bound AAD, HMAC blind indexes, encrypted ORM fields and patient objects, encrypted batch identifiers in Celery, key retrieval through Secrets Manager, KMS/TLS guards, Alembic migration 007 and object-store migration are implemented. Exact-head tests (220 passed, 1 skipped) include encryption/tamper/context/rotation/migration checks. No target AWS key hierarchy or historical data migration has been executed.",
+      "evidence": [
+        "AES-256-GCM uses random 96-bit nonces and context-bound AAD; plaintext fallback is rejected by encrypted ORM types.",
+        "HMAC-SHA-256 blind indexes support patient equality lookup without querying plaintext patient identifiers. Batch patient identifiers are encrypted before publishing to Celery.",
+        "Patient-bearing profile, CAR-design, simulation and protocol JSON is written through encrypted object-storage helpers; S3 upload uses SSE-KMS when configured. Patient-derived object-key components use keyed HMAC.",
+        "Alembic revision 007 encrypts declared patient, therapy, toxicity, batch-result and audit-detail fields and creates table-specific blind indexes.",
+        "scripts/migrate_phi_object_storage.py supports dry-run, encryption, authenticated read-back verification and a migration checkpoint. Staging/production startup checks require database and object migration markers and a retrievable Secrets Manager key ring.",
+        "Exact-head CI reports 220 passed and 1 skipped, including AES-GCM round-trip, AAD separation, tamper rejection, blind-index separation, key rotation compatibility, object migration idempotency and fail-closed startup checks."
+      ],
+      "blocking_gaps": [
+        "No AWS Secrets Manager/KMS secret or key policy has been provisioned and tested in the target staging/production account.",
+        "Alembic revision 007 and object-store migration have not been executed against a real staging/production database and bucket with an immutable backup.",
+        "Live key rotation, key recovery, historical ciphertext migration/retention and restore-with-recovered-keys have not been demonstrated in the target environment.",
+        "Independent security and data-protection review of the field inventory, blind-index metadata, IAM separation of duties and operating procedures remains outstanding."
+      ],
+      "next_actions": [
+        "Provision a production-grade key ring in AWS Secrets Manager protected by KMS, with separate application-read and key-administration roles; preserve the HMAC key or create a planned object/index migration before rotation.",
+        "Run database backup/restore, Alembic revision 007, then object migration dry-run and verified migration in an isolated staging copy; compare row/object counts and checksums.",
+        "Test active-key rotation, old-key decryption, new writes under the new key and recovery from a restored database/object backup before retiring any old key.",
+        "Obtain independent security review and signed deployment approval before enabling PHI-bearing staging or production."
+      ],
+      "references": [
+        "../SECURITY.md",
+        "../security/THREAT_MODEL.md",
+        "../security/PHI_ENCRYPTION_DEPLOYMENT_RUNBOOK.md"
+      ]
+    }
+  ],
+  "recent_ci": {
+    "validated_commit": "f6ced8c24c6860a46e29196120bea4f4f83ea06d",
+    "workflow_run_id": 49946482395,
+    "workflow_run_url": "https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/49946482395",
+    "workflow_status": "success",
+    "jobs_passed": 9,
+    "jobs_total": 9,
+    "unit_tests_passed": 225,
+    "unit_tests_skipped": 1,
+    "lint": "PASS",
+    "static_security_dependency_audit": "PASS",
+    "dependency_vulnerabilities_found": 0,
+    "bandit_low_findings": 2,
+    "bandit_medium_high_findings": 0,
+    "zap": "PASS",
+    "zap_medium_high_alerts": 0,
+    "zap_low_alerts": 1,
+    "zap_informational_alerts": 3,
+    "zap_low_alert_summary": "Timestamp Disclosure - Unix (one Low alert entry); three informational alert entries (4xx response, authentication request identified, non-storable content). The ZAP insight panel also reports 4xx statistics; these are not vulnerability alert entries.",
+    "docker_build": "PASS",
+    "dashboard_browser_accessibility": "PASS",
+    "trl5_simulation_validation": "PASS",
+    "real_data_cohort_audit": "PASS",
+    "full_compose": "PASS",
+    "database_backup_restore": {
+      "status": "PASS",
+      "bytes": 39694,
+      "sha256": "b0e6448f10b8e0d6c438156db3390c97cabb0e17c7d3848288997b23834d5c34",
+      "alembic_revision_restored": true,
+      "patient_row_count_matched": true
+    },
+    "api_performance": {
+      "requests": 80,
+      "successful_requests": 80,
+      "failed_requests": 0,
+      "concurrency": 8,
+      "median_ms": 16.035,
+      "p95_ms": 20.225,
+      "max_ms": 23.29,
+      "throughput_requests_per_second": 471.016,
+      "wall_time_seconds": 0.17
+    },
+    "note": "Exact-head PR CI evidence from an ephemeral GitHub-hosted test environment. It does not certify production availability, independent authenticated penetration testing, off-site immutable backup, target-environment RPO/RTO or regulatory authorization.",
+    "latest_candidate_branch_head": "f6ced8c24c6860a46e29196120bea4f4f83ea06d",
+    "ci_with_jci_analysis_step": "PASS"
+  },
+  "safety": {
+    "live_phi_allowed": false,
+    "clinical_use": false,
+    "model_promotion": "blocked",
+    "production_deployment": "blocked_until_verified_encryption_and_key_management"
+  }
+}

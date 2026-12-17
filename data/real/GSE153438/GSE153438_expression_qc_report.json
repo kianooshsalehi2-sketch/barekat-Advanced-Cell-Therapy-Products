@@ -1,0 +1,37 @@
+{
+  "accession": "GSE153438",
+  "matrix_type": "GEO series-matrix NanoString normalized intensity; not raw RCC",
+  "sample_identifier": "GEO GSM accession",
+  "feature_identifier": "ID_REF",
+  "sample_count": 36,
+  "feature_count": 750,
+  "unique_feature_count": 750,
+  "unique_sample_count": 36,
+  "sample_column_set_exact": true,
+  "all_values_finite_numeric": true,
+  "all_values_non_negative": true,
+  "minimum_value": 20.0,
+  "maximum_value": 339602.69,
+  "expression_file": "GSE153438_series_matrix.txt.gz",
+  "expression_file_bytes": 79104,
+  "expression_file_sha256": "aa6d0e24c14fcae7271861c7285ddde635e1cdc6e4aed5288f5fc3624f333d94",
+  "gene_symbol_identifier_column": "ID_REF",
+  "source_files": [
+    {
+      "file": "real/GSE153438/GSE153438_series_matrix.txt.gz",
+      "role": "geo_series_matrix_and_sample_metadata",
+      "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE153nnn/GSE153438/matrix/GSE153438_series_matrix.txt.gz",
+      "bytes": 79104,
+      "sha256": "aa6d0e24c14fcae7271861c7285ddde635e1cdc6e4aed5288f5fc3624f333d94"
+    },
+    {
+      "file": "real/GSE153438/GSE153438_sample_manifest.csv",
+      "role": "reconciled_sample_manifest",
+      "bytes": 2555,
+      "sha256": "9d89f01756e334e98e37ee23ed117fd11630a3b4d3b3ae7ed283dc72621cd097"
+    }
+  ],
+  "clinical_use": false,
+  "model_training_allowed": false,
+  "permitted_use": "Orthogonal, exploratory tumor-microenvironment signature research only; not a plasma cfRNA classifier validation set or clinical toxicity model."
+}

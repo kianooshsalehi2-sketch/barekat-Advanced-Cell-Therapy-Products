@@ -1,0 +1,55 @@
+{
+  "bioproject": "PRJNA1062594",
+  "biosample_accession_range": "SAMN39307284-SAMN39307344",
+  "biosample_record_count": 61,
+  "clinical_cohort_reconciliation": "blocked_61_unique_sra_patient_codes_vs_53_published_patients",
+  "clinical_use": false,
+  "disease_counts": {
+    "DLBCL": 40,
+    "HGBCL": 6,
+    "MCL": 9,
+    "PMBCL": 6
+  },
+  "exact_unreconciled_codes_identified": false,
+  "expression_matrix_available_from_supplements": false,
+  "manifest_sha256": "933918d2a06c772bdb18416b5e98741bfb5473da2a1435ee7df60410b85dd4d3",
+  "model_training_eligible": false,
+  "notes": [
+    "The SRA BioSample range contains 61 unique sample names, SRA sample accessions and pseudonymous patient codes.",
+    "The publication reports a 53-patient clinical analysis cohort; the eight-record discrepancy is unresolved.",
+    "Do not assume the eight unmatched records are technical replicates or controls; no patient-level inclusion crosswalk is available.",
+    "The supplementary tables report patient characteristics and differential miRNA results, not a patient-level expression matrix.",
+    "Keep this plasma small-RNA/miRNA dataset separate from mRNA cfRNA cohorts such as GSE325315."
+  ],
+  "patient_code_range": [
+    "002",
+    "062"
+  ],
+  "privacy_minimization": {
+    "excluded": [
+      "contact details",
+      "street address",
+      "exact collection date",
+      "age",
+      "sex"
+    ],
+    "included": [
+      "pseudonymous IDs",
+      "specimen type",
+      "disease label"
+    ]
+  },
+  "publication_doi": "10.3324/haematol.2025.300294",
+  "published_clinical_patient_count": 53,
+  "raw_biosample_xml_sha256": "09546511656eb9bc161b4a832d543867b014b30af764d6b28d4427bde8702353",
+  "raw_sra_reads_downloaded": false,
+  "source": "NCBI BioSample E-utilities efetch",
+  "specimen_counts": {
+    "plasma": 61
+  },
+  "unique_biosample_count": 61,
+  "unique_pseudonymous_patient_code_count": 61,
+  "unique_sample_name_count": 61,
+  "unique_sra_sample_accession_count": 61,
+  "unreconciled_patient_code_count": 8
+}

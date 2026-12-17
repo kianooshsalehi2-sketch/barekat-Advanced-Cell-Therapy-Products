@@ -1,4 +1,4 @@
-"""Security: lightweight JWT with PyJWT and PBKDF2."""
+"""Security: JWT and versioned PBKDF2 password hashing."""
 
 from __future__ import annotations
 
@@ -11,21 +11,78 @@ import jwt
 from barekat_cell_therapy.core.config import get_settings
 
 ALGORITHM = "HS256"
+HASH_FORMAT_TAG = "pbkdf2_sha256"
+PASSWORD_HASH_ITERATIONS = 600_000
+LEGACY_PASSWORD_HASH_ITERATIONS = 120_000
+MIN_ACCEPTED_PASSWORD_HASH_ITERATIONS = 120_000
+MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS = 2_000_000
+PASSWORD_SALT_BYTES = 16
+MAX_PASSWORD_BYTES = 512
 
 
 def hash_password(password: str, salt: str | None = None) -> str:
-    salt = salt or secrets.token_hex(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 120_000)
-    return f"{salt}${digest.hex()}"
+    """Create a versioned PBKDF2-SHA256 hash for new passwords."""
+    encoded = password.encode("utf-8")
+    if len(encoded) > MAX_PASSWORD_BYTES:
+        raise ValueError("Password exceeds the maximum supported byte length")
+    salt = salt or secrets.token_hex(PASSWORD_SALT_BYTES)
+    if not salt or len(salt) > 128:
+        raise ValueError("Password salt is invalid")
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", encoded, salt.encode("utf-8"), PASSWORD_HASH_ITERATIONS
+    )
+    return "$".join(
+        (HASH_FORMAT_TAG, str(PASSWORD_HASH_ITERATIONS), salt, digest.hex())
+    )
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify versioned hashes and legacy 120k-iteration hashes safely."""
     try:
-        salt, digest = hashed_password.split("$", 1)
-    except ValueError:
+        encoded = plain_password.encode("utf-8")
+        if len(encoded) > MAX_PASSWORD_BYTES:
+            return False
+        parts = hashed_password.split("$")
+        if len(parts) == 4 and parts[0] == HASH_FORMAT_TAG:
+            iterations = int(parts[1])
+            salt, expected_hex = parts[2], parts[3]
+            if not (
+                MIN_ACCEPTED_PASSWORD_HASH_ITERATIONS
+                <= iterations
+                <= MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS
+            ):
+                return False
+        elif len(parts) == 2:
+            # Existing accounts were created with 120k PBKDF2-HMAC-SHA256 iterations.
+            salt, expected_hex = parts
+            iterations = LEGACY_PASSWORD_HASH_ITERATIONS
+        else:
+            return False
+
+        if not salt or len(salt) > 128:
+            return False
+        expected = bytes.fromhex(expected_hex)
+        if len(expected) != hashlib.sha256().digest_size:
+            return False
+        actual = hashlib.pbkdf2_hmac(
+            "sha256", encoded, salt.encode("utf-8"), iterations
+        )
+        return secrets.compare_digest(actual, expected)
+    except (TypeError, ValueError, UnicodeError):
         return False
-    check = hashlib.pbkdf2_hmac("sha256", plain_password.encode(), salt.encode(), 120_000).hex()
-    return secrets.compare_digest(check, digest)
+
+
+def needs_rehash(hashed_password: str) -> bool:
+    """Return true for legacy hashes or hashes below the current work factor."""
+    try:
+        parts = hashed_password.split("$")
+        return not (
+            len(parts) == 4
+            and parts[0] == HASH_FORMAT_TAG
+            and int(parts[1]) == PASSWORD_HASH_ITERATIONS
+        )
+    except (TypeError, ValueError):
+        return True
 
 
 def create_access_token(user_id: str, role: str, email: str) -> str:

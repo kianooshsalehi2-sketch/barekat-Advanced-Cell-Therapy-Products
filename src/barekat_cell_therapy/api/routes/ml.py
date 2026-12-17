@@ -12,13 +12,39 @@ from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import EvaluationResponse, ModelRegistryResponse
 
 router = APIRouter()
+DATASET_ROOT = Path(__file__).resolve().parents[4] / "data" / "raw"
+
+
+def _resolve_evaluation_dataset(csv_path: str | None) -> Path:
+    """Resolve an evaluation CSV strictly inside the application's raw-data directory."""
+    requested = Path(csv_path or "synthetic_patients.csv")
+    candidate = requested if requested.is_absolute() else DATASET_ROOT / requested
+    try:
+        resolved = candidate.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise HTTPException(status_code=404, detail="Evaluation dataset was not found.") from exc
+
+    try:
+        resolved.relative_to(DATASET_ROOT.resolve())
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Evaluation dataset must be located inside the configured raw-data directory.",
+        ) from exc
+
+    if resolved.suffix.casefold() != ".csv" or not resolved.is_file():
+        raise HTTPException(
+            status_code=400,
+            detail="Evaluation dataset must be a regular CSV file.",
+        )
+    return resolved
 
 
 @router.get("/ml/registry", response_model=ModelRegistryResponse)
 def get_registry(_: User | None = Depends(require_role("viewer"))) -> ModelRegistryResponse:
     reg = load_registry()
     return ModelRegistryResponse(
-        production_version=reg.get("production_version", "v1"),
+        production_version=reg.get("production_version"),
         versions=reg.get("versions", []),
     )
 
@@ -28,9 +54,7 @@ def evaluate(
     csv_path: str | None = None,
     _: User | None = Depends(require_role("scientist")),
 ) -> EvaluationResponse:
-    path = Path(csv_path or "data/raw/synthetic_patients.csv")
-    if not path.exists():
-        raise HTTPException(status_code=404, detail=f"Dataset not found: {path}")
+    path = _resolve_evaluation_dataset(csv_path)
     df = pd.read_csv(path)
     result = evaluate_response_model(df)
     return EvaluationResponse(**result)

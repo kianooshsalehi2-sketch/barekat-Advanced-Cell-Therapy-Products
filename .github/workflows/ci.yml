@@ -2,9 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, data/real-cohort-ingestion]
   pull_request:
     branches: [main, master, develop]
+  workflow_dispatch:
+
+# Keep one authoritative validation run per branch/PR head; repeated pushes
+# otherwise create competing downloads and redundant CI writers.
+concurrency:
+  group: cellforge-ci-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
 
 env:
   PYTHON_VERSION: "3.12"
@@ -14,10 +21,10 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -31,10 +38,10 @@ jobs:
     name: Unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -45,15 +52,65 @@ jobs:
       - name: Run tests
         run: pytest tests/ -v
 
-  trl5-validation:
-    name: TRL-5 validation
+      - name: Validate dashboard JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          html = Path("static/index.html").read_text(encoding="utf-8")
+          start = html.find("<script>")
+          end = html.find("</script>", start)
+          assert start >= 0 and end > start, "Dashboard inline JavaScript was not found"
+          script = html[start + len("<script>"):end]
+          Path("/tmp/cellforge-dashboard.js").write_text(script, encoding="utf-8")
+          PY
+          node --check /tmp/cellforge-dashboard.js
+
+  dashboard-e2e:
+    name: Dashboard browser E2E and accessibility
     runs-on: ubuntu-latest
     needs: [lint, test]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install application and browser-test dependencies
+        run: pip install -e ".[dev,e2e]"
+
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Install axe-core accessibility rules
+        run: npm install --prefix /tmp/cellforge-axe axe-core@4.10.3 --no-audit --no-fund
+
+      - name: Run dashboard browser and WCAG accessibility tests
+        env:
+          AXE_CORE_JS: /tmp/cellforge-axe/node_modules/axe-core/axe.min.js
+        run: pytest tests/e2e -m e2e -v
+
+  real-data-research-baseline:
+    name: Real-data cohort audit and research baseline
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -61,22 +118,618 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
-      - name: Run TRL-5 validation (fails if any criterion is not met)
+      - name: Validate immutable real-data snapshots
+        run: python scripts/validate_real_data.py
+
+      - name: Evaluate GSE267097 research baseline and persist OOF evidence
+        run: >-
+          python scripts/train_real_response_baseline.py
+          --bootstrap-iterations 1000
+          --output-dir data/real/GSE267097/derived
+          --save-model
+
+      - name: Upload GSE267097 research-only model and patient-level OOF evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: gse267097-lopo-research-baseline
+          path: data/real/GSE267097/derived/
+          retention-days: 7
+
+      - name: Download and validate GSE325315 public files
+        run: python scripts/download_geo325315.py --output-dir data/real/GSE325315
+
+      - name: Audit public GSE273170 PBMC sample metadata (no bulk archive)
+        run: python scripts/download_geo273170.py --output-dir data/real/GSE273170
+
+      - name: Upload GSE273170 public metadata and archive provenance
+        uses: actions/upload-artifact@v6
+        with:
+          name: gse273170-independent-pbmc-research-candidate
+          path: |
+            data/real/GSE273170/
+            data/real/candidate_studies.json
+          retention-days: 90
+
+      - name: Acquire independent PBMC response research candidate GSE290722
+        run: python scripts/download_geo290722.py --output-dir data/real/GSE290722
+
+      - name: Upload GSE290722 author metadata and patient-level audit
+        uses: actions/upload-artifact@v6
+        with:
+          name: gse290722-independent-pbmc-response-audit
+          path: |
+            data/real/GSE290722/
+            data/real/candidate_studies.json
+          retention-days: 90
+
+      - name: Acquire checksum-verified Rade BCMA public QC metadata only
+        run: python scripts/download_rade_bcma_metadata.py --output-dir data/real/RADE_BCMA
+
+      - name: Upload Rade BCMA metadata-only intake report and public QC files
+        uses: actions/upload-artifact@v6
+        with:
+          name: rade-bcma-single-cell-metadata-qc
+          path: data/real/RADE_BCMA/
+          retention-days: 7
+
+      - name: Audit Haradhvala PBMC feature compatibility without scoring ambiguous labels
+        run: >-
+          python scripts/validate_haradhvala_external_baseline.py
+          --training-data data/real/GSE267097/250126_Features_for_model.csv
+          --validation-data data/real/Haradhvala/haradvala_cell_type_abundance_by_response.csv
+          --output data/real/Haradhvala/derived/haradhvala_feature_compatibility_audit.json
+
+      - name: Upload Haradhvala research-only feature compatibility audit
+        uses: actions/upload-artifact@v6
+        with:
+          name: haradhvala-pbmc-feature-compatibility-audit
+          path: data/real/Haradhvala/derived/
+          retention-days: 90
+
+      - name: Reconcile GSE325315 subjects and evaluate locked Cohort 3 holdout
+        run: python scripts/train_gse325315_cfrna_baseline.py --data-dir data/real/GSE325315 --output-dir data/real/GSE325315 --bootstrap-iterations 2000 --save-model
+
+      - name: Verify persisted research-only cfRNA candidate artifact
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import joblib
+          from pathlib import Path
+
+          path = Path("data/real/GSE325315/GSE325315_cfRNA_research_candidate.joblib")
+          assert path.is_file(), "Research candidate artifact was not persisted"
+          bundle = joblib.load(path)
+          report_path = Path("data/real/GSE325315/GSE325315_cfRNA_baseline_report.json")
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          artifact_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+          assert report["provenance"]["candidate_model_artifact_file"] == path.name
+          assert report["provenance"]["candidate_model_artifact_sha256"] == artifact_sha256
+          signatures = report["prespecified_signature_analysis"]
+          assert signatures["scope"] == "research_only"
+          assert signatures["clinical_use"] is False
+          assert signatures["feature_set_source"]["commit"] == "d77d13bd58171b93383536d457bae50777a0755e"
+          assert signatures["feature_set_file_sha256"]
+          assert set(signatures["signatures"]) == {"LN", "FMAC", "TEX"}
+          assert signatures["signatures"]["LN"]["feature_count"] == 21
+          assert signatures["signatures"]["FMAC"]["feature_count"] == 20
+          assert signatures["signatures"]["TEX"]["feature_count"] == 20
+          for signature in signatures["signatures"].values():
+              metrics = signature["holdout_metrics"]
+              assert isinstance(metrics["roc_auc"], (int, float))
+              assert len(metrics["roc_auc_stratified_patient_bootstrap_95_ci"]) == 2
+          assert bundle["accession"] == "GSE325315"
+          assert bundle["model_scope"] == "research_only"
+          assert bundle["clinical_use"] is False
+          assert bundle["validation_design"]["multi_site_external_validation"] is False
+          assert bundle["provenance"]["patient_manifest_sha256"]
+          assert bundle["provenance"]["raw_geo_count_matrix_sha256"]
+          assert bundle["feature_contract"].startswith("Raw GEO integer-count cfRNA matrix")
+          contract = bundle["input_contract"]
+          assert contract["matrix_orientation"] == "samples_by_features"
+          assert contract["input_values"] == "raw_non_negative_integer_counts"
+          assert contract["feature_count"] == len(contract["feature_ids_in_required_order"])
+          assert contract["sample_identifier_required"] == "GEO GSM accession"
+          expected_feature_hash = hashlib.sha256(
+              "\n".join(contract["feature_ids_in_required_order"]).encode("utf-8")
+          ).hexdigest()
+          assert contract["feature_order_sha256"] == expected_feature_hash
+          assert bundle["promotion_status"] == "blocked_pending_independent_external_validation"
+          assert all(bundle["runtime"][key] for key in (
+              "python_version", "scikit_learn_version", "joblib_version", "numpy_version"
+          ))
+          assert hasattr(bundle["model"], "predict_proba")
+          PY
+
+      - name: Download and validate JCI207142 CAR-T WRS toxicity cohort
+        run: python scripts/download_jci207142_wrs.py --output-dir data/real/JCI207142_WRS
+      - name: Reproduce exploratory JCI207142 WRS-toxicity associations (research only)
+        run: python scripts/analyze_jci207142_wrs.py --input data/real/JCI207142_WRS/JCI207142_WRS_patient_level.csv --output data/real/JCI207142_WRS/exploratory_analysis.json --bootstrap 5000 --seed 20261217
+
+
+      - name: Generate deterministic synthetic CAR-T engineering cohort
+        env:
+          SYNTHETIC_SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          python scripts/generate_data.py --patients 300 --seed 42 --output data/synthetic/synthetic_patients.csv
+          python - <<'PY'
+          import csv, hashlib, json, os, platform
+          from datetime import datetime, timezone
+          from pathlib import Path
+          path = Path("data/synthetic/synthetic_patients.csv")
+          with path.open(encoding="utf-8", newline="") as handle:
+              reader = csv.DictReader(handle)
+              columns = reader.fieldnames or []
+              rows = list(reader)
+          manifest = {
+              "dataset_id": "CELLFORGE-SYNTHETIC-CAR-T-300",
+              "rows": len(rows),
+              "columns": len(columns),
+              "column_names": columns,
+              "bytes": path.stat().st_size,
+              "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+              "seed": 42,
+              "generator": "src/barekat_cell_therapy/data/synthetic.py::generate_cell_therapy_data",
+              "source_commit": os.environ["SYNTHETIC_SOURCE_COMMIT"],
+              "python_version": platform.python_version(),
+              "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+              "synthetic_only": True,
+              "clinical_use": False,
+              "limitations": [
+                  "Generated engineering/test data, not real patient observations.",
+                  "CRS fields are heuristic and are not clinical-grade validation.",
+                  "Neurological_Toxicity is binary and must not be mapped to ICANS grade.",
+                  "WRS and IL-6 are not generated."
+              ]
+          }
+          if len(rows) != 300:
+              raise SystemExit("Expected 300 synthetic records")
+          Path("data/synthetic/manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+          PY
+
+      - name: Validate JCI real cohort and synthetic staging without pooling
+        run: python scripts/validate_combined_cohorts.py
+
+      - name: Upload JCI207142 real toxicity-cohort artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: jci207142-wrs-real-cohort
+          path: data/real/JCI207142_WRS/
+          retention-days: 90
+
+      - name: Upload separate synthetic CAR-T engineering cohort
+        uses: actions/upload-artifact@v6
+        with:
+          name: cellforge-synthetic-car-t-300
+          path: data/synthetic/
+          retention-days: 90
+
+      - name: Download and validate GSE248835 ZUMA-7 tumor-expression cohort
+        run: python scripts/download_geo248835.py --output-dir data/real/GSE248835
+ 
+      - name: Download and audit Moffitt paired-assay tumor expression cohorts
+        run: python scripts/download_moffitt_assay_cohorts.py --output-dir data/real
+
+      - name: Audit Haematologica 2026 plasma-miRNA BioSample metadata
+        run: python scripts/download_haematologica_2026_mirna_metadata.py --output-dir data/real/Haematologica2026_miRNA
+
+      - name: Download and validate GSE200296 NanoString CRS cohort
+        run: python scripts/download_geo200296.py --output-dir data/real/GSE200296
+
+      - name: Generate descriptive GSE200296 assay QC report
+        run: python scripts/qc_geo200296.py --data-dir data/real/GSE200296
+
+      - name: Acquire public GSE269379 ICANS metadata only
+        run: python scripts/download_toxicity_metadata.py --accession GSE269379
+
+      - name: Acquire public GSE216005 ICAHT Series Matrix metadata only
+        run: python scripts/download_toxicity_metadata.py --accession GSE216005
+
+      - name: Validate ICANS and ICAHT metadata-only manifests
+        run: python scripts/validate_toxicity_metadata.py
+
+      - name: Upload ICANS and ICAHT metadata-only artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: car-t-toxicity-cohort-metadata-only
+          path: |
+            data/real/GSE269379/
+            data/real/GSE216005/
+          retention-days: 7
+
+      - name: Upload GSE325315 intake artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: gse325315-public-count-matrix-and-metadata
+          path: data/real/GSE325315/
+          retention-days: 7
+
+      - name: Upload GSE248835 ZUMA-7 tumor-expression artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: gse248835-zuma7-tumor-expression
+          path: data/real/GSE248835/
+          retention-days: 7
+
+      - name: Upload Moffitt paired-assay research cohort artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: moffitt-paired-assay-cohorts
+          path: |
+            data/real/GSE153437/
+            data/real/GSE153438/
+            data/real/GSE153439/
+          retention-days: 7
+
+      - name: Upload Haematologica 2026 plasma-miRNA metadata audit artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: haematologica-2026-mirna-metadata
+          path: data/real/Haematologica2026_miRNA/
+          retention-days: 7
+
+      - name: Upload GSE200296 CRS intake and QC artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: gse200296-nanostring-crs-cohort
+          path: data/real/GSE200296/
+          retention-days: 7
+
+      # Research outputs are uploaded as immutable workflow artifacts above.
+      # CI must not commit generated data back to its own source branch: doing so
+      # changes the validated head and creates bot-authored PR runs requiring approval.
+
+  compose-integration:
+    name: Full Compose integration smoke test
+    runs-on: ubuntu-latest
+    needs: [lint, test, real-data-research-baseline]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download GSE325315 research validation artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: gse325315-public-count-matrix-and-metadata
+          path: data/real/GSE325315
+
+      - name: Download GSE290722 baseline PBMC response cohort
+        uses: actions/download-artifact@v7
+        with:
+          name: gse290722-independent-pbmc-response-audit
+          path: data/real/
+
+      - name: Download JCI207142 real toxicity cohort
+        uses: actions/download-artifact@v7
+        with:
+          name: jci207142-wrs-real-cohort
+          path: data/real/JCI207142_WRS
+
+      - name: Download separate synthetic CAR-T engineering cohort
+        uses: actions/download-artifact@v7
+        with:
+          name: cellforge-synthetic-car-t-300
+          path: data/synthetic/
+
+      - name: Revalidate real and synthetic cohorts before Compose startup
+        run: python scripts/validate_combined_cohorts.py
+
+      - name: Prepare development environment
+        run: cp .env.example .env
+
+      - name: Start PostgreSQL, Redis and MinIO
+        run: docker compose up -d --build postgres redis minio
+
+      - name: Wait for infrastructure readiness
+        shell: bash
+        run: |
+          set -e
+          for attempt in $(seq 1 40); do
+            pg_ok=false
+            redis_ok=false
+            minio_ok=false
+            docker compose exec -T postgres pg_isready -U barekat -d barekat_cell_therapy >/dev/null 2>&1 && pg_ok=true
+            docker compose exec -T redis redis-cli ping 2>/dev/null | grep -q PONG && redis_ok=true
+            curl -fsS http://localhost:9000/minio/health/ready >/dev/null 2>&1 && minio_ok=true
+            if [ "$pg_ok" = true ] && [ "$redis_ok" = true ] && [ "$minio_ok" = true ]; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Infrastructure readiness timeout"
+          docker compose ps
+          docker compose logs --tail=100 postgres redis minio
+          exit 1
+
+      - name: Apply database migrations
+        run: docker compose run --rm api alembic upgrade head
+
+      - name: Verify PostgreSQL backup and restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          docker compose exec -T postgres pg_dump -U barekat -d barekat_cell_therapy -Fc > /tmp/cellforge-backup.dump
+          test -s /tmp/cellforge-backup.dump
+          docker compose exec -T postgres createdb -U barekat cellforge_restore_test
+          cat /tmp/cellforge-backup.dump | docker compose exec -T postgres pg_restore -U barekat -d cellforge_restore_test --no-owner --no-privileges
+          source_version="$(docker compose exec -T postgres psql -U barekat -d barekat_cell_therapy -Atc 'SELECT version_num FROM alembic_version')"
+          restored_version="$(docker compose exec -T postgres psql -U barekat -d cellforge_restore_test -Atc 'SELECT version_num FROM alembic_version')"
+          test "$source_version" = "$restored_version"
+          source_patients="$(docker compose exec -T postgres psql -U barekat -d barekat_cell_therapy -Atc 'SELECT COUNT(*) FROM patients')"
+          restored_patients="$(docker compose exec -T postgres psql -U barekat -d cellforge_restore_test -Atc 'SELECT COUNT(*) FROM patients')"
+          test "$source_patients" = "$restored_patients"
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          backup = Path("/tmp/cellforge-backup.dump").read_bytes()
+          report = {
+              "status": "PASS",
+              "backup_bytes": len(backup),
+              "backup_sha256": hashlib.sha256(backup).hexdigest(),
+              "backup_restored": True,
+              "alembic_revision_restored": True,
+              "patient_row_count_matched": True,
+              "clinical_use": False,
+          }
+          Path("artifacts/database_restore_report.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          print(json.dumps(report, indent=2))
+          PY
+          docker compose exec -T postgres dropdb -U barekat cellforge_restore_test
+
+      - name: Upload database restore evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cellforge-database-backup-restore-evidence
+          path: artifacts/database_restore_report.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Initialize object-storage bucket
+        run: docker compose run --rm minio-init
+
+      - name: Start API and worker
+        run: docker compose up -d api worker
+
+      - name: Verify API readiness
+        shell: bash
+        run: |
+          set -e
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://localhost:8000/api/v1/health/ready | tee /tmp/cellforge-ready.json; then
+              grep -q '"status":"healthy"' /tmp/cellforge-ready.json
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose ps
+          docker compose logs --tail=100 api
+          exit 1
+
+      - name: Verify aggregate GSE325315 validation report is served without patient rows
+        run: |
+          set -e
+          curl -fsS http://localhost:8000/api/v1/ml/research/cohorts/GSE325315/validation > /tmp/gse325315-validation.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(Path("/tmp/gse325315-validation.json").read_text())
+          assert payload["accession"] == "GSE325315"
+          assert payload["scope"] == "research_only"
+          assert payload["clinical_use"] is False
+          assert payload["patient_level_data_returned"] is False
+          assert payload["data_split"]["discovery_n"] == 56
+          assert payload["data_split"]["holdout_n"] == 35
+          assert isinstance(payload["holdout_metrics"]["roc_auc"], (int, float))
+          signatures = payload["prespecified_signature_analysis"]
+          assert signatures["clinical_use"] is False
+          assert set(signatures["signatures"]) == {"LN", "FMAC", "TEX"}
+          assert "patient_predictions" not in payload
+          PY
+
+      - name: Verify API and worker run as non-root
+        run: |
+          test "$(docker compose exec -T api id -u | tr -d '\r')" = "10001"
+          test "$(docker compose exec -T api id -g | tr -d '\r')" = "10001"
+          test "$(docker compose exec -T worker id -u | tr -d '\r')" = "10001"
+          test "$(docker compose exec -T worker id -g | tr -d '\r')" = "10001"
+
+      - name: Verify worker process is running
+        run: |
+          docker compose ps worker
+          docker compose logs --tail=60 worker
+
+      - name: Verify Celery task and MinIO object-storage round trips
+        run: docker compose exec -T api python -m barekat_cell_therapy.integration_smoke
+
+      - name: Run aggregate API reliability and latency smoke test
+        run: python scripts/performance_smoke.py --requests 80 --concurrency 8 --max-p95-ms 2500 --output artifacts/performance_smoke.json
+
+      - name: Upload performance smoke report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cellforge-aggregate-api-performance-smoke
+          path: artifacts/performance_smoke.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Shutdown stack
+        if: always()
+        run: docker compose down -v
+
+  trl5-validation:
+    name: TRL-5 simulation validation
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Run TRL-5 simulation validation
         run: python scripts/validate_trl5.py --out-dir trl5-evidence
 
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
-          name: trl5-evidence
+          name: trl5-simulation-evidence
           path: trl5-evidence/
+
+
+  security-analysis:
+    name: Static security and dependency audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install application dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Freeze application dependency set
+        run: pip freeze --exclude-editable > /tmp/cellforge-requirements.txt
+
+      - name: Install security analysis tools
+        run: pip install bandit==1.9.4 pip-audit==2.10.1
+
+      - name: Run Bandit Python SAST
+        id: bandit
+        continue-on-error: true
+        run: |
+          mkdir -p security-reports
+          bandit -r src scripts -ll -ii -f json -o security-reports/bandit.json
+
+      - name: Run complete Bandit inventory for low-severity visibility
+        run: |
+          bandit -r src scripts -f json -o security-reports/bandit-all-findings.json --exit-zero
+
+
+      - name: Audit Python dependencies for known vulnerabilities
+        id: pip_audit
+        continue-on-error: true
+        run: |
+          pip-audit --requirement /tmp/cellforge-requirements.txt --progress-spinner off --format json --output security-reports/pip-audit.json
+
+      - name: Upload static and dependency scan reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cellforge-static-and-dependency-security-reports
+          path: security-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Fail the job when either security analysis reports an issue
+        if: always()
+        run: |
+          test "${{ steps.bandit.outcome }}" = "success"
+          test "${{ steps.pip_audit.outcome }}" = "success"
+
+  security-dast:
+    name: OWASP ZAP API active scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Prepare isolated development environment
+        run: |
+          cp .env.example .env
+          mkdir -p security-reports
+          chmod 777 security-reports
+
+      - name: Start isolated database, cache and object storage
+        run: docker compose up -d --build postgres redis minio
+
+      - name: Wait for infrastructure readiness
+        shell: bash
+        run: |
+          set -e
+          for attempt in $(seq 1 40); do
+            pg_ok=false
+            redis_ok=false
+            minio_ok=false
+            docker compose exec -T postgres pg_isready -U barekat -d barekat_cell_therapy >/dev/null 2>&1 && pg_ok=true
+            docker compose exec -T redis redis-cli ping 2>/dev/null | grep -q PONG && redis_ok=true
+            curl -fsS http://localhost:9000/minio/health/ready >/dev/null 2>&1 && minio_ok=true
+            if [ "$pg_ok" = true ] && [ "$redis_ok" = true ] && [ "$minio_ok" = true ]; then
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose ps
+          docker compose logs --tail=100 postgres redis minio
+          exit 1
+
+      - name: Apply migrations and initialize object storage
+        run: |
+          docker compose run --rm api alembic upgrade head
+          docker compose run --rm minio-init
+
+      - name: Start isolated API
+        run: docker compose up -d api
+
+      - name: Verify API readiness and OpenAPI contract
+        shell: bash
+        run: |
+          set -e
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://localhost:8000/api/v1/health/ready >/tmp/cellforge-ready.json; then
+              grep -q '"status":"healthy"' /tmp/cellforge-ready.json
+              curl -fsS http://localhost:8000/openapi.json >/tmp/cellforge-openapi.json
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose ps
+          docker compose logs --tail=100 api
+          exit 1
+
+      - name: Run OWASP ZAP API active scan against ephemeral test stack
+        run: |
+          docker run --rm --network host -v "$PWD/security-reports:/zap/wrk/:rw" ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f openapi -r /zap/wrk/zap-api-report.html -J /zap/wrk/zap-api-report.json -I
+
+      - name: Upload OWASP ZAP report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cellforge-owasp-zap-api-report
+          path: security-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Shutdown isolated test stack
+        if: always()
+        run: docker compose down -v || true
 
   docker-build:
     name: Docker build
     runs-on: ubuntu-latest
     needs: [lint, test]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -87,4 +740,4 @@ jobs:
           context: .
           file: Dockerfile
           push: false
-          tags: barekat-cell-therapy:ci
+          tags: cellforge-car-therapy:ci

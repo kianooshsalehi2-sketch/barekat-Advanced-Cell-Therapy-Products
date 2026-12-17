@@ -1,5 +1,10 @@
 """Tests for ML explainability and predictor wiring."""
 
+import joblib
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
 from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
 from barekat_cell_therapy.ml.evaluation import evaluate_response_model
 from barekat_cell_therapy.ml.trainer import train_response_model
@@ -10,7 +15,14 @@ def test_train_and_explain(tmp_path):
     df = generate_cell_therapy_data(n_patients=80, seed=7)
     metrics = train_response_model(df, output_dir=str(tmp_path))
     assert metrics["accuracy"] >= 0.0
-    assert (tmp_path / "response_predictor_v1.pkl").exists()
+    model_path = tmp_path / "response_predictor_v1.pkl"
+    assert model_path.exists()
+    bundle = joblib.load(model_path)
+    assert isinstance(bundle["model"], Pipeline)
+    assert isinstance(bundle["model"].named_steps["standardscaler"], StandardScaler)
+    assert isinstance(bundle["model"].named_steps["logisticregression"], LogisticRegression)
+    assert bundle["independent_validation_passed"] is False
+    assert bundle["clinical_use_authorized"] is False
 
 
 def test_evaluate_model():

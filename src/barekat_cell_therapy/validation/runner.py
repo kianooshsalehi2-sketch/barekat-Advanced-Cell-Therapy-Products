@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,7 @@ from barekat_cell_therapy.validation.model_validation import run_model_validatio
 
 
 def run_system_check(model_dir: str, workdir: str) -> dict:
+    bootstrap_admin_token = secrets.token_urlsafe(32)
     env = {
         **os.environ,
         "APP_ENV": "development",
@@ -28,13 +30,17 @@ def run_system_check(model_dir: str, workdir: str) -> dict:
         "LOCAL_STORAGE_DIR": f"{Path(workdir).as_posix()}/uploads",
         "MODEL_PATH": model_dir,
         "AUTH_REQUIRED": "true",
+        # Ephemeral credential used only to create the first admin in this isolated SQLite test DB.
+        "BOOTSTRAP_ADMIN_TOKEN": bootstrap_admin_token,
         "AUDIT_LOG_ENABLED": "true",
         "METRICS_ENABLED": "true",
         "LOG_LEVEL": "WARNING",
     }
     proc = subprocess.run(
         [sys.executable, "-m", "barekat_cell_therapy.validation.system_check"],
+        cwd=Path(__file__).resolve().parents[3],
         env=env,
+        shell=False,
         capture_output=True,
         text=True,
         timeout=600,

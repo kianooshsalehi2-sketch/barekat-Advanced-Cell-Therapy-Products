@@ -1,0 +1,45 @@
+{
+  "accession": "GSE153437",
+  "matrix_type": "DESeq2-normalized tumor bulk RNA-seq; not raw counts",
+  "sample_identifier": "GEO Sample_description code",
+  "feature_identifier": "GencodeID",
+  "sample_count": 25,
+  "feature_count": 45744,
+  "unique_feature_count": 45744,
+  "unique_sample_count": 25,
+  "sample_column_set_exact": true,
+  "all_values_finite_numeric": true,
+  "all_values_non_negative": true,
+  "minimum_value": 0.0,
+  "maximum_value": 2404790.82320627,
+  "expression_file": "GSE153437_read_counts_normalized_20200414.csv.gz",
+  "expression_file_bytes": 4758107,
+  "expression_file_sha256": "29569b223a39b5b3cdbbaee36f9a6a01eafbe3801a56a64fbdb04ff02188f5f5",
+  "gene_symbol_annotation_column": "GeneName",
+  "gene_stable_id_column": "GencodeID",
+  "source_files": [
+    {
+      "file": "real/GSE153437/GSE153437_series_matrix.txt.gz",
+      "role": "geo_series_matrix_and_sample_metadata",
+      "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE153nnn/GSE153437/matrix/GSE153437_series_matrix.txt.gz",
+      "bytes": 2842,
+      "sha256": "40acb9c3b3cb980d90ce8d68fa9147dfe4ee3bb48b54fb6a68f19933283d8e12"
+    },
+    {
+      "file": "real/GSE153437/GSE153437_sample_manifest.csv",
+      "role": "reconciled_sample_manifest",
+      "bytes": 1593,
+      "sha256": "ab85ef46c6d46c89cdc00031f1aa54b80c007e3edbe75588ca9d1bd236478187"
+    },
+    {
+      "file": "real/GSE153437/GSE153437_read_counts_normalized_20200414.csv.gz",
+      "role": "submitter_normalized_bulk_rnaseq_expression_matrix",
+      "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE153nnn/GSE153437/suppl/GSE153437_read_counts_normalized_20200414.csv.gz",
+      "bytes": 4758107,
+      "sha256": "29569b223a39b5b3cdbbaee36f9a6a01eafbe3801a56a64fbdb04ff02188f5f5"
+    }
+  ],
+  "clinical_use": false,
+  "model_training_allowed": false,
+  "permitted_use": "Orthogonal, exploratory tumor-microenvironment signature research only; not a plasma cfRNA classifier validation set or clinical toxicity model."
+}

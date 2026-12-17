@@ -1,0 +1,102 @@
+{
+  "accession": "GSE248835",
+  "clinical_use": false,
+  "downloaded_files": [
+    {
+      "bytes": 1201104,
+      "file": "data/real/GSE248835/GSE248835_series_matrix.txt.gz",
+      "role": "geo_series_matrix",
+      "sha256": "930fc77b761d7275dd94f494a9e053c0c2b0adbcd12e6c1511bf3c3bc47a7b7f",
+      "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/matrix/GSE248835_series_matrix.txt.gz"
+    },
+    {
+      "bytes": 1189285,
+      "file": "data/real/GSE248835/GSE248835_Normalized_data.csv.gz",
+      "role": "normalized_expression_matrix",
+      "sha256": "450e147e6b68e4d2ff3c9f7a97b124cc744e62924bf8842aef41c36179d1b610",
+      "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/suppl/GSE248835_Normalized_data.csv.gz"
+    }
+  ],
+  "limitations": [
+    "GEO records are biospecimen/sample identifiers; a direct patient-identifier crosswalk is not supplied.",
+    "Only 11 axi-cel samples have grade 3 CRS and 26 have grade 3 neurotoxicity; the SOC arm is not a CAR-T toxicity comparator.",
+    "The normalized NanoString tumor-tissue matrix is a different modality from plasma cfRNA and must remain a separate schema.",
+    "The source study and later published signatures use this same ZUMA-7 dataset; it is not an independent validation cohort for those signatures.",
+    "This intake does not train a model or perform a survival analysis."
+  ],
+  "manifest_file": "data/real/GSE248835/GSE248835_sample_manifest.csv",
+  "manifest_sha256": "32ecd90901f1f047c170f4fa0f959c300cb30bdc689bf0c6c2d2cda0a2489f61",
+  "normalized_matrix": {
+    "all_values_finite_numeric": true,
+    "feature_count": 817,
+    "matrix_type": "author-normalized NanoString linear counts; not raw RCC counts",
+    "maximum_value": 228184.8492,
+    "minimum_value": 0.066615421,
+    "sample_count": 256,
+    "series_matrix_sample_order_exact": true,
+    "unique_feature_count": 817,
+    "unique_sample_count": 256
+  },
+  "permitted_use": "Orthogonal tumor-tissue research reference only. Do not pool with plasma cfRNA, do not claim direct validation of the GSE325315 cfRNA classifier, and do not train stand-alone toxicity predictors from the sparse severe-event counts.",
+  "sample_metadata": {
+    "by_arm": {
+      "Axicabtagene Ciloleucel": {
+        "event_free_survival_event": {
+          "0": 56,
+          "1": 78
+        },
+        "event_free_survival_time_unit": "months",
+        "grade3_crs": {
+          "N": 123,
+          "Y": 11
+        },
+        "grade3_ne": {
+          "N": 108,
+          "Y": 26
+        },
+        "n": 134
+      },
+      "Standard of Care Chemotherapy": {
+        "event_free_survival_event": {
+          "0": 21,
+          "1": 101
+        },
+        "event_free_survival_time_unit": "months",
+        "grade3_crs": {
+          "N": 122
+        },
+        "grade3_ne": {
+          "N": 121,
+          "Y": 1
+        },
+        "n": 122
+      }
+    },
+    "missing_value_counts": {
+      "baseline tumor burden (spd)": 28,
+      "cell of origin": 11,
+      "duration.of.response.event": 73,
+      "duration.of.response.months": 73,
+      "event.free.survival.event": 0,
+      "event.free.survival.months": 0,
+      "grade3_crs": 0,
+      "grade3_ne": 0,
+      "histologically.proven.dlbcl.group": 0,
+      "ongoing.response": 0,
+      "ongoing_2grps": 0,
+      "treatment arm": 0,
+      "visit": 0
+    },
+    "sample_count": 256,
+    "sample_unit": "GEO biospecimen/sample record; no direct patient-identifier crosswalk is supplied.",
+    "treatment_arm_counts": {
+      "Axicabtagene Ciloleucel": 134,
+      "Standard of Care Chemotherapy": 122
+    },
+    "unique_gsm_count": 256,
+    "unique_sample_title_count": 256
+  },
+  "source": "GEO public record; accessed by the CI workflow",
+  "status": "sample_level_metadata_and_expression_reconciled",
+  "toxicity_model_training_allowed": false
+}

@@ -1,0 +1,105 @@
+{
+  "accession": "GSE269379",
+  "acquired_at_utc": "2026-12-15T10:33:51.749503+00:00",
+  "clinical_event_label_mapping": "NOT_PERFORMED",
+  "clinical_use": false,
+  "external_validation": "NOT_PERFORMED",
+  "files": {
+    "pool_1_sample_mapping": {
+      "metadata_extract": {
+        "bytes": 89726,
+        "column_count": 2,
+        "column_name_normalizations": [],
+        "columns": [
+          "cell",
+          "donor_id"
+        ],
+        "delimiter": "\t",
+        "delimiter_name": "tab",
+        "filename": "GSE269379_IIH_pool1_sample_ID.csv",
+        "row_count": 3720,
+        "sha256": "bc8a19e1441060b2f960efe47c4e4a4853f38350d422b497c0afbc3ca102f89d",
+        "source_columns": [
+          "cell",
+          "donor_id"
+        ]
+      },
+      "source_bytes": 18778,
+      "source_filename": "GSE269379_IIH_pool1_sample_ID.csv.gz",
+      "source_sha256": "70b1b3fd5f64b4df6de6e4125b8d61734197a0c74b121b71bd4890dac049738f",
+      "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_IIH_pool1_sample_ID.csv.gz"
+    },
+    "pool_2_sample_mapping": {
+      "metadata_extract": {
+        "bytes": 6110,
+        "column_count": 2,
+        "column_name_normalizations": [],
+        "columns": [
+          "cell",
+          "donor_id"
+        ],
+        "delimiter": "\t",
+        "delimiter_name": "tab",
+        "filename": "GSE269379_IIH_pool2_sample_ID.csv",
+        "row_count": 254,
+        "sha256": "ac23f13dc609f610aa840e0fa81f3be5089746cd4fb8b9abf57e6f2f35b2ce8a",
+        "source_columns": [
+          "cell",
+          "donor_id"
+        ]
+      },
+      "source_bytes": 1599,
+      "source_filename": "GSE269379_IIH_pool2_sample_ID.csv.gz",
+      "source_sha256": "ff9e2e8fec0768c1254cb50ef595e5037af4604075210de3bc7ce55c655fc78b",
+      "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_IIH_pool2_sample_ID.csv.gz"
+    },
+    "sample_metadata": {
+      "metadata_extract": {
+        "bytes": 767802,
+        "column_count": 8,
+        "column_name_normalizations": [
+          {
+            "index": 0,
+            "normalized": "source_row_id",
+            "source": ""
+          }
+        ],
+        "columns": [
+          "source_row_id",
+          "donor_id",
+          "disease",
+          "seurat_clusters",
+          "CAR",
+          "cell_type",
+          "Phase",
+          "CXCR6"
+        ],
+        "delimiter": ",",
+        "delimiter_name": "comma",
+        "filename": "GSE269379_metadata.csv",
+        "row_count": 8661,
+        "sha256": "7325e6b0b75b8e11132319c4f33f7fb012f67174a2596edb75e9788cb6f0f53a",
+        "source_columns": [
+          "",
+          "donor_id",
+          "disease",
+          "seurat_clusters",
+          "CAR",
+          "cell_type",
+          "Phase",
+          "CXCR6"
+        ]
+      },
+      "source_bytes": 75220,
+      "source_filename": "GSE269379_metadata.csv.gz",
+      "source_sha256": "41ef85c940ff14746025b6a049c1121668d06a2dbbbd48acefe5eaea60fba3ba",
+      "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE269nnn/GSE269379/suppl/GSE269379_metadata.csv.gz"
+    }
+  },
+  "model_training": "NOT_PERFORMED",
+  "patient_level_endpoint_mapping": "NOT_PERFORMED",
+  "permitted_use": "Metadata inventory and sample mapping only. This is a case-enriched ICANS mechanistic dataset and is not suitable for ICANS event prediction.",
+  "schema_version": 1,
+  "scope": "public_sample_metadata_only",
+  "source": "NCBI GEO FTP"
+}

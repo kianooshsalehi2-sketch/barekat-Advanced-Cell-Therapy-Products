@@ -1,0 +1,457 @@
+{
+  "accession": "GSE200296",
+  "acquired_at_utc": "2026-12-15T10:33:44.015079+00:00",
+  "clinical_use": false,
+  "crs_annotation_sample_count": 43,
+  "crs_annotation_values_observed": [
+    "crs grade: CRS grade 0",
+    "crs grade: CRS grade 1",
+    "crs grade: CRS grade 2",
+    "crs grade: CRS grade 3",
+    "crs grade: CRS grade 4"
+  ],
+  "external_validation": "NOT_PERFORMED",
+  "files": {
+    "raw_archive": {
+      "bytes": 409600,
+      "path": "GSE200296_RAW.tar",
+      "sha256": "f9c73af78d8052330898243c405d15240f2133935f6cb076e69154236b903229"
+    },
+    "series_matrix": {
+      "bytes": 91943,
+      "path": "GSE200296_series_matrix.txt.gz",
+      "sha256": "1f1270eb94b2f77d11a65180ef80d09430181bb3dc0dde88af900c8774ae8e5e"
+    }
+  },
+  "integrity": {
+    "raw_counts_nonnegative_integer": true,
+    "rcc_gzip_crc_valid": true,
+    "rcc_probe_panel_consistency": "PASS",
+    "rcc_sample_ids_unique": true,
+    "rcc_series_sample_id_exact_set_match": true,
+    "tar_readable": true
+  },
+  "label_mapping": "NOT_PERFORMED",
+  "model_training": "NOT_PERFORMED",
+  "normalization": "NOT_PERFORMED",
+  "published_class_balance": {
+    "CRS": 40,
+    "no_CRS": 3
+  },
+  "raw_counts_matrix": {
+    "bytes": 55847,
+    "feature_count": 794,
+    "format": "gzip_csv_raw_counts",
+    "normalization": "NOT_PERFORMED",
+    "path": "GSE200296_counts_matrix.csv.gz",
+    "probe_panel_consistency": "PASS",
+    "sample_count": 43,
+    "sample_geo_accessions": [
+      "GSM6030536",
+      "GSM6030537",
+      "GSM6030538",
+      "GSM6030539",
+      "GSM6030540",
+      "GSM6030541",
+      "GSM6030542",
+      "GSM6030543",
+      "GSM6030544",
+      "GSM6030545",
+      "GSM6030546",
+      "GSM6030547",
+      "GSM6030548",
+      "GSM6030549",
+      "GSM6030550",
+      "GSM6030551",
+      "GSM6030552",
+      "GSM6030553",
+      "GSM6030554",
+      "GSM6030555",
+      "GSM6030556",
+      "GSM6030557",
+      "GSM6030558",
+      "GSM6030559",
+      "GSM6030560",
+      "GSM6030561",
+      "GSM6030562",
+      "GSM6030563",
+      "GSM6030564",
+      "GSM6030565",
+      "GSM6030566",
+      "GSM6030567",
+      "GSM6030568",
+      "GSM6030569",
+      "GSM6030570",
+      "GSM6030571",
+      "GSM6030572",
+      "GSM6030573",
+      "GSM6030574",
+      "GSM6030575",
+      "GSM6030576",
+      "GSM6030577",
+      "GSM6030578"
+    ],
+    "sha256": "e8d1ea934cfcb6c28c1b84f115e22a4bf1f609285ac99d6dc1116b1ce84908cb"
+  },
+  "rcc_attributes_file": {
+    "bytes": 3894,
+    "path": "GSE200296_rcc_attributes.csv",
+    "sha256": "d311f9b83dc46e707966787325f0a7e58076368b2d58be1cb1d56461f8620e6a"
+  },
+  "rcc_files": [
+    {
+      "bytes": 8781,
+      "filename": "GSM6030536__2.RCC.gz",
+      "geo_accession": "GSM6030536",
+      "path": "rcc/GSM6030536__2.RCC.gz",
+      "sha256": "4f1059def09a9e2b927f3c82aacaacae536428f249990530a2c476792d7c315a",
+      "uncompressed_bytes": 27543
+    },
+    {
+      "bytes": 8702,
+      "filename": "GSM6030537__4.RCC.gz",
+      "geo_accession": "GSM6030537",
+      "path": "rcc/GSM6030537__4.RCC.gz",
+      "sha256": "3e4d04afe5a7c656f114635549140375449383c84f0c035dfd8183cd0504d04e",
+      "uncompressed_bytes": 27431
+    },
+    {
+      "bytes": 8610,
+      "filename": "GSM6030538__5.RCC.gz",
+      "geo_accession": "GSM6030538",
+      "path": "rcc/GSM6030538__5.RCC.gz",
+      "sha256": "771ca0f10305ef31750257b15b4998296a442810ae6b3da7abaa4b98842a5fdd",
+      "uncompressed_bytes": 27335
+    },
+    {
+      "bytes": 8748,
+      "filename": "GSM6030539__7.RCC.gz",
+      "geo_accession": "GSM6030539",
+      "path": "rcc/GSM6030539__7.RCC.gz",
+      "sha256": "86878f5a08033a20b67507735f536ee2f25776453a355a32d23df0c9fd996506",
+      "uncompressed_bytes": 27480
+    },
+    {
+      "bytes": 8587,
+      "filename": "GSM6030540__8.RCC.gz",
+      "geo_accession": "GSM6030540",
+      "path": "rcc/GSM6030540__8.RCC.gz",
+      "sha256": "a51e896c5ae65ef11af10d7fd87837cd726e7783a83c8cb28f96fbe0779053e8",
+      "uncompressed_bytes": 27303
+    },
+    {
+      "bytes": 8786,
+      "filename": "GSM6030541__9.RCC.gz",
+      "geo_accession": "GSM6030541",
+      "path": "rcc/GSM6030541__9.RCC.gz",
+      "sha256": "c6dbeb491174cdfb8a866e7ca54d155440630401ef71af4fa4228c00ea29b24e",
+      "uncompressed_bytes": 27529
+    },
+    {
+      "bytes": 8805,
+      "filename": "GSM6030542__15.RCC.gz",
+      "geo_accession": "GSM6030542",
+      "path": "rcc/GSM6030542__15.RCC.gz",
+      "sha256": "665bde4daa217b71102f5fb79e1ca9c16d65e2411cf0b782bc894338426f247d",
+      "uncompressed_bytes": 27540
+    },
+    {
+      "bytes": 8635,
+      "filename": "GSM6030543__16.RCC.gz",
+      "geo_accession": "GSM6030543",
+      "path": "rcc/GSM6030543__16.RCC.gz",
+      "sha256": "caa896a3b077843dce1660f6f49623d7ff5aa3ec7c37e079690eaf581ccce75d",
+      "uncompressed_bytes": 27356
+    },
+    {
+      "bytes": 8798,
+      "filename": "GSM6030544__19.RCC.gz",
+      "geo_accession": "GSM6030544",
+      "path": "rcc/GSM6030544__19.RCC.gz",
+      "sha256": "e2604b9a4fca032d5f7e5b4d190af655b2c00dd819c0c615a3000dafe1dff791",
+      "uncompressed_bytes": 27602
+    },
+    {
+      "bytes": 8734,
+      "filename": "GSM6030545__21.RCC.gz",
+      "geo_accession": "GSM6030545",
+      "path": "rcc/GSM6030545__21.RCC.gz",
+      "sha256": "0739c0d1fe32d59e0f5cf63c756bb6b64b1c0881df9de1c61f7984410f1ab22e",
+      "uncompressed_bytes": 27497
+    },
+    {
+      "bytes": 8570,
+      "filename": "GSM6030546__22.RCC.gz",
+      "geo_accession": "GSM6030546",
+      "path": "rcc/GSM6030546__22.RCC.gz",
+      "sha256": "f8870e2fd491cc7d0d26dffa38550316e97bb8d9a2ae75c298721eb43668fac6",
+      "uncompressed_bytes": 27316
+    },
+    {
+      "bytes": 8759,
+      "filename": "GSM6030547__23.RCC.gz",
+      "geo_accession": "GSM6030547",
+      "path": "rcc/GSM6030547__23.RCC.gz",
+      "sha256": "820ac0dd66306dfe28e787ebc59f413952e4932e0b2762bb72fc285b09d5a809",
+      "uncompressed_bytes": 27497
+    },
+    {
+      "bytes": 8807,
+      "filename": "GSM6030548__24.RCC.gz",
+      "geo_accession": "GSM6030548",
+      "path": "rcc/GSM6030548__24.RCC.gz",
+      "sha256": "bf0f76b332a01cffd68b5b4403354bf88852885173353615a56945697fa83cb5",
+      "uncompressed_bytes": 27595
+    },
+    {
+      "bytes": 8641,
+      "filename": "GSM6030549__25.RCC.gz",
+      "geo_accession": "GSM6030549",
+      "path": "rcc/GSM6030549__25.RCC.gz",
+      "sha256": "b7c53091687de45db61a9e978cfe401bebb3050ed884c1dc094adf8310e16b87",
+      "uncompressed_bytes": 27365
+    },
+    {
+      "bytes": 8722,
+      "filename": "GSM6030550__26.RCC.gz",
+      "geo_accession": "GSM6030550",
+      "path": "rcc/GSM6030550__26.RCC.gz",
+      "sha256": "0bfa628831f97e30bb3f797827859ab9beda774bafb7adee9319deef88b34a5a",
+      "uncompressed_bytes": 27499
+    },
+    {
+      "bytes": 8790,
+      "filename": "GSM6030551__27.RCC.gz",
+      "geo_accession": "GSM6030551",
+      "path": "rcc/GSM6030551__27.RCC.gz",
+      "sha256": "0e500a0d87ffde62e4ccff4a2a7aad8d69da7b70fb33d8c133a8d6f3012b9178",
+      "uncompressed_bytes": 27561
+    },
+    {
+      "bytes": 8794,
+      "filename": "GSM6030552__29.RCC.gz",
+      "geo_accession": "GSM6030552",
+      "path": "rcc/GSM6030552__29.RCC.gz",
+      "sha256": "71d9ed5366fe4bc67c1252fb3bf6bebb55d391a7f631537c5321f9fad9ffa5b8",
+      "uncompressed_bytes": 27561
+    },
+    {
+      "bytes": 8777,
+      "filename": "GSM6030553__31.RCC.gz",
+      "geo_accession": "GSM6030553",
+      "path": "rcc/GSM6030553__31.RCC.gz",
+      "sha256": "fbd84f2f404600e36c40059f7d38189393a15ba1b92809171eba6949824ff822",
+      "uncompressed_bytes": 27553
+    },
+    {
+      "bytes": 8754,
+      "filename": "GSM6030554__32.RCC.gz",
+      "geo_accession": "GSM6030554",
+      "path": "rcc/GSM6030554__32.RCC.gz",
+      "sha256": "3e6616d31ce8da1878d1e5bfffbceb29bf0b89c722fbfd2038a646ed263a6237",
+      "uncompressed_bytes": 27489
+    },
+    {
+      "bytes": 8803,
+      "filename": "GSM6030555__33.RCC.gz",
+      "geo_accession": "GSM6030555",
+      "path": "rcc/GSM6030555__33.RCC.gz",
+      "sha256": "39957c3806a606840f0ee3e3e230c9407d2a30cce08740fb4c27c4dbd12701d1",
+      "uncompressed_bytes": 27529
+    },
+    {
+      "bytes": 8800,
+      "filename": "GSM6030556__34.RCC.gz",
+      "geo_accession": "GSM6030556",
+      "path": "rcc/GSM6030556__34.RCC.gz",
+      "sha256": "8034442a5678c7a536bccc2fffb59ef65c4c4c7b5b3bf78b330f6dac6dd9f5a9",
+      "uncompressed_bytes": 27577
+    },
+    {
+      "bytes": 8651,
+      "filename": "GSM6030557__35.RCC.gz",
+      "geo_accession": "GSM6030557",
+      "path": "rcc/GSM6030557__35.RCC.gz",
+      "sha256": "521bf861acaa9b56ed93626bc76ec690fe886726558109ab9fbf1ab82e054f62",
+      "uncompressed_bytes": 27353
+    },
+    {
+      "bytes": 8617,
+      "filename": "GSM6030558__36.RCC.gz",
+      "geo_accession": "GSM6030558",
+      "path": "rcc/GSM6030558__36.RCC.gz",
+      "sha256": "9a54c18167fcc48ddc6b3ef7ce832295e1a2c6128207c5b138de11093fb86aa2",
+      "uncompressed_bytes": 27365
+    },
+    {
+      "bytes": 8616,
+      "filename": "GSM6030559__37.RCC.gz",
+      "geo_accession": "GSM6030559",
+      "path": "rcc/GSM6030559__37.RCC.gz",
+      "sha256": "9c9b157f0cf47c512f5aa7870d64197befe5771a43a86f08fd0d518406ebead6",
+      "uncompressed_bytes": 27349
+    },
+    {
+      "bytes": 8637,
+      "filename": "GSM6030560__39.RCC.gz",
+      "geo_accession": "GSM6030560",
+      "path": "rcc/GSM6030560__39.RCC.gz",
+      "sha256": "88d1bed9706dc89b64c521a49ef00e322f1e4fb4a80ae7c90d54ff0416fdee94",
+      "uncompressed_bytes": 27358
+    },
+    {
+      "bytes": 8669,
+      "filename": "GSM6030561__44.RCC.gz",
+      "geo_accession": "GSM6030561",
+      "path": "rcc/GSM6030561__44.RCC.gz",
+      "sha256": "c88634c8a3bbdb00fc7a792575f428e47ae6dfa0493a2873436d3e9f3685aa4e",
+      "uncompressed_bytes": 27390
+    },
+    {
+      "bytes": 8721,
+      "filename": "GSM6030562__46.RCC.gz",
+      "geo_accession": "GSM6030562",
+      "path": "rcc/GSM6030562__46.RCC.gz",
+      "sha256": "894797c1f9b679385354555d386a215199b48da0af41983568b34f28b05252d1",
+      "uncompressed_bytes": 27477
+    },
+    {
+      "bytes": 8736,
+      "filename": "GSM6030563__47.RCC.gz",
+      "geo_accession": "GSM6030563",
+      "path": "rcc/GSM6030563__47.RCC.gz",
+      "sha256": "84506c81d08dc9006582dc622c5ab1a2e4dde2a20bccab4386aaccafec901ef5",
+      "uncompressed_bytes": 27480
+    },
+    {
+      "bytes": 8365,
+      "filename": "GSM6030564__48.RCC.gz",
+      "geo_accession": "GSM6030564",
+      "path": "rcc/GSM6030564__48.RCC.gz",
+      "sha256": "c6aab418884b5c976a947aeb858f242b5780221cd993e7e1201db9d2999f6b39",
+      "uncompressed_bytes": 27022
+    },
+    {
+      "bytes": 8656,
+      "filename": "GSM6030565__49.RCC.gz",
+      "geo_accession": "GSM6030565",
+      "path": "rcc/GSM6030565__49.RCC.gz",
+      "sha256": "ee29833caff38a2cf5d771f3675270ca5979f8aa2eeb00a8071d2ff47d4386ef",
+      "uncompressed_bytes": 27376
+    },
+    {
+      "bytes": 8665,
+      "filename": "GSM6030566__50.RCC.gz",
+      "geo_accession": "GSM6030566",
+      "path": "rcc/GSM6030566__50.RCC.gz",
+      "sha256": "448551e67d2b76fc7a6dc4d0d78cc540a117c3b4caafaebc5ef462fa7fcb1518",
+      "uncompressed_bytes": 27405
+    },
+    {
+      "bytes": 8684,
+      "filename": "GSM6030567__51.RCC.gz",
+      "geo_accession": "GSM6030567",
+      "path": "rcc/GSM6030567__51.RCC.gz",
+      "sha256": "eb6f4c2b2afbbdf1d6989429c903bcc888b4c9c67180411761563a8b2d8362c9",
+      "uncompressed_bytes": 27442
+    },
+    {
+      "bytes": 8598,
+      "filename": "GSM6030568__52.RCC.gz",
+      "geo_accession": "GSM6030568",
+      "path": "rcc/GSM6030568__52.RCC.gz",
+      "sha256": "69feb18a0dd27f0c05a043b9bf7b5a2bf87ff4a4eaa65d834463b0ba5183f760",
+      "uncompressed_bytes": 27341
+    },
+    {
+      "bytes": 8662,
+      "filename": "GSM6030569__53.RCC.gz",
+      "geo_accession": "GSM6030569",
+      "path": "rcc/GSM6030569__53.RCC.gz",
+      "sha256": "0fcba85c8b5824ed2c71cc04f9e3d287975483ff2d4be48b931521860b0548da",
+      "uncompressed_bytes": 27407
+    },
+    {
+      "bytes": 8607,
+      "filename": "GSM6030570__54.RCC.gz",
+      "geo_accession": "GSM6030570",
+      "path": "rcc/GSM6030570__54.RCC.gz",
+      "sha256": "fc01e6fc25116b8303ca9f8826887d40fb459f41ec2a9370e0d6d69e0acc5728",
+      "uncompressed_bytes": 27350
+    },
+    {
+      "bytes": 8608,
+      "filename": "GSM6030571__55.RCC.gz",
+      "geo_accession": "GSM6030571",
+      "path": "rcc/GSM6030571__55.RCC.gz",
+      "sha256": "0e4ff32b4dfa5aa20c9241e48ec1ffe5742af785d5737e1910bc2956b1945271",
+      "uncompressed_bytes": 27326
+    },
+    {
+      "bytes": 8674,
+      "filename": "GSM6030572__56.RCC.gz",
+      "geo_accession": "GSM6030572",
+      "path": "rcc/GSM6030572__56.RCC.gz",
+      "sha256": "46fba9b0a90372d3ed947d3b22dcf7e11d9b7bfa05d246e8912d5c0ac218883a",
+      "uncompressed_bytes": 27389
+    },
+    {
+      "bytes": 8511,
+      "filename": "GSM6030573__57.RCC.gz",
+      "geo_accession": "GSM6030573",
+      "path": "rcc/GSM6030573__57.RCC.gz",
+      "sha256": "f547ec40a8e2b67ebbdff90a6cc0861cd5b176fd5be06364bd9be79537531edd",
+      "uncompressed_bytes": 27207
+    },
+    {
+      "bytes": 8686,
+      "filename": "GSM6030574__61.RCC.gz",
+      "geo_accession": "GSM6030574",
+      "path": "rcc/GSM6030574__61.RCC.gz",
+      "sha256": "7e2c27343f2c76a6e6aac15de280ae69e36edd0c6543f2548e28d913c90c6a27",
+      "uncompressed_bytes": 27426
+    },
+    {
+      "bytes": 8651,
+      "filename": "GSM6030575__62.RCC.gz",
+      "geo_accession": "GSM6030575",
+      "path": "rcc/GSM6030575__62.RCC.gz",
+      "sha256": "76eb4b4ed8beeefededf919eda2c23620871382276e0479deb2b1696de3749be",
+      "uncompressed_bytes": 27429
+    },
+    {
+      "bytes": 8651,
+      "filename": "GSM6030576__63.RCC.gz",
+      "geo_accession": "GSM6030576",
+      "path": "rcc/GSM6030576__63.RCC.gz",
+      "sha256": "299d8a23fda16c8cc722b07e35bdd45b8a5648ff3393693b08fda6688a6ab455",
+      "uncompressed_bytes": 27367
+    },
+    {
+      "bytes": 8642,
+      "filename": "GSM6030577__66.RCC.gz",
+      "geo_accession": "GSM6030577",
+      "path": "rcc/GSM6030577__66.RCC.gz",
+      "sha256": "79725ae6ba5eaec1af69b2260c9951d839c991204a50b3fc92b646d5f77eb0af",
+      "uncompressed_bytes": 27320
+    },
+    {
+      "bytes": 8649,
+      "filename": "GSM6030578__67.RCC.gz",
+      "geo_accession": "GSM6030578",
+      "path": "rcc/GSM6030578__67.RCC.gz",
+      "sha256": "13874427b01edf697e46e9c446dd8d6006a8aa2dee9c05f43bf291b2cd625ad9",
+      "uncompressed_bytes": 27381
+    }
+  ],
+  "rcc_sample_count": 43,
+  "sample_metadata_file": {
+    "bytes": 37749,
+    "path": "GSE200296_sample_metadata.csv",
+    "sha256": "278d3f9e152dee58b99c2109306fdf478d242afa3db943ad6738ee8b327f8cf8"
+  },
+  "schema_version": 1,
+  "series_matrix_sample_count": 43,
+  "source": "NCBI GEO FTP",
+  "use_restriction": "Exploratory research only. Preserve original sample annotations. The publication reports 40 CRS and 3 no-CRS samples; do not train a stand-alone clinical predictor from this severely imbalanced cohort."
+}

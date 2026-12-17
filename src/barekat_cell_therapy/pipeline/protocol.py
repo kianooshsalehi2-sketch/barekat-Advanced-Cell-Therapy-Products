@@ -1,4 +1,4 @@
-"""Generate manufacturing instructions for engineered cells."""
+"""Create an illustrative CAR-T workflow template; this is not GMP manufacturing instruction."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ def generate_protocol(
     vector_type: str = "lentiviral",
     target_cell_dose: float = 1e8,
 ) -> dict:
-    """Build the manufacturing protocol for CAR-T cells."""
+    """Build an illustrative research workflow, not a controlled GMP batch record."""
     transduction = {"lentiviral": 0.55, "retroviral": 0.45, "transposon": 0.35}.get(
         vector_type, 0.5
     )
@@ -73,4 +73,10 @@ def generate_protocol(
         "car_version": car_version,
         "steps": steps,
         "total_duration_days": round(sum(s["duration_hours"] for s in steps) / 24, 1),
+        "protocol_evidence_status": "illustrative_template_not_GMP_validated",
+        "manufacturing_release_authorized": False,
+        "clinical_use": False,
+        "use_restriction": (
+            "Research planning only; not a controlled GMP manufacturing batch record or release protocol."
+        ),
     }

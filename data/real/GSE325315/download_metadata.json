@@ -1,0 +1,186 @@
+{
+  "accession": "GSE325315",
+  "acquired_at_utc": "2026-12-15T12:21:04.902607+00:00",
+  "author_sample_mapping": {
+    "exact_matrix_library_set_match": true,
+    "mapping_csv": "GSE325315_author_sample_mapping.csv",
+    "mapping_method": "exact_terminal_assay_suffix_removal_then_exact_geo_library_join",
+    "method": "exact_terminal_assay_suffix_removal_then_exact_geo_library_join",
+    "one_to_one_geo_accession_match": true,
+    "record_count": 91,
+    "suffix": "_bp150x150",
+    "unique_author_sample_ids": 91,
+    "unique_geo_accession_count": 91,
+    "unique_geo_accessions": 91,
+    "unique_matrix_sample_ids": 91
+  },
+  "files": {
+    "counts_matrix": {
+      "bytes": 2796795,
+      "path": "data/real/GSE325315/GSE325315_counts_raw_cart_paper.csv.gz",
+      "sha256": "48ff29898dc06e391c5c0e9f97d230b032032b063e6822362ec0b9f293de2eb0"
+    },
+    "official_normalized_counts": {
+      "bytes": 14424357,
+      "path": "data/real/GSE325315/GSE325315_official_normalized_counts.tsv.gz",
+      "sha256": "d432f659587f96bb595dc2c111f5c6ac3437896fb7fc6982d8836d2b2188d6f7"
+    },
+    "official_sample_metadata": {
+      "bytes": 15340,
+      "path": "data/real/GSE325315/GSE325315_official_sample_metadata.tsv",
+      "sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1"
+    },
+    "series_matrix": {
+      "bytes": 6789,
+      "path": "data/real/GSE325315/GSE325315_series_matrix.txt.gz",
+      "sha256": "0dac0570da5107ca637068d4cfb4e56dbf65bf4c4016003fca8c207b85c0c02f"
+    }
+  },
+  "integrity": {
+    "direct_matrix_id_to_geo_accession_exact_set_match": false,
+    "direct_matrix_id_to_geo_accession_overlap_count": 0,
+    "gzip_readable": true,
+    "matrix_library_alias_exact_set_match": true,
+    "matrix_library_alias_overlap_count": 91,
+    "matrix_series_sample_count_match": true,
+    "row_width_consistent": true,
+    "sample_name_mapping_review_required": false
+  },
+  "matrix": {
+    "column_count": 92,
+    "feature_id_column": "gene_id",
+    "feature_row_count": 60708,
+    "row_width_consistent": true,
+    "sample_count": 91
+  },
+  "official_author_metadata": {
+    "cohort_counts": {
+      "Cohort 1": 28,
+      "Cohort 2": 28,
+      "Cohort 3": 35
+    },
+    "in_12mo_cohort_counts": {
+      "FALSE": 6,
+      "TRUE": 85
+    },
+    "km_include_counts": {
+      "FALSE": 6,
+      "TRUE": 85
+    },
+    "pfs_event_counts": {
+      "0": 57,
+      "1": 34
+    },
+    "record_count": 91,
+    "response_counts": {
+      "NR": 27,
+      "R": 64
+    },
+    "response_pd_new_counts": {
+      "NR": 27,
+      "R": 60,
+      "UNK": 4
+    },
+    "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+    "source_url": "https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/d77d13bd58171b93383536d457bae50777a0755e/data/metadata/sample_metadata.tsv",
+    "unique_sample_ids": 91,
+    "unknown_response_pd_new_count": 4
+  },
+  "official_normalized_matrix": {
+    "all_values_finite_numeric": true,
+    "expected_author_sample_count": 91,
+    "feature_row_count": 60708,
+    "matrix_integrity_valid": true,
+    "missing_author_sample_ids": [],
+    "normalization_source": "author-provided counts_norm_cart_paper.tsv.gz",
+    "row_width_audit": "not_separately_counted; pandas parser matches the authors' published loader",
+    "row_width_error_count": null,
+    "sample_count": 91,
+    "sample_set_complete": true,
+    "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+    "status": "valid",
+    "unexpected_sample_ids": [],
+    "unique_feature_ids": 60708
+  },
+  "sample_mapping": {
+    "cohort_annotation_counts": {
+      "batch: Cohort 1": 28,
+      "batch: Cohort 2": 28,
+      "batch: Cohort 3": 35
+    },
+    "direct_matrix_id_to_geo_accession_overlap_count": 0,
+    "exact_matrix_library_set_match": true,
+    "geo_accession_count": 91,
+    "geo_accessions_unique": true,
+    "library_aliases_unique": true,
+    "mapping_csv": "GSE325315_sample_mapping.csv",
+    "matched_count": 91,
+    "matrix_sample_count": 91,
+    "method": "exact_library_name_in_sample_title_and_description",
+    "response_annotation_counts": {
+      "response: NR": 27,
+      "response: R": 64
+    },
+    "title_description_aliases_consistent": true
+  },
+  "sample_mapping_file": {
+    "bytes": 13470,
+    "path": "GSE325315_sample_mapping.csv",
+    "sha256": "442abc7c9aeb470aa5da55a12f65833b42f24f1c717053ebfd5550b018572e21"
+  },
+  "sample_metadata_file": {
+    "bytes": 283670,
+    "path": "GSE325315_sample_metadata.csv",
+    "sha256": "f48537bc140744cf9025bdba6efbab7a0d5c8e98e7e986bfe14d55c0cd54b697"
+  },
+  "schema_version": 1,
+  "series_metadata": {
+    "metadata_fields": [
+      "!Sample_title",
+      "!Sample_geo_accession",
+      "!Sample_status",
+      "!Sample_submission_date",
+      "!Sample_last_update_date",
+      "!Sample_type",
+      "!Sample_channel_count",
+      "!Sample_source_name_ch1",
+      "!Sample_organism_ch1",
+      "!Sample_characteristics_ch1",
+      "!Sample_characteristics_ch1_2",
+      "!Sample_characteristics_ch1_3",
+      "!Sample_molecule_ch1",
+      "!Sample_extract_protocol_ch1",
+      "!Sample_extract_protocol_ch1_2",
+      "!Sample_taxid_ch1",
+      "!Sample_description",
+      "!Sample_description_2",
+      "!Sample_data_processing",
+      "!Sample_data_processing_2",
+      "!Sample_data_processing_3",
+      "!Sample_data_processing_4",
+      "!Sample_data_processing_5",
+      "!Sample_data_processing_6",
+      "!Sample_data_processing_7",
+      "!Sample_platform_id",
+      "!Sample_contact_name",
+      "!Sample_contact_email",
+      "!Sample_contact_laboratory",
+      "!Sample_contact_department",
+      "!Sample_contact_institute",
+      "!Sample_contact_address",
+      "!Sample_contact_city",
+      "!Sample_contact_state",
+      "!Sample_contact_zip/postal_code",
+      "!Sample_contact_country",
+      "!Sample_data_row_count",
+      "!Sample_instrument_model",
+      "!Sample_library_selection",
+      "!Sample_library_source",
+      "!Sample_library_strategy",
+      "!Sample_supplementary_file_1"
+    ],
+    "sample_count": 91
+  },
+  "source": "NCBI GEO FTP",
+  "use_restriction": "Research data only. This intake check does not train a model, establish endpoint validity, or authorize clinical use."
+}

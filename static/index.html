@@ -1,143 +1,1167 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>barekat Cell Therapy — Console</title>
+  <meta name="description" content="CellForge research workspace for CAR-T cohort evidence and in-silico workflow demonstrations." />
+  <title>CellForge — Research Workspace</title>
   <style>
     :root {
-      --bg: #0f1c24;
-      --panel: #162a35;
+      color-scheme: dark;
+      --bg: #0b141b;
+      --panel: #171b22;
+      --panel-2: #20252e;
+      --border: #3a3428;
       --text: #e8f1f5;
-      --muted: #8aa3b0;
-      --accent: #2bb0a6;
-      --warn: #e0a45c;
+      --muted: #9ab0bb;
+      --accent: #d6b15e;
+      --accent-2: #92713a;
+      --warning: #f0c27a;
+      --danger: #f28b82;
+      --success: #78d6a6;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Segoe UI", Tahoma, sans-serif;
-      background: radial-gradient(circle at top right, #1d3a48, var(--bg));
-      color: var(--text);
       min-height: 100vh;
-    }
-    header {
-      padding: 1.5rem 2rem;
-      border-bottom: 1px solid #243d4a;
-    }
-    h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.02em; }
-    header p { margin: 0.4rem 0 0; color: var(--muted); }
-    main {
-      display: grid;
-      gap: 1rem;
-      padding: 1.5rem 2rem 3rem;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    }
-    section {
-      background: var(--panel);
-      border: 1px solid #2a4555;
-      border-radius: 12px;
-      padding: 1.1rem 1.2rem;
-    }
-    h2 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--accent); }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
-    input, textarea, select, button {
-      width: 100%;
-      margin-top: 0.35rem;
-      padding: 0.55rem 0.7rem;
-      border-radius: 8px;
-      border: 1px solid #355666;
-      background: #0f2029;
+      background: radial-gradient(circle at 90% 0%, #302719 0, var(--bg) 42rem);
       color: var(--text);
+      font-family: Inter, "Segoe UI", Tahoma, sans-serif;
+      line-height: 1.55;
     }
+    header, main { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; }
+    header { padding: 2rem 0 1.2rem; }
+    .eyebrow { color: var(--accent); font-size: .76rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: .25rem 0; font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -.04em; }
+    header p { color: var(--muted); margin: .4rem 0 0; }
+    main { padding: .5rem 0 3rem; display: grid; gap: 1rem; }
+    .notice {
+      border: 1px solid #775b32; background: #302719; color: #f5dfb8;
+      border-radius: 12px; padding: .9rem 1rem; font-size: .9rem;
+    }
+    .notice strong { color: var(--warning); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    section {
+      min-width: 0; background: linear-gradient(160deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem;
+    }
+    section.wide { grid-column: 1 / -1; }
+    h2 { margin: 0 0 .8rem; font-size: 1.05rem; color: var(--accent); }
+    h3 { margin: 0 0 .3rem; font-size: .95rem; }
+    .sub { color: var(--muted); font-size: .84rem; margin: -.35rem 0 .8rem; }
+    label { display: block; color: var(--muted); font-size: .82rem; margin: .65rem 0 .25rem; }
+    input, select, button {
+      width: 100%; min-height: 42px; border-radius: 8px; padding: .62rem .72rem;
+      border: 1px solid #365361; background: #0d1b23; color: var(--text); font: inherit;
+    }
+    input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     button {
-      background: linear-gradient(135deg, #2bb0a6, #1f8f9a);
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-      margin-top: 0.9rem;
+      border: 0; background: linear-gradient(120deg, var(--accent-2), #247b8a);
+      font-weight: 700; cursor: pointer; margin-top: .85rem;
     }
+    button.secondary { background: #263e49; border: 1px solid #3a5966; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+    .status { min-height: 1.4rem; margin: .55rem 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+    .status.error { color: var(--danger); }
+    .status.success { color: var(--success); }
+    .pill {
+      display: inline-flex; border-radius: 999px; padding: .16rem .55rem;
+      background: #21464a; color: #a8eee0; font-size: .72rem; font-weight: 700;
+    }
+    .cohorts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .7rem; margin-top: .8rem; }
+    .gate-card { background: #0e1c24; border: 1px solid var(--border); border-radius: 10px; padding: .9rem; }
+    .gate-card h3 { margin: 0 0 .45rem; color: var(--text); }
+    .gate-card p { margin: .45rem 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+    .gate-card ul { margin: .35rem 0 .5rem; padding-left: 1.15rem; color: var(--muted); font-size: .8rem; }
+    .gate-card li { margin: .22rem 0; }
+    .gate-status { display: inline-flex; border-radius: 999px; padding: .14rem .55rem; background: #493a26; color: #f0c27a; font-size: .72rem; font-weight: 700; }
+    .gate-status.PARTIAL { background: #25414c; color: #b4e1f3; }
+    .gate-status.NOT_STARTED, .gate-status.BLOCKED { background: #49302e; color: #f4aaa3; }
+    .gate-status.PASS { background: #21463a; color: #a7e7c2; }
+    .cohort { background: #0e1c24; border: 1px solid var(--border); border-radius: 10px; padding: .8rem; }
+    .cohort p { margin: .35rem 0 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: .65rem; margin-top: .8rem; }
+    .metric { background: #0e1c24; border: 1px solid var(--border); border-radius: 10px; padding: .75rem; }
+    .metric span { display: block; color: var(--muted); font-size: .76rem; }
+    .metric strong { display: block; margin-top: .25rem; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
     pre {
-      white-space: pre-wrap;
-      word-break: break-word;
-      background: #0b171e;
-      border-radius: 8px;
-      padding: 0.8rem;
-      font-size: 0.8rem;
-      max-height: 320px;
-      overflow: auto;
-      color: #c9e2ea;
+      white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto;
+      background: #09141a; border: 1px solid #203943; border-radius: 9px; padding: .8rem;
+      color: #c8dce4; font-size: .78rem; margin: .8rem 0 0;
     }
-    .badge {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      background: #214652;
-      color: var(--warn);
-      font-size: 0.75rem;
-    }
+    pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    footer { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; padding: 0 0 2rem; color: var(--muted); font-size: .75rem; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } section.wide { grid-column: auto; } .row { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <header>
-    <h1>barekat Advanced Cell Therapy</h1>
-    <p>Clinical console — CAR design, response simulation and Explainability <span class="badge">v0.2</span></p>
+    <div class="eyebrow">CellForge · Research platform</div>
+    <h1>Research Workspace</h1>
+    <p>CAR-T cohort evidence, reproducible model evaluation and in-silico workflow demonstrations.</p>
   </header>
   <main>
-    <section>
-      <h2>Register Patient</h2>
-      <label>Patient ID</label>
-      <input id="patientId" value="CT_DEMO_001" />
-      <label>Target antigen (expression %)</label>
-      <input id="antigen" value="CD19" />
-      <input id="expr" type="number" value="78" />
-      <button onclick="registerPatient()">Register profile</button>
-    </section>
-    <section>
-      <h2>Full Therapy Plan</h2>
-      <label>Patient ID</label>
-      <input id="planPatient" value="CT_DEMO_001" />
-      <button onclick="runPlan()">Run Plan</button>
-    </section>
-    <section style="grid-column: 1 / -1;">
-      <h2>Result / Clinical Narrative</h2>
-      <pre id="out">Ready.</pre>
-    </section>
+    <div class="notice" role="note">
+      <strong>Research use only.</strong> CellForge is not a medical device and is not approved for diagnosis,
+      treatment selection or patient-care decisions. Use synthetic demo identifiers only; do not enter
+      directly identifying or confidential patient information.
+    </div>
+
+    <div class="grid">
+      <section>
+        <h2>API connection</h2>
+        <p class="sub">Sign in to the CellForge API. Your access token stays in page memory and is never written to browser storage.</p>
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" autocomplete="username" placeholder="researcher@example.org" />
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" />
+        <div class="row">
+          <button id="loginButton">Sign in</button>
+          <button id="logoutButton" class="secondary" type="button">Sign out</button>
+        </div>
+        <p id="authStatus" class="status" aria-live="polite">Not signed in.</p>
+        <button id="checkApi" class="secondary">Check API readiness</button>
+        <p id="apiStatus" class="status" aria-live="polite">Not checked.</p>
+      </section>
+
+      <section>
+        <h2>Research cohort registry</h2>
+        <p class="sub">Browse source provenance and permitted-use restrictions. No patient-level rows are returned.</p>
+        <button id="loadCohorts">Load public cohort registry</button>
+        <p id="cohortStatus" class="status" aria-live="polite">Registry not loaded.</p>
+        <div id="cohorts" class="cohorts"></div>
+      </section>
+
+      <section>
+        <h2>Aggregate validation evidence</h2>
+        <p class="sub">Research-only results from the locked GSE325315 Cohort 3 evaluation.</p>
+        <label for="accession">Cohort accession</label>
+        <input id="accession" value="GSE325315" />
+        <button id="loadValidation">Load aggregate validation</button>
+        <p id="validationStatus" class="status" aria-live="polite">No validation report loaded.</p>
+        <div id="metrics" class="metrics"></div>
+        <pre id="validationDetails" tabindex="0" aria-label="Aggregate validation details" hidden></pre>
+      </section>
+
+      <section>
+        <h2>Synthetic demo profile</h2>
+        <p class="sub">Creates a clearly synthetic test profile for software demonstration only.</p>
+        <label for="demoPatient">Demo identifier</label>
+        <input id="demoPatient" value="CT_DEMO_001" />
+        <div class="row">
+          <div>
+            <label for="antigen">Target antigen</label>
+            <input id="antigen" value="CD19" />
+          </div>
+          <div>
+            <label for="expression">Illustrative expression (%)</label>
+            <input id="expression" type="number" min="0" max="100" value="78" />
+          </div>
+        </div>
+        <button id="registerDemo">Register synthetic demo profile</button>
+        <p id="demoStatus" class="status" aria-live="polite">No demo profile submitted.</p>
+      </section>
+
+      <section>
+        <h2>Model registry</h2>
+        <p class="sub">Inspect registered candidate versions and production-release status. No model is promoted by this view.</p>
+        <button id="loadRegistry" class="secondary">Refresh model registry</button>
+        <p id="registryStatus" class="status" aria-live="polite">Registry not loaded.</p>
+        <pre id="registryOutput" tabindex="0" aria-label="Model registry details" hidden></pre>
+      </section>
+
+      <section>
+        <h2>CAR construct design</h2>
+        <p class="sub">Creates a parameter-level research design record. Binding affinity is not measured or computed.</p>
+        <label for="designPatient">Synthetic demo identifier</label>
+        <input id="designPatient" value="CT_DEMO_001" />
+        <div class="row">
+          <div>
+            <label for="designTarget">Target antigen</label>
+            <input id="designTarget" value="CD19" />
+          </div>
+          <div>
+            <label for="designVersion">CAR version</label>
+            <select id="designVersion">
+              <option value="CARv1">CARv1</option>
+              <option value="CARv2">CARv2</option>
+              <option value="CARv3" selected>CARv3</option>
+            </select>
+          </div>
+        </div>
+        <label for="costimDomains">Costimulatory domains (comma-separated)</label>
+        <input id="costimDomains" value="CD28,4-1BB" />
+        <button id="createDesign">Create research design</button>
+        <p id="designStatus" class="status" aria-live="polite">No design created.</p>
+        <pre id="designOutput" tabindex="0" aria-label="CAR design output" hidden></pre>
+      </section>
+
+      <section>
+        <h2>Audit activity</h2>
+        <p class="sub">Recent access and workflow events. Available to scientist and administrator roles.</p>
+        <button id="loadAudit" class="secondary" disabled>Load recent audit events</button>
+        <p id="auditStatus" class="status" aria-live="polite">Requires scientist-level access.</p>
+        <pre id="auditOutput" tabindex="0" aria-label="Audit event output" hidden></pre>
+      </section>
+
+      <section class="wide" id="trl5ReadinessPanel">
+        <h2>TRL-5 readiness and evidence gates</h2>
+        <p class="sub">Five mandatory gates for whole-product maturity. Statuses are evidence-based; a published paper, synthetic simulation or green CI run does not count as clinical validation.</p>
+        <div class="row">
+          <button id="loadTRL5Readiness" class="secondary" disabled>Load TRL-5 readiness report</button>
+          <a href="https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/blob/data/real-cohort-ingestion/docs/trl/TRL5_EXECUTION_PROTOCOL.md" target="_blank" rel="noopener" style="align-self:center;color:var(--accent);font-size:.82rem">Execution protocol</a>
+        </div>
+        <p id="trl5ReadinessStatus" class="status" aria-live="polite">Sign in to load the aggregate TRL-5 evidence report.</p>
+        <div id="trl5GateSummary" class="metrics"></div>
+        <p id="trl5CIStatus" class="status" aria-live="polite">Latest exact-head CI evidence appears after loading the readiness report.</p>
+        <div id="trl5CISummary" class="metrics" role="group" aria-label="Latest continuous integration evidence"></div>
+        <a id="trl5CIWorkflowLink" href="#" target="_blank" rel="noopener noreferrer" hidden style="color:var(--accent);font-size:.82rem">Open latest successful GitHub Actions run</a>
+        <div id="trl5GateCards" class="cohorts" aria-live="polite"></div>
+        <pre id="trl5EvidenceOutput" tabindex="0" aria-label="TRL-5 evidence report" hidden></pre>
+      </section>
+
+      <section class="wide">
+        <h2>Research workspaces</h2>
+        <p class="sub">Each workspace contains separately permissioned research projects. Patient, CAR design, simulation, protocol and batch records are bound to the active project.
+        <button id="loadWorkspaces" class="secondary" disabled>Refresh workspaces</button>
+        <p id="workspaceStatus" class="status" aria-live="polite">Sign in to view your workspaces.</p>
+        <p id="activeProjectStatus" class="status" aria-live="polite">No active project selected. Select or create a project before creating research records.</p>
+        <form id="createWorkspaceForm">
+          <label for="workspaceName">Workspace name</label>
+          <input id="workspaceName" name="workspaceName" minlength="2" maxlength="120" required />
+          <label for="workspaceDescription">Description</label>
+          <textarea id="workspaceDescription" name="workspaceDescription" rows="2" maxlength="2000"></textarea>
+          <button id="createWorkspace" type="submit" disabled>Create workspace</button>
+        </form>
+        <div id="workspaceList" aria-live="polite"></div>
+        <pre id="workspaceOutput" tabindex="0" aria-label="Workspace data output" hidden></pre>
+      </section>
+
+      <section class="wide">
+        <h2>User administration</h2>
+        <p class="sub">Create accounts, change roles and deactivate or reactivate accounts. Administrator-only actions are enforced by the API.</p>
+        <button id="loadUsers" class="secondary" disabled>Refresh user directory</button>
+        <p id="usersStatus" class="status" aria-live="polite">Requires administrator access.</p>
+        <form id="createUserForm">
+          <label for="newUserEmail">Email</label>
+          <input id="newUserEmail" name="newUserEmail" type="email" autocomplete="email" required />
+          <label for="newUserName">Full name</label>
+          <input id="newUserName" name="newUserName" maxlength="255" />
+          <label for="newUserPassword">Initial password (minimum 12 characters)</label>
+          <input id="newUserPassword" name="newUserPassword" type="password" minlength="12" autocomplete="new-password" required />
+          <label for="newUserRole">Role</label>
+          <select id="newUserRole" name="newUserRole">
+            <option value="viewer">Viewer</option>
+            <option value="clinician">Clinician</option>
+            <option value="scientist">Scientist</option>
+            <option value="admin">Administrator</option>
+          </select>
+          <button id="createUser" type="submit" disabled>Create account</button>
+        </form>
+        <div id="userList" aria-live="polite"></div>
+        <pre id="usersOutput" tabindex="0" aria-label="User directory response" hidden></pre>
+      </section>
+
+      <section class="wide">
+        <h2>Asynchronous task processing</h2>
+        <p class="sub">Submits a bounded batch simulation task for synthetic demo identifiers. Refresh status manually; no background polling is performed.</p>
+        <label for="batchPatients">Synthetic demo identifiers (comma-separated)</label>
+        <input id="batchPatients" value="CT_DEMO_001" />
+        <div class="row">
+          <button id="submitBatch">Submit batch job</button>
+          <button id="refreshJob" class="secondary" disabled>Refresh job status</button>
+        </div>
+        <p id="jobStatus" class="status" aria-live="polite">No task submitted.</p>
+        <pre id="jobOutput" tabindex="0" aria-label="Asynchronous job output" hidden></pre>
+      </section>
+
+      <section class="wide">
+        <h2>In-silico workflow demonstration</h2>
+        <p class="sub">Runs the existing research simulation endpoint using the synthetic demo identifier above.</p>
+        <label for="planPatient">Demo identifier</label>
+        <input id="planPatient" value="CT_DEMO_001" />
+        <button id="runSimulation">Run research simulation</button>
+        <p id="simulationStatus" class="status" aria-live="polite">No simulation run.</p>
+        <pre id="simulationOutput" tabindex="0" aria-label="Simulation output">Simulation output will appear here.</pre>
+      </section>
+    </div>
   </main>
+  <footer>CellForge · Research software · No clinical or manufacturing authorization is implied by any output.</footer>
+
   <script>
-    const API = "/api/v1";
-    function show(data) {
-      document.getElementById("out").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    const byId = (id) => document.getElementById(id);
+    let accessToken = "";
+    let currentUser = null;
+    let currentProjectId = "";
+    let currentProjectWorkspaceId = "";
+    const apiBase = () => "/api/v1";
+    function headers() {
+      const result = { "Content-Type": "application/json" };
+      if (accessToken) result.Authorization = "Bearer " + accessToken;
+      return result;
     }
-    async function registerPatient() {
-      const patient_id = document.getElementById("patientId").value;
-      const antigen = document.getElementById("antigen").value;
-      const expression_pct = Number(document.getElementById("expr").value);
-      const res = await fetch(API + "/patients/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patient_id,
-          hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
-          antigen_expression: [{ antigen, expression_pct }]
-        })
-      });
-      show(await res.json());
+    function clearPrivateViews() {
+      for (const id of ["auditOutput", "usersOutput", "workspaceOutput", "registryOutput", "designOutput", "jobOutput", "simulationOutput", "validationDetails", "trl5EvidenceOutput", "trl5CISummary"]) {
+        const node = byId(id);
+        if (node) {
+          node.textContent = "";
+          node.hidden = true;
+        }
+      }
+      byId("cohorts").replaceChildren();
+      byId("metrics").replaceChildren();
+      byId("userList").replaceChildren();
+      byId("workspaceList").replaceChildren();
+      currentProjectId = "";
+      currentProjectWorkspaceId = "";
+      setStatus("activeProjectStatus", "No active project selected. Select or create a project before creating research records.");
     }
-    async function runPlan() {
-      const patient_id = document.getElementById("planPatient").value;
-      const res = await fetch(API + "/therapy/plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient_id, dose_cells: 1e8 })
-      });
-      const data = await res.json();
-      if (data.simulation && data.simulation.clinical_narrative) {
-        show(data.simulation.clinical_narrative + "\n\n" + JSON.stringify(data, null, 2));
-      } else {
-        show(data);
+    function updateRoleGates() {
+      const roleRank = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };
+      const canRead = Boolean(currentUser);
+      const canWrite = currentUser ? (roleRank[currentUser.role] || 0) >= 2 : false;
+      const canAudit = currentUser ? (roleRank[currentUser.role] || 0) >= 3 : false;
+      const canAdmin = currentUser?.role === "admin";
+      const hasProject = Boolean(currentProjectId);
+      byId("loadCohorts").disabled = !canRead;
+      byId("loadValidation").disabled = !canRead;
+      byId("loadTRL5Readiness").disabled = !canRead;
+      byId("loadRegistry").disabled = !canRead;
+      byId("loadAudit").disabled = !canAudit || (!canAdmin && !hasProject);
+      byId("loadUsers").disabled = !canAdmin;
+      byId("createUser").disabled = !canAdmin;
+      byId("loadWorkspaces").disabled = !canRead;
+      byId("createWorkspace").disabled = !canWrite;
+      byId("registerDemo").disabled = !canWrite || !hasProject;
+      byId("runSimulation").disabled = !canWrite || !hasProject;
+      byId("createDesign").disabled = !canWrite || !hasProject;
+      byId("submitBatch").disabled = !canWrite || !hasProject;
+      if (!canWrite) {
+        setStatus("demoStatus", "Sign in with a clinician-level account to use write/simulation actions.");
+        setStatus("simulationStatus", "Write access is required for simulation actions.");
       }
     }
+    function requiredProjectId() {
+      if (currentUser && !currentProjectId) {
+        throw new Error("Create or select an active project in Research workspaces first.");
+      }
+      return currentProjectId || null;
+    }
+    function setActiveProject(project) {
+      currentProjectId = project?.project_id || "";
+      currentProjectWorkspaceId = project?.workspace_id || "";
+      setStatus(
+        "activeProjectStatus",
+        project
+          ? "Active project: " + project.name + " · " + project.project_id
+          : "No active project selected. Select or create a project before creating research records.",
+        project ? "success" : ""
+      );
+      updateRoleGates();
+    }
+    function setStatus(id, message, kind = "") {
+      const node = byId(id);
+      node.textContent = message;
+      node.className = "status" + (kind ? " " + kind : "");
+    }
+    async function request(path, options = {}) {
+      const response = await fetch(apiBase() + path, {
+        ...options,
+        headers: { ...headers(), ...(options.headers || {}) }
+      });
+      const raw = await response.text();
+      let data;
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch { data = { detail: raw || response.statusText }; }
+      if (!response.ok) {
+        const detail = data.detail || data.message || response.statusText;
+        throw new Error("HTTP " + response.status + ": " + (typeof detail === "string" ? detail : JSON.stringify(detail)));
+      }
+      return data;
+    }
+    function addMetric(container, label, value) {
+      const card = document.createElement("div");
+      card.className = "metric";
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      const number = document.createElement("strong");
+      number.textContent = value;
+      card.append(caption, number);
+      container.append(card);
+    }
+    byId("loginButton").addEventListener("click", async () => {
+      const button = byId("loginButton");
+      button.disabled = true;
+      setStatus("authStatus", "Signing in…");
+      try {
+        const result = await request("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: byId("loginEmail").value.trim(),
+            password: byId("loginPassword").value
+          })
+        });
+        if (!result.access_token) throw new Error("Login response did not contain an access token.");
+        accessToken = result.access_token;
+        const profile = await request("/auth/me");
+        currentUser = profile;
+        byId("loginPassword").value = "";
+        setStatus("authStatus", "Signed in as " + profile.email + " · role: " + profile.role, "success");
+        updateRoleGates();
+      } catch (error) {
+        accessToken = "";
+        currentUser = null;
+        clearPrivateViews();
+        updateRoleGates();
+        setStatus("authStatus", error.message, "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+    byId("logoutButton").addEventListener("click", () => {
+      accessToken = "";
+      currentUser = null;
+      activeJobId = "";
+      byId("refreshJob").disabled = true;
+      byId("loginPassword").value = "";
+      clearPrivateViews();
+      setStatus("authStatus", "Signed out. Token and displayed private views cleared.");
+      updateRoleGates();
+    });
+    updateRoleGates();
+    byId("checkApi").addEventListener("click", async () => {
+      setStatus("apiStatus", "Checking API…");
+      try {
+        const result = await request("/health/ready");
+        setStatus("apiStatus", "API ready: " + (result.status || "healthy"), "success");
+      } catch (error) {
+        setStatus("apiStatus", error.message, "error");
+      }
+    });
+    byId("loadCohorts").addEventListener("click", async () => {
+      const container = byId("cohorts");
+      container.replaceChildren();
+      setStatus("cohortStatus", "Loading cohort registry…");
+      try {
+        const result = await request("/ml/research/cohorts");
+        for (const item of (result.cohorts || [])) {
+          const card = document.createElement("article");
+          card.className = "cohort";
+          const title = document.createElement("h3");
+          title.textContent = item.accession || "Unspecified cohort";
+          const tag = document.createElement("span");
+          tag.className = "pill";
+          tag.textContent = item.data_in_repository
+            ? "Data files present"
+            : item.metadata_in_repository ? "Metadata only" : "Not acquired";
+          const registryStatus = document.createElement("p");
+          registryStatus.textContent = "Registry status: " +
+            String(item.status || "not supplied").replace(/_/g, " ");
+
+          const summary = document.createElement("p");
+          summary.textContent = [item.study_title, item.assay, item.endpoint].filter(Boolean).join(" · ");
+          const acquisition = document.createElement("p");
+          acquisition.textContent = "Patient-level data: " + (item.data_in_repository ? "Acquired in repository" : "Not acquired");
+          const metadataState = document.createElement("p");
+          metadataState.textContent = "Public metadata: " + (item.metadata_in_repository ? "Available" : "Not staged");
+          const use = document.createElement("p");
+          use.textContent = "Permitted use: " + (item.permitted_use || "Not specified");
+
+          card.append(title, tag, registryStatus, summary, acquisition, metadataState);
+
+          const counts = [];
+          for (const [field, label] of [
+            ["patient_count", "Patients"],
+            ["specimen_count", "Specimens"],
+            ["sample_count", "Study samples"],
+            ["repository_sample_count", "Repository sample records (not patients)"],
+            ["linked_geo_sample_record_count", "Linked GEO records (subset)"],
+            ["complete_hematology_count", "Complete hematology records"],
+            ["late_neutropenic_icaht_count", "Late neutropenic ICAHT"],
+            ["development_center_count", "Development centers"],
+            ["external_validation_patient_count", "Separate external validation patients"],
+            ["external_validation_cohort_count", "External cohorts"],
+            ["discovery_cohort_count", "Discovery patients"],
+            ["test_cohort_count", "Test patients"],
+            ["car_t_patient_count", "CAR-T patients"],
+            ["tce_patient_count", "T-cell engager patients"],
+            ["bcma_car_t_patient_count", "BCMA CAR-T patients"],
+            ["wgs_sample_count", "WGS sample records"],
+            ["wes_sample_count", "WES sample records"],
+            ["scRNA_patient_count", "scRNA-seq patients"],
+            ["ide_cel_count", "ide-cel patients"],
+            ["cilta_cel_count", "cilta-cel patients"]
+          ]) {
+            if (Number.isFinite(item[field])) counts.push(label + ": " + item[field]);
+          }
+          if (Number.isFinite(item.public_package_size_gb)) {
+            counts.push("Public package: " + item.public_package_size_gb + " GB");
+          }
+          if (counts.length) {
+            const countLine = document.createElement("p");
+            countLine.textContent = counts.join(" · ");
+            card.append(countLine);
+          }
+
+          if (item.publication_date) {
+            const publicationDate = document.createElement("p");
+            publicationDate.textContent = "Publication date: " + item.publication_date;
+            card.append(publicationDate);
+          }
+
+          if (Array.isArray(item.linked_geo_accessions) && item.linked_geo_accessions.length) {
+            const linkedGeo = document.createElement("p");
+            linkedGeo.textContent = "Linked GEO series (related subset, not extra patients): " +
+              item.linked_geo_accessions.join(", ");
+            card.append(linkedGeo);
+          }
+
+          if (Array.isArray(item.related_accessions) && item.related_accessions.length) {
+            const related = document.createElement("p");
+            related.textContent = "Related repository accessions (overlap must be reconciled): " +
+              item.related_accessions.join(", ");
+            card.append(related);
+          }
+
+          if (Array.isArray(item.related_dataset_details) && item.related_dataset_details.length) {
+            const relatedDetails = document.createElement("details");
+            const relatedSummary = document.createElement("summary");
+            relatedSummary.textContent = "Related dataset access and overlap details";
+            const relatedList = document.createElement("ul");
+            for (const detail of item.related_dataset_details) {
+              const entry = document.createElement("li");
+              entry.textContent = [
+                detail.accession,
+                detail.sample_records === undefined ? null : "sample records=" + detail.sample_records,
+                detail.assay,
+                detail.dac ? "DAC=" + detail.dac : null,
+                detail.role
+              ].filter(Boolean).join(" · ");
+              relatedList.append(entry);
+            }
+            relatedDetails.append(relatedSummary, relatedList);
+            card.append(relatedDetails);
+          }
+
+          if (item.publication_model_result && typeof item.publication_model_result === "object") {
+            const publicationResult = document.createElement("p");
+            publicationResult.textContent = "Author-reported study metric (not a CellForge result): " +
+              Object.entries(item.publication_model_result)
+                .filter(([key, value]) => key !== "note" && typeof value !== "object")
+                .map(([key, value]) => key + " " + value)
+                .join(" · ") +
+              (item.publication_model_result.note ? " · " + item.publication_model_result.note : "");
+            card.append(publicationResult);
+          }
+
+          if (Array.isArray(item.external_validation_cohorts) && item.external_validation_cohorts.length) {
+            const groupList = document.createElement("ul");
+            for (const group of item.external_validation_cohorts) {
+              const entry = document.createElement("li");
+              entry.textContent = [group.name, "n=" + group.patient_count, group.disease, group.product].filter(Boolean).join(" · ");
+              groupList.append(entry);
+            }
+            card.append(groupList);
+          }
+
+          if (item.reported_external_auc && typeof item.reported_external_auc === "object") {
+            const publishedAuc = document.createElement("p");
+            publishedAuc.textContent = "Source-reported external AUC (not a CellForge result): " +
+              Object.entries(item.reported_external_auc).map(([key, value]) => key + " " + value).join(" · ");
+            card.append(publishedAuc);
+          }
+
+          if (item.data_access) {
+            const access = document.createElement("p");
+            access.textContent = "Data access: " + item.data_access;
+            card.append(access);
+          }
+
+          if (Array.isArray(item.quality_gates) && item.quality_gates.length) {
+            const details = document.createElement("details");
+            const summaryLine = document.createElement("summary");
+            summaryLine.textContent = "Quality gates and limitations (" + item.quality_gates.length + ")";
+            const gates = document.createElement("ul");
+            for (const gate of item.quality_gates) {
+              const entry = document.createElement("li");
+              entry.textContent = gate;
+              gates.append(entry);
+            }
+            details.append(summaryLine, gates);
+            card.append(details);
+          }
+
+          const sourceUrl = [item.publication_url, item.dataset_url, item.geo_url, item.source_code_url]
+            .find(value => typeof value === "string" && /^https:\/\//i.test(value));
+          if (sourceUrl) {
+            const source = document.createElement("a");
+            source.href = sourceUrl;
+            source.target = "_blank";
+            source.rel = "noopener noreferrer";
+            source.textContent = "Open source";
+            card.append(source);
+          }
+
+          card.append(use);
+          container.append(card);
+        }
+        setStatus("cohortStatus", (result.cohort_count ?? (result.cohorts || []).length) + " cohorts loaded · aggregate metadata only; no patient records.", "success");
+      } catch (error) {
+        setStatus("cohortStatus", error.message, "error");
+      }
+    });
+    byId("loadValidation").addEventListener("click", async () => {
+      const metrics = byId("metrics");
+      metrics.replaceChildren();
+      byId("validationDetails").hidden = true;
+      setStatus("validationStatus", "Loading aggregate validation…");
+      try {
+        const accession = encodeURIComponent(byId("accession").value.trim());
+        const result = await request("/ml/research/cohorts/" + accession + "/validation");
+        const values = result.holdout_metrics || {};
+        const ci = values.roc_auc_stratified_patient_bootstrap_95_ci || [];
+        addMetric(metrics, "ROC-AUC", Number(values.roc_auc).toFixed(3) + (ci.length === 2 ? " · 95% CI " + ci[0] + "–" + ci[1] : ""));
+        addMetric(metrics, "Balanced accuracy", Number(values.balanced_accuracy).toFixed(3));
+        addMetric(metrics, "Sensitivity", Number(values.sensitivity).toFixed(3));
+        addMetric(metrics, "Specificity", Number(values.specificity).toFixed(3));
+        addMetric(metrics, "Brier score", Number(values.brier_score).toFixed(3));
+        addMetric(metrics, "Holdout n", String(result.data_split?.holdout_n ?? "—"));
+        byId("validationDetails").textContent = JSON.stringify({
+          validation_status: result.validation_status,
+          endpoint: result.endpoint,
+          data_split: result.data_split,
+          prespecified_signature_analysis: result.prespecified_signature_analysis,
+          methodological_limits: result.methodological_limits,
+          production_promotion: result.production_promotion
+        }, null, 2);
+        byId("validationDetails").hidden = false;
+        setStatus("validationStatus", "Research-only evidence loaded · production promotion remains blocked.", "success");
+      } catch (error) {
+        setStatus("validationStatus", error.message, "error");
+      }
+    });
+    byId("loadTRL5Readiness").addEventListener("click", async () => {
+      const cards = byId("trl5GateCards");
+      const summary = byId("trl5GateSummary");
+      cards.replaceChildren();
+      summary.replaceChildren();
+      byId("trl5EvidenceOutput").hidden = true;
+      setStatus("trl5ReadinessStatus", "Loading five TRL-5 evidence gates…");
+      try {
+        const result = await request("/ml/research/trl5/readiness");
+        const gates = Array.isArray(result.gates) ? result.gates : [];
+        const counts = gates.reduce((acc, gate) => {
+          const key = String(gate.status || "UNKNOWN").toUpperCase();
+          acc[key] = (acc[key] || 0) + 1;
+          return acc;
+        }, {});
+        addMetric(summary, "Whole-product maturity", result.whole_product_trl || "—");
+        addMetric(summary, "Target", result.target_trl || "—");
+        addMetric(summary, "Acceptance", result.acceptance_decision || "—");
+        addMetric(summary, "Blocked", String(counts.BLOCKED || 0));
+        addMetric(summary, "Partial", String(counts.PARTIAL || 0));
+        addMetric(summary, "Not started", String(counts.NOT_STARTED || 0));
+
+        const ci = result.recent_ci && typeof result.recent_ci === "object" ? result.recent_ci : {};
+        const ciSummary = byId("trl5CISummary");
+        ciSummary.replaceChildren();
+        addMetric(ciSummary, "Last successful CI", String(ci.workflow_status || "UNKNOWN").toUpperCase());
+        addMetric(ciSummary, "Jobs", String(ci.jobs_passed ?? "—") + "/" + String(ci.jobs_total ?? "—"));
+        addMetric(ciSummary, "Unit tests", String(ci.unit_tests_passed ?? "—") + " passed · " + String(ci.unit_tests_skipped ?? "—") + " skipped");
+        addMetric(ciSummary, "API p95", ci.api_performance && Number.isFinite(Number(ci.api_performance.p95_ms)) ? Number(ci.api_performance.p95_ms).toFixed(3) + " ms" : "—");
+        addMetric(ciSummary, "ZAP Medium/High alerts", String(ci.zap_medium_high_alerts ?? "—"));
+        addMetric(ciSummary, "ZAP Low alerts", String(ci.zap_low_alerts ?? "—"));
+        const ciLink = byId("trl5CIWorkflowLink");
+        const ciUrl = String(ci.workflow_run_url || "");
+        const trustedCiUrl = /^https:\/\/github\.com\/kianooshsalehi2-sketch\/barekat-Advanced-Cell-Therapy-Products\/actions\/runs\/\d+$/.test(ciUrl);
+        ciLink.hidden = !trustedCiUrl;
+        if (trustedCiUrl) ciLink.href = ciUrl;
+        setStatus("trl5CIStatus",
+          "CI evidence is from an ephemeral GitHub-hosted environment; it does not certify production, external penetration testing or target-environment recovery.",
+          ci.workflow_status === "success" ? "success" : "error");
+
+        for (const gate of gates) {
+          const card = document.createElement("article");
+          card.className = "gate-card";
+          const title = document.createElement("h3");
+          title.textContent = gate.title || gate.id || "Unnamed gate";
+          const status = document.createElement("span");
+          status.className = "gate-status " + String(gate.status || "BLOCKED").toUpperCase();
+          status.textContent = String(gate.status || "UNKNOWN").toUpperCase();
+          const progress = document.createElement("p");
+          progress.textContent = gate.progress || "";
+          card.append(title, status, progress);
+          for (const [heading, field] of [
+            ["Evidence", "evidence"],
+            ["Blocking gaps", "blocking_gaps"],
+            ["Next actions", "next_actions"]
+          ]) {
+            const values = Array.isArray(gate[field]) ? gate[field] : [];
+            if (!values.length) continue;
+            const label = document.createElement("p");
+            const strong = document.createElement("strong");
+            strong.textContent = heading;
+            label.append(strong);
+            const list = document.createElement("ul");
+            for (const value of values) {
+              const item = document.createElement("li");
+              item.textContent = String(value);
+              list.append(item);
+            }
+            card.append(label, list);
+          }
+          const refs = Array.isArray(gate.references) ? gate.references : [];
+          if (refs.length) {
+            const refText = document.createElement("p");
+            refText.textContent = "References: " + refs.join(" · ");
+            card.append(refText);
+          }
+          cards.append(card);
+        }
+        byId("trl5EvidenceOutput").textContent = JSON.stringify({
+          reviewed_on: result.reviewed_on,
+          summary: result.summary,
+          gates,
+          recent_ci: result.recent_ci,
+          safety: result.safety
+        }, null, 2);
+        byId("trl5EvidenceOutput").hidden = false;
+        setStatus(
+          "trl5ReadinessStatus",
+          "Report loaded · " + gates.length + " gates · " + result.acceptance_decision +
+          " · research-only; no clinical-use or PHI approval.",
+          "success"
+        );
+      } catch (error) {
+        setStatus("trl5ReadinessStatus", error.message, "error");
+      }
+    });
+    byId("loadAudit").addEventListener("click", async () => {
+      setStatus("auditStatus", "Loading audit events…");
+      byId("auditOutput").hidden = true;
+      try {
+        const auditPath = currentUser?.role === "admin" && !currentProjectId
+          ? "/audit/?limit=50"
+          : "/audit/?project_id=" + encodeURIComponent(requiredProjectId()) + "&limit=50";
+        const result = await request(auditPath);
+        byId("auditOutput").textContent = JSON.stringify(result, null, 2);
+        byId("auditOutput").hidden = false;
+        setStatus("auditStatus", result.length + " recent audit event(s) loaded.", "success");
+      } catch (error) {
+        setStatus("auditStatus", error.message, "error");
+      }
+    });
+    const roleOptions = ["viewer", "clinician", "scientist", "admin"];
+    function renderUsers(users) {
+      const list = byId("userList");
+      list.replaceChildren();
+      for (const user of users) {
+        const card = document.createElement("article");
+        card.className = "cohort";
+        const title = document.createElement("h3");
+        title.textContent = user.full_name ? user.full_name + " · " + user.email : user.email;
+        const metadata = document.createElement("p");
+        metadata.textContent = user.user_id + " · " + (user.is_active ? "Active" : "Inactive");
+        const label = document.createElement("label");
+        const selectId = "role-" + user.user_id;
+        label.htmlFor = selectId;
+        label.textContent = "Account role";
+        const select = document.createElement("select");
+        select.id = selectId;
+        select.setAttribute("aria-label", "Role for " + user.email);
+        for (const role of roleOptions) {
+          const option = document.createElement("option");
+          option.value = role;
+          option.textContent = role;
+          option.selected = role === user.role;
+          select.append(option);
+        }
+        const actions = document.createElement("div");
+        actions.className = "row";
+        const saveRole = document.createElement("button");
+        saveRole.type = "button";
+        saveRole.textContent = "Save role";
+        saveRole.disabled = user.user_id === currentUser?.user_id;
+        saveRole.addEventListener("click", async () => {
+          saveRole.disabled = true;
+          try {
+            await request("/auth/users/" + encodeURIComponent(user.user_id) + "/role", {
+              method: "PATCH", body: JSON.stringify({ role: select.value })
+            });
+            setStatus("usersStatus", "Role updated for " + user.email + ".", "success");
+            await refreshUsers();
+          } catch (error) {
+            setStatus("usersStatus", error.message, "error");
+          } finally {
+            saveRole.disabled = false;
+          }
+        });
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "secondary";
+        toggle.textContent = user.is_active ? "Deactivate account" : "Reactivate account";
+        toggle.disabled = user.user_id === currentUser?.user_id;
+        toggle.addEventListener("click", async () => {
+          toggle.disabled = true;
+          try {
+            await request("/auth/users/" + encodeURIComponent(user.user_id) + "/status", {
+              method: "PATCH", body: JSON.stringify({ is_active: !user.is_active })
+            });
+            setStatus("usersStatus", (user.is_active ? "Account deactivated: " : "Account reactivated: ") + user.email, "success");
+            await refreshUsers();
+          } catch (error) {
+            setStatus("usersStatus", error.message, "error");
+          } finally {
+            toggle.disabled = false;
+          }
+        });
+        actions.append(saveRole, toggle);
+        card.append(title, metadata, label, select, actions);
+        list.append(card);
+      }
+    }
+    async function refreshUsers() {
+      const result = await request("/auth/users");
+      byId("usersOutput").textContent = JSON.stringify(result, null, 2);
+      byId("usersOutput").hidden = false;
+      renderUsers(result);
+      setStatus("usersStatus", result.length + " account(s) loaded. Password hashes are never exposed.", "success");
+      return result;
+    }
+    byId("loadUsers").addEventListener("click", async () => {
+      setStatus("usersStatus", "Loading administrator-only user directory…");
+      try { await refreshUsers(); }
+      catch (error) { setStatus("usersStatus", error.message, "error"); }
+    });
+    byId("createUserForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = byId("createUser");
+      button.disabled = true;
+      setStatus("usersStatus", "Creating account…");
+      try {
+        await request("/auth/users", {
+          method: "POST",
+          body: JSON.stringify({
+            email: byId("newUserEmail").value.trim(),
+            full_name: byId("newUserName").value.trim(),
+            password: byId("newUserPassword").value,
+            role: byId("newUserRole").value
+          })
+        });
+        byId("createUserForm").reset();
+        await refreshUsers();
+        setStatus("usersStatus", "Account created successfully.", "success");
+      } catch (error) {
+        setStatus("usersStatus", error.message, "error");
+      } finally {
+        button.disabled = currentUser?.role !== "admin";
+      }
+    });
+    function renderProjects(container, workspace, projects) {
+      container.replaceChildren();
+      for (const project of projects) {
+        const projectCard = document.createElement("article");
+        projectCard.className = "metric";
+        const title = document.createElement("strong");
+        title.textContent = project.name + " · " + project.status;
+        const id = document.createElement("p");
+        id.textContent = project.project_id;
+        const actions = document.createElement("div");
+        actions.className = "row";
+        const use = document.createElement("button");
+        use.type = "button";
+        use.textContent = currentProjectId === project.project_id ? "Active project" : "Use project";
+        use.disabled = project.status !== "active" || currentProjectId === project.project_id;
+        use.addEventListener("click", () => setActiveProject(project));
+        const archive = document.createElement("button");
+        archive.type = "button";
+        archive.className = "secondary";
+        archive.textContent = "Archive project";
+        archive.disabled = project.status !== "active" || !currentUser || currentUser.role === "viewer";
+        archive.addEventListener("click", async () => {
+          archive.disabled = true;
+          try {
+            await request("/projects/" + encodeURIComponent(project.project_id), { method: "DELETE" });
+            if (currentProjectId === project.project_id) setActiveProject(null);
+            setStatus("workspaceStatus", "Project archived.", "success");
+            await refreshProjects(workspace, container);
+          } catch (error) {
+            setStatus("workspaceStatus", error.message, "error");
+          } finally {
+            archive.disabled = project.status !== "active" || !currentUser || currentUser.role === "viewer";
+          }
+        });
+        actions.append(use, archive);
+        projectCard.append(title, id, actions);
+        container.append(projectCard);
+      }
+    }
+    async function refreshProjects(workspace, container) {
+      const path = "/projects?workspace_id=" + encodeURIComponent(workspace.workspace_id) + "&include_archived=true";
+      const projects = await request(path);
+      renderProjects(container, workspace, projects);
+      if (currentProjectWorkspaceId === workspace.workspace_id &&
+          !projects.some(item => item.project_id === currentProjectId && item.status === "active")) {
+        setActiveProject(null);
+      }
+      return projects;
+    }
+    function renderWorkspaces(items) {
+      const list = byId("workspaceList");
+      list.replaceChildren();
+      for (const workspace of items) {
+        const card = document.createElement("article");
+        card.className = "cohort";
+        const title = document.createElement("h3");
+        title.textContent = workspace.name + " · " + workspace.status;
+        const id = document.createElement("p");
+        id.textContent = workspace.workspace_id;
+        const nameLabel = document.createElement("label");
+        const name = document.createElement("input");
+        name.value = workspace.name;
+        name.maxLength = 120;
+        nameLabel.htmlFor = "workspace-name-" + workspace.workspace_id;
+        name.id = nameLabel.htmlFor;
+        nameLabel.textContent = "Workspace name";
+        const descriptionLabel = document.createElement("label");
+        const description = document.createElement("textarea");
+        description.rows = 2;
+        description.maxLength = 2000;
+        description.value = workspace.description || "";
+        descriptionLabel.htmlFor = "workspace-description-" + workspace.workspace_id;
+        description.id = descriptionLabel.htmlFor;
+        descriptionLabel.textContent = "Description";
+        const actions = document.createElement("div");
+        actions.className = "row";
+        const save = document.createElement("button");
+        save.type = "button";
+        save.textContent = "Save changes";
+        save.disabled = !currentUser || currentUser.role === "viewer" || workspace.status !== "active";
+        save.addEventListener("click", async () => {
+          save.disabled = true;
+          try {
+            await request("/workspaces/" + encodeURIComponent(workspace.workspace_id), {
+              method: "PATCH",
+              body: JSON.stringify({ name: name.value, description: description.value })
+            });
+            setStatus("workspaceStatus", "Workspace updated.", "success");
+            await refreshWorkspaces();
+          } catch (error) {
+            setStatus("workspaceStatus", error.message, "error");
+          } finally { save.disabled = !currentUser || currentUser.role === "viewer" || workspace.status !== "active"; }
+        });
+        const archive = document.createElement("button");
+        archive.type = "button";
+        archive.className = "secondary";
+        archive.textContent = "Archive";
+        archive.disabled = workspace.status !== "active" || !currentUser || currentUser.role === "viewer";
+        archive.addEventListener("click", async () => {
+          archive.disabled = true;
+          try {
+            await request("/workspaces/" + encodeURIComponent(workspace.workspace_id), { method: "DELETE" });
+            if (currentProjectWorkspaceId === workspace.workspace_id) setActiveProject(null);
+            setStatus("workspaceStatus", "Workspace archived.", "success");
+            await refreshWorkspaces();
+          } catch (error) {
+            setStatus("workspaceStatus", error.message, "error");
+          } finally { archive.disabled = false; }
+        });
+        actions.append(save, archive);
+        const projectTitle = document.createElement("h4");
+        projectTitle.textContent = "Projects";
+        const projectNameLabel = document.createElement("label");
+        const projectName = document.createElement("input");
+        projectName.id = "project-name-" + workspace.workspace_id;
+        projectNameLabel.htmlFor = projectName.id;
+        projectNameLabel.textContent = "Project name";
+        projectName.maxLength = 120;
+        projectName.minLength = 2;
+        const projectDescriptionLabel = document.createElement("label");
+        const projectDescription = document.createElement("textarea");
+        projectDescription.id = "project-description-" + workspace.workspace_id;
+        projectDescriptionLabel.htmlFor = projectDescription.id;
+        projectDescriptionLabel.textContent = "Project description";
+        projectDescription.rows = 2;
+        projectDescription.maxLength = 2000;
+        const createProject = document.createElement("button");
+        createProject.type = "button";
+        createProject.textContent = "Create project";
+        createProject.disabled = !currentUser || currentUser.role === "viewer" || workspace.status !== "active";
+        const projectList = document.createElement("div");
+        projectList.className = "cohorts";
+        createProject.addEventListener("click", async () => {
+          createProject.disabled = true;
+          try {
+            await request("/projects", {
+              method: "POST",
+              body: JSON.stringify({
+                workspace_id: workspace.workspace_id,
+                name: projectName.value.trim(),
+                description: projectDescription.value.trim()
+              })
+            });
+            projectName.value = "";
+            projectDescription.value = "";
+            await refreshProjects(workspace, projectList);
+            setStatus("workspaceStatus", "Project created. Select it to activate project-scoped research actions.", "success");
+          } catch (error) {
+            setStatus("workspaceStatus", error.message, "error");
+          } finally {
+            createProject.disabled = !currentUser || currentUser.role === "viewer" || workspace.status !== "active";
+          }
+        });
+        card.append(title, id, nameLabel, name, descriptionLabel, description, actions,
+          projectTitle, projectNameLabel, projectName, projectDescriptionLabel,
+          projectDescription, createProject, projectList);
+        list.append(card);
+        refreshProjects(workspace, projectList).catch(error => {
+          setStatus("workspaceStatus", error.message, "error");
+        });
+      }
+    }
+    async function refreshWorkspaces(includeArchived = false) {
+      const result = await request("/workspaces" + (includeArchived ? "?include_archived=true" : ""));
+      renderWorkspaces(result);
+      byId("workspaceOutput").textContent = JSON.stringify(result, null, 2);
+      byId("workspaceOutput").hidden = false;
+      setStatus("workspaceStatus", result.length + " workspace(s) loaded.", "success");
+      return result;
+    }
+    byId("loadWorkspaces").addEventListener("click", async () => {
+      setStatus("workspaceStatus", "Loading workspaces…");
+      try { await refreshWorkspaces(); }
+      catch (error) { setStatus("workspaceStatus", error.message, "error"); }
+    });
+    byId("createWorkspaceForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = byId("createWorkspace");
+      button.disabled = true;
+      setStatus("workspaceStatus", "Creating workspace…");
+      try {
+        await request("/workspaces", {
+          method: "POST",
+          body: JSON.stringify({
+            name: byId("workspaceName").value.trim(),
+            description: byId("workspaceDescription").value.trim()
+          })
+        });
+        byId("createWorkspaceForm").reset();
+        await refreshWorkspaces();
+      } catch (error) {
+        setStatus("workspaceStatus", error.message, "error");
+      } finally {
+        button.disabled = !currentUser || ["viewer"].includes(currentUser.role);
+      }
+    });
+    byId("loadRegistry").addEventListener("click", async () => {
+      setStatus("registryStatus", "Loading model registry…");
+      byId("registryOutput").hidden = true;
+      try {
+        const result = await request("/ml/registry");
+        const versions = result.versions || [];
+        byId("registryOutput").textContent = JSON.stringify({
+          production_version: result.production_version,
+          production_release: result.production_version ? "registered" : "none",
+          candidate_versions: versions,
+          promotion_policy: "blocked unless independent validation and exact artifact hashes are verified"
+        }, null, 2);
+        byId("registryOutput").hidden = false;
+        setStatus("registryStatus", versions.length + " model version(s) inspected. No release action is available here.", "success");
+      } catch (error) {
+        setStatus("registryStatus", error.message, "error");
+      }
+    });
+    byId("createDesign").addEventListener("click", async () => {
+      setStatus("designStatus", "Creating research design…");
+      byId("designOutput").hidden = true;
+      try {
+        const domains = byId("costimDomains").value.split(",").map(value => value.trim()).filter(Boolean);
+        if (!domains.length) throw new Error("At least one costimulatory domain is required.");
+        const result = await request("/designs/", {
+          method: "POST",
+          body: JSON.stringify({
+            project_id: requiredProjectId(),
+            patient_id: byId("designPatient").value.trim(),
+            target_antigen: byId("designTarget").value.trim(),
+            car_version: byId("designVersion").value,
+            costimulatory_domains: domains
+          })
+        });
+        byId("designOutput").textContent = JSON.stringify(result, null, 2);
+        byId("designOutput").hidden = false;
+        setStatus("designStatus", "Research design created · scFv affinity is not measured/computed; not for clinical or GMP use.", "success");
+      } catch (error) {
+        setStatus("designStatus", error.message, "error");
+      }
+    });
+    let activeJobId = "";
+    byId("submitBatch").addEventListener("click", async () => {
+      setStatus("jobStatus", "Submitting batch task…");
+      byId("jobOutput").hidden = true;
+      try {
+        const patientIds = byId("batchPatients").value.split(",").map(value => value.trim()).filter(Boolean);
+        if (!patientIds.length || patientIds.length > 200) throw new Error("Enter between 1 and 200 demo identifiers.");
+        const result = await request("/simulations/batch", {
+          method: "POST",
+          body: JSON.stringify({ project_id: requiredProjectId(), patient_ids: patientIds })
+        });
+        activeJobId = result.job_id;
+        byId("refreshJob").disabled = !activeJobId;
+        byId("jobOutput").textContent = JSON.stringify(result, null, 2);
+        byId("jobOutput").hidden = false;
+        setStatus("jobStatus", "Job " + activeJobId + " submitted · " + result.status, "success");
+      } catch (error) {
+        setStatus("jobStatus", error.message, "error");
+      }
+    });
+    byId("refreshJob").addEventListener("click", async () => {
+      if (!activeJobId) return;
+      setStatus("jobStatus", "Refreshing task status…");
+      try {
+        const result = await request("/jobs/" + encodeURIComponent(activeJobId) + "?project_id=" + encodeURIComponent(requiredProjectId() || ""));
+        byId("jobOutput").textContent = JSON.stringify(result, null, 2);
+        byId("jobOutput").hidden = false;
+        setStatus("jobStatus", "Job " + result.status + " · " + result.completed_items + "/" + result.total_items + " completed.", "success");
+      } catch (error) {
+        setStatus("jobStatus", error.message, "error");
+      }
+    });
+    byId("registerDemo").addEventListener("click", async () => {
+      setStatus("demoStatus", "Submitting synthetic demo profile…");
+      try {
+        const expression = Number(byId("expression").value);
+        if (!Number.isFinite(expression) || expression < 0 || expression > 100) {
+          throw new Error("Expression must be between 0 and 100.");
+        }
+        const result = await request("/patients/", {
+          method: "POST",
+          body: JSON.stringify({
+            project_id: requiredProjectId(),
+            patient_id: byId("demoPatient").value.trim(),
+            hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
+            antigen_expression: [{ antigen: byId("antigen").value.trim(), expression_pct: expression }]
+          })
+        });
+        setStatus("demoStatus", "Synthetic demo profile submitted. Do not substitute real patient identifiers.", "success");
+        byId("simulationOutput").textContent = JSON.stringify(result, null, 2);
+      } catch (error) {
+        setStatus("demoStatus", error.message, "error");
+      }
+    });
+    byId("runSimulation").addEventListener("click", async () => {
+      setStatus("simulationStatus", "Running research simulation…");
+      try {
+        const result = await request("/therapy/plan", {
+          method: "POST",
+          body: JSON.stringify({ project_id: requiredProjectId(), patient_id: byId("planPatient").value.trim(), dose_cells: 1e8 })
+        });
+        byId("simulationOutput").textContent = JSON.stringify(result, null, 2);
+        setStatus("simulationStatus", "Simulation completed. Output is illustrative and not a treatment recommendation.", "success");
+      } catch (error) {
+        setStatus("simulationStatus", error.message, "error");
+      }
+    });
   </script>
 </body>
 </html>

@@ -15,6 +15,8 @@ from barekat_cell_therapy.models.patient import (  # noqa: F401
     Simulation,
 )
 from barekat_cell_therapy.models.user import AuditLog, User  # noqa: F401
+from barekat_cell_therapy.models.workspace import Workspace  # noqa: F401
+from barekat_cell_therapy.models.project import Project  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

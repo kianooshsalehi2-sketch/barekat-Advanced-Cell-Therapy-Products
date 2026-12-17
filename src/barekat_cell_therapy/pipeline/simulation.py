@@ -1,4 +1,4 @@
-"""Simulate therapeutic response and adverse effects."""
+"""Run a research simulation with explicitly non-clinical response and toxicity outputs."""
 
 from __future__ import annotations
 
@@ -11,6 +11,10 @@ from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, TIME_POINTS
 from barekat_cell_therapy.ml.explainability import explain_prediction
 from barekat_cell_therapy.ml.predictor import predict_response
 from barekat_cell_therapy.pipeline.clinical_narrative import build_clinical_narrative
+
+
+class ModelNotApprovedError(RuntimeError):
+    """Raised when production mode has no independently validated model release."""
 
 
 def _hla_boost(hla_profile: dict[str, int]) -> float:
@@ -47,12 +51,17 @@ def simulate_therapy(
     horizon_days: int | None = None,
     seed: int | None = None,
 ) -> dict:
-    """Predict response, CRS and longitudinal data — with the trained model when available."""
+    """Simulate response and toxicity; outputs are not independently validated clinical predictions."""
     settings = get_settings()
     rng = np.random.default_rng(seed)
     horizon = horizon_days or settings.simulation_horizon_days
 
     ml_result = predict_response(antigen_expression, hla_profile, car_version)
+    if ml_result is None and settings.pipeline_mode == "production":
+        raise ModelNotApprovedError(
+            "Production inference is disabled because no independently validated "
+            "response model is registered."
+        )
     dose_factor = float(np.clip(np.log10(max(dose_cells, 1)) / 8.0, 0.7, 1.2))
 
     if ml_result is not None:
@@ -66,6 +75,13 @@ def simulate_therapy(
         )
         explanation_payload = explanation.model_dump()
         inference_source = "ml_model"
+        response_evidence_status = ml_result.get(
+            "evidence_status", "not_independently_validated"
+        )
+        response_training_data_provenance = ml_result.get(
+            "training_data_provenance",
+            {"source_classification": "unverified", "clinical_use": False},
+        )
     else:
         response_prob, dose_factor = _heuristic_probability(
             target_antigen, car_version, antigen_expression, hla_profile, dose_cells
@@ -93,6 +109,11 @@ def simulate_therapy(
             "method": "heuristic",
         }
         inference_source = "heuristic"
+        response_evidence_status = "heuristic_only"
+        response_training_data_provenance = {
+            "source_classification": "rule_based_heuristic",
+            "clinical_use": False,
+        }
 
     if predicted_response and response_prob > settings.crs_risk_threshold:
         crs_grade = int(rng.choice([0, 1, 2, 3, 4], p=[0.3, 0.3, 0.2, 0.15, 0.05]))
@@ -149,4 +170,11 @@ def simulate_therapy(
         "explanation": explanation_payload,
         "clinical_narrative": narrative,
         "inference_source": inference_source,
+        "response_evidence_status": response_evidence_status,
+        "response_training_data_provenance": response_training_data_provenance,
+        "toxicity_evidence_status": "heuristic_simulation_only",
+        "clinical_use": False,
+        "use_restriction": (
+            "Research simulation only; not validated for patient-level clinical decisions."
+        ),
     }

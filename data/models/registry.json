@@ -1,20 +1,40 @@
 {
-  "production_version": "v1",
+  "production_version": null,
   "versions": [
     {
       "version": "v1",
       "file": "response_predictor_v1.pkl",
       "algorithm": "random_forest",
-      "status": "production",
+      "status": "candidate",
+      "evidence_status": "synthetic_demo_only_not_independently_validated",
+      "independent_validation_passed": false,
+      "clinical_use_authorized": false,
+      "training_data_provenance": {
+        "source_classification": "synthetic_generated_legacy_training",
+        "evidence_basis": "Historical validation report and repository training workflow describe synthetic cohort generation and training.",
+        "dataset_row_count": 1000,
+        "clinical_use": false
+      },
       "metrics": {
         "accuracy": 0.64,
         "f1_score": 0.6591,
         "roc_auc": 0.6836,
         "n_train": 750,
         "n_test": 250,
-        "model_version": "v1"
+        "model_version": "v1",
+        "evidence_status": "internal_holdout_only",
+        "independent_validation_passed": false,
+        "independent_validation_report_sha256": null,
+        "clinical_use_authorized": false
       },
       "created_at": "2026-10-07T20:54:02.179379+00:00"
     }
-  ]
+  ],
+  "release_policy": {
+    "production_promotion_enabled": false,
+    "clinical_use_authorized": false,
+    "status": "blocked_pending_recomputable_independent_validation",
+    "reason": "Hash-bound self-attested JSON is not proof of source cohort validity or recomputed patient-level metrics.",
+    "reviewed_on": "2026-12-16"
+  }
 }
