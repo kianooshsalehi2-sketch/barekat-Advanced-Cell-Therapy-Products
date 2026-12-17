@@ -148,9 +148,16 @@ class Settings(BaseSettings):
                     "STORAGE_BACKEND must use managed S3-compatible storage in staging/production"
                 )
             if self.app_env == "production":
-                s3_scheme = urlsplit(self.s3_endpoint).scheme.lower()
-                if s3_scheme != "https":
-                    raise ValueError("S3_ENDPOINT must use HTTPS in production")
+                s3_parts = urlsplit(self.s3_endpoint)
+                s3_host = (s3_parts.hostname or "").lower()
+                if (
+                    s3_parts.scheme.lower() != "https"
+                    or not s3_host
+                    or s3_host in {"localhost", "127.0.0.1", "::1"}
+                ):
+                    raise ValueError(
+                        "S3_ENDPOINT must use a remote HTTPS endpoint in production"
+                    )
             if (
                 not self.s3_access_key
                 or self.s3_access_key.strip().lower() in {"barekat", "minioadmin"}
