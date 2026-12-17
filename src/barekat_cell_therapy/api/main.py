@@ -16,6 +16,7 @@ from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware, Securit
 from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, therapy
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.metrics import metrics_payload
+from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.ml.governance import model_governance
 from barekat_cell_therapy.ml.registry import load_registry
 
@@ -152,7 +153,7 @@ def create_app() -> FastAPI:
     if settings.metrics_enabled:
 
         @app.get("/metrics", include_in_schema=False)
-        def prometheus_metrics() -> Response:
+        def prometheus_metrics(_: object = Depends(require_role("scientist"))) -> Response:
             payload, content_type = metrics_payload()
             return Response(content=payload, media_type=content_type)
 
