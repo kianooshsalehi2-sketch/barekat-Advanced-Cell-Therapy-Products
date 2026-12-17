@@ -10,20 +10,21 @@ from validate_real_immune_cohort import (
     download_sources,
     prepare_external,
     prepare_primary,
+    SOURCE_PATHS,
 )
 
 
 def inspect_round(directory: Path) -> dict:
     hashes = download_sources(directory)
     primary_X, primary_y, primary_info = prepare_primary(
-        directory / "primary_features.csv"
+        directory / SOURCE_PATHS["primary_features"]
     )
     external_reports = {}
     for include_pathway in (False, True):
         _, external_y, external_info = prepare_external(
-            directory / "external_cell_frequency.csv",
-            directory / "external_group_abundance.csv",
-            directory / "external_myeloid_pathways.csv",
+            directory / SOURCE_PATHS["external_cell_frequency"],
+            directory / SOURCE_PATHS["external_group_abundance"],
+            directory / SOURCE_PATHS["external_myeloid_pathways"],
             list(primary_X.columns),
             include_pathway,
         )
