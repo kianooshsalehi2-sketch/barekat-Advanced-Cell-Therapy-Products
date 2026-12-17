@@ -43,12 +43,22 @@
       "measurement_semantics": {
         "antigen": "quantitative, assay-defined surface-protein expression on the relevant tumor specimen; 0–100 percent is the current code assumption and requires assay calibration",
         "hla": "allele-specific genotype/dosage, not RNA expression",
-        "car": "actual clinical product / construct mapping required; generic CARv1/v2/v3 simulator classes are not clinical product identifiers"
+        "car": "actual clinical product / construct mapping required; generic CARv1/v2/v3 simulator classes are not clinical product identifiers",
+        "legacy_artifact": "trained on synthetic simulator data; exact feature-vector input enforcement does not convert it into a real-data-trained or clinically validated model",
+        "heuristic_simulation": "fixed generic HLA response bonus removed; fallback remains explicitly unvalidated and research-only"
       },
       "compatible_real_cohort_identified": false,
       "production_eligible": false,
       "clinical_use_allowed": false,
-      "note": "The current model was trained using synthetic simulator data. The generic HLA-positive response boost is not mechanistically established for conventional antibody-derived surface-antigen CARs."
+      "note": "Current v2 artifact remains a synthetic-development legacy model. The simulator no longer adds a generic HLA-positive response bonus; historical artifact parameters remain synthetic and are not validated biomarkers. Missing inputs are blocked rather than zero-filled.",
+      "input_enforcement": {
+        "all_eight_antigen_measurements_required_for_v2_inference": true,
+        "both_hla_genotype_dosage_fields_required": true,
+        "missing_values_are_rejected_not_zero_filled": true,
+        "stored_model_feature_mismatch_rejected": true,
+        "model_status": "research_only",
+        "validation_status": "not_established"
+      }
     },
     {
       "track_id": "gse325315_cfrna_lbcl",
@@ -188,6 +198,34 @@
       },
       "compatible_with_v2": false,
       "access": "qualified external researcher request with CV, non-conflict declaration and statistician-led proposal; approval discretionary"
+    },
+    {
+      "track_id": "cd19_surface_flow_successor_intake",
+      "version": "cd19_surface_flow_v1_candidate",
+      "status": "intake_contract_implemented_waiting_for_authorized_patient_level_data",
+      "intended_population": "single-indication LBCL cohort receiving CD19-targeted CAR-T",
+      "input_schema": {
+        "grain": "one pseudonymous patient and one pre-treatment tumor sample",
+        "direct_measurement": "CD19 surface expression by flow cytometry",
+        "units": "percent_positive_tumor_cells",
+        "product": "one named clinical CAR-T product per cohort",
+        "outcome": "one prespecified binary response definition and one assessment day",
+        "timing": "pre-lymphodepletion or pre-infusion; sample date must be before infusion"
+      },
+      "intake_validator": "src/barekat_cell_therapy/ml/clinical_data_contract.py",
+      "external_validation_gate": "requires second source study with disjoint patients and centers and matching assay, units, endpoint, timepoint and product scope",
+      "cli": "scripts/audit_clinical_cohort_intake.py",
+      "model_trained": false,
+      "external_validation_performed": false,
+      "data_permission_obtained": false,
+      "clinical_validity_established": false,
+      "compatible_with_v2": false,
+      "limitations": [
+        "CD19-only is not the eight-antigen v2 feature panel",
+        "No v2 HLA dosage coverage",
+        "Clinical product must be an actual named product, not CARv1/v2/v3 simulator labels",
+        "Validator checks eligibility only and does not fit or validate a predictive model"
+      ]
     }
   ]
 }
