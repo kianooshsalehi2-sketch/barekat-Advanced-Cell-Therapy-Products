@@ -29,7 +29,7 @@ def create_design(
 def get_design(
     design_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("viewer")),
+    _: User | None = Depends(require_role("scientist")),
 ) -> CarDesignResponse:
     row = db.query(CarDesign).filter(CarDesign.design_id == design_id).first()
     if row is None:
