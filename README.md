@@ -158,3 +158,8 @@ CellForge audits the exact-name PBMC feature overlap (14 columns) with GSE267097
 
 - The 444-patient, eight-center Cell Therapy Consortium study is listed as a candidate for late neutropenic ICAHT and overall cytopenia only. It explicitly lacked granular platelet counts and cannot validate the T-ICAHT platelet algorithm.
 - A 98-patient two-center pre-infusion proteomics preprint is listed for a separate CRS/ICANS proteomics track. The reported external-test AUCs were 0.76 for CRS and 0.67 for ICANS; raw proteomics data remain request-only and have not been acquired. This is not a CellForge validation result.
+
+
+## T-ICAHT source-concordance boundary (2026-12-17)
+
+The T-ICAHT utility replicates the public Shouval Lab R-code README only; it is not an adjudicated copy of the published article's grading table. The code/article differences (early time window, threshold operators, recovery-gap handling, late observation criteria and overlapping windows) are explicitly returned and documented. A 744-patient, four-center development cohort and three external cohorts (n=599) are registered as the priority request-only validation source. No data or permissions have been received. The request checklist is docs/research/T_ICAHT_DATA_ACCESS_AND_VALIDATION_PLAN.md.
