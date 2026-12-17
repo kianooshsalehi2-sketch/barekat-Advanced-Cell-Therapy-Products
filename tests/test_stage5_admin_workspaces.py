@@ -11,6 +11,7 @@ from barekat_cell_therapy.models.patient import CarDesign, Patient, Simulation, 
 from barekat_cell_therapy.models.project import Project
 from barekat_cell_therapy.models.user import AuditLog, User
 from barekat_cell_therapy.core.security import needs_rehash, verify_password
+from barekat_cell_therapy.core.phi import blind_index
 from barekat_cell_therapy.models.workspace import Workspace
 
 
@@ -420,7 +421,11 @@ def test_projects_bind_therapy_records_and_reject_cross_project_access(client):
     # Every scoped artifact row records the same project as its parent patient/design.
     db = SessionLocal()
     try:
-        patient = db.query(Patient).filter(Patient.patient_id == "SYNTH_PROJECT_ALPHA_001").one()
+        patient = db.query(Patient).filter(
+            Patient.patient_id_hash == blind_index(
+                "SYNTH_PROJECT_ALPHA_001", "patients.patient_id"
+            )
+        ).one()
         design = db.query(CarDesign).filter(CarDesign.design_id == design_id).one()
         assert patient.project_id == project_id
         assert design.project_id == project_id
