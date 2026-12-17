@@ -1,6 +1,10 @@
 """Tests for the bounded Celery integration smoke task."""
 
+import json
+
 import pytest
+
+from barekat_cell_therapy.core.phi import encrypt_value
 
 from barekat_cell_therapy.tasks.tasks import integration_smoke
 import barekat_cell_therapy.tasks as task_module
@@ -57,7 +61,7 @@ def test_batch_task_fails_closed_when_job_project_does_not_match(monkeypatch):
     monkeypatch.setattr(task_module, "SessionLocal", lambda: db)
 
     with pytest.raises(ValueError, match="does not belong to the requested project"):
-        task_module.batch_simulate_task.run("JOB_1", ["PATIENT_1"], "PRJ_EXPECTED")
+        task_module.batch_simulate_task.run("JOB_1", encrypt_value(json.dumps(["PATIENT_1"]), "celery:batch:JOB_1"), "PRJ_EXPECTED")
 
     assert job.status == "failed"
     assert "does not belong" in job.results_json
@@ -80,7 +84,7 @@ def test_batch_task_fails_closed_when_project_is_archived(monkeypatch):
     monkeypatch.setattr(task_module, "SessionLocal", lambda: db)
 
     with pytest.raises(ValueError, match="archived"):
-        task_module.batch_simulate_task.run("JOB_1", ["PATIENT_1"], "PRJ_1")
+        task_module.batch_simulate_task.run("JOB_1", encrypt_value(json.dumps(["PATIENT_1"]), "celery:batch:JOB_1"), "PRJ_1")
 
     assert job.status == "failed"
     assert "archived" in job.results_json
