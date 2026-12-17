@@ -70,6 +70,15 @@
       background: #21464a; color: #a8eee0; font-size: .72rem; font-weight: 700;
     }
     .cohorts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .7rem; margin-top: .8rem; }
+    .gate-card { background: #0e1c24; border: 1px solid var(--border); border-radius: 10px; padding: .9rem; }
+    .gate-card h3 { margin: 0 0 .45rem; color: var(--text); }
+    .gate-card p { margin: .45rem 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+    .gate-card ul { margin: .35rem 0 .5rem; padding-left: 1.15rem; color: var(--muted); font-size: .8rem; }
+    .gate-card li { margin: .22rem 0; }
+    .gate-status { display: inline-flex; border-radius: 999px; padding: .14rem .55rem; background: #493a26; color: #f0c27a; font-size: .72rem; font-weight: 700; }
+    .gate-status.PARTIAL { background: #25414c; color: #b4e1f3; }
+    .gate-status.NOT_STARTED, .gate-status.BLOCKED { background: #49302e; color: #f4aaa3; }
+    .gate-status.PASS { background: #21463a; color: #a7e7c2; }
     .cohort { background: #0e1c24; border: 1px solid var(--border); border-radius: 10px; padding: .8rem; }
     .cohort p { margin: .35rem 0 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
     .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: .65rem; margin-top: .8rem; }
@@ -196,6 +205,19 @@
         <pre id="auditOutput" tabindex="0" aria-label="Audit event output" hidden></pre>
       </section>
 
+      <section class="wide" id="trl5ReadinessPanel">
+        <h2>TRL-5 readiness and evidence gates</h2>
+        <p class="sub">Five mandatory gates for whole-product maturity. Statuses are evidence-based; a published paper, synthetic simulation or green CI run does not count as clinical validation.</p>
+        <div class="row">
+          <button id="loadTRL5Readiness" class="secondary" disabled>Load TRL-5 readiness report</button>
+          <a href="/docs/trl/TRL5_EXECUTION_PROTOCOL.md" target="_blank" rel="noopener" style="align-self:center;color:var(--accent);font-size:.82rem">Execution protocol</a>
+        </div>
+        <p id="trl5ReadinessStatus" class="status" aria-live="polite">Sign in to load the aggregate TRL-5 evidence report.</p>
+        <div id="trl5GateSummary" class="metrics"></div>
+        <div id="trl5GateCards" class="cohorts" aria-live="polite"></div>
+        <pre id="trl5EvidenceOutput" tabindex="0" aria-label="TRL-5 evidence report" hidden></pre>
+      </section>
+
       <section class="wide">
         <h2>Research workspaces</h2>
         <p class="sub">Each workspace contains separately permissioned research projects. Patient, CAR design, simulation, protocol and batch records are bound to the active project.
@@ -277,7 +299,7 @@
       return result;
     }
     function clearPrivateViews() {
-      for (const id of ["auditOutput", "usersOutput", "workspaceOutput", "registryOutput", "designOutput", "jobOutput", "simulationOutput", "validationDetails"]) {
+      for (const id of ["auditOutput", "usersOutput", "workspaceOutput", "registryOutput", "designOutput", "jobOutput", "simulationOutput", "validationDetails", "trl5EvidenceOutput"]) {
         const node = byId(id);
         if (node) {
           node.textContent = "";
@@ -301,6 +323,7 @@
       const hasProject = Boolean(currentProjectId);
       byId("loadCohorts").disabled = !canRead;
       byId("loadValidation").disabled = !canRead;
+      byId("loadTRL5Readiness").disabled = !canRead;
       byId("loadRegistry").disabled = !canRead;
       byId("loadAudit").disabled = !canAudit || (!canAdmin && !hasProject);
       byId("loadUsers").disabled = !canAdmin;
@@ -467,6 +490,83 @@
         setStatus("validationStatus", "Research-only evidence loaded · production promotion remains blocked.", "success");
       } catch (error) {
         setStatus("validationStatus", error.message, "error");
+      }
+    });
+    byId("loadTRL5Readiness").addEventListener("click", async () => {
+      const cards = byId("trl5GateCards");
+      const summary = byId("trl5GateSummary");
+      cards.replaceChildren();
+      summary.replaceChildren();
+      byId("trl5EvidenceOutput").hidden = true;
+      setStatus("trl5ReadinessStatus", "Loading five TRL-5 evidence gates…");
+      try {
+        const result = await request("/ml/research/trl5/readiness");
+        const gates = Array.isArray(result.gates) ? result.gates : [];
+        const counts = gates.reduce((acc, gate) => {
+          const key = String(gate.status || "UNKNOWN").toUpperCase();
+          acc[key] = (acc[key] || 0) + 1;
+          return acc;
+        }, {});
+        addMetric(summary, "Whole-product maturity", result.whole_product_trl || "—");
+        addMetric(summary, "Target", result.target_trl || "—");
+        addMetric(summary, "Acceptance", result.acceptance_decision || "—");
+        addMetric(summary, "Blocked", String(counts.BLOCKED || 0));
+        addMetric(summary, "Partial", String(counts.PARTIAL || 0));
+        addMetric(summary, "Not started", String(counts.NOT_STARTED || 0));
+        for (const gate of gates) {
+          const card = document.createElement("article");
+          card.className = "gate-card";
+          const title = document.createElement("h3");
+          title.textContent = gate.title || gate.id || "Unnamed gate";
+          const status = document.createElement("span");
+          status.className = "gate-status " + String(gate.status || "BLOCKED").toUpperCase();
+          status.textContent = String(gate.status || "UNKNOWN").toUpperCase();
+          const progress = document.createElement("p");
+          progress.textContent = gate.progress || "";
+          card.append(title, status, progress);
+          for (const [heading, field] of [
+            ["Evidence", "evidence"],
+            ["Blocking gaps", "blocking_gaps"],
+            ["Next actions", "next_actions"]
+          ]) {
+            const values = Array.isArray(gate[field]) ? gate[field] : [];
+            if (!values.length) continue;
+            const label = document.createElement("p");
+            const strong = document.createElement("strong");
+            strong.textContent = heading;
+            label.append(strong);
+            const list = document.createElement("ul");
+            for (const value of values) {
+              const item = document.createElement("li");
+              item.textContent = String(value);
+              list.append(item);
+            }
+            card.append(label, list);
+          }
+          const refs = Array.isArray(gate.references) ? gate.references : [];
+          if (refs.length) {
+            const refText = document.createElement("p");
+            refText.textContent = "References: " + refs.join(" · ");
+            card.append(refText);
+          }
+          cards.append(card);
+        }
+        byId("trl5EvidenceOutput").textContent = JSON.stringify({
+          reviewed_on: result.reviewed_on,
+          summary: result.summary,
+          gates,
+          recent_ci: result.recent_ci,
+          safety: result.safety
+        }, null, 2);
+        byId("trl5EvidenceOutput").hidden = false;
+        setStatus(
+          "trl5ReadinessStatus",
+          "Report loaded · " + gates.length + " gates · " + result.acceptance_decision +
+          " · research-only; no clinical-use or PHI approval.",
+          "success"
+        );
+      } catch (error) {
+        setStatus("trl5ReadinessStatus", error.message, "error");
       }
     });
     byId("loadAudit").addEventListener("click", async () => {
