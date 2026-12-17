@@ -136,8 +136,8 @@ python scripts/security_e2e_check.py
 # Reports are retained as CI artifacts; scanner container has no access to external targets.
 mkdir -p artifacts/security-dast
 docker run --rm --network host -v "$PWD/artifacts/security-dast:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8000 -I -J zap-report.json -r zap-report.html
-docker run --rm --network host instrumentisto/nmap -sT -Pn --reason -p 8000 127.0.0.1 -oN /tmp/cellforge-nmap.txt
-cp /tmp/cellforge-nmap.txt artifacts/security-dast/nmap-localhost-8000.txt
+docker run --rm --network host -v "$PWD/artifacts/security-dast:/output:rw" instrumentisto/nmap -sT -Pn --reason -p 8000 127.0.0.1 -oN /output/nmap-localhost-8000.txt
+test -s artifacts/security-dast/nmap-localhost-8000.txt
 grep -Eq '8000/tcp[[:space:]]+open' artifacts/security-dast/nmap-localhost-8000.txt
 echo "LOCAL DAST + TCP SURFACE CHECK PASS"
 
