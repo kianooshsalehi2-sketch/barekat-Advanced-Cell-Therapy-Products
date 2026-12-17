@@ -62,6 +62,6 @@ def predict_response(
         "features": features,
         "feature_columns": feature_columns,
         "model": model,
-        "model_version": bundle.get("metrics", {}).get("model_version", "v1"),
+        "model_version": bundle.get("metrics", {}).get("model_version", "v2"),
         "metrics": bundle.get("metrics", {}),
     }
