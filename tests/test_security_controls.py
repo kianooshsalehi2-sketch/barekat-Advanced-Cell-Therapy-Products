@@ -364,3 +364,34 @@ def test_metrics_endpoint_requires_authenticated_scientist_role(monkeypatch):
     response = TestClient(create_app()).get("/metrics")
     assert response.status_code == 401
     assert response.json()["detail"] == "Authentication required"
+
+
+def test_unknown_login_uses_dummy_password_verifier(monkeypatch):
+    from barekat_cell_therapy.api.routes import auth
+    from barekat_cell_therapy.schemas import UserLogin
+
+    checked_hashes = []
+
+    class Query:
+        def filter(self, *args, **kwargs):
+            return self
+
+        def first(self):
+            return None
+
+    class FakeDB:
+        def query(self, model):
+            return Query()
+
+    def verify_spy(password, password_hash):
+        checked_hashes.append(password_hash)
+        return False
+
+    monkeypatch.setattr(auth, "verify_password", verify_spy)
+    monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
+
+    with pytest.raises(HTTPException) as exc:
+        auth.login(UserLogin(email="unknown@example.test", password="wrong-password"), FakeDB())
+
+    assert exc.value.status_code == 401
+    assert checked_hashes == [auth._DUMMY_PASSWORD_HASH]
