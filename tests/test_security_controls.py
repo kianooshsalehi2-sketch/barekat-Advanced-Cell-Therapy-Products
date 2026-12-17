@@ -523,3 +523,52 @@ def test_deployment_rejects_long_but_low_entropy_secrets():
         )
     with pytest.raises(ValueError, match="REDIS_URL"):
         _valid_staging_settings(redis_url="redis://:" + "r" * 48 + "@redis:6379/0")
+
+
+def test_audit_read_redacts_legacy_details_and_records_audit_access():
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api.routes.audit import list_audit
+
+    legacy = SimpleNamespace(
+        id=1,
+        actor_id="USR_OLD",
+        action="user.login",
+        resource_type="user",
+        resource_id="USR_OLD",
+        detail_json='{"reason":"invalid_credentials","email":"old@example.test","password":"LEAKME","token":"LEAKME"}',
+        created_at=None,
+    )
+
+    class Query:
+        def order_by(self, *args, **kwargs):
+            return self
+
+        def limit(self, value):
+            return self
+
+        def all(self):
+            return [legacy]
+
+    class FakeDB:
+        def __init__(self):
+            self.added = []
+
+        def query(self, model):
+            return Query()
+
+        def add(self, row):
+            self.added.append(row)
+
+        def commit(self):
+            pass
+
+    db = FakeDB()
+    result = list_audit(50, db, SimpleNamespace(user_id="USR_ADMIN"))
+    import json
+
+    details = json.loads(result[0].detail_json)
+    assert details == {"reason": "invalid_credentials"}
+    assert "LEAKME" not in result[0].detail_json
+    assert len(db.added) == 1
+    assert db.added[0].action == "audit.read"
+    assert db.added[0].actor_id == "USR_ADMIN"
