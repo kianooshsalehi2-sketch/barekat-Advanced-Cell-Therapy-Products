@@ -473,6 +473,7 @@ def main() -> None:
             }
             for result in results
         ],
+        "source_files": source_files,
         "report_dir": str(output_dir),
     }, ensure_ascii=False))
 
