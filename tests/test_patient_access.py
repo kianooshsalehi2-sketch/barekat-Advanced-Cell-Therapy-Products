@@ -1,4 +1,5 @@
 """Patient-scoped access-control regression tests."""
+import hashlib
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import create_engine
@@ -78,3 +79,21 @@ def test_audit_detail_allowlist_excludes_patient_data():
         "patient_name": "PHI",
         "email": "private@example.test",
     }) == {"target_user_id": "USR_0123456789", "permission": "manage"}
+
+
+
+def test_patient_audit_resource_identifier_is_hashed(db):
+    from barekat_cell_therapy.services.audit import write_audit
+
+    patient_ref = "CFP_0123456789abcdef0123456789abcdef"
+    write_audit(
+        db,
+        action="patient.create",
+        resource_type="patient",
+        resource_id=patient_ref,
+        actor_id="USR_AAAAAAAAAA",
+    )
+    row = db.query(AuditLog).filter_by(action="patient.create").one()
+    expected = hashlib.sha256(patient_ref.encode("utf-8")).hexdigest()
+    assert row.resource_id == expected
+    assert patient_ref not in row.resource_id
