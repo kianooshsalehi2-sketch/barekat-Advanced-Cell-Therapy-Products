@@ -150,7 +150,7 @@ def test_ml_evaluation_maps_malformed_csv_to_client_error(api_client, monkeypatc
     monkeypatch.chdir(tmp_path)
     raw_dir = tmp_path / "data" / "raw"
     raw_dir.mkdir(parents=True)
-    (raw_dir / "invalid.csv").write_bytes(b"\\xff\\xfe")
+    (raw_dir / "invalid.csv").write_bytes(b"\\xff\\xff\\xff")
 
     response = api_client.post(f"{P}/ml/evaluate", params={"csv_path": "invalid.csv"})
     assert response.status_code == 422
