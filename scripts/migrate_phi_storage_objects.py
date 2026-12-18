@@ -106,7 +106,11 @@ def migrate_s3(bucket: str, apply: bool) -> tuple[int, int, int]:
                     Metadata={
                         **response.get("Metadata", {}),
                         "cellforge-encryption": "AES-256-GCM",
-                        "cellforge-key-id": settings.phi_encryption_active_key_id,
+                        "cellforge-key-id": (
+                            settings.phi_kms_key_id
+                            if getattr(settings, "phi_encryption_provider", "static") == "aws_kms"
+                            else settings.phi_encryption_active_key_id
+                        ),
                     },
                 )
     return plain_count, encrypted_count, skipped_count
@@ -129,7 +133,10 @@ def main() -> None:
         raise SystemExit("--local-root must be an existing directory")
     settings = get_settings()
     if not settings.phi_encryption_enabled:
-        raise SystemExit("PHI_ENCRYPTION_ENABLED must be true and a valid keyring must be configured")
+        raise SystemExit("PHI_ENCRYPTION_ENABLED must be true and a valid encryption provider must be configured")
+    if getattr(settings, "phi_encryption_provider", "static") == "aws_kms":
+        if not settings.phi_kms_key_id or not settings.phi_kms_region:
+            raise SystemExit("AWS KMS mode requires PHI_KMS_KEY_ID and PHI_KMS_REGION")
     if args.apply:
         print("APPLY mode: object contents will be rewritten in place. Confirm storage snapshot exists.")
     else:
