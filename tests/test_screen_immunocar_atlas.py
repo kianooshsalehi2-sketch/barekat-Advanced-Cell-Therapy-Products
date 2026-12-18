@@ -332,14 +332,108 @@ def test_api_route_parser_extracts_explicit_methods_only() -> None:
         {"method": "GET", "url": "https://car-t-atlas.igib.res.in/api/patients/{patient_id}"},
     ]
 
-def test_range_reader_metadata_extraction_reports_no_patient_id_as_cell_level_only() -> None:
-    from scripts.zenodo_h5ad_obs_reader import _text
+def test_range_reader_metadata_extraction_reports_no_patient_id_as_cell_level_only(monkeypatch) -> None:
+    import io
 
-    assert _text("Axi-cel") == "Axi-cel"
-    # The direct range reader must distinguish missing patient ID from an empty dataset.
-    import inspect
-    from scripts.zenodo_h5ad_obs_reader import read_patient_obs_metadata
+    import numpy as np
+    import pytest
 
-    source = inspect.getsource(read_patient_obs_metadata)
-    assert '"cell_level_category_counts"' in source
-    assert '"patient_level_rows_available": False' in source
+    h5py = pytest.importorskip("h5py")
+    from scripts import zenodo_h5ad_obs_reader as reader_module
+
+    buffer = io.BytesIO()
+    with h5py.File(buffer, "w") as atlas:
+        obs = atlas.create_group("obs")
+        obs.create_dataset("Product", data=np.asarray(["axi-cel", "axi-cel", "tisa-cel"], dtype="S"))
+        obs.create_dataset("timepoint", data=np.asarray(["baseline", "baseline", "post"], dtype="S"))
+        obs.create_dataset("orig_ident", data=np.asarray(["studyA", "studyA", "studyB"], dtype="S"))
+        atlas.create_dataset("X", data=np.zeros((3, 2), dtype="float32"))
+    payload = buffer.getvalue()
+
+    class MemoryRangeFile(io.BytesIO):
+        def __init__(self, url: str, size_bytes: int):
+            super().__init__(payload)
+            self.bytes_transferred = len(payload)
+            self.range_request_count = 2
+            self.max_transferred_bytes = reader_module.DEFAULT_RANGE_BUDGET
+
+    monkeypatch.setattr(reader_module, "HttpRangeFile", MemoryRangeFile)
+    result = reader_module.read_patient_obs_metadata({
+        "key": "scVI_hub_adata.h5ad",
+        "size": len(payload) + 8192,
+        "links": {"self": "https://example.invalid/scVI_hub_adata.h5ad"},
+    })
+
+    assert result["status"] == "patient_identifier_field_missing"
+    assert result["patient_level_rows_available"] is False
+    assert result["expression_matrix_read"] is False
+    assert result["cell_metadata_row_count"] == 3
+    assert result["cell_level_metadata_fields"] == ["Product", "orig_ident", "timepoint"]
+    assert result["cell_level_category_counts"]["Product"] == [
+        {"value": "axi-cel", "count": 2},
+        {"value": "tisa-cel", "count": 1},
+    ]
+    assert result["cell_level_category_counts"]["timepoint"] == [
+        {"value": "baseline", "count": 2},
+        {"value": "post", "count": 1},
+    ]
+    assert result["range_requests"] == 2
+    assert result["range_bytes_transferred"] == len(payload)
+    assert result["source_file_bytes_not_downloaded"] == 8192
+
+
+def test_release_index_does_not_forward_github_token_to_signed_artifact_url(monkeypatch) -> None:
+    import io
+    import runpy
+    import urllib.error
+    import urllib.request
+    from pathlib import Path
+
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repository")
+    monkeypatch.setenv("GH_TOKEN", "test-github-token")
+    monkeypatch.setenv("TARGET_SHA", "a" * 40)
+    script_path = Path(__file__).parents[1] / "scripts" / "build_release_evidence_index.py"
+    namespace = runpy.run_path(str(script_path))
+    signed_url = "https://signed-storage.example.invalid/artifact.zip"
+    captured = {"storage_authorization": None}
+
+    class FakeOpener:
+        def open(self, request, timeout=90):
+            assert request.full_url == "https://api.github.com/actions/artifacts/123/zip"
+            assert request.get_header("Authorization") == "Bearer test-github-token"
+            raise urllib.error.HTTPError(
+                request.full_url,
+                302,
+                "Found",
+                {"Location": signed_url},
+                io.BytesIO(),
+            )
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b"artifact-zip-bytes"
+
+    monkeypatch.setattr(
+        urllib.request,
+        "build_opener",
+        lambda *handlers: FakeOpener(),
+    )
+
+    def fake_storage_urlopen(request, timeout=120):
+        captured["storage_authorization"] = request.get_header("Authorization")
+        assert request.full_url == signed_url
+        return FakeResponse()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_storage_urlopen)
+    payload = namespace["download_artifact_archive"](
+        "https://api.github.com/actions/artifacts/123/zip"
+    )
+
+    assert payload == b"artifact-zip-bytes"
+    assert captured["storage_authorization"] is None
