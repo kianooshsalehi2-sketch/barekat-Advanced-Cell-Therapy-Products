@@ -305,7 +305,11 @@ class RequestBodyLimitMiddleware:
                     "body": chunk,
                     "more_body": bool(remaining),
                 }
-            return {"type": "http.request", "body": b"", "more_body": False}
+            # The request body has been replayed. Delegate subsequent reads to the
+            # original ASGI receive callable so response implementations can observe
+            # http.disconnect and cancel their disconnect-listener task. Returning an
+            # endless empty http.request here can spin forever on static FileResponse.
+            return await receive()
 
         await self.app(scope, replay_receive, send)
 
