@@ -52,6 +52,7 @@ def _valid_production_settings_values():
     values["phi_encryption_active_key_id"] = ""
     values["phi_encryption_keys_json"] = ""
     values["phi_encryption_legacy_keys_json"] = ""
+    values["phi_encryption_migration_complete"] = True
     values["phi_kms_key_id"] = "arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab"
     values["phi_kms_region"] = "eu-central-1"
     values["database_url"] += "?sslmode=verify-full"
@@ -103,6 +104,27 @@ def test_production_requires_aws_kms_and_rejects_static_keyrings():
     }
     with pytest.raises(ValueError, match="PHI_ENCRYPTION_KEYS_JSON"):
         Settings(**active_static_key)
+
+
+def test_production_kms_requires_explicit_legacy_migration_state():
+    values = _valid_production_settings_values()
+
+    incomplete = {**values, "phi_encryption_migration_complete": False}
+    with pytest.raises(ValueError, match="PHI_ENCRYPTION_MIGRATION_COMPLETE"):
+        Settings(**incomplete)
+
+    legacy = {
+        **values,
+        "phi_encryption_legacy_keys_json": json.dumps({
+            "legacy-a": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+        }),
+        "phi_encryption_migration_complete": False,
+    }
+    assert Settings(**legacy).phi_encryption_provider == "aws_kms"
+
+    contradictory = {**legacy, "phi_encryption_migration_complete": True}
+    with pytest.raises(ValueError, match="PHI_ENCRYPTION_MIGRATION_COMPLETE"):
+        Settings(**contradictory)
 
 
 def test_production_settings_reject_public_registration():
