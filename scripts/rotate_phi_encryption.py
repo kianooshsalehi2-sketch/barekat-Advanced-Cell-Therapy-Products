@@ -39,7 +39,7 @@ DB_FIELDS = {
         "target_cell_dose",
         "protocol_json",
     ),
-    BatchJob: ("results_json",),
+    BatchJob: ("results_json", "patient_ids_json"),
 }
 
 
