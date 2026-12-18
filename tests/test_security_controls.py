@@ -48,6 +48,15 @@ def _valid_production_settings_values():
     values = _valid_staging_settings().model_dump()
     values["app_env"] = "production"
     values["s3_endpoint"] = "https://s3.cellforge.example"
+    values["s3_use_iam_role"] = True
+    values["s3_access_key"] = ""
+    values["s3_secret_key"] = ""
+    values["audit_worm_enabled"] = True
+    values["audit_worm_bucket"] = "cellforge-audit-worm"
+    values["audit_worm_region"] = "eu-central-1"
+    values["audit_worm_kms_key_id"] = "arn:aws:kms:eu-central-1:123456789012:key/abcdef01-2345-6789-abcd-ef0123456789"
+    values["audit_worm_hmac_key"] = secrets.token_urlsafe(48)
+    values["audit_worm_retention_days"] = 3650
     values["phi_encryption_provider"] = "aws_kms"
     values["phi_encryption_active_key_id"] = ""
     values["phi_encryption_keys_json"] = ""
