@@ -292,14 +292,14 @@ def run_simulation(
     else:
         db.flush()
     db.refresh(row)
-    try:
-        from barekat_cell_therapy.core.metrics import SIMULATION_COUNTER
+    if commit:
+        try:
+            from barekat_cell_therapy.core.metrics import SIMULATION_COUNTER
 
-        outcome = "responder" if result.get("predicted_response") else "non_responder"
-        SIMULATION_COUNTER.labels(outcome=outcome).inc()
-    except Exception as exc:
-        # Keep the clinical research workflow available while exposing telemetry failures.
-        logger.warning("simulation_counter_update_failed", error_type=type(exc).__name__)
+            outcome = "responder" if result.get("predicted_response") else "non_responder"
+            SIMULATION_COUNTER.labels(outcome=outcome).inc()
+        except Exception as exc:
+            logger.warning("simulation_counter_update_failed", error_type=type(exc).__name__)
     return simulation_to_response(row, result)
 
 
@@ -500,6 +500,13 @@ def create_therapy_plan(
             storage_keys=storage_keys,
         )
         db.commit()
+        try:
+            from barekat_cell_therapy.core.metrics import SIMULATION_COUNTER
+
+            outcome = "responder" if simulation.predicted_response else "non_responder"
+            SIMULATION_COUNTER.labels(outcome=outcome).inc()
+        except Exception as exc:
+            logger.warning("simulation_counter_update_failed", error_type=type(exc).__name__)
         return TherapyPlanResponse(
             patient_id=payload.patient_id,
             design=design,

@@ -79,6 +79,9 @@ def test_batch_task_requires_a_registered_job(monkeypatch):
         def query(self, model):
             return Query()
 
+        def rollback(self):
+            pass
+
         def close(self):
             pass
 

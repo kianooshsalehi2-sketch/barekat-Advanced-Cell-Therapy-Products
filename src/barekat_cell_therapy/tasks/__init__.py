@@ -20,6 +20,7 @@ from barekat_cell_therapy.schemas import (
     CarDesignRequest,
     SimulationRequest,
 )
+from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.services.therapy import create_car_design, run_simulation
 from barekat_cell_therapy.tasks.celery_app import celery_app
 

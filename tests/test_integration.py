@@ -146,6 +146,12 @@ def test_rbac_and_audit(client, monkeypatch):
     scientist = login("s@t.test", "scientist", admin_tok)
     scientist_token = scientist["access_token"]
     hs = {"Authorization": f"Bearer {scientist_token}"}
+    granted = client.post(
+        f"{P}/patients/RB_2/access",
+        json={"user_id": scientist["user_id"], "permission": "manage"},
+        headers={"Authorization": f"Bearer {admin_tok}"},
+    )
+    assert granted.status_code == 201
     research_plan = client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hs)
     assert research_plan.status_code == 201
     plan_body = research_plan.json()
@@ -159,7 +165,7 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hs).status_code == 200
     # Viewer accounts cannot read sensitive HLA and antigen profile fields.
-    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 403
+    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 404
     # Clinicians retain traceable read access to research patient profiles.
     assert client.get(f"{P}/patients/RB_2", headers=hc).status_code == 200
     assert client.get(f"{P}/audit/", headers=hs).status_code == 403

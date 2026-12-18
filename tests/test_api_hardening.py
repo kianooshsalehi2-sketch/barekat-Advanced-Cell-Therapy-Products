@@ -512,7 +512,8 @@ def test_viewer_role_cannot_call_scientist_or_clinician_endpoints(api_client, mo
         # Patient reads return HLA and antigen-expression data; viewers must not
         # learn whether a patient identifier exists or retrieve the profile.
         patient_profile = api_client.get(f"{P}/patients/VIEWER_NONEXISTENT", headers=headers)
-        assert patient_profile.status_code == 403
+        # Per-patient ACL conceals missing/unassigned patient records with the same 404.
+        assert patient_profile.status_code == 404
     finally:
         with SessionLocal() as db:
             db.query(User).filter(User.user_id == user_id).delete(synchronize_session=False)
