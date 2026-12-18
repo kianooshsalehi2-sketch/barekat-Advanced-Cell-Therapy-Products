@@ -1,6 +1,7 @@
 """Integrated-system tests: API + DB + storage + trained model + RBAC + audit (hermetic)."""
 
 import hashlib
+import hmac
 import json
 import secrets
 from pathlib import Path
@@ -174,8 +175,13 @@ def test_rbac_and_audit(client, monkeypatch):
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
     actions = {r["action"] for r in rows}
     assert {"patient.create", "patient.read", "user.login"} <= actions
-    hashed_patient_ref = hashlib.sha256(
-        "CFP_00000000000000000000000000000004".encode("utf-8")
+    audit_key = get_settings().secret_key.encode("utf-8")
+    audit_message = (
+        b"cellforge:audit:patient:v1:"
+        + "CFP_00000000000000000000000000000004".encode("utf-8")
+    )
+    hashed_patient_ref = hmac.new(
+        audit_key, audit_message, hashlib.sha256
     ).hexdigest()
     created = [
         r for r in rows
