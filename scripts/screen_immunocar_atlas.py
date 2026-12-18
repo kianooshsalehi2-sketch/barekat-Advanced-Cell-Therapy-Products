@@ -622,8 +622,7 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
         column for column, norm in normalized_columns.items()
         if any(term in norm for term in (
             "responseassessmentdate", "responseassessmentday", "dateofresponse",
-            "responseday", "responsetime", "bestresponsedate",
-            "assessmentdate", "assessmentday", "dayofresponse",
+            "responseday", "responsedate", "bestresponsedate", "dayofresponse",
         ))
     ]
 
@@ -2635,7 +2634,7 @@ def run_screening() -> dict[str, Any]:
         }
     return {
         "schema_version": 1,
-        "script_version": "1.3.1",
+        "script_version": "1.3.2",
         "assessment_date_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "sources": sources,
         "assessments": assessments,
