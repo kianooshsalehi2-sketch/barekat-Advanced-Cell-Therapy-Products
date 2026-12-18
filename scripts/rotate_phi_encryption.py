@@ -97,11 +97,12 @@ def main() -> None:
     if args.apply and not args.confirm_recoverable_backup:
         raise SystemExit("--apply requires --confirm-recoverable-backup after verifying a recoverable snapshot")
     settings = get_settings()
+    if not settings.phi_encryption_enabled:
+        raise SystemExit("PHI_ENCRYPTION_ENABLED and a valid encryption provider are required")
+
     from barekat_cell_therapy.core.encryption import validate_encryption_configuration
 
     validate_encryption_configuration()
-    if not settings.phi_encryption_enabled:
-        raise SystemExit("PHI_ENCRYPTION_ENABLED and a valid encryption provider are required")
     provider = getattr(settings, "phi_encryption_provider", "static")
     if provider == "aws_kms":
         if not settings.phi_kms_key_id or not settings.phi_kms_region:
