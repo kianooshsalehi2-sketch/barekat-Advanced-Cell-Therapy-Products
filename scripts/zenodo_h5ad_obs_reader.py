@@ -255,12 +255,26 @@ def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
                     values = _read_obs_column(obs, field, h5py)
                     if cell_count is None:
                         cell_count = len(values)
+                    elif len(values) != cell_count:
+                        raise ValueError(
+                            f"AnnData obs column {field!r} has {len(values)} rows; "
+                            f"expected {cell_count}."
+                        )
                     counts = Counter(value for value in values if value)
                     category_counts[field] = [
                         {"value": value, "count": count}
                         for value, count in counts.most_common(30)
                     ]
                 result.update({
+                    "range_requests": reader.range_request_count,
+                    "range_bytes_transferred": reader.bytes_transferred,
+                    "source_file_bytes_not_downloaded": max(
+                        0, size_bytes - reader.bytes_transferred
+                    ),
+                    "range_read_policy": (
+                        f"HTTP Range only; maximum {reader.max_transferred_bytes} bytes; "
+                        "selected obs metadata columns only; expression matrix X not read."
+                    ),
                     "status": "patient_identifier_field_missing",
                     "obs_field_names": obs_fields,
                     "cell_level_metadata_fields": cell_level_fields,
