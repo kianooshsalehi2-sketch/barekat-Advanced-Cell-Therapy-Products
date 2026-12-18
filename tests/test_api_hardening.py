@@ -107,6 +107,56 @@ def test_ml_evaluation_cannot_read_paths_outside_data_raw(api_client):
     assert response.json()["detail"] == "Dataset path must be inside data/raw"
 
 
+def test_ml_evaluation_rejects_oversized_csv_before_parsing(api_client, monkeypatch, tmp_path):
+    import barekat_cell_therapy.api.routes.ml as ml_routes
+
+    monkeypatch.chdir(tmp_path)
+    raw_dir = tmp_path / "data" / "raw"
+    raw_dir.mkdir(parents=True)
+    (raw_dir / "oversized.csv").write_bytes(b"x" * (ml_routes.MAX_EVALUATION_CSV_BYTES + 1))
+    monkeypatch.setattr(
+        ml_routes,
+        "evaluate_response_model",
+        lambda frame: pytest.fail("oversized CSV must be rejected before evaluation"),
+    )
+
+    response = api_client.post(f"{P}/ml/evaluate", params={"csv_path": "oversized.csv"})
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Dataset exceeds the 10 MiB evaluation limit"
+
+
+def test_ml_evaluation_rejects_excessive_row_count(api_client, monkeypatch, tmp_path):
+    import barekat_cell_therapy.api.routes.ml as ml_routes
+
+    monkeypatch.chdir(tmp_path)
+    raw_dir = tmp_path / "data" / "raw"
+    raw_dir.mkdir(parents=True)
+    (raw_dir / "too-many-rows.csv").write_text(
+        "value\\n" + "1\\n" * (ml_routes.MAX_EVALUATION_ROWS + 1),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        ml_routes,
+        "evaluate_response_model",
+        lambda frame: pytest.fail("oversized row count must be rejected before evaluation"),
+    )
+
+    response = api_client.post(f"{P}/ml/evaluate", params={"csv_path": "too-many-rows.csv"})
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Dataset exceeds the 50000-row evaluation limit"
+
+
+def test_ml_evaluation_maps_malformed_csv_to_client_error(api_client, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    raw_dir = tmp_path / "data" / "raw"
+    raw_dir.mkdir(parents=True)
+    (raw_dir / "invalid.csv").write_bytes(b"\\xff\\xfe")
+
+    response = api_client.post(f"{P}/ml/evaluate", params={"csv_path": "invalid.csv"})
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Dataset is not a readable CSV file"
+
+
 def test_ml_evaluation_accepts_default_and_filename_paths_inside_data_raw(
     api_client, monkeypatch, tmp_path
 ):
