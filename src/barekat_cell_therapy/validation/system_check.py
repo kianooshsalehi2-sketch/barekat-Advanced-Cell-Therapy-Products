@@ -153,7 +153,7 @@ def main() -> None:
     n = 30
     lat, ok, ml = [], 0, 0
     for i in range(n):
-        pid = f"CFP_{i:032x}"
+        pid = f"CFP_{i + 1000:032x}"
         created = client.post(f"{P}/patients/", json=_patient_payload(rng, pid), headers=hc)
         # Provision the synthetic performance fixture through the same grant service
         # rather than consuming the per-IP HTTP rate budget with 30 extra admin calls.
@@ -176,7 +176,7 @@ def main() -> None:
             ml += sim["inference_source"] == "ml_model_research_only"
 
     def concurrent_plan(i):
-        r = client.post(f"{P}/therapy/plan", json={"patient_id": f"CFP_{i % n:032x}"}, headers=hs)
+        r = client.post(f"{P}/therapy/plan", json={"patient_id": f"CFP_{(i % n) + 1000:032x}"}, headers=hs)
         return r.status_code == 201
 
     with ThreadPoolExecutor(8) as ex:
