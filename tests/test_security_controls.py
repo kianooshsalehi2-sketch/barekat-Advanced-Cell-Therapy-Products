@@ -44,6 +44,36 @@ def _valid_staging_settings(**overrides):
     values.update(overrides)
     return Settings(**values)
 
+def _valid_production_settings_values():
+    values = _valid_staging_settings().model_dump()
+    values["app_env"] = "production"
+    values["s3_endpoint"] = "https://s3.cellforge.example"
+    values["database_url"] += "?sslmode=require"
+    values["redis_url"] = values["redis_url"].replace("redis://", "rediss://", 1)
+    values["celery_broker_url"] = values["celery_broker_url"].replace("redis://", "rediss://", 1)
+    values["celery_result_backend"] = values["celery_result_backend"].replace("redis://", "rediss://", 1)
+    return values
+
+
+def test_production_settings_require_tls_for_database_redis_and_object_storage():
+    assert Settings(**_valid_production_settings_values()).app_env == "production"
+
+    values = _valid_production_settings_values()
+    values["database_url"] = values["database_url"].replace("?sslmode=require", "")
+    with pytest.raises(ValueError, match="sslmode"):
+        Settings(**values)
+
+    values = _valid_production_settings_values()
+    values["redis_url"] = values["redis_url"].replace("rediss://", "redis://", 1)
+    with pytest.raises(ValueError, match="rediss"):
+        Settings(**values)
+
+    values = _valid_production_settings_values()
+    values["s3_endpoint"] = "http://s3.cellforge.example"
+    with pytest.raises(ValueError, match="S3_ENDPOINT"):
+        Settings(**values)
+
+
 def test_auth_rate_limit_returns_429_and_retry_after():
     from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
 
