@@ -510,13 +510,39 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
     ]
     timing_fields = [
         column for column, norm in normalized_columns.items()
-        if any(term in norm for term in ("onset", "day", "timepoint", "eventdate", "dateofevent", "timeto", "followup"))
+        if any(term in norm for term in (
+            "onset", "eventdate", "dateofevent", "timeto", "duration",
+            "followup", "daysafter", "daypost", "crsday", "icansday",
+            "toxicitytime",
+        ))
     ]
     timepoint_fields = [
         column for column, norm in normalized_columns.items()
         if any(term in norm for term in (
-            "pretreatment", "preinfusion", "baseline", "timepoint", "visit",
-            "collectiondate", "sampledate", "biopsydate",
+            "timepoint", "visit", "collectiondate", "sampledate", "biopsydate",
+        ))
+    ]
+    pre_treatment_fields = []
+    for column, norm in normalized_columns.items():
+        name_signal = any(term in norm for term in (
+            "pretreatment", "preinfusion", "baseline", "pretherapy", "pretx",
+            "precar", "beforeinfusion",
+        ))
+        value_signal = any(
+            any(
+                term in value.lower().replace(" ", "").replace("_", "").replace("-", "")
+                for term in ("pretreatment", "preinfusion", "baseline", "beforeinfusion", "pretherapy")
+            )
+            for value in examples_for(rows, column, 8)
+        )
+        if name_signal or value_signal:
+            pre_treatment_fields.append(column)
+    response_assessment_time_fields = [
+        column for column, norm in normalized_columns.items()
+        if any(term in norm for term in (
+            "responseassessmentdate", "responseassessmentday", "dateofresponse",
+            "responseday", "responsetime", "bestresponsedate",
+            "assessmentdate", "assessmentday", "dayofresponse",
         ))
     ]
 
@@ -577,6 +603,8 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
             "grade_or_severity_fields": grade_fields,
             "timing_fields": timing_fields,
             "timepoint_fields": timepoint_fields,
+            "pre_treatment_fields": pre_treatment_fields,
+            "response_assessment_time_fields": response_assessment_time_fields,
             "response_value_examples": {
                 field: examples_for(rows, field, 8) for field in response_fields
             },
@@ -1019,7 +1047,8 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
         product_fields.extend(local_product.get("fields", []))
         local_endpoints = table.get("endpoints", {})
         response_fields.extend(local_endpoints.get("response_fields", []))
-        local_timepoint_fields = local_endpoints.get("timepoint_fields", [])
+        local_pre_treatment_fields = local_endpoints.get("pre_treatment_fields", [])
+        local_response_time_fields = local_endpoints.get("response_assessment_time_fields", [])
 
         observed_surface = {
             antigen for antigen, items in local_antigens.items()
@@ -1067,7 +1096,8 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
                     "legacy_class_mapping_values_present", False
                 ),
                 "clinical_response_endpoint_field": bool(local_endpoint_fields),
-                "pre_treatment_specimen_or_timepoint_field": bool(local_timepoint_fields),
+                "pre_treatment_specimen_or_timepoint_field": bool(local_pre_treatment_fields),
+                "response_endpoint_assessment_time_field": bool(local_response_time_fields),
             })
 
     def uniq(items: list[str]) -> list[str]:
@@ -1081,6 +1111,7 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
         "legacy_CARv1_v2_v3_mapping_evidenced",
         "clinical_response_endpoint_field",
         "pre_treatment_specimen_or_timepoint_field",
+        "response_endpoint_assessment_time_field",
     )
     complete_table = next(
         (
@@ -1109,6 +1140,14 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
         "timepoint_fields": list(dict.fromkeys(
             field for table in tables
             for field in table.get("endpoints", {}).get("timepoint_fields", [])
+        )),
+        "pre_treatment_fields": list(dict.fromkeys(
+            field for table in tables
+            for field in table.get("endpoints", {}).get("pre_treatment_fields", [])
+        )),
+        "response_assessment_time_fields": list(dict.fromkeys(
+            field for table in tables
+            for field in table.get("endpoints", {}).get("response_assessment_time_fields", [])
         )),
         "patient_table_contract_checks": patient_contract_tables,
         "v2_conditions": aggregate_conditions,
@@ -1352,8 +1391,8 @@ def render_report(result: dict[str, Any]) -> str:
         "| Tumor surface antigen | HER2, EGFR, PD-L1, CD19, CD20, BCMA, MUC1, CEA | Direct protein/surface measurement, documented method and percentage-positive scale; transcript counts are not treated as surface protein. |",
         "| HLA genotype | HLA-A*02:01, HLA-DRB1*01:01 | Allele/genotype or sequence-based dosage fields; HLA expression alone is not genotype. |",
         "| CAR product | Product/construct, target(s), actual treatment | Product-level fields must be observed; legacy CARv1/v2/v3 mapping is separately checked. |",
-        "| Patient/timepoint | Patient-level identifier and pretreatment sample/timepoint | Sample or cell barcode alone does not establish patient-level records; a pre-treatment/baseline field must also be observed. |",
-        "| Response endpoint | Clinical response definition and assessment time | Endpoint field presence is reported; definition and assessment time need explicit evidence. |",
+        "| Patient/timepoint | Patient-level identifier and explicit pretreatment/baseline specimen or visit | Generic timepoint labels (e.g. infusion-product or post-infusion) do not by themselves establish a pretreatment tumor specimen. |",
+        "| Response endpoint | Clinical response field/definition and assessment day/date | A response-category field without an assessment day/date does not satisfy the full legacy-v2 endpoint contract. |",
         "",
         "## 2. Source-by-source observed metadata",
         "",
@@ -1370,7 +1409,8 @@ def render_report(result: dict[str, Any]) -> str:
         ("CAR_product_or_construct_field", "CAR product/construct field"),
         ("legacy_CARv1_v2_v3_mapping_evidenced", "Evidence mapping product to legacy CARv1/v2/v3"),
         ("clinical_response_endpoint_field", "Clinical response endpoint field"),
-        ("pre_treatment_specimen_or_timepoint_field", "Pretreatment/baseline specimen or timepoint field"),
+        ("pre_treatment_specimen_or_timepoint_field", "Explicit pretreatment/baseline specimen or visit field"),
+        ("response_endpoint_assessment_time_field", "Response endpoint assessment day/date field"),
     ]
     for key, label in condition_names:
         values = []
