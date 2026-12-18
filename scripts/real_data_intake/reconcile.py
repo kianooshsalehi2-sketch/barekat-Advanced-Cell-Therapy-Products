@@ -286,6 +286,33 @@ def reconcile_gse267097(root: Path) -> dict[str, Any]:
     }
 
 
+def reconcile_gse248835(root: Path) -> dict[str, Any]:
+    """Record the GEO inventory but keep clinical mapping blocked until sample labels are verified."""
+    manifest = root / "data/interim/GSE248835/geo_sample_manifest.tsv"
+    if not manifest.exists():
+        return {
+            "status": "PENDING_SOURCE_METADATA",
+            "sample_records": 0,
+            "patient_outcome_mapping_confirmed": False,
+            "errors": ["GSE248835 GEO sample manifest is missing"],
+        }
+    rows = read_tsv(manifest)
+    return {
+        "status": "PENDING_SAMPLE_OUTCOME_CROSSWALK",
+        "sample_records": len(rows),
+        "unique_geo_sample_ids": len({r.get("geo_sample_id", "") for r in rows if r.get("geo_sample_id")}),
+        "patient_outcome_mapping_confirmed": False,
+        "endpoint_candidate": "ZUMA-7 axi-cel sustained response versus treatment failure",
+        "candidate_axi_cel_counts": {"sustained_response": 58, "treatment_failure": 70, "unclassified": 6},
+        "note": (
+            "GEO sample metadata alone does not establish a GSM-to-patient-to-endpoint crosswalk. "
+            "Do not train or validate on this cohort until the published clinical supplement, "
+            "treatment-arm field, sample IDs, and patient-level outcome labels are reconciled."
+        ),
+        "errors": [],
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=Path("real-data-intake-output"))
@@ -298,6 +325,7 @@ def main() -> int:
         "cohorts": {
             "GSE325315": reconcile_gse325315(root),
             "GSE267097": reconcile_gse267097(root),
+            "GSE248835": reconcile_gse248835(root),
         },
     }
     result["overall"] = {
@@ -305,7 +333,9 @@ def main() -> int:
             c.get("mapping_confirmed", c.get("patient_outcome_mapping_confirmed", False))
             for c in result["cohorts"].values()
         ),
-        "both_cohort_mappings_pass": all(c.get("status") == "PASS" for c in result["cohorts"].values()),
+        "both_cohort_mappings_pass": all(result["cohorts"][name].get("status") == "PASS" for name in ("GSE325315", "GSE267097")),
+        "candidate_cohort_mappings_confirmed": result["cohorts"]["GSE248835"].get("patient_outcome_mapping_confirmed", False),
+        "candidate_cohort_status": result["cohorts"]["GSE248835"].get("status"),
         "errors": {name: c.get("errors", []) for name, c in result["cohorts"].items()},
         "model_training_approval": "NOT_GRANTED_BY_INTAKE_ALONE",
         "reason": "Crosswalk and QC are now explicit, but assay-specific preprocessing, patient-level split design, independent model validation and license/governance review remain separate gates. Never pool cfRNA and single-cell expression matrices directly.",
