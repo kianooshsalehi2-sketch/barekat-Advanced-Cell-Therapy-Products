@@ -712,6 +712,25 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
     }
 
 
+def process_gse267097_if_available(root: Path, output_root: Path) -> dict[str, Any]:
+    """Skip the optional multi-gigabyte raw archive cleanly in lightweight PR intake runs."""
+    raw_archive = root / "data/raw/GSE267097/GSE267097_RAW.tar"
+    metadata = root / "data/raw/GSE267097/GSE267097_GEO_metadata.tsv.gz"
+    if not raw_archive.exists():
+        return {
+            "status": "SKIPPED_RAW_ARCHIVE_NOT_DOWNLOADED",
+            "model_ready": False,
+            "metadata_present": metadata.exists(),
+            "raw_archive_present": False,
+            "note": (
+                "The optional 10x archive was not requested in this run. "
+                "Patient-level pseudobulk preprocessing is not performed from metadata alone. "
+                "Re-run intake with --include-gse267097-raw-tar to complete this assay."
+            ),
+        }
+    return process_gse267097(root, output_root)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("real-data-intake-output"))
@@ -730,10 +749,23 @@ def main() -> int:
         "cohorts": {},
     }
     report["cohorts"]["GSE325315"] = process_gse325315(root, output_root)
-    report["cohorts"]["GSE267097"] = process_gse267097(root, output_root)
+    report["cohorts"]["GSE267097"] = process_gse267097_if_available(root, output_root)
+    cohort_statuses = [item.get("status") for item in report["cohorts"].values()]
+    partial_only_due_to_optional_archive = (
+        report["cohorts"]["GSE325315"].get("status") == "PASS"
+        and report["cohorts"]["GSE267097"].get("status") == "SKIPPED_RAW_ARCHIVE_NOT_DOWNLOADED"
+    )
+    report["candidate_cohorts"] = {
+        "GSE248835": {
+            "status": "QC_ONLY_ENDPOINT_CROSSWALK_PENDING",
+            "model_ready": False,
+            "note": "The normalized NanoString matrix and GEO sample metadata are staged by intake.py. A verified axi-cel GSM-to-clinical-outcome crosswalk and endpoint review are still required before preprocessing or model fitting.",
+        }
+    }
     report["overall"] = {
-        "status": "PASS" if all(item.get("status") == "PASS" for item in report["cohorts"].values()) else "FAIL",
-        "both_assays_preprocessed_separately": len(report["cohorts"]) == 2,
+        "status": "PASS" if all(status == "PASS" for status in cohort_statuses) else ("PARTIAL" if partial_only_due_to_optional_archive else "FAIL"),
+        "both_assays_preprocessed_separately": len(report["cohorts"]) == 2 and all(status == "PASS" for status in cohort_statuses),
+        "optional_gse267097_raw_archive_downloaded": report["cohorts"]["GSE267097"].get("status") != "SKIPPED_RAW_ARCHIVE_NOT_DOWNLOADED",
         "patient_level_splits_created": all(
             item.get("split_report", {}).get("all_patients_assigned_once", False)
             for item in report["cohorts"].values()
@@ -767,7 +799,7 @@ def main() -> int:
             for name, item in report["cohorts"].items()
         },
     }, indent=2))
-    return 0 if report["overall"]["status"] == "PASS" else 1
+    return 0 if report["overall"]["status"] in {"PASS", "PARTIAL"} else 1
 
 
 if __name__ == "__main__":
