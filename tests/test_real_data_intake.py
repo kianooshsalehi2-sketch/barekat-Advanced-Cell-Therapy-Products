@@ -3,6 +3,7 @@
 import gzip
 
 from scripts.real_data_intake.intake import FILES, inspect_table
+from scripts.real_data_intake.reconcile import reconcile_gse248835
 
 
 def test_gse248835_is_registered_with_public_matrix_and_metadata():
@@ -36,3 +37,18 @@ def test_signed_normalized_matrix_is_not_flagged_as_invalid_negative_counts(tmp_
     assert report["checks"]["nonnegative_numeric_values"] is None
     assert report["checks"]["rectangular_table"] is True
     assert processed.is_file()
+
+
+def test_gse248835_reconciliation_stays_blocked_without_verified_crosswalk(tmp_path):
+    manifest = tmp_path / "data/interim/GSE248835/geo_sample_manifest.tsv"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(
+        "geo_sample_id\\ttitle\\tcharacteristics\\nGSM0001\\tAxi-cel sample\\ttreatment: axi-cel\\n",
+        encoding="utf-8",
+    )
+
+    result = reconcile_gse248835(tmp_path)
+
+    assert result["status"] == "PENDING_SAMPLE_OUTCOME_CROSSWALK"
+    assert result["sample_records"] == 1
+    assert result["patient_outcome_mapping_confirmed"] is False
