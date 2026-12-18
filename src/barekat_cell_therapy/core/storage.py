@@ -56,7 +56,7 @@ class StorageService:
                 retries={"max_attempts": 3, "mode": "standard"},
             ),
         }
-        if not settings.s3_use_iam_role:
+        if not getattr(settings, "s3_use_iam_role", False):
             client_kwargs["aws_access_key_id"] = settings.s3_access_key
             client_kwargs["aws_secret_access_key"] = settings.s3_secret_key
         self.client = None if self.local_only else boto3.client("s3", **client_kwargs)
