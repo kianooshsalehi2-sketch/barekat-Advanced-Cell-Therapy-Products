@@ -155,6 +155,15 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         client_key = self._client_key(request)
         settings = get_settings()
 
+        # In developer workstations use the standard API budget; the tighter
+        # expensive-evaluation budget is enforced in staging/production where
+        # a shared Redis counter provides consistent limits across replicas.
+        if bucket == "model-evaluation" and settings.app_env == "development":
+            bucket, limit, window_seconds = (
+                "api-default",
+                *self.API_DEFAULT_LIMIT,
+            )
+
         if settings.app_env in {"staging", "production"}:
             redis_client = getattr(request.app.state, "auth_rate_limit_redis", None)
             if redis_client is None:
