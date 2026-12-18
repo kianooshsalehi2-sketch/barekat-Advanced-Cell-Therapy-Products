@@ -111,3 +111,19 @@ The public BioSample/SRA metadata audit finds 61 unique pseudonymous sample code
 - The CI real-data workflow reruns the configured cohort acquisition, integrity checks and research baselines and retains generated reports/models as workflow artifacts.
 
 A registry entry or successful download is not approval for model training. Each cohort must pass its own source, identity, endpoint, assay and access gates. See `docs/real-data/CELLFORGE_REAL_DATA_PIPELINE.md`, `docs/trl/TRL4_ACCEPTANCE_MATRIX.md` and the cohort-specific reports for further detail.
+
+## Four-stage dataset lifecycle register
+
+The authoritative lifecycle fields are stored in `candidate_studies.json` for every candidate source:
+
+1. **Identification** — the source record/link is known and its verification level is explicit.
+2. **Download** — exact tracked files, metadata-only snapshots, CI-artifact-only material, public downloads not yet acquired, controlled-access requests and unavailable aggregate-only sources are distinguished.
+3. **Processing** — intake, parsing, matrix/QC, research analysis, quarantine or not-started status is recorded.
+4. **Quality** — file integrity is separated from patient identity, endpoint, timepoint, product, assay compatibility and independent-validation readiness.
+
+Only files verified in the reviewed Git tree are counted as repository downloads. CI artifacts and portal content are not treated as persisted repository files. Every candidate has `clinical_use_allowed=false`.
+
+Detailed, human-readable status matrix: [DATASET_LIFECYCLE_INVENTORY_2026-12-18.md](../../docs/research/DATASET_LIFECYCLE_INVENTORY_2026-12-18.md).
+
+Automated integrity checks: `tests/test_dataset_lifecycle_inventory.py`.
+
