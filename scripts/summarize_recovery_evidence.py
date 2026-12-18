@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -106,6 +107,18 @@ def build_report(
     overall_status = "passed" if overall_pass else "failed" if overall_failed else "incomplete"
 
     fingerprints = _table_fingerprints(log_text)
+    expected_tables = ("patients", "car_designs", "simulations", "production_protocols", "batch_jobs")
+    missing_fingerprint_tables = [table for table in expected_tables if table not in fingerprints]
+    backup_group = groups["backup_restore"]
+    if backup_group["status"] == "passed" and missing_fingerprint_tables:
+        backup_group["status"] = "incomplete"
+        backup_group["missing_checks"].extend(
+            f"postgres_restore_fingerprint:{table}" for table in missing_fingerprint_tables
+        )
+    explicit_failures = [marker for marker in FAILURE_MARKERS if marker in log_text]
+    overall_pass = all(group["status"] == "passed" for group in groups.values()) and not explicit_failures
+    overall_failed = any(group["status"] == "failed" for group in groups.values()) or bool(explicit_failures)
+    overall_status = "passed" if overall_pass else "failed" if overall_failed else "incomplete"
     return {
         "schema_version": 1,
         "generated_at_utc": generated_at or dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -113,8 +126,11 @@ def build_report(
         "scope": "ephemeral_ci_staging_only",
         "overall_status": overall_status,
         "source_log_present": log_exists,
+        "source_log_sha256": hashlib.sha256(log_text.encode("utf-8")).hexdigest() if log_exists else None,
+        "explicit_failure_markers": explicit_failures,
         "evidence_groups": groups,
         "postgres_restore_fingerprints": fingerprints,
+        "missing_postgres_fingerprint_tables": missing_fingerprint_tables,
         "release_gates": {
             "owner_controlled_staging_restore": "not_performed",
             "offsite_database_backup_restore": "not_evidenced",
