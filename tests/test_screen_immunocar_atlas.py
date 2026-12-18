@@ -356,6 +356,46 @@ def test_baseline_timepoint_is_detected_separately_from_toxicity_onset() -> None
     assert table["endpoints"]["timepoint_fields"] == ["baseline_visit"]
     assert table["endpoints"]["timing_fields"] == []
 
+def test_response_assessment_months_are_not_toxicity_onset_or_followup() -> None:
+    table = classify_table({
+        "table_name": "clinical_features.html",
+        "source_url": "https://example.invalid/clinical_features.html",
+        "columns": [
+            "Patient ID", "Sample ID", "Broad ResponseTime (M)",
+            "Granular ResponseTime (M)", "CRS Grade", "ICANS",
+        ],
+        "rows": [{
+            "Patient ID": "P1",
+            "Sample ID": "S1",
+            "Broad ResponseTime (M)": "6",
+            "Granular ResponseTime (M)": "6",
+            "CRS Grade": "2",
+            "ICANS": "0",
+        }],
+    })
+    assert table["endpoints"]["timing_fields"] == []
+    assert table["endpoints"]["response_assessment_time_fields"] == [
+        "Broad ResponseTime (M)", "Granular ResponseTime (M)"
+    ]
+
+
+def test_explicit_crs_icans_onset_fields_are_toxicity_timing_fields() -> None:
+    table = classify_table({
+        "table_name": "toxicity.html",
+        "source_url": "https://example.invalid/toxicity.html",
+        "columns": ["patient_id", "CRS Grade", "CRS_Onset_Day", "ICANS_Followup_Day"],
+        "rows": [{
+            "patient_id": "P1",
+            "CRS Grade": "2",
+            "CRS_Onset_Day": "3",
+            "ICANS_Followup_Day": "30",
+        }],
+    })
+    assert table["endpoints"]["timing_fields"] == [
+        "CRS_Onset_Day", "ICANS_Followup_Day"
+    ]
+
+
 def test_documentation_words_do_not_become_hla_or_response_endpoints() -> None:
     table = classify_table({
         "table_name": "help_table.csv",
