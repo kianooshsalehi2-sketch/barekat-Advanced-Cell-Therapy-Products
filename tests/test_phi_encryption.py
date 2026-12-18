@@ -417,9 +417,9 @@ def test_storage_service_rejects_path_traversal_and_unapproved_namespaces(tmp_pa
     cfg = SimpleNamespace(
         phi_encryption_enabled=True,
         phi_encryption_active_key_id="storage-key",
-        phi_encryption_keys_json=(
-            '{"storage-key":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}'
-        ),
+        phi_encryption_keys_json=json.dumps({
+            "storage-key": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+        }),
         storage_backend="local",
         app_env="development",
         local_storage_dir=str(tmp_path),
@@ -464,9 +464,9 @@ def test_local_storage_rejects_symlink_escape_and_symlink_leaf(tmp_path, monkeyp
     cfg = SimpleNamespace(
         phi_encryption_enabled=True,
         phi_encryption_active_key_id="storage-key",
-        phi_encryption_keys_json=(
-            '{"storage-key":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}'
-        ),
+        phi_encryption_keys_json=json.dumps({
+            "storage-key": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+        }),
         storage_backend="local",
         app_env="development",
         local_storage_dir=str(tmp_path / "storage"),
