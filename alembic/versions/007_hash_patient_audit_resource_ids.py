@@ -2,7 +2,8 @@
 Revision ID: 007_patient_audit_pseudonyms
 Revises: 006_batch_job_acl
 """
-from hashlib import sha256
+import hashlib
+import hmac
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -15,6 +16,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """Replace historical cleartext patient resource IDs with non-reversible digests."""
+    from barekat_cell_therapy.core.config import get_settings
+
+    key = get_settings().secret_key.encode("utf-8")
     connection = op.get_bind()
     rows = connection.execute(
         sa.text(
@@ -26,7 +30,8 @@ def upgrade() -> None:
 
     for row in rows:
         resource_id = str(row.resource_id)
-        digest = sha256(resource_id.encode("utf-8")).hexdigest()
+        message = b"cellforge:audit:patient:v1:" + resource_id.encode("utf-8")
+        digest = hmac.new(key, message, hashlib.sha256).hexdigest()
         connection.execute(
             sa.text("UPDATE audit_logs SET resource_id = :digest WHERE id = :row_id"),
             {"digest": digest, "row_id": row.id},
