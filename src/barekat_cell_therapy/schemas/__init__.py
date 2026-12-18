@@ -229,6 +229,12 @@ class UserLogin(APIInputModel):
     password: str = Field(..., min_length=1, max_length=128)
 
 
+class HumanChallengeResponse(BaseModel):
+    challenge_id: str = Field(..., min_length=20, max_length=64)
+    question: str = Field(..., min_length=1, max_length=160)
+    expires_in: int = Field(..., ge=1, le=300)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

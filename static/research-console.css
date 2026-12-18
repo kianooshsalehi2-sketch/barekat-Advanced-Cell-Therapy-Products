@@ -70,3 +70,11 @@ pre{font-family:Consolas,"Cascadia Code",monospace;direction:ltr;text-align:left
 [hidden]{display:none!important}
 @media(max-width:760px){header{align-items:flex-start}main{grid-template-columns:1fr;padding:1rem}section.wide{grid-column:1} .row{flex-direction:column;align-items:stretch}.row>*{width:100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+
+.human-challenge{margin:.9rem 0 1.05rem;padding:.85rem 1rem;border:1px solid #3c6170;border-radius:10px;background:rgba(7,20,28,.32)}
+.human-challenge label{font-weight:700;color:#c6e8ed}
+.human-challenge .challenge-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.human-challenge .challenge-row button{width:auto;min-width:120px;margin-top:.35rem}
+#loginChallengeAnswer{max-width:180px;direction:ltr;text-align:center;font-family:var(--font-en);font-size:1.05rem;font-weight:700;letter-spacing:.08em}
+#loginChallengeStatus{margin:.45rem 0 0}
+@media(max-width:600px){.human-challenge .challenge-row{grid-template-columns:1fr}.human-challenge .challenge-row button{width:100%}}

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import uuid
 import urllib.error
 import urllib.request
@@ -19,6 +20,16 @@ def request(path: str, *, method: str = "GET", payload: dict | None = None,
             token: str | None = None) -> tuple[int, dict[str, str], bytes]:
     headers = {"Accept": "application/json"}
     data = None
+    if path.endswith("/auth/login") or (path.endswith("/auth/register") and token is None):
+        challenge_status, _, challenge_body = request("/api/v1/auth/challenge")
+        if challenge_status != 200:
+            raise RuntimeError("Human-verification challenge could not be issued")
+        challenge = json.loads(challenge_body)
+        match = re.search(r"([0-9]{2})\s*\+\s*([0-9]{2})", challenge["question"])
+        if not match:
+            raise RuntimeError("Human-verification challenge format is invalid")
+        headers["X-Human-Challenge-ID"] = challenge["challenge_id"]
+        headers["X-Human-Challenge-Answer"] = str(int(match.group(1)) + int(match.group(2)))
     if payload is not None:
         headers["Content-Type"] = "application/json"
         data = json.dumps(payload).encode("utf-8")

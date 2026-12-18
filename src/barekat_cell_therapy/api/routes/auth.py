@@ -3,7 +3,7 @@
 import secrets
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -20,7 +20,14 @@ from barekat_cell_therapy.core.security import (
     verify_password,
 )
 from barekat_cell_therapy.models.user import User
-from barekat_cell_therapy.schemas import TokenResponse, UserLogin, UserRegister, UserResponse
+from barekat_cell_therapy.schemas import (
+    HumanChallengeResponse,
+    TokenResponse,
+    UserLogin,
+    UserRegister,
+    UserResponse,
+)
+from barekat_cell_therapy.services.human_challenge import HumanChallengeStore, HumanChallengeUnavailable
 from barekat_cell_therapy.services.audit import write_audit
 
 router = APIRouter()
@@ -31,12 +38,69 @@ _DUMMY_PASSWORD_HASH = hash_password(
 )
 
 
+def _get_human_challenge_store(request: Request) -> HumanChallengeStore:
+    store = getattr(request.app.state, "human_challenge_store", None)
+    if store is None:
+        settings = get_settings()
+        store = HumanChallengeStore(
+            secret_key=settings.secret_key,
+            redis_client=getattr(request.app.state, "auth_rate_limit_redis", None),
+            require_redis=settings.app_env in {"staging", "production"},
+        )
+        request.app.state.human_challenge_store = store
+    return store
+
+
+async def _verify_human_challenge(
+    request: Request,
+    challenge_id: str | None,
+    answer: str | None,
+) -> None:
+    if not challenge_id or answer is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Human verification is required. Request a new challenge.",
+        )
+    store = _get_human_challenge_store(request)
+    try:
+        valid = await store.consume(challenge_id, answer)
+    except HumanChallengeUnavailable as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Human verification is temporarily unavailable.",
+            headers={"Retry-After": "30"},
+        ) from exc
+    if not valid:
+        raise HTTPException(
+            status_code=400,
+            detail="Human verification failed or expired. Request a new challenge.",
+        )
+
+
+@router.get("/auth/challenge", response_model=HumanChallengeResponse)
+async def create_human_challenge(request: Request) -> HumanChallengeResponse:
+    """Issue a short-lived, single-use arithmetic challenge for anonymous auth."""
+    store = _get_human_challenge_store(request)
+    try:
+        challenge = await store.issue()
+    except HumanChallengeUnavailable as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Human verification is temporarily unavailable.",
+            headers={"Retry-After": "30"},
+        ) from exc
+    return HumanChallengeResponse(**challenge)
+
+
 @router.post("/auth/register", response_model=UserResponse, status_code=201)
-def register(
+async def register(
     payload: UserRegister,
+    request: Request,
     db: Session = Depends(get_db),
     caller: User | None = Depends(get_optional_user),
     bootstrap_token: str | None = Header(default=None, alias="X-Bootstrap-Token"),
+    human_challenge_id: str | None = Header(default=None, alias="X-Human-Challenge-ID"),
+    human_challenge_answer: str | None = Header(default=None, alias="X-Human-Challenge-Answer"),
 ) -> UserResponse:
     email = payload.email.strip().lower()
     settings = get_settings()
@@ -63,6 +127,9 @@ def register(
         role = "viewer"
     else:
         raise HTTPException(status_code=403, detail="Public registration is disabled")
+
+    if not caller_is_admin:
+        await _verify_human_challenge(request, human_challenge_id, human_challenge_answer)
 
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=409, detail="Email or user identifier already registered")
@@ -115,7 +182,14 @@ def list_users(
 
 
 @router.post("/auth/login", response_model=TokenResponse)
-def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
+async def login(
+    payload: UserLogin,
+    request: Request,
+    db: Session = Depends(get_db),
+    human_challenge_id: str | None = Header(default=None, alias="X-Human-Challenge-ID"),
+    human_challenge_answer: str | None = Header(default=None, alias="X-Human-Challenge-Answer"),
+) -> TokenResponse:
+    await _verify_human_challenge(request, human_challenge_id, human_challenge_answer)
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
     candidate_hash = user.hashed_password if user is not None else _DUMMY_PASSWORD_HASH

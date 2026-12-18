@@ -7,6 +7,7 @@ const ANTIGENS = ["CD19", "CD20", "BCMA", "HER2", "EGFR", "PD-L1", "MUC1", "CEA"
 const ROLE_LEVEL = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };
 
 let authToken = null;
+let humanChallengeId = null;
 let currentUser = null;
 let adminUsers = [];
 
@@ -64,6 +65,8 @@ function createPseudonymousPatientId() {
 
 function clearSession() {
   authToken = null;
+  humanChallengeId = null;
+  if (byId("loginChallengeAnswer")) byId("loginChallengeAnswer").value = "";
   currentUser = null;
   adminUsers = [];
   if (byId("grantUserId")) byId("grantUserId").textContent = "";
@@ -161,6 +164,41 @@ async function requestJson(path, options = {}) {
     throw new ApiRequestError("HTTP " + response.status + " — " + detail, response.status, payload);
   }
   return payload;
+}
+
+async function refreshHumanChallenge() {
+  humanChallengeId = null;
+  const question = byId("loginChallengeQuestion");
+  const answer = byId("loginChallengeAnswer");
+  const refresh = byId("refreshLoginChallenge");
+  if (answer) answer.value = "";
+  if (question) question.textContent = "در حال دریافت پرسش تأیید انسان...";
+  if (refresh) refresh.disabled = true;
+  try {
+    const challenge = await requestJson("/auth/challenge", {
+      method: "GET",
+      publicRequest: true
+    });
+    if (
+      !challenge ||
+      typeof challenge.challenge_id !== "string" ||
+      !/^[A-Za-z0-9_-]{20,64}$/.test(challenge.challenge_id) ||
+      typeof challenge.question !== "string"
+    ) {
+      throw new Error("پاسخ چالش امنیتی معتبر نیست.");
+    }
+    humanChallengeId = challenge.challenge_id;
+    setText("loginChallengeQuestion", challenge.question);
+    setText(
+      "loginChallengeStatus",
+      "پرسش تا " + challenge.expires_in + " ثانیه معتبر است و پس از یک پاسخ موفق مصرف می‌شود."
+    );
+  } catch (error) {
+    setText("loginChallengeQuestion", "دریافت پرسش امنیتی انجام نشد.");
+    setText("loginChallengeStatus", "اتصال به سرویس تأیید انسان برقرار نشد؛ ورود تا دریافت پرسش معتبر امکان‌پذیر نیست.");
+  } finally {
+    if (refresh) refresh.disabled = false;
+  }
 }
 
 async function withBusy(button, operation) {
@@ -369,21 +407,44 @@ byId("readProfileForm").addEventListener("submit", (event) => {
   });
 });
 
+byId("refreshLoginChallenge").addEventListener("click", () => {
+  refreshHumanChallenge();
+});
+
 byId("loginForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const button = byId("loginButton");
   const email = byId("loginEmail").value.trim();
   const password = byId("loginPassword").value;
+  const challengeId = humanChallengeId;
+  const challengeAnswer = byId("loginChallengeAnswer").value.trim();
+  if (!challengeId || !/^[0-9]{1,3}$/.test(challengeAnswer)) {
+    showMessage("پرسش تأیید انسان معتبر نیست یا پاسخ عددی کامل نشده است. پرسش تازه دریافت کنید.");
+    refreshHumanChallenge();
+    return;
+  }
   withBusy(button, async () => {
-    const result = await requestJson("/auth/login", {
-      method: "POST",
-      publicRequest: true,
-      body: JSON.stringify({ email, password })
-    });
-    await establishSession(result?.access_token);
-    byId("loginPassword").value = "";
-    setText("authMessage", "");
-    show("ورود موفق بود. قابلیت‌های نمایش‌داده‌شده بر اساس نقش حساب و مجوزهای سمت سرور تنظیم شده‌اند.");
+    try {
+      const result = await requestJson("/auth/login", {
+        method: "POST",
+        publicRequest: true,
+        headers: {
+          "X-Human-Challenge-ID": challengeId,
+          "X-Human-Challenge-Answer": challengeAnswer
+        },
+        body: JSON.stringify({ email, password })
+      });
+      await establishSession(result?.access_token);
+      byId("loginPassword").value = "";
+      setText("authMessage", "");
+      show("ورود موفق بود. قابلیت‌های نمایش‌داده‌شده بر اساس نقش حساب و مجوزهای سمت سرور تنظیم شده‌اند.");
+    } finally {
+      if (!currentUser) await refreshHumanChallenge();
+      else {
+        humanChallengeId = null;
+        byId("loginChallengeAnswer").value = "";
+      }
+    }
   });
 });
 
@@ -604,3 +665,4 @@ byId("revokeAccessForm").addEventListener("submit", (event) => {
 
 clearSession();
 loadGovernance();
+refreshHumanChallenge();

@@ -23,6 +23,7 @@ from barekat_cell_therapy.core.metrics import metrics_payload
 from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.ml.governance import model_governance
 from barekat_cell_therapy.ml.registry import load_registry
+from barekat_cell_therapy.services.human_challenge import HumanChallengeStore
 
 logger = structlog.get_logger(__name__)
 
@@ -90,6 +91,11 @@ async def lifespan(app: FastAPI):
             ) from exc
 
     app.state.auth_rate_limit_redis = rate_limit_redis
+    app.state.human_challenge_store = HumanChallengeStore(
+        secret_key=settings.secret_key,
+        redis_client=rate_limit_redis,
+        require_redis=settings.app_env in {"staging", "production"},
+    )
     try:
         yield
     finally:

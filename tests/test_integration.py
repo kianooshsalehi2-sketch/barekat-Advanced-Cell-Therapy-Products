@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+import re
 import secrets
 from pathlib import Path
 
@@ -29,6 +30,19 @@ def client():
     train_response_model(df, output_dir=get_settings().model_path)
     load_response_model.cache_clear()
     return TestClient(create_app())
+
+
+def _human_challenge_headers(client):
+    challenge_response = client.get(f"{P}/auth/challenge")
+    assert challenge_response.status_code == 200
+    challenge = challenge_response.json()
+    operands = re.search(r"([0-9]{2})\s*\+\s*([0-9]{2})", challenge["question"])
+    assert operands, challenge
+    answer = str(int(operands.group(1)) + int(operands.group(2)))
+    return {
+        "X-Human-Challenge-ID": challenge["challenge_id"],
+        "X-Human-Challenge-Answer": answer,
+    }
 
 
 def _patient(pid):
@@ -112,7 +126,9 @@ def test_rbac_and_audit(client, monkeypatch):
         db.commit()
 
     first = client.post(
-        f"{P}/auth/login", json={"email": admin_email, "password": admin_password}
+        f"{P}/auth/login",
+        json={"email": admin_email, "password": admin_password},
+        headers=_human_challenge_headers(client),
     ).json()
     admin_tok = first["access_token"]
 
@@ -131,7 +147,9 @@ def test_rbac_and_audit(client, monkeypatch):
         )
         assert response.status_code in {201, 409}
         return client.post(
-            f"{P}/auth/login", json={"email": email, "password": "pw-123456"}
+            f"{P}/auth/login",
+            json={"email": email, "password": "pw-123456"},
+            headers=_human_challenge_headers(client),
         ).json()
 
     evil = login(f"evil-{uuid4().hex[:8]}@t.test", "viewer", admin_tok)

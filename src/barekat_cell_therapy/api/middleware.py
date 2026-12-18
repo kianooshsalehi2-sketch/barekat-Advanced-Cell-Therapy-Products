@@ -32,6 +32,7 @@ class AuthRateLimitMiddleware:
     AUTH_LIMITS = {
         "/auth/login": (10, 60),
         "/auth/register": (10, 60),
+        "/auth/challenge": (20, 60),
     }
     API_DEFAULT_LIMIT = (120, 60)
     BATCH_LIMIT = (10, 60)
@@ -87,6 +88,9 @@ class AuthRateLimitMiddleware:
 
     @staticmethod
     def _route_policy(path: str) -> tuple[str, int, int] | None:
+        if path.endswith("/auth/challenge"):
+            limit, window = AuthRateLimitMiddleware.AUTH_LIMITS["/auth/challenge"]
+            return "auth-challenge", limit, window
         if path.endswith("/auth/login"):
             limit, window = AuthRateLimitMiddleware.AUTH_LIMITS["/auth/login"]
             return "auth-login", limit, window

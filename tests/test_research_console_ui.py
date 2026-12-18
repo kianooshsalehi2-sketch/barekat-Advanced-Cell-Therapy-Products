@@ -336,3 +336,33 @@ def test_console_uses_self_hosted_vazirmatn_with_license_and_same_origin_csp():
     assert license_file.is_file() and "SIL OPEN FONT LICENSE" in license_file.read_text(encoding="utf-8")
     assert 'src:url("/dashboard/fonts/Vazirmatn[wght].woff2") format("woff2")' in css
     assert "font-src 'self'" in middleware
+
+
+def test_login_requires_a_server_issued_one_time_human_challenge():
+    parser = _console()
+    challenge = _element(parser, "loginChallengeAnswer")
+    assert challenge is not None
+    assert challenge.get("inputmode") == "numeric"
+    assert challenge.get("pattern") == "[0-9]{1,3}"
+    assert "required" in challenge
+    assert _element(parser, "loginChallengeQuestion") is not None
+    assert _element(parser, "refreshLoginChallenge") is not None
+    script = _script()
+    assert 'requestJson("/auth/challenge"' in script
+    assert '"X-Human-Challenge-ID": challengeId' in script
+    assert '"X-Human-Challenge-Answer": challengeAnswer' in script
+    assert "refreshHumanChallenge()" in script
+
+
+def test_human_challenge_is_rate_limited_server_side_and_not_an_admin_ui_bypass():
+    middleware = (
+        Path(__file__).resolve().parents[1]
+        / "src" / "barekat_cell_therapy" / "api" / "middleware.py"
+    ).read_text(encoding="utf-8")
+    auth = (
+        Path(__file__).resolve().parents[1]
+        / "src" / "barekat_cell_therapy" / "api" / "routes" / "auth.py"
+    ).read_text(encoding="utf-8")
+    assert '"/auth/challenge": (20, 60)' in middleware
+    assert 'await _verify_human_challenge(request, human_challenge_id, human_challenge_answer)' in auth
+    assert "if not caller_is_admin:" in auth

@@ -37,6 +37,14 @@
             <input id="loginPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required>
           </div>
         </div>
+        <div class="human-challenge" role="group" aria-labelledby="loginChallengeQuestion">
+          <label id="loginChallengeQuestion" for="loginChallengeAnswer">آزمون تأیید انسان: در حال دریافت پرسش...</label>
+          <div class="row challenge-row">
+            <input id="loginChallengeAnswer" type="text" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" autocomplete="off" required aria-describedby="loginChallengeStatus">
+            <button id="refreshLoginChallenge" class="secondary" type="button">پرسش تازه</button>
+          </div>
+          <p id="loginChallengeStatus" class="hint" role="status" aria-live="polite">پاسخ عددی را وارد کنید. هر پرسش فقط یک‌بار و تا دو دقیقه معتبر است.</p>
+        </div>
         <button id="loginButton" type="submit">ورود امن</button>
         <p class="hint">توکن ورود فقط در حافظه همین صفحه نگهداری می‌شود و در localStorage یا sessionStorage ذخیره نمی‌شود. پس از بستن یا تازه‌سازی صفحه، دوباره وارد شوید.</p>
       </form>
