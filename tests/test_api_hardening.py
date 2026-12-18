@@ -3,6 +3,7 @@
 import base64
 from datetime import datetime, timedelta, timezone
 import json
+import re
 import secrets
 import uuid
 
@@ -24,6 +25,19 @@ from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import SimulationResponse
 
 P = "/api/v1"
+
+
+def _human_challenge_headers(client):
+    response = client.get(f"{P}/auth/challenge")
+    assert response.status_code == 200
+    challenge = response.json()
+    operands = re.search(r"([0-9]{2})\s*\+\s*([0-9]{2})", challenge["question"])
+    assert operands, challenge
+    answer = str(int(operands.group(1)) + int(operands.group(2)))
+    return {
+        "X-Human-Challenge-ID": challenge["challenge_id"],
+        "X-Human-Challenge-Answer": answer,
+    }
 
 
 @pytest.fixture(scope="module")
@@ -250,6 +264,7 @@ def test_inactive_accounts_cannot_login(api_client):
         response = api_client.post(
             f"{P}/auth/login",
             json={"email": email, "password": "password-123"},
+            headers=_human_challenge_headers(api_client),
         )
         assert response.status_code == 401
     finally:
@@ -360,6 +375,7 @@ def test_explicit_development_registration_only_creates_viewers(api_client, monk
                 "password": "Strong-Test-Password-123",
                 "role": "admin",
             },
+            headers=_human_challenge_headers(api_client),
         )
         assert response.status_code == 201
         assert response.json()["role"] == "viewer"
@@ -398,7 +414,10 @@ def test_staging_first_admin_requires_bootstrap_header(api_client, monkeypatch):
         registered = api_client.post(
             f"{P}/auth/register",
             json=payload,
-            headers={"X-Bootstrap-Token": "bootstrap-secret-1234567890-abcdefgh"},
+            headers={
+                "X-Bootstrap-Token": "bootstrap-secret-1234567890-abcdefgh",
+                **_human_challenge_headers(api_client),
+            },
         )
         assert registered.status_code == 201
         assert registered.json()["role"] == "admin"
