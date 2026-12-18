@@ -21,8 +21,8 @@ class Settings(BaseSettings):
     debug: bool = False
     api_prefix: str = "/api/v1"
 
-    # Database
-    database_url: str = "postgresql://barekat:barekat@localhost:5432/barekat_cell_therapy"
+    # Database: select the psycopg2 driver installed by psycopg2-binary.
+    database_url: str = "postgresql+psycopg2://barekat:barekat@localhost:5432/barekat_cell_therapy"
 
     # Redis & Celery
     redis_url: str = "redis://localhost:6379/0"

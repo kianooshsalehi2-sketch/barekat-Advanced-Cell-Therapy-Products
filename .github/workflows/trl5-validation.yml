@@ -1,0 +1,61 @@
+name: trl5-validation
+
+on:
+  workflow_run:
+    workflows: ["Docker Compose Staging Smoke Test"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trl5-validation-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  upstream-gate:
+    name: Require staging smoke success
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stop if staging smoke test did not pass
+        env:
+          UPSTREAM_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: test "$UPSTREAM_CONCLUSION" = "success"
+
+  validate:
+    name: Deterministic TRL-5 evidence
+    needs: upstream-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONHASHSEED: "0"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project and test dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run TRL-5 validation
+        run: python scripts/validate_trl5.py --out-dir trl5-evidence
+
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trl5-evidence-${{ github.event.workflow_run.head_sha }}
+          path: trl5-evidence/
+          if-no-files-found: warn
+          retention-days: 30

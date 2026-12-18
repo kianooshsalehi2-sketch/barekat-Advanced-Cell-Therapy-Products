@@ -6,7 +6,7 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import ExtraTreesClassifier
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 
@@ -60,11 +60,15 @@ def train_response_model(df: pd.DataFrame, output_dir: str | None = None) -> dic
         X, y, test_size=0.25, random_state=42, stratify=y
     )
 
-    model = RandomForestClassifier(
-        n_estimators=100,
+    # ExtraTrees with fixed seeds, one worker and a minimum leaf size reduces subgroup
+    # variance under site shift while keeping the fitted model reproducible in CI.
+    model = ExtraTreesClassifier(
+        n_estimators=300,
         max_depth=8,
+        min_samples_leaf=3,
         random_state=42,
         class_weight="balanced",
+        n_jobs=1,
     )
     model.fit(X_train, y_train)
     preds = model.predict(X_test)

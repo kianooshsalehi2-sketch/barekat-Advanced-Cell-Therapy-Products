@@ -17,7 +17,7 @@ from barekat_cell_therapy.ml.trainer import (
     train_response_model,
 )
 
-DEV = {"n_patients": 1000, "seed": 42}
+DEV = {"n_patients": 2000, "seed": 42}
 # Independent "relevant environment" cohorts: new seeds; second one has covariate shift
 # (lower antigen density, different CAR mix) to mimic a different treatment centre.
 COHORTS = {
