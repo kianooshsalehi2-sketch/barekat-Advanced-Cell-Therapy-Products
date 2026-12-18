@@ -46,19 +46,20 @@ class StorageService:
         self.local_only = settings.storage_backend == "local"
         self.strict_storage = settings.app_env in {"staging", "production"} and not self.local_only
         self.local_dir = Path(settings.local_storage_dir)
-        self.client = None if self.local_only else boto3.client(
-            "s3",
-            endpoint_url=settings.s3_endpoint,
-            aws_access_key_id=settings.s3_access_key,
-            aws_secret_access_key=settings.s3_secret_key,
-            region_name=settings.s3_region,
-            config=Config(
+        client_kwargs = {
+            "endpoint_url": settings.s3_endpoint,
+            "region_name": settings.s3_region,
+            "config": Config(
                 signature_version="s3v4",
                 connect_timeout=3,
                 read_timeout=10,
                 retries={"max_attempts": 3, "mode": "standard"},
             ),
-        )
+        }
+        if not settings.s3_use_iam_role:
+            client_kwargs["aws_access_key_id"] = settings.s3_access_key
+            client_kwargs["aws_secret_access_key"] = settings.s3_secret_key
+        self.client = None if self.local_only else boto3.client("s3", **client_kwargs)
 
     def ensure_bucket(self) -> None:
         if self.client is None:
