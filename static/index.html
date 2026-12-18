@@ -52,6 +52,7 @@
   <main>
     <section id="loginPanel" class="wide">
       <h2>ورود پژوهشگر</h2>
+      <p id="authMessage" class="hint" role="status" aria-live="polite"></p>
       <form id="loginForm">
         <div class="grid2">
           <div>
@@ -71,7 +72,7 @@
     <section id="sessionPanel" class="wide" hidden>
       <div class="row">
         <div>
-          **کاربر فعال:** <span id="sessionName">—</span>
+          <strong>کاربر فعال:</strong> <span id="sessionName">—</span>
           <p id="sessionRole" class="hint">—</p>
         </div>
         <div>
@@ -157,6 +158,7 @@
       authToken=null;
       currentUser=null;
       document.getElementById("loginPassword").value="";
+      document.getElementById("authMessage").textContent="";
       document.getElementById("sessionSummary").textContent="ورود انجام نشده است.";
       document.getElementById("sessionName").textContent="—";
       document.getElementById("sessionRole").textContent="—";
@@ -179,6 +181,7 @@
       const raw=await response.text();
       let payload;
       try{payload=raw?JSON.parse(raw):null}catch{payload={detail:"پاسخ سرور JSON معتبر نبود."}}
+      if(response.status===401&&authToken&&!publicRequest) clearSession();
       if(!response.ok){
         const detail=typeof payload?.detail==="string"?payload.detail:"درخواست انجام نشد.";
         throw new Error("HTTP "+response.status+" — "+detail);
@@ -190,7 +193,12 @@
       button.disabled=true;
       const previous=button.textContent;
       button.textContent="در حال اجرا…";
-      try{await operation()}catch(error){show("خطا: "+(error instanceof Error?error.message:"خطای نامشخص"))}
+      try{await operation()}catch(error){
+        const message="خطا: "+(error instanceof Error?error.message:"خطای نامشخص");
+        if(!document.getElementById("loginPanel").hidden){
+          document.getElementById("authMessage").textContent=message;
+        }else{show(message)}
+      }
       finally{button.disabled=false;button.textContent=previous}
     }
 
@@ -246,6 +254,7 @@
         const result=await requestJson("/auth/login",{method:"POST",publicRequest:true,body:JSON.stringify({email,password})});
         await establishSession(result.access_token);
         document.getElementById("loginPassword").value="";
+        document.getElementById("authMessage").textContent="";
         show("ورود موفق بود. ابتدا وضعیت محیط را بررسی و سپس سناریوی پژوهشی را اجرا کنید.");
       });
     });
@@ -264,19 +273,23 @@
       const patient_id=document.getElementById("patientId").value.trim();
       if(!validId(patient_id)){show("شناسه نامعتبر است؛ فقط حروف انگلیسی، عدد، _ و - و حداکثر ۶۴ کاراکتر.");return}
 
-      const antigen_expression=ANTIGENS.map(antigen=>{
-        const field=document.querySelector('[data-antigen="'+antigen+'"]');
-        const value=Number(field.value);
-        if(field.value.trim()===""||!Number.isFinite(value)||value<0||value>100) throw new Error("برای هر هشت آنتی‌ژن باید مقدار اندازه‌گیری‌شده بین صفر تا صد وارد شود.");
-        return {antigen,expression_pct:value};
-      });
-      const hlaA=document.getElementById("hla_a");
-      const hlaDrb=document.getElementById("hla_drb");
-      const hlaValues=[hlaA,hlaDrb].map(field=>{
-        const value=Number(field.value);
-        if(field.value.trim()===""||!Number.isInteger(value)||value<0||value>2) throw new Error("هر دو مقدار HLA باید عدد صحیح بین صفر و دو باشند.");
-        return value;
-      });
+      let antigen_expression;
+      let hlaValues;
+      try{
+        antigen_expression=ANTIGENS.map(antigen=>{
+          const field=document.querySelector('[data-antigen="'+antigen+'"]');
+          const value=Number(field.value);
+          if(field.value.trim()===""||!Number.isFinite(value)||value<0||value>100) throw new Error("برای هر هشت آنتی‌ژن باید مقدار اندازه‌گیری‌شده بین صفر تا صد وارد شود.");
+          return {antigen,expression_pct:value};
+        });
+        const hlaA=document.getElementById("hla_a");
+        const hlaDrb=document.getElementById("hla_drb");
+        hlaValues=[hlaA,hlaDrb].map(field=>{
+          const value=Number(field.value);
+          if(field.value.trim()===""||!Number.isInteger(value)||value<0||value>2) throw new Error("هر دو مقدار HLA باید عدد صحیح بین صفر و دو باشند.");
+          return value;
+        });
+      }catch(error){show(error instanceof Error?error.message:"ورودی پروفایل نامعتبر است.");return}
       const payload={
         patient_id,
         hla_profile:[
