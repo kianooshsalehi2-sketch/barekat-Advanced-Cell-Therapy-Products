@@ -93,7 +93,7 @@ class HttpRangeFile(io.RawIOBase):
                 "Range": f"bytes={start}-{end}",
             },
         )
-        with urllib.request.urlopen(request, timeout=90) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             if getattr(response, "status", 200) != 206:
                 raise RuntimeError(
                     "HTTP Range unsupported; full H5AD download was not attempted."

@@ -41,8 +41,10 @@ ZENODO_LINKED_WORKFLOW_FILES = (
 REPORT_TITLE = "Priority P0-02 — ImmunoCAR Atlas and Open CAR-T single-cell atlas screening"
 MAX_PAGE_BYTES = 5 * 1024 * 1024
 MAX_METADATA_BYTES = 25 * 1024 * 1024
-MAX_ATLAS_PAGES = 20
-MAX_JS_ASSETS = 12
+MAX_ATLAS_PAGES = 14
+MAX_JS_ASSETS = 8
+MAX_API_ENDPOINTS = 8
+HTTP_TIMEOUT_SECONDS = 30
 MAX_TABLE_ROWS = 100_000
 USER_AGENT = "CellForge-ImmunoCAR-Atlas-Screening/1.0 (+research metadata screening)"
 METADATA_EXTENSIONS = (
@@ -93,7 +95,7 @@ def request_bytes(url: str, max_bytes: int, method: str = "GET") -> tuple[bytes,
         method=method,
     )
     started = time.monotonic()
-    with urllib.request.urlopen(request, timeout=60) as response:
+    with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as response:
         final_url = response.geturl()
         headers = dict(response.headers.items())
         declared = headers.get("Content-Length")
@@ -882,7 +884,7 @@ def discover_immunocar_resources() -> dict[str, Any]:
             if (
                 is_same_origin(target, IMMUNOCAR_URL)
                 and target not in js_assets
-                and len(js_assets) < 30
+                and len(js_assets) < MAX_JS_ASSETS
             ):
                 js_assets.append(target)
 
@@ -908,7 +910,7 @@ def discover_immunocar_resources() -> dict[str, Any]:
 
     # Fetch only public, same-origin API references, bounded to 5 MB per response.
     # An endpoint requiring an unsupported POST/session parameter is recorded as inaccessible.
-    for ref in sorted(api_candidates):
+    for ref in sorted(api_candidates)[:MAX_API_ENDPOINTS]:
         if ref in visited:
             continue
         try:
