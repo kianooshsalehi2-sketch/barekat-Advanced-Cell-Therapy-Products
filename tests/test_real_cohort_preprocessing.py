@@ -16,6 +16,7 @@ from scripts.real_data_intake.preprocess import (
     log1p_cpm,
     process_gse267097,
     process_gse267097_if_available,
+    process_gse248835,
     process_gse325315,
     stratified_patient_splits,
     validate_gse267097_pretreatment_sample,
@@ -297,3 +298,50 @@ def test_optional_scrna_archive_is_reported_as_partial_not_a_pipeline_crash(tmp_
     assert result["metadata_present"] is True
     assert result["raw_archive_present"] is False
     assert result["model_ready"] is False
+
+
+
+def test_gse248835_preserves_normalized_values_and_splits_labeled_axi_cel_only(tmp_path: Path) -> None:
+    matrix = tmp_path / "data/raw/GSE248835/GSE248835_Normalized_data.csv.gz"
+    matrix.parent.mkdir(parents=True)
+    with gzip.open(matrix, "wt", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["", "P1_01", "P2_02", "P3_03", "P4_04", "P5_05", "P6_06"])
+        writer.writerow(["gene_a", "10.5", "20.25", "30.75", "40.0", "50.0", "60.0"])
+        writer.writerow(["gene_b", "1.1", "2.2", "3.3", "4.4", "5.5", "6.6"])
+
+    crosswalk_path = tmp_path / "data/processed/GSE248835/patient_outcome_crosswalk.csv"
+    crosswalk_path.parent.mkdir(parents=True)
+    fields = [
+        "patient_id_pseudonym", "geo_sample_id", "matrix_sample_column",
+        "treatment_arm", "endpoint_label_axi_cel", "eligible_for_axi_cel_response_analysis",
+    ]
+    rows = [
+        {"patient_id_pseudonym": "A1", "geo_sample_id": "GSM1", "matrix_sample_column": "P1_01", "treatment_arm": "Axicabtagene Ciloleucel", "endpoint_label_axi_cel": "sustained_response", "eligible_for_axi_cel_response_analysis": "true"},
+        {"patient_id_pseudonym": "A2", "geo_sample_id": "GSM2", "matrix_sample_column": "P2_02", "treatment_arm": "Axicabtagene Ciloleucel", "endpoint_label_axi_cel": "sustained_response", "eligible_for_axi_cel_response_analysis": "true"},
+        {"patient_id_pseudonym": "A3", "geo_sample_id": "GSM3", "matrix_sample_column": "P3_03", "treatment_arm": "Axicabtagene Ciloleucel", "endpoint_label_axi_cel": "treatment_failure", "eligible_for_axi_cel_response_analysis": "true"},
+        {"patient_id_pseudonym": "A4", "geo_sample_id": "GSM4", "matrix_sample_column": "P4_04", "treatment_arm": "Axicabtagene Ciloleucel", "endpoint_label_axi_cel": "treatment_failure", "eligible_for_axi_cel_response_analysis": "true"},
+        {"patient_id_pseudonym": "A5", "geo_sample_id": "GSM5", "matrix_sample_column": "P5_05", "treatment_arm": "Axicabtagene Ciloleucel", "endpoint_label_axi_cel": "unclassified", "eligible_for_axi_cel_response_analysis": "false"},
+        {"patient_id_pseudonym": "S1", "geo_sample_id": "GSM6", "matrix_sample_column": "P6_06", "treatment_arm": "Standard of Care Chemotherapy", "endpoint_label_axi_cel": "not_applicable_soc_comparator", "eligible_for_axi_cel_response_analysis": "false"},
+    ]
+    with crosswalk_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    result = process_gse248835(tmp_path, tmp_path / "processed")
+
+    assert result["status"] == "PASS"
+    assert result["eligible_axi_cel_patient_count"] == 4
+    assert result["excluded_soc_comparator_count"] == 1
+    assert result["excluded_unclassified_axi_cel_count"] == 1
+    assert result["feature_count"] == 2
+    assert result["split_report"]["all_patients_assigned_once"] is True
+
+    output = tmp_path / "processed/GSE248835/axi_cel_labeled_normalized_expression.csv.gz"
+    out_header, out_rows = read_gzip_csv(output, ",")
+    assert out_header[:4] == ["patient_id_pseudonym", "response_label", "geo_sample_id", "matrix_sample_column"]
+    assert {row[0] for row in out_rows} == {"A1", "A2", "A3", "A4"}
+    # Source-normalized numeric values are preserved exactly as strings, without extra scaling.
+    assert out_rows[0][4:] == ["10.5", "1.1"]
+    assert out_rows[0][1] == "R"
