@@ -80,7 +80,9 @@ def train_model_task(csv_path: str = "data/raw/synthetic_patients.csv") -> dict:
 
 
 @celery_app.task(name="barekat_cell_therapy.batch_simulate")
-def batch_simulate_task(job_id: str, patient_ids: list[str]) -> dict:
+def batch_simulate_task(
+    job_id: str, patient_ids: list[str], actor_id: str | None = None
+) -> dict:
     try:
         parsed_job_id = uuid.UUID(job_id)
     except (AttributeError, TypeError, ValueError):
@@ -103,44 +105,81 @@ def batch_simulate_task(job_id: str, patient_ids: list[str]) -> dict:
         )
         if job is None:
             raise ValueError("Batch job was not found")
-        if job.job_type != "simulate" or job.total_items != len(validated_ids):
-            raise ValueError("Batch job metadata does not match the submitted task")
-        # Celery may redeliver messages. Do not duplicate work for completed, failed,
-        # or already-running jobs.
+        stored_ids = json.loads(job.patient_ids_json or "[]")
+        if (
+            stored_ids != validated_ids
+            or job.owner_user_id != actor_id
+            or job.job_type != "simulate"
+            or job.total_items != len(validated_ids)
+        ):
+            raise PermissionError("Batch task scope does not match its authorized job")
         if job.status != "pending":
-            return {"job_id": job.job_id, "status": job.status, "completed": job.completed_items}
+            return {
+                "job_id": job.job_id,
+                "status": job.status,
+                "completed": job.completed_items,
+            }
+
+        from barekat_cell_therapy.models.user import User
+        from barekat_cell_therapy.services.patient_access import require_patient_access
+
+        actor = None
+        if actor_id is not None:
+            actor = db.query(User).filter(
+                User.user_id == actor_id, User.is_active.is_(True)
+            ).first()
+            if actor is None:
+                raise PermissionError("Batch task owner is unavailable")
+        elif get_settings().auth_required:
+            raise PermissionError("Authenticated batch job owner is required")
+
+        for patient_id in validated_ids:
+            require_patient_access(db, actor, patient_id, "manage")
 
         job.status = "running"
+        write_audit(
+            db, "batch_job.started", "batch_job", job_id,
+            actor_id=actor_id, detail={"count": len(validated_ids)}, commit=False,
+        )
         db.commit()
 
         results = []
-        for pid in validated_ids:
-            design = create_car_design(db, CarDesignRequest(patient_id=pid))
-            sim = run_simulation(
-                db,
-                SimulationRequest(patient_id=pid, design_id=design.design_id),
+        for patient_id in validated_ids:
+            require_patient_access(db, actor, patient_id, "manage")
+            design = create_car_design(
+                db, CarDesignRequest(patient_id=patient_id), actor_id=actor_id
             )
-            results.append(sim.model_dump(mode="json"))
+            simulation = run_simulation(
+                db,
+                SimulationRequest(patient_id=patient_id, design_id=design.design_id),
+                actor_id=actor_id,
+            )
+            results.append(simulation.model_dump(mode="json"))
             job.completed_items = len(results)
             db.commit()
 
         job.status = "completed"
         job.results_json = json.dumps(results)
         job.completed_at = datetime.now(timezone.utc)
+        write_audit(
+            db, "batch_job.completed", "batch_job", job_id,
+            actor_id=actor_id, detail={"count": len(results)}, commit=False,
+        )
         db.commit()
         return {"job_id": job_id, "completed": len(results)}
     except Exception:
+        db.rollback()
         if job is not None:
             try:
                 job.status = "failed"
-                # Never persist arbitrary exception text, which may contain PHI,
-                # credentials, filesystem paths, or database details.
                 job.results_json = json.dumps({"error": "Batch simulation failed"})
+                write_audit(
+                    db, "batch_job.failed", "batch_job", job_id,
+                    actor_id=actor_id, commit=False,
+                )
                 db.commit()
             except Exception:
                 db.rollback()
-        # Avoid storing the original exception text in Celery result records
-        # or worker failure logs; details stay out of externally visible task errors.
         raise RuntimeError("Batch simulation failed") from None
     finally:
         db.close()
