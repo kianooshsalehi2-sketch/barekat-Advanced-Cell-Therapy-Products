@@ -1,5 +1,6 @@
 """Audit event logging with conservative structured-detail redaction."""
 from __future__ import annotations
+import hashlib
 import json
 import re
 from sqlalchemy.orm import Session
@@ -39,6 +40,15 @@ def _safe_detail(detail: dict | None) -> dict:
         safe["status"] = status
     return safe
 
+def _safe_resource_id(resource_type: str, resource_id: str | None) -> str | None:
+    """Hash patient references so audit rows never retain the raw patient token."""
+    if resource_id is None:
+        return None
+    if resource_type == "patient":
+        return hashlib.sha256(resource_id.encode("utf-8")).hexdigest()
+    return resource_id
+
+
 def write_audit(
     db: Session,
     action: str,
@@ -56,7 +66,7 @@ def write_audit(
         actor_id=actor_id,
         action=action,
         resource_type=resource_type,
-        resource_id=resource_id,
+        resource_id=_safe_resource_id(resource_type, resource_id),
         detail_json=json.dumps(_safe_detail(detail), ensure_ascii=False),
     ))
     if commit:
