@@ -1968,6 +1968,14 @@ def format_list(values: list[str]) -> str:
     return ", ".join(f"`{value}`" for value in values) if values else "Not observed in screened metadata"
 
 
+def format_field_examples(values_by_field: dict[str, list[str]]) -> str:
+    pieces = []
+    for field, values in values_by_field.items():
+        compact_values = [str(value).replace("|", "/") for value in values[:8]]
+        pieces.append(f"{field}: {', '.join(compact_values) if compact_values else 'no non-missing values'}")
+    return "; ".join(pieces) if pieces else "Not observed in screened metadata"
+
+
 def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) -> list[str]:
     lines = [
         f"### {source['name']}",
@@ -2158,8 +2166,8 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
                 "",
                 "**Qualitative tumor-antigen / relapse-phenotype annotations (not quantitative antigen assays)**",
                 "",
-                "| Study table | Qualitative fields | Antigen labels in field values | Assessment/context fields |",
-                "|---|---|---|---|",
+                "| Study table | Qualitative fields | Antigen labels in field values | Observed value categories | Assessment/context fields and values |",
+                "|---|---|---|---|---|",
             ])
             for table in qualitative_tables:
                 qualitative = table["qualitative_tumor_antigen_assessment"]
@@ -2170,6 +2178,7 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
                 lines.append(
                     f"| {table['table_name']} | {format_list(qualitative.get('fields', []))} | "
                     f"{format_list(labels)} | "
+                    f"{format_field_examples(qualitative.get('value_examples', {}))} | "
                     f"{format_list(qualitative.get('assessment_method_or_context_fields', []))} |"
                 )
             lines.extend([
