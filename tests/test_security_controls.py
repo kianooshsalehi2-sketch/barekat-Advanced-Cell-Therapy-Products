@@ -1224,3 +1224,37 @@ def test_logout_increments_token_version_and_audits(monkeypatch):
     assert user.token_version == 5
     assert db.commits == 1
     assert db.added == [user]
+
+def test_production_requires_workload_identity_and_compliance_worm_audit():
+    values = _valid_production_settings_values()
+
+    with pytest.raises(ValueError, match="S3_USE_IAM_ROLE"):
+        Settings(**{**values, "s3_use_iam_role": False})
+
+    with pytest.raises(ValueError, match="AUDIT_WORM_ENABLED"):
+        Settings(**{**values, "audit_worm_enabled": False})
+
+    with pytest.raises(ValueError, match="AUDIT_WORM_KMS_KEY_ID"):
+        Settings(**{**values, "audit_worm_kms_key_id": ""})
+
+    with pytest.raises(ValueError, match="AUDIT_WORM_HMAC_KEY"):
+        Settings(**{**values, "audit_worm_hmac_key": "x" * 48})
+
+    with pytest.raises(ValueError, match="AUDIT_WORM_RETENTION_DAYS"):
+        Settings(**{**values, "audit_worm_retention_days": 30})
+
+
+def test_production_rejects_static_aws_credential_environment_variables(monkeypatch):
+    values = _valid_production_settings_values()
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "static-access-key-must-not-be-used")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "static-secret-key-must-not-be-used")
+
+    with pytest.raises(ValueError, match="Static AWS credential environment variables"):
+        Settings(**values)
+
+
+def test_production_rejects_mismatched_worm_region_and_kms_key():
+    values = _valid_production_settings_values()
+    values["audit_worm_region"] = "us-east-1"
+    with pytest.raises(ValueError, match="AUDIT_WORM_KMS_KEY_ID"):
+        Settings(**values)
