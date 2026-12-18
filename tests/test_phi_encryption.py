@@ -507,11 +507,10 @@ def test_local_storage_rejects_symlink_escape_and_symlink_leaf(tmp_path, monkeyp
 def _fake_kms_client(key_arn: str):
     class FakeKMS:
         def __init__(self):
-            self.data_key = bytes(range(32))
-            self.wrapped_key = b"wrapped-test-dek"
-            self.last_context = None
+            self.keys = {}
             self.generate_calls = 0
             self.decrypt_calls = 0
+            self.last_context = None
 
         def describe_key(self, KeyId):
             assert KeyId == key_arn
@@ -534,21 +533,30 @@ def _fake_kms_client(key_arn: str):
             assert KeySpec == "AES_256"
             assert EncryptionContext["application"] == "CellForge"
             assert "context_sha256" in EncryptionContext
-            self.last_context = EncryptionContext
+            assert len(EncryptionContext) == 3
             self.generate_calls += 1
+            counter = self.generate_calls
+            # Return a fresh deterministic 256-bit DEK per request so tests
+            # verify envelope-level key uniqueness without depending on AWS.
+            plaintext_key = bytes((index + counter) % 256 for index in range(32))
+            wrapped_key = f"wrapped-test-dek-{counter}".encode("ascii")
+            self.keys[wrapped_key] = (plaintext_key, dict(EncryptionContext))
+            self.last_context = dict(EncryptionContext)
             return {
-                "Plaintext": self.data_key,
-                "CiphertextBlob": self.wrapped_key,
+                "Plaintext": plaintext_key,
+                "CiphertextBlob": wrapped_key,
                 "KeyId": key_arn,
             }
 
         def decrypt(self, KeyId, CiphertextBlob, EncryptionContext):
             assert KeyId == key_arn
-            assert CiphertextBlob == self.wrapped_key
-            if EncryptionContext != self.last_context:
+            if CiphertextBlob not in self.keys:
+                raise ValueError("Unknown wrapped data key")
+            plaintext_key, expected_context = self.keys[CiphertextBlob]
+            if EncryptionContext != expected_context:
                 raise ValueError("KMS encryption context mismatch")
             self.decrypt_calls += 1
-            return {"Plaintext": self.data_key}
+            return {"Plaintext": plaintext_key}
 
     return FakeKMS()
 
@@ -567,23 +575,52 @@ def _kms_settings(key_arn: str, **overrides):
     return SimpleNamespace(**values)
 
 
-def test_kms_envelope_encrypts_with_per_value_dek_and_authenticates_context(monkeypatch):
+def test_kms_envelope_encrypts_with_unique_per_value_deks_and_context_binding(monkeypatch):
     key_arn = "arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab"
     cfg = _kms_settings(key_arn)
     fake_kms = _fake_kms_client(key_arn)
     monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
     monkeypatch.setattr(encryption.boto3, "client", lambda service, **kwargs: fake_kms)
 
-    envelope = encrypt_text("sensitive patient payload", "patients.hla_profile_json")
-    assert envelope.startswith("cfenc:kms:v1:")
-    assert "sensitive patient payload" not in envelope
-    assert "patients.hla_profile_json" not in envelope
-    assert decrypt_text(envelope, "patients.hla_profile_json") == "sensitive patient payload"
-    assert fake_kms.generate_calls == 1
-    assert fake_kms.decrypt_calls == 1
+    context = "patients.hla_profile_json"
+    envelope_a = encrypt_text("sensitive patient payload", context)
+    envelope_b = encrypt_text("sensitive patient payload", context)
+    assert envelope_a.startswith("cfenc:kms:v1:")
+    assert "sensitive patient payload" not in envelope_a
+    assert context not in envelope_a
+    # The wrapped DEK field is unique for each GenerateDataKey call.
+    assert envelope_a.split(":")[5] != envelope_b.split(":")[5]
+    assert decrypt_text(envelope_a, context) == "sensitive patient payload"
+    assert decrypt_text(envelope_b, context) == "sensitive patient payload"
+    assert fake_kms.generate_calls == 2
+    assert fake_kms.decrypt_calls == 2
+    assert context not in str(fake_kms.last_context)
 
     with pytest.raises(EncryptedValueError):
-        decrypt_text(envelope, "patients.antigen_expression_json")
+        decrypt_text(envelope_a, "patients.antigen_expression_json")
+
+
+def test_kms_generation_failure_fails_closed_without_static_fallback(monkeypatch):
+    key_arn = "arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab"
+    cfg = _kms_settings(
+        key_arn,
+        phi_encryption_keys_json=json.dumps({
+            "fallback-key": base64.b64encode(bytes(range(32))).decode("ascii")
+        }),
+        phi_encryption_active_key_id="fallback-key",
+    )
+    fake_kms = _fake_kms_client(key_arn)
+
+    def deny_generate_data_key(**kwargs):
+        raise PermissionError("KMS GenerateDataKey denied")
+
+    fake_kms.generate_data_key = deny_generate_data_key
+    monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
+    monkeypatch.setattr(encryption.boto3, "client", lambda service, **kwargs: fake_kms)
+
+    with pytest.raises(EncryptionConfigurationError, match="AWS KMS data-key generation failed"):
+        encrypt_text("must-not-fall-back-to-static", "patients.hla_profile_json")
+    assert fake_kms.decrypt_calls == 0
 
 
 def test_kms_startup_validation_checks_customer_key_rotation_and_permissions(monkeypatch):
