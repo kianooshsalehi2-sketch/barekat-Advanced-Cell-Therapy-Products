@@ -285,7 +285,7 @@ class Settings(BaseSettings):
                     raise ValueError("AUDIT_WORM_ENABLED must be true in production")
                 if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", self.audit_worm_bucket):
                     raise ValueError("AUDIT_WORM_BUCKET must be a valid lowercase S3 bucket name")
-                if not re.fullmatch(r"[a-z]{2}(?:-gov)?-[a-z]+-\\d", self.audit_worm_region):
+                if not re.fullmatch(r"[a-z]{2}(?:-gov)?-[a-z]+-\d", self.audit_worm_region):
                     raise ValueError("AUDIT_WORM_REGION must be a valid AWS region")
                 audit_kms_match = re.fullmatch(
                     r"arn:[A-Za-z0-9-]+:kms:([a-z0-9-]+):[0-9]{12}:key/[A-Za-z0-9-]+",
