@@ -74,6 +74,8 @@ function clearSession() {
   if (byId("patientId")) byId("patientId").value = "";
   if (byId("planPatient")) byId("planPatient").value = "";
   setText("authMessage", "");
+  if (byId("readProfileId")) byId("readProfileId").value = "";
+  if (byId("profileReadOutput")) byId("profileReadOutput").textContent = "پروفایلی بارگذاری نشده است.";
   setText("sessionSummary", "ورود انجام نشده است.");
   setText("sessionName", "—");
   setText("sessionRole", "—");
@@ -82,6 +84,7 @@ function clearSession() {
   [
     "sessionPanel",
     "operationStatusPanel",
+    "profileReadPanel",
     "environmentPanel",
     "profilePanel",
     "planPanel",
@@ -307,6 +310,7 @@ async function establishSession(token) {
   const caps = roleCapabilities(currentUser);
   setVisible("loginPanel", false);
   setVisible("sessionPanel", true);
+  setVisible("profileReadPanel", true);
   setVisible("environmentPanel", caps.canManageProfiles);
   setVisible("profilePanel", caps.canManageProfiles);
   setVisible("planPanel", caps.canUseResearch);
@@ -335,6 +339,24 @@ async function establishSession(token) {
   await loadEnvironmentSummary(caps.canUseResearch);
   if (caps.canAdminister) await loadAdminUsers();
 }
+
+byId("readProfileForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const button = byId("readProfileButton");
+  const patientId = byId("readProfileId").value.trim();
+  if (!validPatientId(patientId)) {
+    showMessage("شناسه پروفایل معتبر نیست؛ قالب مجاز CFP_ به همراه ۳۲ رقم هگزادسیمال کوچک است.");
+    return;
+  }
+  withBusy(button, async () => {
+    const profile = await requestJson(
+      "/patients/" + encodeURIComponent(patientId),
+      { method: "GET" }
+    );
+    byId("profileReadOutput").textContent = JSON.stringify(profile, null, 2);
+    showMessage("پروفایل مجاز با موفقیت بارگذاری شد: " + patientId);
+  });
+});
 
 byId("loginForm").addEventListener("submit", (event) => {
   event.preventDefault();
