@@ -76,7 +76,7 @@ def main() -> None:
     )
     evil = client.post(f"{P}/auth/login", json={"email": "evil@trl5.test", "password": PW}).json()
 
-    pl = _patient_payload(rng, "RBAC_1")
+    pl = _patient_payload(rng, "CFP_00000000000000000000000000000001")
     hc, hv, hs = _hdr(clin["access_token"]), _hdr(evil["access_token"]), _hdr(sci["access_token"])
     ha = _hdr(admin["access_token"])
     bad_antigen = {
@@ -91,28 +91,28 @@ def main() -> None:
         "clinician_can_write": client.post(f"{P}/patients/", json=pl, headers=hc).status_code
         == 201,
         "viewer_cannot_read_patient_profile": client.get(
-            f"{P}/patients/RBAC_1", headers=hv
+            f"{P}/patients/CFP_00000000000000000000000000000001", headers=hv
         ).status_code
         == 404,
         "clinician_can_read_patient_profile": client.get(
-            f"{P}/patients/RBAC_1", headers=hc
+            f"{P}/patients/CFP_00000000000000000000000000000001", headers=hc
         ).status_code
         == 200,
         "clinician_blocked_from_audit": client.get(f"{P}/audit/", headers=hc).status_code == 403,
         "scientist_blocked_from_audit": client.get(f"{P}/audit/", headers=hs).status_code == 403,
         "admin_reads_audit": client.get(f"{P}/audit/", headers=ha).status_code == 200,
         "bad_token_rejected": client.get(
-            f"{P}/patients/RBAC_1", headers=_hdr("garbage")
+            f"{P}/patients/CFP_00000000000000000000000000000001", headers=_hdr("garbage")
         ).status_code
         == 401,
         "duplicate_patient_409": client.post(f"{P}/patients/", json=pl, headers=hc).status_code
         == 409,
         "unknown_patient_404": client.post(
-            f"{P}/therapy/plan", json={"patient_id": "NOPE"}, headers=hs
+            f"{P}/therapy/plan", json={"patient_id": "CFP_ffffffffffffffffffffffffffffffff"}, headers=hs
         ).status_code
         == 404,
         "clinician_blocked_from_research_workflow": client.post(
-            f"{P}/therapy/plan", json={"patient_id": "RBAC_1"}, headers=hc
+            f"{P}/therapy/plan", json={"patient_id": "CFP_00000000000000000000000000000001"}, headers=hc
         ).status_code
         == 403,
         "clinician_blocked_from_design_read": client.get(
@@ -144,7 +144,7 @@ def main() -> None:
     # Patient ownership is not implied by a platform role. The admin explicitly
     # grants the scientist manage access before model-dependent research tasks.
     rbac_grant = client.post(
-        f"{P}/patients/RBAC_1/access",
+        f"{P}/patients/CFP_00000000000000000000000000000001/access",
         json={"user_id": sci["user_id"], "permission": "manage"},
         headers=ha,
     )
@@ -153,7 +153,7 @@ def main() -> None:
     n = 30
     lat, ok, ml = [], 0, 0
     for i in range(n):
-        pid = f"VAL_{i:03d}"
+        pid = f"CFP_{i:032x}"
         created = client.post(f"{P}/patients/", json=_patient_payload(rng, pid), headers=hc)
         # Provision the synthetic performance fixture through the same grant service
         # rather than consuming the per-IP HTTP rate budget with 30 extra admin calls.
@@ -176,7 +176,7 @@ def main() -> None:
             ml += sim["inference_source"] == "ml_model_research_only"
 
     def concurrent_plan(i):
-        r = client.post(f"{P}/therapy/plan", json={"patient_id": f"VAL_{i % n:03d}"}, headers=hs)
+        r = client.post(f"{P}/therapy/plan", json={"patient_id": f"CFP_{i % n:032x}"}, headers=hs)
         return r.status_code == 201
 
     with ThreadPoolExecutor(8) as ex:
