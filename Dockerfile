@@ -16,6 +16,12 @@ RUN pip install --no-cache-dir --prefix=/install .
 # Minimal runtime stage: no compiler, headers, pip cache or development extras.
 FROM python:3.12-slim
 
+# Upgrade the final runtime OS layer too. Updating only the builder stage would
+# leave inherited Debian/glibc/OpenSSL packages vulnerable in the shipped image.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get dist-clean
+
 WORKDIR /app
 
 COPY --from=builder /install /usr/local
