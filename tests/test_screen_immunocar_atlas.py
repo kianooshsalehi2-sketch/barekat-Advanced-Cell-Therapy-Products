@@ -142,3 +142,17 @@ def test_baseline_timepoint_is_detected_separately_from_toxicity_onset() -> None
     })
     assert table["endpoints"]["timepoint_fields"] == ["baseline_visit"]
     assert table["endpoints"]["timing_fields"] == []
+
+def test_documentation_words_do_not_become_hla_or_response_endpoints() -> None:
+    table = classify_table({
+        "table_name": "help_table.csv",
+        "source_url": "https://example.invalid/help_table.csv",
+        "columns": ["Harmonisation Step", "Core Purpose", "This Module (Cross-Study)"],
+        "rows": [{
+            "Harmonisation Step": "Standardised Broad classification",
+            "Core Purpose": "Descriptive trajectory",
+            "This Module (Cross-Study)": "Response across studies",
+        }],
+    })
+    assert table["hla"]["fields"] == []
+    assert table["endpoints"]["response_fields"] == []

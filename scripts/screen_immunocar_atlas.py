@@ -448,7 +448,7 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
 
     hla_fields = [
         column for column, norm in normalized_columns.items()
-        if "hla" in norm or re.search(r"(^|[^a-z])h[la]", column.lower())
+        if "hla" in norm
     ]
     hla_context = " ".join(
         value
@@ -474,12 +474,18 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
         or norm in {"cartarget", "cartargets", "targetantigen"}
     ]
     endpoint_terms = (
-        "response", "orr", "remission", "bestresponse", "pfs", "os",
-        "survival", "recist", "lugano", "responder", "nonresponder",
+        "response", "bestresponse", "overallresponse", "responsecategory",
+        "responder", "nonresponder", "remission", "progressionfree",
+        "eventfree", "overallsurvival", "diseasesurvival", "objectiveresponse",
+        "orr", "recist", "lugano",
     )
     response_fields = [
         column for column, norm in normalized_columns.items()
-        if any(term in norm for term in endpoint_terms)
+        if (
+            any(term in norm for term in endpoint_terms)
+            or norm in {"os", "pfs"}
+            or norm.startswith(("osstatus", "ostime", "pfsstatus", "pfstime"))
+        )
         and not any(term in norm for term in ("crs", "icans", "neurotoxicity"))
     ]
     toxicity_fields = [
