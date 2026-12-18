@@ -321,3 +321,18 @@ def test_console_css_has_formal_persian_font_fallback_and_accessible_responsive_
     assert "prefers-reduced-motion:reduce" in css
     assert "--focus-ring" in css
     assert "min-height:44px" in css
+
+
+
+def test_console_uses_self_hosted_vazirmatn_with_license_and_same_origin_csp():
+    font = CONSOLE.parent / "fonts" / "Vazirmatn[wght].woff2"
+    license_file = CONSOLE.parent / "fonts" / "OFL.txt"
+    css = (CONSOLE.parent / "research-console.css").read_text(encoding="utf-8")
+    middleware = (
+        Path(__file__).resolve().parents[1]
+        / "src" / "barekat_cell_therapy" / "api" / "middleware.py"
+    ).read_text(encoding="utf-8")
+    assert font.is_file() and font.stat().st_size > 50_000
+    assert license_file.is_file() and "SIL OPEN FONT LICENSE" in license_file.read_text(encoding="utf-8")
+    assert 'src:url("/dashboard/fonts/Vazirmatn[wght].woff2") format("woff2")' in css
+    assert "font-src 'self'" in middleware
