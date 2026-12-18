@@ -216,8 +216,11 @@ def _decode_h5_column(
                 categories = category_node[:]
             if len(categories) > MAX_CATEGORIES:
                 raise RuntimeError(f"Category cardinality for {field} exceeded the safety limit.")
+            limit_text = normalize(field) not in {
+                "normpatientname", "patientid", "subjectid"
+            }
             categories_cache[field] = [
-                clean_text(value) for value in categories
+                clean_text(value, limit=limit_text) for value in categories
             ]
         categories = categories_cache[field]
         return [
