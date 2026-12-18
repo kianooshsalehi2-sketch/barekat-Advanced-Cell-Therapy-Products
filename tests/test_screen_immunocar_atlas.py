@@ -356,6 +356,41 @@ def test_baseline_timepoint_is_detected_separately_from_toxicity_onset() -> None
     assert table["endpoints"]["timepoint_fields"] == ["baseline_visit"]
     assert table["endpoints"]["timing_fields"] == []
 
+def test_response_months_are_not_response_assessment_day_or_date() -> None:
+    table = classify_table({
+        "table_name": "clinical_features.html",
+        "source_url": "https://example.invalid/clinical_features.html",
+        "columns": [
+            "Patient ID", "Sample ID", "Broad Response",
+            "Broad ResponseTime (M)", "Granular ResponseTime (M)",
+        ],
+        "rows": [{
+            "Patient ID": "P1",
+            "Sample ID": "S1",
+            "Broad Response": "R",
+            "Broad ResponseTime (M)": "6",
+            "Granular ResponseTime (M)": "6",
+        }],
+    })
+    assert table["endpoints"]["response_assessment_time_fields"] == []
+
+
+def test_explicit_response_assessment_day_is_detected() -> None:
+    table = classify_table({
+        "table_name": "clinical_features.html",
+        "source_url": "https://example.invalid/clinical_features.html",
+        "columns": ["patient_id", "best_response", "Response_Assessment_Day"],
+        "rows": [{
+            "patient_id": "P1",
+            "best_response": "CR",
+            "Response_Assessment_Day": "90",
+        }],
+    })
+    assert table["endpoints"]["response_assessment_time_fields"] == [
+        "Response_Assessment_Day"
+    ]
+
+
 def test_response_assessment_months_are_not_toxicity_onset_or_followup() -> None:
     table = classify_table({
         "table_name": "clinical_features.html",
