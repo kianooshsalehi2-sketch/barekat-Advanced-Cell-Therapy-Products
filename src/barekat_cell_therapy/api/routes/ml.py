@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.ml.evaluation import evaluate_response_model
 from barekat_cell_therapy.ml.governance import model_governance
@@ -41,12 +42,12 @@ def evaluate(
     _: User | None = Depends(require_role("scientist")),
 ) -> EvaluationResponse:
     """Evaluate only bounded CSV datasets explicitly stored beneath data/raw."""
-    data_root = (Path.cwd() / "data" / "raw").resolve()
+    data_root = (Path(get_settings().data_root).resolve() / "raw").resolve()
     requested = Path(csv_path) if csv_path else Path("synthetic_patients.csv")
     if requested.is_absolute():
         path = requested.resolve()
     elif requested.parts[:2] == ("data", "raw"):
-        path = (Path.cwd() / requested).resolve()
+        path = (Path(get_settings().data_root).resolve().parent / requested).resolve()
     else:
         path = (data_root / requested).resolve()
     try:
