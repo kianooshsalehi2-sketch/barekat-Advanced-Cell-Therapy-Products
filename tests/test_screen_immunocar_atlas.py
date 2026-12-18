@@ -127,3 +127,18 @@ def test_fields_from_separate_tables_are_not_pooled_into_compatibility() -> None
     assert v2["all_required_fields_observed_together_in_one_patient_table"] is None
     assert v2["v2_status"] == "INCOMPLETE_ON_AVAILABLE_METADATA"
     assert toxicity["all_toxicity_fields_observed_together_in_one_patient_table"] is True
+
+def test_baseline_timepoint_is_detected_separately_from_toxicity_onset() -> None:
+    table = classify_table({
+        "table_name": "patient_metadata.csv",
+        "source_url": "https://example.invalid/patient_metadata.csv",
+        "columns": ["patient_id", "baseline_visit", "CAR_product", "best_response"],
+        "rows": [{
+            "patient_id": "P1",
+            "baseline_visit": "pre-infusion",
+            "CAR_product": "axi-cel",
+            "best_response": "CR",
+        }],
+    })
+    assert table["endpoints"]["timepoint_fields"] == ["baseline_visit"]
+    assert table["endpoints"]["timing_fields"] == []

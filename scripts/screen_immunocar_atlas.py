@@ -201,8 +201,16 @@ def safe_filename(url: str, fallback: str) -> str:
 
 
 def decode_tabular_bytes(payload: bytes, filename: str) -> bytes:
-    if filename.lower().endswith(".gz") or payload[:2] == b"\x1f\x8b":
-        return gzip.decompress(payload)
+    if filename.lower().endswith(".gz") or payload[:2] == bytes((31, 139)):
+        with gzip.GzipFile(fileobj=io.BytesIO(payload)) as stream:
+            decoded = stream.read(MAX_METADATA_BYTES + 1)
+        if len(decoded) > MAX_METADATA_BYTES:
+            raise ValueError(
+                f"Expanded metadata file exceeds configured limit ({MAX_METADATA_BYTES} bytes): {filename}"
+            )
+        return decoded
+    if len(payload) > MAX_METADATA_BYTES:
+        raise ValueError(f"Metadata file exceeds configured limit: {filename}")
     return payload
 
 
@@ -431,6 +439,9 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
                     "method_values": {
                         key: examples_for(rows, key, 5) for key in method_fields
                     },
+                    "unit_values": {
+                        key: examples_for(rows, key, 5) for key in unit_fields
+                    },
                     "value_examples": examples_for(rows, field, 5),
                     "modality_interpretation": modality,
                 })
@@ -483,6 +494,13 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
         column for column, norm in normalized_columns.items()
         if any(term in norm for term in ("onset", "day", "timepoint", "eventdate", "dateofevent", "timeto", "followup"))
     ]
+    timepoint_fields = [
+        column for column, norm in normalized_columns.items()
+        if any(term in norm for term in (
+            "pretreatment", "preinfusion", "baseline", "timepoint", "visit",
+            "collectiondate", "sampledate", "biopsydate",
+        ))
+    ]
 
     return {
         "table_name": table["table_name"],
@@ -520,6 +538,7 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
             "toxicity_fields": toxicity_fields,
             "grade_or_severity_fields": grade_fields,
             "timing_fields": timing_fields,
+            "timepoint_fields": timepoint_fields,
             "response_value_examples": {
                 field: examples_for(rows, field, 8) for field in response_fields
             },
@@ -855,6 +874,7 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
         product_fields.extend(local_product.get("fields", []))
         local_endpoints = table.get("endpoints", {})
         response_fields.extend(local_endpoints.get("response_fields", []))
+        local_timepoint_fields = local_endpoints.get("timepoint_fields", [])
 
         observed_surface = {
             antigen for antigen, items in local_antigens.items()
@@ -902,6 +922,7 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
                     "legacy_class_mapping_values_present", False
                 ),
                 "clinical_response_endpoint_field": bool(local_endpoint_fields),
+                "pre_treatment_specimen_or_timepoint_field": bool(local_timepoint_fields),
             })
 
     def uniq(items: list[str]) -> list[str]:
@@ -914,6 +935,7 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
         "CAR_product_or_construct_field",
         "legacy_CARv1_v2_v3_mapping_evidenced",
         "clinical_response_endpoint_field",
+        "pre_treatment_specimen_or_timepoint_field",
     )
     complete_table = next(
         (
@@ -939,6 +961,10 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
         "observed_hla_fields": uniq(hla_fields),
         "car_product_fields": uniq(product_fields),
         "response_endpoint_fields": uniq(response_fields),
+        "timepoint_fields": list(dict.fromkeys(
+            field for table in tables
+            for field in table.get("endpoints", {}).get("timepoint_fields", [])
+        )),
         "patient_table_contract_checks": patient_contract_tables,
         "v2_conditions": aggregate_conditions,
         "all_required_fields_observed_together_in_one_patient_table": complete_table,
@@ -1104,8 +1130,10 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
             for table_name, item in antigen_items:
                 lines.append(
                     f"| {item['antigen']} | {item['field']} | {item['modality_interpretation']} | "
-                    f"{', '.join(item['method_fields']) or 'not explicit'} | "
-                    f"{', '.join(item['unit_fields']) or 'not explicit'} |"
+                    f"{', '.join(item['method_fields']) or 'not explicit'}; "
+                    f"{str(item.get('method_values', {}))[:180]} | "
+                    f"{', '.join(item['unit_fields']) or 'not explicit'}; "
+                    f"{str(item.get('unit_values', {}))[:180]} |"
                 )
         else:
             lines.append("No canonical v2 antigen-named measurement columns were observed.")
@@ -1159,7 +1187,7 @@ def render_report(result: dict[str, Any]) -> str:
         "| Tumor surface antigen | HER2, EGFR, PD-L1, CD19, CD20, BCMA, MUC1, CEA | Direct protein/surface measurement, documented method and percentage-positive scale; transcript counts are not treated as surface protein. |",
         "| HLA genotype | HLA-A*02:01, HLA-DRB1*01:01 | Allele/genotype or sequence-based dosage fields; HLA expression alone is not genotype. |",
         "| CAR product | Product/construct, target(s), actual treatment | Product-level fields must be observed; legacy CARv1/v2/v3 mapping is separately checked. |",
-        "| Patient/timepoint | Patient-level identifier and pretreatment sample/timepoint | Sample or cell barcode alone does not establish patient-level records. |",
+        "| Patient/timepoint | Patient-level identifier and pretreatment sample/timepoint | Sample or cell barcode alone does not establish patient-level records; a pre-treatment/baseline field must also be observed. |",
         "| Response endpoint | Clinical response definition and assessment time | Endpoint field presence is reported; definition and assessment time need explicit evidence. |",
         "",
         "## 2. Source-by-source observed metadata",
@@ -1177,6 +1205,7 @@ def render_report(result: dict[str, Any]) -> str:
         ("CAR_product_or_construct_field", "CAR product/construct field"),
         ("legacy_CARv1_v2_v3_mapping_evidenced", "Evidence mapping product to legacy CARv1/v2/v3"),
         ("clinical_response_endpoint_field", "Clinical response endpoint field"),
+        ("pre_treatment_specimen_or_timepoint_field", "Pretreatment/baseline specimen or timepoint field"),
     ]
     for key, label in condition_names:
         values = []
