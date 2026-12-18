@@ -141,9 +141,16 @@ async function requestJson(path, options = {}) {
   }
 
   if (!response.ok) {
-    const detail = typeof payload?.detail === "string"
-      ? payload.detail
-      : "درخواست انجام نشد.";
+    const detailValue = payload?.detail;
+    const detail = typeof detailValue === "string"
+      ? detailValue
+      : Array.isArray(detailValue)
+        ? detailValue.map((item) => {
+            const location = Array.isArray(item?.loc) ? item.loc.join(".") : "";
+            const message = typeof item?.msg === "string" ? item.msg : "ورودی نامعتبر است";
+            return location ? location + ": " + message : message;
+          }).join("; ")
+        : "درخواست انجام نشد.";
     throw new ApiRequestError("HTTP " + response.status + " — " + detail, response.status, payload);
   }
   return payload;
