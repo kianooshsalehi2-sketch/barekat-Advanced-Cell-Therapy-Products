@@ -21,3 +21,17 @@ def test_integrated_validation_harness_uses_pseudonymous_patient_ids():
     assert 'pid = f"CFP_{i + 1000:032x}"' in source
     assert 'f"CFP_{(i % n) + 1000:032x}"' in source
     assert '"NOPE"' not in source
+
+
+def test_staging_s3_probe_receives_patient_id_inside_api_container():
+    script = (ROOT / "scripts" / "staging_smoke_test.sh").read_text(encoding="utf-8")
+    assert 'export STAGING_PATIENT_ID="CFP_$(openssl rand -hex 16)"' in script
+    assert '"${COMPOSE[@]}" exec -T -e "STAGING_PATIENT_ID=${STAGING_PATIENT_ID}" api python -' in script
+
+
+def test_ci_preserves_staging_smoke_failures_through_tee():
+    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    step = workflow.split("      - name: Run full staging Compose smoke test", 1)[1]
+    step = step.split("      - name: Upload staging Compose and recovery log", 1)[0]
+    assert "set -o pipefail" in step
+    assert "bash scripts/staging_smoke_test.sh 2>&1 | tee " in step
