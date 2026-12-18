@@ -943,13 +943,14 @@ def test_ml_evaluation_route_has_a_dedicated_rate_limit(monkeypatch):
     from barekat_cell_therapy.api import middleware
     from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
 
+    stable_secret = secrets.token_urlsafe(48)
     monkeypatch.setattr(
         middleware,
         "get_settings",
         lambda: SimpleNamespace(
             app_env="staging",
             api_prefix="/api/v1",
-            secret_key=secrets.token_urlsafe(48),
+            secret_key=stable_secret,
             trusted_proxy_ips="",
         ),
     )
