@@ -68,7 +68,7 @@ def test_obs_metadata_extraction_reads_in_bounded_chunks_and_hides_source_patien
     assert result["unique_patient_count"] == 2
     assert result["expression_matrix_read"] is False
     assert result["full_h5ad_downloaded"] is False
-    assert "2048 rows per read" in result["range_read_policy"]
+    assert "2 rows per read" in result["range_read_policy"]
     assert result["patient_field_conflict_counts"]["Response"] == 1
     assert result["nonmissing_patient_count_by_field"]["Product"] == 2
     serialized = str(result)
