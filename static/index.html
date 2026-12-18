@@ -98,6 +98,10 @@
     <section id="adminPanel" class="wide" hidden>
       <h2>مدیریت حساب‌ها و دسترسی پروفایل‌ها</h2>
       <p class="hint">این ابزار فقط برای نقش admin نمایش داده می‌شود. مجوزهای هر پروفایل همچنان در API بررسی می‌شوند؛ نقش مدیر به‌تنهایی دسترسی خودکار به اطلاعات همهٔ پروفایل‌ها ایجاد نمی‌کند. مدیر نمی‌تواند دسترسی خودش را با این فرم اعطا کند.</p>
+      <div class="row">
+        <p id="adminUsersStatus" class="hint" role="status" aria-live="polite">فهرست حساب‌ها هنوز دریافت نشده است.</p>
+        <button id="refreshUsersButton" class="secondary" type="button">به‌روزرسانی فهرست حساب‌ها</button>
+      </div>
       <div class="grid2">
         <form id="provisionUserForm">
           <h3 class="muted">ایجاد حساب کاربری</h3>
@@ -122,7 +126,7 @@
           <label for="grantPatientId">شناسه پروفایل (CFP_…)</label>
           <input id="grantPatientId" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" required>
           <label for="grantUserId">شناسه حساب فعال (USR_…)</label>
-          <input id="grantUserId" maxlength="14" pattern="USR_[A-Fa-f0-9]{10}" autocomplete="off" required>
+          <select id="grantUserId" required><option value="">انتخاب حساب فعال...</option></select>
           <label for="grantPermission">سطح دسترسی</label>
           <select id="grantPermission" required>
             <option value="read">فقط مشاهده (read)</option>
@@ -140,7 +144,7 @@
           </div>
           <div>
             <label for="revokeUserId">شناسه حساب (USR_…)</label>
-            <input id="revokeUserId" maxlength="14" pattern="USR_[A-Fa-f0-9]{10}" autocomplete="off" required>
+            <select id="revokeUserId" required><option value="">انتخاب حساب...</option></select>
           </div>
         </div>
         <button id="revokeAccessButton" class="secondary" type="submit">لغو دسترسی با تأیید</button>
