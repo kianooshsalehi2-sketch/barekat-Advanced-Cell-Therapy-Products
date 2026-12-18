@@ -1,7 +1,6 @@
 """Security regression tests for Celery worker input boundaries."""
 
 import json
-from pathlib import Path
 from types import SimpleNamespace
 import uuid
 
