@@ -143,3 +143,77 @@ def test_security_sensitive_api_surfaces_are_closed(client, monkeypatch, tmp_pat
         json={"patient_id": "../../outside", "hla_profile": [], "antigen_expression": []},
     )
     assert bad_patient.status_code == 422
+
+
+def test_login_rejects_deactivated_accounts(client):
+    """Inactive accounts cannot obtain fresh tokens or reuse an old token."""
+    from uuid import uuid4
+
+    from sqlalchemy.orm import Session
+
+    from barekat_cell_therapy.core.security import hash_password
+    from barekat_cell_therapy.models.user import User
+
+    email = f"inactive-{uuid4().hex[:10]}@test.invalid"
+    password = "Strong-Test-Password-123"
+    user_id = f"USR_{uuid4().hex[:10].upper()}"
+    with Session(engine) as db:
+        db.add(
+            User(
+                user_id=user_id,
+                email=email,
+                full_name="Inactive test account",
+                hashed_password=hash_password(password),
+                role="viewer",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+    login = client.post(f"{P}/auth/login", json={"email": email, "password": password})
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    with Session(engine) as db:
+        user = db.query(User).filter(User.user_id == user_id).one()
+        user.is_active = False
+        db.commit()
+
+    assert client.post(f"{P}/auth/login", json={"email": email, "password": password}).status_code == 401
+    assert client.get(
+        f"{P}/auth/me", headers={"Authorization": f"Bearer {token}"}
+    ).status_code == 401
+
+
+def test_disabled_registration_does_not_disclose_existing_emails(client, monkeypatch):
+    """Closed registration returns the same denial for known and unknown emails."""
+    from uuid import uuid4
+
+    from sqlalchemy.orm import Session
+
+    from barekat_cell_therapy.core.security import hash_password
+    from barekat_cell_therapy.models.user import User
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "registration_enabled", False)
+    email = f"known-{uuid4().hex[:10]}@test.invalid"
+    with Session(engine) as db:
+        db.add(
+            User(
+                user_id=f"USR_{uuid4().hex[:10].upper()}",
+                email=email,
+                full_name="Existing test account",
+                hashed_password=hash_password("Strong-Test-Password-123"),
+                role="viewer",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+    payload = {"password": "Strong-Test-Password-123", "role": "viewer"}
+    known = client.post(f"{P}/auth/register", json={"email": email, **payload})
+    unknown = client.post(
+        f"{P}/auth/register",
+        json={"email": f"unknown-{uuid4().hex[:10]}@test.invalid", **payload},
+    )
+    assert known.status_code == unknown.status_code == 403
