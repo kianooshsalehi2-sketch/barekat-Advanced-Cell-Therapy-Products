@@ -132,6 +132,9 @@ def main() -> None:
     if args.local_root and (not args.local_root.exists() or not args.local_root.is_dir()):
         raise SystemExit("--local-root must be an existing directory")
     settings = get_settings()
+    from barekat_cell_therapy.core.encryption import validate_encryption_configuration
+
+    validate_encryption_configuration()
     if not settings.phi_encryption_enabled:
         raise SystemExit("PHI_ENCRYPTION_ENABLED must be true and a valid encryption provider must be configured")
     if getattr(settings, "phi_encryption_provider", "static") == "aws_kms":
