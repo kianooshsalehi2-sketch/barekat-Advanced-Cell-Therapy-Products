@@ -31,7 +31,7 @@ class FakeS3:
     def get_object_lock_configuration(self, Bucket):
         return {"ObjectLockConfiguration": {"ObjectLockEnabled": self.object_lock}}
 
-    def head_object(self, Bucket, Key):
+    def head_object(self, Bucket, Key, VersionId=None):
         if Key not in self.objects:
             raise MissingObjectError("not found")
         item = self.objects[Key]
@@ -170,3 +170,38 @@ def test_export_fails_closed_when_readback_differs():
 
     with pytest.raises(AuditWormError, match="read-back SHA-256"):
         export_audit_batch(_rows(), **_arguments(TamperedS3()), apply=True)
+
+
+def test_export_fails_closed_when_existing_object_metadata_conflicts():
+    client = FakeS3()
+    client.objects['cellforge-audit/v1/conflict.jsonl'] = {
+        'VersionId': 'existing-version',
+        'Metadata': {'sha256': '0' * 64},
+        'ServerSideEncryption': 'aws:kms',
+        'SSEKMSKeyId': 'arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab',
+        'Body': b'old bytes',
+        'Retention': {
+            'Mode': 'COMPLIANCE',
+            'RetainUntilDate': datetime(2036, 12, 15, 12, 0, tzinfo=timezone.utc),
+        },
+    }
+    # Force the deterministic target key to collide with the injected object.
+    import hashlib
+    body, manifest = serialize_audit_batch(_rows(), 'WormAuditHmacKey_2026_4xG7pR2nQ9vL8kM5')
+    digest = manifest['sha256']
+    client.objects.clear()
+    key = f"cellforge-audit/v1/{manifest['first_audit_id']:020d}-{manifest['last_audit_id']:020d}-{digest}.jsonl"
+    client.objects[key] = {
+        'VersionId': 'existing-version',
+        'Metadata': {'sha256': '0' * 64},
+        'ServerSideEncryption': 'aws:kms',
+        'SSEKMSKeyId': 'arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab',
+        'Body': body,
+        'Retention': {
+            'Mode': 'COMPLIANCE',
+            'RetainUntilDate': datetime(2036, 12, 15, 12, 0, tzinfo=timezone.utc),
+        },
+    }
+    with pytest.raises(AuditWormError, match='conflicting version or SHA-256 metadata'):
+        export_audit_batch(_rows(), **_arguments(client), apply=True)
+    assert client.put_calls == []
