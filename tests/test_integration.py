@@ -142,6 +142,13 @@ def test_rbac_and_audit(client, monkeypatch):
     clin = login("c@t.test", "clinician", admin_tok)
     hc = {"Authorization": f"Bearer {clin['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("CFP_00000000000000000000000000000004"), headers=hc).status_code == 201
+    # A patient manage grant cannot bypass the target account's API role.
+    viewer_manage_grant = client.post(
+        f"{P}/patients/CFP_00000000000000000000000000000004/access",
+        json={"user_id": evil["user_id"], "permission": "manage"},
+        headers={"Authorization": f"Bearer {admin_tok}"},
+    )
+    assert viewer_manage_grant.status_code == 422
     assert client.post(f"{P}/designs/", json={"patient_id": "CFP_00000000000000000000000000000004"}, headers=hc).status_code == 403
     # Clinicians cannot access the unvalidated model-dependent workflow.
     assert client.post(f"{P}/therapy/plan", json={"patient_id": "CFP_00000000000000000000000000000004"}, headers=hc).status_code == 403
