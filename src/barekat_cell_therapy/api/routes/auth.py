@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.database import get_db
-from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
+from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user, require_role
 from barekat_cell_therapy.core.security import (
     create_access_token,
     hash_password,
@@ -88,6 +88,30 @@ def register(
         role=user.role,
         is_active=user.is_active,
     )
+
+
+@router.get("/auth/users", response_model=list[UserResponse])
+def list_users(
+    db: Session = Depends(get_db),
+    caller: User | None = Depends(require_role("admin")),
+) -> list[UserResponse]:
+    """Return a minimal account directory to administrators only."""
+    # Keep this endpoint fail-closed in development configurations where
+    # require_role permits anonymous access for ordinary local API testing.
+    if caller is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    users = db.query(User).order_by(User.email.asc()).all()
+    write_audit(db, "user.directory_read", "user_directory", actor_id=caller.user_id)
+    return [
+        UserResponse(
+            user_id=user.user_id,
+            email=user.email,
+            full_name=user.full_name,
+            role=user.role,
+            is_active=user.is_active,
+        )
+        for user in users
+    ]
 
 
 @router.post("/auth/login", response_model=TokenResponse)
