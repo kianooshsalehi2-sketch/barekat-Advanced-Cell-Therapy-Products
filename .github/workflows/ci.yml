@@ -178,7 +178,7 @@ jobs:
           version: v0.77.0
           format: json
           output: artifacts/security/trivy-config.json
-          exit-code: '0'
+          exit-code: '1'
           severity: HIGH,CRITICAL
           scanners: misconfig,secret
 
