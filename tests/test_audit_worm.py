@@ -35,13 +35,20 @@ class FakeS3:
         if Key not in self.objects:
             raise MissingObjectError("not found")
         item = self.objects[Key]
-        return {"VersionId": item["VersionId"], "Metadata": item["Metadata"]}
+        return {
+            "VersionId": item["VersionId"],
+            "Metadata": item["Metadata"],
+            "ServerSideEncryption": item.get("ServerSideEncryption"),
+            "SSEKMSKeyId": item.get("SSEKMSKeyId"),
+        }
 
     def put_object(self, **kwargs):
         self.put_calls.append(kwargs)
         self.objects[kwargs["Key"]] = {
             "VersionId": "worm-version-1",
             "Metadata": kwargs["Metadata"],
+            "ServerSideEncryption": kwargs["ServerSideEncryption"],
+            "SSEKMSKeyId": kwargs["SSEKMSKeyId"],
             "Body": kwargs["Body"],
             "Retention": {
                 "Mode": kwargs["ObjectLockMode"],
