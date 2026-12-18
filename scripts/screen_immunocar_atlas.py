@@ -440,7 +440,9 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
         if "hla" in norm or re.search(r"(^|[^a-z])h[la]", column.lower())
     ]
     hla_context = " ".join(
-        examples_for(rows, field, 5) for field in hla_fields
+        value
+        for field in hla_fields
+        for value in examples_for(rows, field, 5)
     ).lower()
     hla_names = " ".join(hla_fields).lower()
     if hla_fields and any(term in (hla_names + " " + hla_context) for term in ("genotype", "allele", "typing", "dosage", "sequence", "wgs", "wes")):
