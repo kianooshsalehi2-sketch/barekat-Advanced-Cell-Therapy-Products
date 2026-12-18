@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     app_env: Literal["development", "staging", "production"] = "development"
     debug: bool = False
     api_prefix: str = "/api/v1"
+    data_root: str = "data"
 
     # Database
     database_url: str = "postgresql+psycopg2://barekat:barekat@localhost:5432/barekat_cell_therapy"
@@ -197,6 +198,18 @@ class Settings(BaseSettings):
                         f"{setting_name} must use a remote Redis host and a high-entropy "
                         "password of at least 32 characters in staging/production"
                     )
+                if self.app_env == "production" and parsed_redis_url.scheme != "rediss":
+                    raise ValueError(f"{setting_name} must use rediss:// TLS in production")
+
+            if self.app_env == "production":
+                if database_url.query.get("sslmode") not in {"require", "verify-ca", "verify-full"}:
+                    raise ValueError("DATABASE_URL must require TLS with sslmode in production")
+                try:
+                    parsed_s3_endpoint = urlsplit(self.s3_endpoint)
+                except ValueError as exc:
+                    raise ValueError("S3_ENDPOINT must be a valid HTTPS URL in production") from exc
+                if parsed_s3_endpoint.scheme != "https" or not parsed_s3_endpoint.hostname:
+                    raise ValueError("S3_ENDPOINT must use HTTPS in production")
         return self
 
     @property
