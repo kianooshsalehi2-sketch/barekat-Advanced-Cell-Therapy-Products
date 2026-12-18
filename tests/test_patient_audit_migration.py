@@ -18,7 +18,7 @@ MIGRATION = (
 def test_historical_patient_audit_resource_ids_are_hashed_once():
     engine = create_engine("sqlite://")
     raw_reference = "legacy-patient-12345"
-    already_hashed = hashlib.sha256(b"already-pseudonymous").hexdigest()
+    hex_shaped_legacy_reference = "a" * 64
     with engine.begin() as connection:
         connection.execute(text(
             "CREATE TABLE audit_logs (id INTEGER PRIMARY KEY, resource_type VARCHAR(64), resource_id VARCHAR(64))"
@@ -29,7 +29,7 @@ def test_historical_patient_audit_resource_ids_are_hashed_once():
         )
         connection.execute(
             text("INSERT INTO audit_logs (id, resource_type, resource_id) VALUES (2, 'patient', :value)"),
-            {"value": already_hashed},
+            {"value": hex_shaped_legacy_reference},
         )
         connection.execute(text(
             "INSERT INTO audit_logs (id, resource_type, resource_id) VALUES (3, 'simulation', 'SIM_123')"
@@ -43,6 +43,6 @@ def test_historical_patient_audit_resource_ids_are_hashed_once():
             text("SELECT id, resource_id FROM audit_logs ORDER BY id")
         ).all()
         assert values[0].resource_id == hashlib.sha256(raw_reference.encode("utf-8")).hexdigest()
-        assert values[1].resource_id == already_hashed
+        assert values[1].resource_id == hashlib.sha256(hex_shaped_legacy_reference.encode("utf-8")).hexdigest()
         assert values[2].resource_id == "SIM_123"
     engine.dispose()
