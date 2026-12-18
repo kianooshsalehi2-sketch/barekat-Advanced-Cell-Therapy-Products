@@ -131,6 +131,27 @@ def _reproducibility(dev: pd.DataFrame, probe: pd.DataFrame) -> dict:
     return {"prediction_mismatches": int((~np.isclose(preds[0], preds[1])).sum())}
 
 
+def _fit_logistic_candidate(dev: pd.DataFrame):
+    X_dev, y_dev = prepare_features(dev)
+    X_dev_train, _, y_dev_train, _ = train_test_split(
+        X_dev, y_dev, test_size=0.25, random_state=42, stratify=y_dev
+    )
+    candidate = make_pipeline(
+        StandardScaler(),
+        LogisticRegression(C=1.0, class_weight="balanced", max_iter=2000, random_state=42),
+    )
+    candidate.fit(X_dev_train, y_dev_train)
+    return candidate
+
+
+def _candidate_reproducibility(dev: pd.DataFrame, probe: pd.DataFrame) -> dict:
+    first = _fit_logistic_candidate(dev)
+    second = _fit_logistic_candidate(dev)
+    X, _ = prepare_features(probe)
+    p1, p2 = _predict(first, X), _predict(second, X)
+    return {"prediction_mismatches": int((~np.isclose(p1, p2)).sum())}
+
+
 def run_model_validation(model_dir: str) -> dict:
     dev = generate_cell_therapy_data(**DEV)
     train_metrics = train_response_model(dev, output_dir=model_dir)
@@ -144,18 +165,12 @@ def run_model_validation(model_dir: str) -> dict:
     # Diagnostic-only comparator: same synthetic development set and held-out
     # synthetic scenarios. This does not replace/promote the registered model
     # and is not evidence of real-cohort or biological predictive validity.
-    X_dev, y_dev = prepare_features(dev)
-    X_dev_train, _, y_dev_train, _ = train_test_split(
-        X_dev, y_dev, test_size=0.25, random_state=42, stratify=y_dev
-    )
-    logistic_candidate = make_pipeline(
-        StandardScaler(),
-        LogisticRegression(C=1.0, class_weight="balanced", max_iter=2000, random_state=42),
-    )
-    logistic_candidate.fit(X_dev_train, y_dev_train)
+    logistic_candidate = _fit_logistic_candidate(dev)
     candidate_cohorts = {
         name: _metrics(logistic_candidate, frame) for name, frame in frames.items()
     }
+    candidate_robustness = _robustness(logistic_candidate, frames["shifted_site"])
+    candidate_reproducibility = _candidate_reproducibility(dev, frames["shifted_site"])
     rob = _robustness(model, frames["shifted_site"])
     rob.update(_reproducibility(dev, frames["same_distribution"].head(200)))
     return {
@@ -166,6 +181,9 @@ def run_model_validation(model_dir: str) -> dict:
             "candidate": "StandardScaler + LogisticRegression(C=1.0, class_weight=balanced)",
             "reason": "Comparator trained on the same stratified 75% synthetic development split as the registered model and evaluated on the same held-out synthetic scenarios; not a real-data validation or production promotion.",
             "cohorts": candidate_cohorts,
+            "robustness": candidate_robustness,
+            "reproducibility": candidate_reproducibility,
+            "promotion_decision": "NOT_PROMOTED_PENDING_REAL_DATA_AND_OPERATING_POINT_REVIEW",
         },
         "development_cohort": DEV,
         "internal_holdout": {k: train_metrics[k] for k in ("accuracy", "f1_score", "roc_auc")},
