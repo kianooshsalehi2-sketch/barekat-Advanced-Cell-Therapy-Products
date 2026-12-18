@@ -7,6 +7,7 @@ resource identifiers to the immutable export.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -261,7 +262,7 @@ def export_audit_batch(
         except Exception as exc:
             raise AuditWormError("Could not verify an existing immutable audit export") from exc
 
-    checksum = __import__("base64").b64encode(bytes.fromhex(manifest["sha256"])).decode("ascii")
+    checksum = base64.b64encode(bytes.fromhex(manifest["sha256"])).decode("ascii")
     try:
         written = client.put_object(
             Bucket=bucket,
