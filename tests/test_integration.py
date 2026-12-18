@@ -220,6 +220,7 @@ def test_production_refuses_dev_security_defaults():
         phi_encryption_active_key_id="",
         phi_encryption_keys_json="",
         phi_encryption_legacy_keys_json="",
+        phi_encryption_migration_complete=True,
         phi_kms_key_id="arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab",
         phi_kms_region="eu-central-1",
     )
