@@ -1505,6 +1505,11 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
         key: any(item.get(key, False) for item in patient_contract_tables)
         for key in required
     }
+    patient_level_product_fields = uniq([
+        field
+        for table in patient_tables
+        for field in table.get("car_product", {}).get("fields", [])
+    ])
     return {
         "patient_level_table_count": len(patient_tables),
         "all_table_count": len(tables),
@@ -1517,6 +1522,7 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
         ],
         "observed_hla_fields": uniq(hla_fields),
         "car_product_fields": uniq(product_fields),
+        "patient_level_car_product_fields": patient_level_product_fields,
         "response_endpoint_fields": uniq(response_fields),
         "timepoint_fields": list(dict.fromkeys(
             field for table in tables
@@ -1578,21 +1584,42 @@ def toxicity_assessment(source: dict[str, Any]) -> dict[str, Any]:
         "onset_or_followup_time_field",
         "CAR_product_or_construct_field",
     )
-    complete = any(all(item.get(key, False) for key in required) for item in table_checks)
+    patient_table_checks = [
+        item for item in table_checks if item.get("patient_level_records", False)
+    ]
+    complete = any(
+        all(item.get(key, False) for key in required)
+        for item in patient_table_checks
+    )
     conditions = {
-        key: any(item.get(key, False) for item in table_checks)
+        key: any(item.get(key, False) for item in patient_table_checks)
         for key in required
     }
+    patient_product_fields = list(dict.fromkeys(
+        field
+        for item in patient_table_checks
+        for field in (
+            next(
+                (
+                    table.get("car_product", {}).get("fields", [])
+                    for table in tables
+                    if table.get("table_name") == item["table"]
+                ),
+                [],
+            )
+        )
+    ))
     return {
         "observed_toxicity_fields": list(dict.fromkeys(all_tox_fields)),
         "observed_grade_fields": list(dict.fromkeys(all_grade_fields)),
         "observed_timing_fields": list(dict.fromkeys(all_timing_fields)),
         "observed_car_product_fields": list(dict.fromkeys(all_product_fields)),
+        "patient_level_car_product_fields": patient_product_fields,
         "patient_table_contract_checks": table_checks,
         "conditions": conditions,
         "all_toxicity_fields_observed_together_in_one_patient_table": complete,
         "field_level_screening": "STRUCTURAL_FIELDS_PRESENT" if complete else "INSUFFICIENT_FIELDS_IN_SCREENED_METADATA",
-        "clinical_validation_sufficiency": "NO — metadata screening alone cannot establish endpoint adjudication, follow-up completeness, cohort independence, or validation performance.",
+        "clinical_validation_sufficiency": "NO — metadata screening alone cannot establish endpoint adjudication, grading standard/version, onset window, follow-up completeness, cohort independence, or validation performance.",
     }
 
 def format_list(values: list[str]) -> str:
@@ -1694,7 +1721,8 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
                 for table in source["table_summaries"]
                 if table.get("hla", {}).get("interpretation")
             })),
-            "- CAR product/construct fields: " + format_list(assessment["car_product_fields"]),
+            "- CAR/product/therapy fields in screened tables (not necessarily patient-level): " + format_list(assessment["car_product_fields"]),
+            "- CAR product/construct fields on patient-level tables: " + format_list(assessment.get("patient_level_car_product_fields", [])),
             "- CAR catalogue target fields: " + format_list(sorted({
                 field for table in source["table_summaries"]
                 for field in table.get("car_product", {}).get("catalogue_target_fields", [])

@@ -462,3 +462,20 @@ def test_norm_patient_name_is_recognized_as_a_patient_identifier() -> None:
     assert grain == "patient-level rows (explicit patient/subject identifier)"
     assert patient_field == "Norm_Patient_Name"
     assert unique_patients == 2
+
+def test_catalogue_therapy_field_does_not_satisfy_patient_level_toxicity_product_gate() -> None:
+    table = classify_table({
+        "table_name": "atlas_catalogue.csv",
+        "source_url": "https://example.invalid/browse/by_study",
+        "columns": ["Dataset", "CAR-T Therapy", "Target"],
+        "rows": [{
+            "Dataset": "Study-A",
+            "CAR-T Therapy": "Axi-cel Therapy",
+            "Target": "Anti-CD19",
+        }],
+    })
+    result = toxicity_assessment({"table_summaries": [table]})
+    assert result["observed_car_product_fields"] == ["CAR-T Therapy"]
+    assert result["patient_level_car_product_fields"] == []
+    assert result["conditions"]["CAR_product_or_construct_field"] is False
+    assert result["field_level_screening"] == "INSUFFICIENT_FIELDS_IN_SCREENED_METADATA"
