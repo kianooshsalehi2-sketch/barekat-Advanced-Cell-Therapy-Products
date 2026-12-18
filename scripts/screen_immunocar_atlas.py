@@ -574,7 +574,7 @@ def table_from_html(table: dict[str, Any], source_url: str, index: int) -> dict[
     if not rows:
         return None
     return {
-        "table_name": f"HTML table {index}",
+        "table_name": f"{urllib.parse.urlsplit(source_url).path or '/'}: HTML table {index}",
         "source_url": source_url,
         "columns": header,
         "rows": rows,
@@ -597,20 +597,48 @@ def parse_js_resource_refs(text: str, base_url: str) -> list[str]:
 
 
 def discover_immunocar_resources() -> dict[str, Any]:
-    """Inspect the Atlas landing page, same-origin linked pages, scripts and small metadata files."""
+    """Inspect first-party Atlas pages and bounded public metadata endpoints."""
     source: dict[str, Any] = {
         "name": "ImmunoCAR Atlas",
         "landing_url": IMMUNOCAR_URL,
         "access_status": "not_attempted",
         "page_evidence": [],
         "metadata_downloads": [],
+        "discovered_metadata_links": [],
+        "discovered_api_references": [],
+        "catalogue_pages": [],
         "tables": [],
         "errors": [],
     }
     queue = [IMMUNOCAR_URL]
     visited: set[str] = set()
     candidate_files: dict[str, str] = {}
+    api_candidates: set[str] = set()
     js_assets: list[str] = []
+
+    def eligible_metadata_file(target: str, hint: str, page_url: str) -> bool:
+        if has_metadata_filename(target, hint):
+            return True
+        path = urllib.parse.urlsplit(target).path.lower()
+        page_path = urllib.parse.urlsplit(page_url).path.lower()
+        extension_match = any(path.endswith(ext) for ext in METADATA_EXTENSIONS)
+        excluded = any(token in (Path(path).name + " " + hint).lower() for token in EXCLUDE_NAME_TOKENS)
+        # On the explicit download catalogue only, permit small tabular files
+        # whose names are generic (e.g. cohort.csv); matrices/counts/raw files
+        # are still excluded and every download remains byte-bounded.
+        return page_path.rstrip("/") == "/download" and extension_match and not excluded
+
+    def add_api_reference(target: str, reason: str) -> None:
+        parsed = urllib.parse.urlsplit(target)
+        if not is_same_origin(target, IMMUNOCAR_URL):
+            return
+        if "{" in parsed.path or "}" in parsed.path or "<" in parsed.path or ">" in parsed.path:
+            return
+        api_candidates.add(target)
+        source["discovered_api_references"].append({
+            "url": target,
+            "discovered_from": reason,
+        })
 
     while queue and len(visited) < MAX_ATLAS_PAGES:
         url = queue.pop(0)
@@ -622,7 +650,8 @@ def discover_immunocar_resources() -> dict[str, Any]:
         except Exception as exc:
             source["errors"].append({"url": url, "error": f"{type(exc).__name__}: {exc}"})
             continue
-        source["access_status"] = "landing_page_reachable" if url == IMMUNOCAR_URL else source["access_status"]
+        if url == IMMUNOCAR_URL:
+            source["access_status"] = "landing_page_reachable"
         info["resource_type"] = "html_or_page"
         info["page_url"] = url
         parser = PageParser()
@@ -638,77 +667,146 @@ def discover_immunocar_resources() -> dict[str, Any]:
                 continue
             except Exception:
                 pass
-        parser.feed(body_text)
-        html_tables = []
-        for index, table in enumerate(parser.tables, 1):
-            converted = table_from_html(table, url, index)
-            if converted:
-                html_tables.append(converted)
-        source["tables"].extend(html_tables)
-        source["page_evidence"].append({
-            **info,
-            "title_or_text_excerpt": " ".join(parser.text_parts[:40])[:1200],
-            "link_count": len(parser.links),
-            "script_count": len(parser.scripts),
-            "html_table_count": len(html_tables),
-            "meta": parser.meta[:40],
-        })
 
+        parser.feed(body_text)
+        page_path = urllib.parse.urlsplit(url).path.lower()
+        is_documentation_page = any(token in page_path for token in (
+            "/help", "/api-docs", "/references", "/team", "/feedback",
+        ))
+        html_tables = []
+        if not is_documentation_page:
+            for index, table in enumerate(parser.tables, 1):
+                converted = table_from_html(table, url, index)
+                if converted:
+                    html_tables.append(converted)
+        source["tables"].extend(html_tables)
+
+        api_refs = parse_js_resource_refs(" ".join(parser.text_parts), url)
+        download_links = []
+        link_records = []
         for link in parser.links:
             target = urllib.parse.urljoin(url, link.get("href", "").strip())
-            hint = link.get("text", "")
+            hint = link.get("text", "").strip()
             if not target.startswith("https://"):
                 continue
-            if has_metadata_filename(target, hint):
-                candidate_files[target] = hint
+            link_records.append({"url": target, "text": hint[:160]})
+            path = urllib.parse.urlsplit(target).path.lower()
+            likely_download = (
+                "download" in hint.lower()
+                or any(path.endswith(ext) for ext in METADATA_EXTENSIONS)
+                or any(token in path for token in ("download", "export", "clinical", "metadata", "cohort"))
+            )
+            if likely_download:
+                download_links.append({"url": target, "text": hint})
+            if eligible_metadata_file(target, hint, url):
+                candidate_files[target] = hint or f"linked from {url}"
             elif is_same_origin(target, IMMUNOCAR_URL):
                 link_hint = (hint + " " + target).lower()
                 if any(term in link_hint for term in (
                     "download", "clinical", "patient", "metadata", "sample", "cohort",
-                    "study", "data", "atlas", "about", "documentation",
+                    "study", "data", "atlas", "about", "documentation", "browse",
                 )) and target not in visited and target not in queue:
                     queue.append(target)
+
+        for ref in api_refs:
+            if has_metadata_filename(ref):
+                candidate_files[ref] = "metadata file reference in page JavaScript/text"
+            elif any(token in urllib.parse.urlsplit(ref).path.lower() for token in (
+                "/api", "data", "dataset", "download", "export", "clinical", "metadata",
+            )):
+                add_api_reference(ref, url)
+
+        if page_path.rstrip("/") in {"/download", "/api-docs"} or "/browse/" in page_path:
+            source["catalogue_pages"].append({
+                "url": url,
+                "page_type": (
+                    "download_catalogue" if page_path.rstrip("/") == "/download"
+                    else "api_documentation" if page_path.rstrip("/") == "/api-docs"
+                    else "browse_catalogue"
+                ),
+                "html_table_count": len(html_tables),
+                "download_like_links": download_links[:100],
+                "links": link_records[:120],
+                "api_references": api_refs[:100],
+            })
+
+        source["page_evidence"].append({
+            **info,
+            "page_kind": (
+                "documentation" if is_documentation_page
+                else "download_catalogue" if page_path.rstrip("/") == "/download"
+                else "browse_catalogue" if "/browse/" in page_path
+                else "public_atlas_page"
+            ),
+            "title_or_text_excerpt": " ".join(parser.text_parts[:40])[:1200],
+            "link_count": len(parser.links),
+            "script_count": len(parser.scripts),
+            "html_table_count": len(html_tables),
+            "documentation_tables_excluded": len(parser.tables) if is_documentation_page else 0,
+            "download_like_links": download_links[:80],
+            "inline_api_reference_count": len(api_refs),
+            "meta": parser.meta[:40],
+        })
+
         for script in parser.scripts:
             target = urllib.parse.urljoin(url, script)
-            if is_same_origin(target, IMMUNOCAR_URL) and target not in js_assets and len(js_assets) < MAX_JS_ASSETS:
+            if (
+                is_same_origin(target, IMMUNOCAR_URL)
+                and target not in js_assets
+                and len(js_assets) < 30
+            ):
                 js_assets.append(target)
 
+    # Examine first-party JS assets referenced by data/download/API pages.
     for js_url in js_assets:
         try:
             payload, info = request_bytes(js_url, MAX_PAGE_BYTES)
             refs = parse_js_resource_refs(payload.decode("utf-8", errors="replace"), js_url)
             source["page_evidence"].append({
-                **info, "resource_type": "javascript_asset",
+                **info,
+                "resource_type": "javascript_asset",
                 "discovered_resource_reference_count": len(refs),
             })
             for ref in refs:
-                if has_metadata_filename(ref):
+                if eligible_metadata_file(ref, "", js_url):
                     candidate_files[ref] = "discovered in first-party JavaScript"
-                elif is_same_origin(ref, IMMUNOCAR_URL) and ref not in visited:
-                    try:
-                        api_payload, api_info = request_bytes(ref, MAX_PAGE_BYTES)
-                        decoded = api_payload.decode("utf-8", errors="replace")
-                        api_tables = []
-                        try:
-                            api_tables = parse_json_tables(api_payload, safe_filename(ref, "atlas-api.json"))
-                        except Exception:
-                            api_parser = PageParser()
-                            api_parser.feed(decoded)
-                            api_tables = [
-                                converted for index, html_table in enumerate(api_parser.tables, 1)
-                                if (converted := table_from_html(html_table, ref, index))
-                            ]
-                        for table in api_tables:
-                            table["source_url"] = ref
-                        source["tables"].extend(api_tables)
-                        source["page_evidence"].append({
-                            **api_info, "resource_type": "discovered_api_or_page",
-                            "parsed_table_count": len(api_tables),
-                        })
-                    except Exception as exc:
-                        source["errors"].append({"url": ref, "error": f"{type(exc).__name__}: {exc}"})
+                elif any(token in urllib.parse.urlsplit(ref).path.lower() for token in (
+                    "/api", "data", "dataset", "download", "export", "clinical", "metadata",
+                )):
+                    add_api_reference(ref, js_url)
         except Exception as exc:
             source["errors"].append({"url": js_url, "error": f"{type(exc).__name__}: {exc}"})
+
+    # Fetch only public, same-origin API references, bounded to 5 MB per response.
+    # An endpoint requiring an unsupported POST/session parameter is recorded as inaccessible.
+    for ref in sorted(api_candidates):
+        if ref in visited:
+            continue
+        try:
+            payload, info = request_bytes(ref, MAX_PAGE_BYTES)
+            content_type = info.get("content_type", "").lower()
+            body = payload.decode("utf-8", errors="replace")
+            api_tables = []
+            if "json" in content_type or body.lstrip().startswith(("{", "[")):
+                api_tables = parse_json_tables(payload, safe_filename(ref, "atlas-api.json"))
+            else:
+                api_parser = PageParser()
+                api_parser.feed(body)
+                for index, html_table in enumerate(api_parser.tables, 1):
+                    converted = table_from_html(html_table, ref, index)
+                    if converted:
+                        api_tables.append(converted)
+            for table in api_tables:
+                table["source_url"] = ref
+                table["table_name"] = f"{ref}: {table['table_name']}"
+            source["tables"].extend(api_tables)
+            source["page_evidence"].append({
+                **info,
+                "resource_type": "discovered_api_endpoint",
+                "parsed_table_count": len(api_tables),
+            })
+        except Exception as exc:
+            source["errors"].append({"url": ref, "error": f"{type(exc).__name__}: {exc}"})
 
     for index, (url, hint) in enumerate(sorted(candidate_files.items()), 1):
         try:
@@ -717,7 +815,9 @@ def discover_immunocar_resources() -> dict[str, Any]:
             tables = parse_payload(payload, filename)
             if not tables:
                 source["metadata_downloads"].append({
-                    **info, "filename": filename, "parsed_table_count": 0,
+                    **info,
+                    "filename": filename,
+                    "parsed_table_count": 0,
                     "screening_note": "downloaded but no supported tabular structure was parsed",
                 })
                 continue
@@ -726,7 +826,9 @@ def discover_immunocar_resources() -> dict[str, Any]:
                 table["table_name"] = table.get("table_name", filename)
             source["tables"].extend(tables)
             source["metadata_downloads"].append({
-                **info, "filename": filename, "link_text": hint,
+                **info,
+                "filename": filename,
+                "link_text": hint,
                 "parsed_table_count": len(tables),
             })
         except Exception as exc:
@@ -737,6 +839,11 @@ def discover_immunocar_resources() -> dict[str, Any]:
         source["access_status"] = "landing_page_unavailable"
     source["patient_level_metadata_found"] = any(
         is_patient_level(table) for table in source["table_summaries"]
+    )
+    source["patient_level_metadata_note"] = (
+        "At least one tabular record set with an explicit patient/subject/participant identifier was observed."
+        if source["patient_level_metadata_found"]
+        else "No screened table exposed an explicit patient/subject/participant identifier; sample or cell-level labels do not establish patient-level metadata."
     )
     return source
 
