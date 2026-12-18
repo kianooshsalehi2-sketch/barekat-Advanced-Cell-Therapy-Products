@@ -7,6 +7,7 @@ model dir>, AUTH_REQUIRED=true. Prints one JSON document on the last stdout line
 from __future__ import annotations
 
 import json
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -28,18 +29,42 @@ def _hdr(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
+def _human_challenge_headers(client) -> dict:
+    """Get and solve the same one-time server challenge used by the dashboard."""
+    response = client.get(f"{P}/auth/challenge")
+    if response.status_code != 200:
+        raise RuntimeError(
+            f"Human-verification challenge issuance failed: {response.status_code}"
+        )
+    challenge = response.json()
+    operands = re.search(r"([0-9]{2})\s*\+\s*([0-9]{2})", challenge.get("question", ""))
+    if not operands:
+        raise RuntimeError("Human-verification challenge format was invalid")
+    return {
+        "X-Human-Challenge-ID": challenge["challenge_id"],
+        "X-Human-Challenge-Answer": str(int(operands.group(1)) + int(operands.group(2))),
+    }
+
+
 def _user(client, admin_token, email, role):
+    headers = _hdr(admin_token) if admin_token else {}
+    if not admin_token:
+        headers.update(_human_challenge_headers(client))
     registered = client.post(
         f"{P}/auth/register",
         json={"email": email, "password": PW, "role": role},
-        headers=_hdr(admin_token) if admin_token else None,
+        headers=headers,
     )
     if registered.status_code != 201:
         raise RuntimeError(
             f"Test user registration failed for {email}: "
             f"{registered.status_code} {registered.text[:500]}"
         )
-    logged_in = client.post(f"{P}/auth/login", json={"email": email, "password": PW})
+    logged_in = client.post(
+        f"{P}/auth/login",
+        json={"email": email, "password": PW},
+        headers=_human_challenge_headers(client),
+    )
     if logged_in.status_code != 200 or not logged_in.json().get("access_token"):
         raise RuntimeError(
             f"Test user login failed for {email}: "
@@ -72,9 +97,15 @@ def main() -> None:
     sci = _user(client, admin["access_token"], "sci@trl5.test", "scientist")
     # self-registration asking for admin must be downgraded to viewer
     client.post(
-        f"{P}/auth/register", json={"email": "evil@trl5.test", "password": PW, "role": "admin"}
+        f"{P}/auth/register",
+        json={"email": "evil@trl5.test", "password": PW, "role": "admin"},
+        headers=_human_challenge_headers(client),
     )
-    evil = client.post(f"{P}/auth/login", json={"email": "evil@trl5.test", "password": PW}).json()
+    evil = client.post(
+        f"{P}/auth/login",
+        json={"email": "evil@trl5.test", "password": PW},
+        headers=_human_challenge_headers(client),
+    ).json()
 
     pl = _patient_payload(rng, "CFP_00000000000000000000000000000001")
     hc, hv, hs = _hdr(clin["access_token"]), _hdr(evil["access_token"]), _hdr(sci["access_token"])
