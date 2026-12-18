@@ -102,10 +102,6 @@ def build_report(
         name: _group_result(log_text, markers)
         for name, markers in CHECK_GROUPS.items()
     }
-    overall_pass = all(group["status"] == "passed" for group in groups.values())
-    overall_failed = any(group["status"] == "failed" for group in groups.values())
-    overall_status = "passed" if overall_pass else "failed" if overall_failed else "incomplete"
-
     fingerprints = _table_fingerprints(log_text)
     expected_tables = ("patients", "car_designs", "simulations", "production_protocols", "batch_jobs")
     missing_fingerprint_tables = [table for table in expected_tables if table not in fingerprints]
