@@ -30,6 +30,7 @@ def test_complete_ephemeral_recovery_log_is_reported_as_passed():
     )
     assert report["postgres_restore_fingerprints"]["patients"]["row_count"] == 2
     assert report["postgres_restore_fingerprints"]["batch_jobs"]["row_count"] == 1
+    assert len(report["source_log_sha256"]) == 64
 
 
 def test_missing_backup_restore_markers_are_incomplete_not_passed():
@@ -56,3 +57,21 @@ def test_ephemeral_ci_pass_never_claims_rpo_rto_or_offsite_restore():
     assert report["release_gates"]["approved_rto"] == "not_measured"
     assert report["release_gates"]["offsite_object_store_snapshot_restore"] == "not_evidenced"
     assert report["scope"] == "ephemeral_ci_staging_only"
+
+
+
+def test_backup_restore_requires_fingerprints_for_all_core_tables():
+    log_text = _complete_log().replace("batch_jobs=1:4123456789abcdef0123456789abcdef", "")
+    report = build_report(log_text, commit_sha="e" * 40)
+
+    assert report["overall_status"] == "incomplete"
+    assert report["evidence_groups"]["backup_restore"]["status"] == "incomplete"
+    assert report["missing_postgres_fingerprint_tables"] == ["batch_jobs"]
+
+
+def test_missing_source_log_is_never_reported_as_passed():
+    report = build_report("", commit_sha="f" * 40, log_exists=False)
+
+    assert report["overall_status"] == "incomplete"
+    assert report["source_log_present"] is False
+    assert report["source_log_sha256"] is None
