@@ -107,9 +107,34 @@ def parse_platform_soft(path: Path) -> list[dict[str, str]]:
     if len(rows) < 2:
         raise ValueError("GPL33963 platform annotation table is empty")
     header = rows[0]
-    result = [dict(zip(header, row)) for row in rows[1:] if len(row) == len(header)]
+    result = []
+    malformed_rows = []
+    for row_number, row in enumerate(rows[1:], start=2):
+        if not row or not any(cell.strip() for cell in row):
+            continue
+        if len(row) == len(header) - 1:
+            # GEO SOFT occasionally omits the final empty TSV cell instead of
+            # serializing its trailing tab. Padding that last annotation field
+            # is unambiguous: empty interior cells remain explicit tab fields.
+            row = [*row, ""]
+        elif len(row) != len(header):
+            malformed_rows.append((row_number, len(row)))
+            continue
+        result.append(dict(zip(header, row)))
+
+    if malformed_rows:
+        examples = ", ".join(
+            f"row {row_number}: {field_count} fields"
+            for row_number, field_count in malformed_rows[:5]
+        )
+        raise ValueError(
+            f"GPL33963 platform table has malformed rows "
+            f"(expected {len(header)} fields): {examples}"
+        )
     if len(result) != EXPECTED_FEATURES:
-        raise ValueError(f"Expected {EXPECTED_FEATURES} platform annotations, observed {len(result)}")
+        raise ValueError(
+            f"Expected {EXPECTED_FEATURES} platform annotations, observed {len(result)}"
+        )
     return result
 
 def _numeric_or_missing(value: str) -> float | None:
