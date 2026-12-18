@@ -26,3 +26,40 @@
     #apiStatus,#registryStatus{font-size:.82rem;line-height:1.6}
     .wide{grid-column:1/-1}
     @media(max-width:600px){header,main{padding:1rem}.notice{margin:1rem}.grid2{grid-template-columns:1fr}}
+
+/* CellForge research console — refined bilingual typography and responsive layout */
+:root{
+  --font-fa: "Vazirmatn","IRANSansX","Noto Sans Arabic","Noto Naskh Arabic",Tahoma,"Segoe UI",sans-serif;
+  --font-en: Inter,"Segoe UI",Arial,sans-serif;
+  --panel-elevated:#1b3441;
+  --focus-ring:#71d7ce;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-fa);font-size:15px;line-height:1.85;letter-spacing:0;direction:rtl}
+header{background:rgba(9,22,29,.34);padding:1.35rem clamp(1rem,3vw,2.4rem);gap:1.2rem;flex-wrap:wrap}
+h1{font-family:var(--font-en);font-weight:750;letter-spacing:-.025em;line-height:1.4}
+h2{font-family:var(--font-en);font-size:1.04rem;line-height:1.55;letter-spacing:-.012em;direction:ltr;text-align:left;color:#76d8d0;padding-bottom:.45rem;border-bottom:1px solid rgba(112,190,199,.18)}
+h3{font-family:var(--font-en);font-size:.92rem;line-height:1.55;direction:ltr;text-align:left;color:#b8dce8}
+section{background:linear-gradient(155deg,var(--panel-elevated),var(--panel));border-radius:15px;padding:clamp(1rem,2.3vw,1.45rem);box-shadow:0 10px 28px rgba(0,0,0,.12);transition:border-color .15s ease}
+section:focus-within{border-color:#3e6d7d}
+label{font-family:var(--font-fa);font-size:.88rem;font-weight:550;line-height:1.7;text-align:right}
+input,select,button{font-family:var(--font-fa);font-size:.91rem;line-height:1.55;min-height:44px}
+input,select{direction:rtl;text-align:right;border-color:#385867;transition:border-color .15s ease,box-shadow .15s ease}
+input[type="email"],input[type="password"],input[type="number"]{direction:ltr;text-align:left;font-family:var(--font-en)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;box-shadow:0 0 0 4px rgba(113,215,206,.12)}
+button{font-weight:650;letter-spacing:0;transition:filter .15s ease,transform .15s ease}
+button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+button.secondary{font-family:var(--font-fa)}
+.hint{font-family:var(--font-fa);font-size:.82rem;line-height:1.9;text-align:right}
+.notice{font-family:var(--font-fa);font-size:.9rem;line-height:1.95}
+.badge{font-family:var(--font-en);letter-spacing:.015em}
+pre{font-family:Consolas,"Cascadia Code",monospace;direction:ltr;text-align:left;line-height:1.65;border:1px solid rgba(67,107,125,.22)}
+.row{align-items:center}
+.row>*{min-width:0}
+.grid2,.grid4{align-items:start}
+#sessionSummary{font-family:var(--font-fa);font-size:.86rem}
+#sessionRole{direction:ltr;text-align:left;font-family:var(--font-en)}
+#apiStatus,#registryStatus{font-family:var(--font-fa);line-height:1.9}
+[hidden]{display:none!important}
+@media(max-width:760px){header{align-items:flex-start}main{grid-template-columns:1fr;padding:1rem}section.wide{grid-column:1} .row{flex-direction:column;align-items:stretch}.row>*{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
