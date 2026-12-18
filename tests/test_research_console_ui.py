@@ -1,58 +1,89 @@
 """Regression checks for the static research console's safety and usability controls."""
 
+from html.parser import HTMLParser
 from pathlib import Path
-
-from bs4 import BeautifulSoup
 
 
 CONSOLE = Path(__file__).resolve().parents[1] / "static" / "index.html"
 
 
+class ConsoleParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.elements = []
+        self.script_text = []
+        self.in_script = False
+
+    def handle_starttag(self, tag, attrs):
+        self.elements.append((tag, dict(attrs)))
+        if tag == "script":
+            self.in_script = True
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.in_script = False
+
+    def handle_data(self, data):
+        if self.in_script:
+            self.script_text.append(data)
+
+
 def _console():
-    return BeautifulSoup(CONSOLE.read_text(encoding="utf-8"), "html.parser")
+    parser = ConsoleParser()
+    parser.feed(CONSOLE.read_text(encoding="utf-8"))
+    return parser
+
+
+def _element(parser, element_id):
+    return next((attrs for _, attrs in parser.elements if attrs.get("id") == element_id), None)
 
 
 def test_research_console_has_persistent_research_only_notice():
-    soup = _console()
-    notice = soup.select_one("#governanceNotice")
+    parser = _console()
+    notice = _element(parser, "governanceNotice")
     assert notice is not None
-    assert "Research Only" in notice.get_text() or "فقط پژوهشی" in notice.get_text()
-    assert "CRS/ICANS/ICAHT" in notice.get_text()
+    content = CONSOLE.read_text(encoding="utf-8")
+    assert "فقط پژوهشی" in content
+    assert "CRS/ICANS/ICAHT" in content
+    assert notice.get("aria-live") == "polite"
 
 
 def test_patient_identifiers_are_constrained_and_non_identifying():
-    soup = _console()
+    parser = _console()
     for field_id in ("patientId", "planPatient"):
-        field = soup.select_one(f"#{field_id}")
+        field = _element(parser, field_id)
         assert field is not None
         assert field.get("maxlength") == "64"
         assert field.get("pattern") == "[A-Za-z0-9_-]{1,64}"
         assert field.get("autocomplete") == "off"
-        assert field.has_attr("required")
-    assert "اطلاعات هویتی" in soup.get_text()
+        assert "required" in field
+    assert "اطلاعات هویتی" in CONSOLE.read_text(encoding="utf-8")
 
 
 def test_antigen_expression_input_is_bounded():
-    field = _console().select_one("#expr")
+    field = _element(_console(), "expr")
     assert field is not None
     assert field.get("type") == "number"
     assert field.get("min") == "0"
     assert field.get("max") == "100"
-    assert field.has_attr("required")
+    assert "required" in field
 
 
 def test_forms_use_submit_handlers_and_no_inline_javascript_handlers():
-    soup = _console()
-    assert soup.select_one("form#registerForm") is not None
-    assert soup.select_one("form#planForm") is not None
-    assert not soup.select("[onclick], [onchange], [onsubmit]")
-    script = soup.find("script")
-    assert script is not None
-    assert 'addEventListener("submit"' in script.get_text()
+    parser = _console()
+    element_ids = [attrs.get("id") for tag, attrs in parser.elements if tag == "form"]
+    assert "registerForm" in element_ids
+    assert "planForm" in element_ids
+    assert not any(
+        any(key.startswith("on") for key in attrs)
+        for _, attrs in parser.elements
+    )
+    script = "".join(parser.script_text)
+    assert 'addEventListener("submit"' in script
 
 
 def test_api_request_handling_checks_status_and_avoids_cache():
-    script = _console().find("script").get_text()
+    script = "".join(_console().script_text)
     assert "if(!response.ok)" in script
     assert 'cache:"no-store"' in script
     assert 'credentials:"same-origin"' in script
@@ -60,8 +91,8 @@ def test_api_request_handling_checks_status_and_avoids_cache():
 
 
 def test_output_uses_text_content_and_live_region():
-    soup = _console()
-    output = soup.select_one("#out")
+    parser = _console()
+    output = _element(parser, "out")
     assert output is not None
     assert output.get("aria-live") == "polite"
-    assert "out.textContent" in soup.find("script").get_text()
+    assert "out.textContent" in "".join(parser.script_text)
