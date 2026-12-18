@@ -132,7 +132,7 @@ def test_ml_evaluation_rejects_excessive_row_count(api_client, monkeypatch, tmp_
     raw_dir = tmp_path / "data" / "raw"
     raw_dir.mkdir(parents=True)
     (raw_dir / "too-many-rows.csv").write_text(
-        "value\\n" + "1\\n" * (ml_routes.MAX_EVALUATION_ROWS + 1),
+        "value\n" + "1\n" * (ml_routes.MAX_EVALUATION_ROWS + 1),
         encoding="utf-8",
     )
     monkeypatch.setattr(
