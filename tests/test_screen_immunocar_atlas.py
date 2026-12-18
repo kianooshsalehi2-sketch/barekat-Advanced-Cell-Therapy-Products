@@ -1,8 +1,11 @@
 """Unit tests for conservative ImmunoCAR Atlas field screening."""
 
 from scripts.screen_immunocar_atlas import (
+    aggregate_patient_table_from_samples,
     classify_table,
+    discover_immunocar_detail_candidates,
     row_grain,
+    screen_immunocar_dataset_exports,
     source_v2_assessment,
     toxicity_assessment,
 )
@@ -32,6 +35,133 @@ def test_patient_id_and_cell_barcode_are_classified_as_single_cell_linkage() -> 
     assert unique_patients == 2
 
 
+def test_patient_id_plus_sample_id_is_sample_level_not_patient_level() -> None:
+    grain, patient_field, unique_patients = row_grain(
+        ["Patient ID", "Sample ID", "Timepoint", "Therapy"],
+        [
+            {"Patient ID": "P1", "Sample ID": "S1", "Timepoint": "pre-treatment", "Therapy": "Axi-cel"},
+            {"Patient ID": "P1", "Sample ID": "S2", "Timepoint": "post-treatment", "Therapy": "Axi-cel"},
+        ],
+    )
+    assert grain == "sample-level rows with patient linkage"
+    assert patient_field == "Patient ID"
+    assert unique_patients == 1
+
+
+def test_patient_aggregation_keeps_only_within_patient_stable_fields() -> None:
+    table = {
+        "table_name": "study_clinical_features.csv",
+        "source_url": "https://example.invalid/study_clinical_features.csv",
+        "columns": [
+            "Patient ID", "Sample ID", "Timepoint", "Therapy",
+            "CAR Type", "Broad Response", "Age",
+        ],
+        "rows": [
+            {
+                "Patient ID": "private-patient-A", "Sample ID": "S1",
+                "Timepoint": "pre-treatment", "Therapy": "Axi-cel",
+                "CAR Type": "CD19", "Broad Response": "R", "Age": "61",
+            },
+            {
+                "Patient ID": "private-patient-A", "Sample ID": "S2",
+                "Timepoint": "post-treatment", "Therapy": "Axi-cel",
+                "CAR Type": "CD19", "Broad Response": "R", "Age": "61",
+            },
+            {
+                "Patient ID": "private-patient-B", "Sample ID": "S3",
+                "Timepoint": "pre-treatment", "Therapy": "Tisa-cel",
+                "CAR Type": "CD19", "Broad Response": "NR", "Age": "70",
+            },
+        ],
+    }
+    classified = classify_table(table)
+    assert classified["row_grain"] == "sample-level rows with patient linkage"
+    aggregate = aggregate_patient_table_from_samples({**table, **classified})
+    assert aggregate is not None
+    assert len(aggregate["rows"]) == 2
+    assert aggregate["columns"][0] == "Patient ID"
+    assert aggregate["rows"][0]["Patient ID"].startswith("SCREEN_PATIENT_")
+    assert aggregate["patient_level_field_coverage"]["Timepoint"]["patients_with_conflicting_values"] == 1
+    assert aggregate["patient_level_field_coverage"]["Therapy"]["patients_with_one_consistent_value"] == 2
+    assert "private-patient-A" not in str(aggregate)
+    patient_summary = classify_table(aggregate)
+    assert patient_summary["row_grain"].startswith("patient-level rows")
+
+
+def test_dataset_detail_candidates_use_product_suffix_only_for_duplicate_studies() -> None:
+    catalogue = {
+        "columns": ["Dataset", "Analysis", "CAR-T Therapy"],
+        "rows": [
+            {"Dataset": "GSE197268", "Analysis": "", "CAR-T Therapy": "Tisa-cel Therapy"},
+            {"Dataset": "GSE197268", "Analysis": "", "CAR-T Therapy": "Axi-cel Therapy"},
+            {"Dataset": "GSE217245", "Analysis": "", "CAR-T Therapy": "Clinical Trial"},
+        ],
+    }
+    candidates = discover_immunocar_detail_candidates([catalogue])
+    slugs = {item["slug"] for item in candidates}
+    assert slugs == {"GSE197268_Axi-cel", "GSE197268_Tisa-cel", "GSE217245"}
+    assert all(item["csv_url"].endswith("/download/csv") for item in candidates)
+
+
+def test_immunocar_metadata_screen_downloads_only_bounded_patient_csv(monkeypatch) -> None:
+    import hashlib
+
+    from scripts import screen_immunocar_atlas as screening
+
+    csv_payload = (
+        "Patient ID,Sample ID,Timepoint,Therapy,Broad Response,Granular Response\n"
+        "P1,S1,pre-treatment,Axi-cel,R,CR\n"
+        "P1,S2,post-treatment,Axi-cel,R,CR\n"
+        "P2,S3,pre-treatment,Axi-cel,NR,PD\n"
+    ).encode()
+    calls = []
+
+    def fake_request(url: str, max_bytes: int):
+        calls.append((url, max_bytes))
+        return csv_payload, {
+            "requested_url": url,
+            "final_url": url,
+            "http_status": 200,
+            "content_type": "text/csv",
+            "content_length_header": str(len(csv_payload)),
+            "downloaded_bytes": len(csv_payload),
+            "sha256": hashlib.sha256(csv_payload).hexdigest(),
+            "elapsed_seconds": 0.001,
+        }
+
+    monkeypatch.setattr(screening, "request_bytes", fake_request)
+    source = {
+        "tables": [{
+            "table_name": "browse_by_study",
+            "source_url": "https://car-t-atlas.igib.res.in/browse/by_study",
+            "columns": ["Dataset", "CAR-T Therapy"],
+            "rows": [{"Dataset": "GSE197268", "CAR-T Therapy": "Axi-cel Therapy"}],
+        }],
+        "metadata_downloads": [],
+        "errors": [],
+    }
+
+    screen_immunocar_dataset_exports(source)
+
+    assert len(calls) == 1
+    assert calls[0][0] == "https://car-t-atlas.igib.res.in/GSE197268/download/csv"
+    assert calls[0][1] <= screening.MAX_METADATA_BYTES
+    assert source["metadata_downloads"][0]["download_type"] == "per-study clinical-features CSV"
+    assert source["immunocar_clinical_metadata_download_bytes"] == len(csv_payload)
+    sample_summary = next(
+        item for item in source["tables"]
+        if item.get("table_kind", "").startswith("downloaded per-study")
+    )
+    sample_classification = classify_table(sample_summary)
+    assert sample_classification["row_grain"] == "sample-level rows with patient linkage"
+    patient_aggregate = next(
+        item for item in source["tables"]
+        if item.get("table_kind", "").startswith("de-identified patient-level")
+    )
+    assert len(patient_aggregate["rows"]) == 2
+    assert "P1" not in str(patient_aggregate["rows"])
+
+ 
 def test_hla_context_accepts_multiple_field_examples() -> None:
     table = classify_table({
         "table_name": "hla_metadata.csv",
