@@ -1,0 +1,1323 @@
+#!/usr/bin/env python3
+"""Screen public ImmunoCAR Atlas and Zenodo metadata without downloading expression matrices.
+
+The script downloads only discoverable, bounded metadata tables. It does not retrieve h5ad,
+loom, matrix, count, FASTQ, BAM, or other large expression/raw-data assets. It writes a
+field-level evidence inventory and a P0-02 compatibility report; it never assumes compatibility.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+import re
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any
+from xml.etree import ElementTree
+
+IMMUNOCAR_URL = "https://car-t-atlas.igib.res.in/"
+ZENODO_LANDING_URL = "https://zenodo.org/records/22903018"
+ZENODO_API_URL = "https://zenodo.org/api/records/22903018"
+REPORT_TITLE = "Priority P0-02 — ImmunoCAR Atlas and Open CAR-T single-cell atlas screening"
+MAX_PAGE_BYTES = 5 * 1024 * 1024
+MAX_METADATA_BYTES = 25 * 1024 * 1024
+MAX_ATLAS_PAGES = 20
+MAX_JS_ASSETS = 12
+MAX_TABLE_ROWS = 100_000
+USER_AGENT = "CellForge-ImmunoCAR-Atlas-Screening/1.0 (+research metadata screening)"
+METADATA_EXTENSIONS = (
+    ".csv", ".csv.gz", ".tsv", ".tsv.gz", ".txt", ".txt.gz", ".json", ".json.gz",
+    ".xlsx",
+)
+METADATA_NAME_TOKENS = (
+    "metadata", "clinical", "patient", "participant", "subject", "sample",
+    "annotation", "phenotype", "outcome", "response", "toxicity", "survival",
+    "manifest", "readme",
+)
+EXCLUDE_NAME_TOKENS = (
+    "h5ad", "loom", "matrix", "count", "counts", "expression", "rawdata",
+    "raw_data", "fastq", "fastq.gz", "bam", "cram", "fragment", "fragments",
+    "mtx", "feature_bc", "barcodes", "filtered_feature", "tar.gz", ".rds",
+)
+ANTIGENS = {
+    "HER2": ("her2", "erbb2"),
+    "EGFR": ("egfr",),
+    "PD-L1": ("pdl1", "cd274", "programmeddeathligand1"),
+    "CD19": ("cd19",),
+    "CD20": ("cd20", "ms4a1"),
+    "BCMA": ("bcma", "tnfrsf17", "cd269"),
+    "MUC1": ("muc1",),
+    "CEA": ("cea", "ceacam5"),
+}
+REQUIRED_HLA = ("hla-a*02:01", "hla-dr b1*01:01")
+V2_REQUIRED_ANTIGENS = ("HER2", "EGFR", "PD-L1", "CD19", "CD20", "BCMA", "MUC1", "CEA")
+
+
+def normalize_name(value: str) -> str:
+    """Normalize a header for lexical matching without changing the displayed field name."""
+    return re.sub(r"[^a-z0-9*]", "", str(value).lower())
+
+
+def sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def request_bytes(url: str, max_bytes: int, method: str = "GET") -> tuple[bytes, dict[str, Any]]:
+    """Fetch one public HTTP resource with an explicit size bound and response provenance."""
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "text/html,application/json,text/csv,text/tab-separated-values,*/*;q=0.5",
+        },
+        method=method,
+    )
+    started = time.monotonic()
+    with urllib.request.urlopen(request, timeout=60) as response:
+        final_url = response.geturl()
+        headers = dict(response.headers.items())
+        declared = headers.get("Content-Length")
+        if declared and int(declared) > max_bytes:
+            raise ValueError(f"Resource exceeds configured limit ({declared} > {max_bytes}): {url}")
+        payload = response.read(max_bytes + 1)
+        if len(payload) > max_bytes:
+            raise ValueError(f"Resource exceeds configured limit ({len(payload)} > {max_bytes}): {url}")
+        if not payload:
+            raise ValueError(f"Empty response body: {url}")
+        info = {
+            "requested_url": url,
+            "final_url": final_url,
+            "http_status": getattr(response, "status", 200),
+            "content_type": headers.get("Content-Type", ""),
+            "content_length_header": declared,
+            "downloaded_bytes": len(payload),
+            "sha256": sha256_bytes(payload),
+            "elapsed_seconds": round(time.monotonic() - started, 3),
+        }
+        return payload, info
+
+
+class PageParser(HTMLParser):
+    """Extract links, scripts, headings, text, and simple HTML tables without browser JS."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.links: list[dict[str, str]] = []
+        self.scripts: list[str] = []
+        self.tables: list[dict[str, Any]] = []
+        self.meta: list[dict[str, str]] = []
+        self.text_parts: list[str] = []
+        self._anchor: dict[str, str] | None = None
+        self._script_depth = 0
+        self._table: list[list[str]] | None = None
+        self._row: list[str] | None = None
+        self._cell_parts: list[str] | None = None
+        self._cell_kind = ""
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = {key.lower(): (value or "") for key, value in attrs}
+        if tag == "a" and values.get("href"):
+            self._anchor = {"href": values["href"], "text": ""}
+        elif tag == "script":
+            self._script_depth += 1
+            if values.get("src"):
+                self.scripts.append(values["src"])
+        elif tag == "meta":
+            self.meta.append({
+                "name": values.get("name", values.get("property", "")),
+                "content": values.get("content", ""),
+            })
+        elif tag == "table":
+            self._table = []
+        elif tag == "tr" and self._table is not None:
+            self._row = []
+        elif tag in {"th", "td"} and self._row is not None:
+            self._cell_parts = []
+            self._cell_kind = tag
+        elif tag in {"iframe", "source"} and values.get("src"):
+            self.links.append({"href": values["src"], "text": tag})
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "a" and self._anchor is not None:
+            self._anchor["text"] = self._anchor["text"].strip()
+            self.links.append(self._anchor)
+            self._anchor = None
+        elif tag == "script" and self._script_depth:
+            self._script_depth -= 1
+        elif tag in {"th", "td"} and self._cell_parts is not None and self._row is not None:
+            self._row.append(" ".join(" ".join(self._cell_parts).split()))
+            self._cell_parts = None
+            self._cell_kind = ""
+        elif tag == "tr" and self._row is not None and self._table is not None:
+            if any(cell.strip() for cell in self._row):
+                self._table.append(self._row)
+            self._row = None
+        elif tag == "table" and self._table is not None:
+            if len(self._table) >= 2:
+                self.tables.append({"header": self._table[0], "rows": self._table[1:]})
+            self._table = None
+
+    def handle_data(self, data: str) -> None:
+        text = data.strip()
+        if text:
+            self.text_parts.append(text)
+        if self._anchor is not None:
+            self._anchor["text"] += " " + data
+        if self._cell_parts is not None:
+            self._cell_parts.append(data)
+
+
+def is_same_origin(url: str, origin_url: str) -> bool:
+    left, right = urllib.parse.urlsplit(url), urllib.parse.urlsplit(origin_url)
+    return left.scheme == "https" and left.netloc.lower() == right.netloc.lower()
+
+
+def has_metadata_filename(url: str, hint: str = "") -> bool:
+    path = urllib.parse.urlsplit(url).path.lower()
+    name = (Path(path).name + " " + hint).lower()
+    if any(token in name for token in EXCLUDE_NAME_TOKENS):
+        return False
+    extension_match = any(path.endswith(ext) for ext in METADATA_EXTENSIONS)
+    name_match = any(token in name for token in METADATA_NAME_TOKENS)
+    return extension_match and name_match
+
+
+def safe_filename(url: str, fallback: str) -> str:
+    name = Path(urllib.parse.urlsplit(url).path).name or fallback
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", name)
+    return name[:160] or fallback
+
+
+def decode_tabular_bytes(payload: bytes, filename: str) -> bytes:
+    if filename.lower().endswith(".gz") or payload[:2] == b"\x1f\x8b":
+        return gzip.decompress(payload)
+    return payload
+
+
+def parse_csv_table(payload: bytes, filename: str) -> list[dict[str, Any]]:
+    decoded = decode_tabular_bytes(payload, filename)
+    text = decoded.decode("utf-8-sig", errors="replace")
+    sample = text[:8192]
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=",\t;|")
+    except csv.Error:
+        dialect = csv.excel_tab if "\t" in sample.splitlines()[0] else csv.excel
+    reader = csv.DictReader(io.StringIO(text), dialect=dialect)
+    if not reader.fieldnames or len(reader.fieldnames) < 2:
+        return []
+    rows = []
+    for index, row in enumerate(reader):
+        if index >= MAX_TABLE_ROWS:
+            break
+        rows.append({str(key or "").strip(): str(value or "").strip() for key, value in row.items()})
+    return [{
+        "table_name": filename,
+        "columns": [str(item).strip() for item in reader.fieldnames],
+        "rows": rows,
+    }]
+
+
+def parse_json_tables(payload: bytes, filename: str) -> list[dict[str, Any]]:
+    decoded = decode_tabular_bytes(payload, filename)
+    parsed = json.loads(decoded.decode("utf-8-sig", errors="replace"))
+    found: list[dict[str, Any]] = []
+
+    def walk(value: Any, path: str) -> None:
+        if isinstance(value, list):
+            dict_rows = [item for item in value[:MAX_TABLE_ROWS] if isinstance(item, dict)]
+            if dict_rows:
+                keys = sorted({str(key) for row in dict_rows for key in row})
+                found.append({
+                    "table_name": f"{filename}:{path or 'root'}",
+                    "columns": keys,
+                    "rows": [
+                        {str(key): str(row.get(key, "")) for key in keys}
+                        for row in dict_rows
+                    ],
+                })
+            return
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if isinstance(item, (dict, list)):
+                    walk(item, f"{path}.{key}" if path else str(key))
+
+    walk(parsed, "")
+    return found
+
+
+def parse_xlsx_tables(payload: bytes, filename: str) -> list[dict[str, Any]]:
+    """Read worksheet cells with Python stdlib only; no spreadsheet payload is retained."""
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        workbook = ElementTree.fromstring(archive.read("xl/workbook.xml"))
+        rels = ElementTree.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+        rel_map = {
+            rel.attrib["Id"]: rel.attrib["Target"]
+            for rel in rels
+            if "Id" in rel.attrib and "Target" in rel.attrib
+        }
+        namespaces = {
+            "m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+            "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+        }
+        shared: list[str] = []
+        if "xl/sharedStrings.xml" in archive.namelist():
+            root = ElementTree.fromstring(archive.read("xl/sharedStrings.xml"))
+            shared = [
+                "".join(node.itertext())
+                for node in root.findall("m:si", namespaces)
+            ]
+        sheets = workbook.findall("m:sheets/m:sheet", namespaces)
+        output = []
+        for sheet in sheets[:8]:
+            rel_id = sheet.attrib.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id", "")
+            target = rel_map.get(rel_id, "")
+            if not target:
+                continue
+            path = target if target.startswith("xl/") else "xl/" + target.lstrip("/")
+            root = ElementTree.fromstring(archive.read(path))
+            grid = []
+            for row in root.findall(".//m:sheetData/m:row", namespaces):
+                cells = []
+                for cell in row.findall("m:c", namespaces):
+                    value_node = cell.find("m:v", namespaces)
+                    value = value_node.text if value_node is not None and value_node.text else ""
+                    if cell.attrib.get("t") == "s" and value:
+                        value = shared[int(value)]
+                    inline = cell.find("m:is", namespaces)
+                    if inline is not None:
+                        value = "".join(inline.itertext())
+                    cells.append(value)
+                if cells:
+                    grid.append(cells)
+                if len(grid) >= MAX_TABLE_ROWS + 1:
+                    break
+            if len(grid) >= 2:
+                header = [str(x).strip() for x in grid[0]]
+                output.append({
+                    "table_name": f"{filename}:{sheet.attrib.get('name', 'sheet')}",
+                    "columns": header,
+                    "rows": [
+                        {header[i] if i < len(header) else f"column_{i+1}": str(v)
+                         for i, v in enumerate(row)}
+                        for row in grid[1:]
+                    ],
+                })
+        return output
+
+
+def parse_payload(payload: bytes, filename: str) -> list[dict[str, Any]]:
+    lower = filename.lower()
+    if lower.endswith(".json") or lower.endswith(".json.gz"):
+        return parse_json_tables(payload, filename)
+    if lower.endswith(".xlsx"):
+        return parse_xlsx_tables(payload, filename)
+    if lower.endswith((".csv", ".csv.gz", ".tsv", ".tsv.gz", ".txt", ".txt.gz")):
+        return parse_csv_table(payload, filename)
+    return []
+
+
+def row_grain(columns: list[str], rows: list[dict[str, Any]]) -> tuple[str, str | None, int | None]:
+    normalized = {column: normalize_name(column) for column in columns}
+    patient_fields = [
+        column for column, value in normalized.items()
+        if value in {"patientid", "subjectid", "participantid", "patient", "subject", "participant"}
+        or value.endswith(("patientid", "subjectid", "participantid"))
+    ]
+    cell_fields = [
+        column for column, value in normalized.items()
+        if value in {"cellbarcode", "barcode", "cellid", "cellbarcodeid"}
+        or "cellbarcode" in value
+    ]
+    sample_fields = [
+        column for column, value in normalized.items()
+        if value in {"sampleid", "geoaccession", "gsm", "specimenid", "biosampleid"}
+        or value.endswith(("sampleid", "specimenid"))
+    ]
+    patient_column = patient_fields[0] if patient_fields else None
+    unique_patients = None
+    if patient_column:
+        unique_patients = len({
+            str(row.get(patient_column, "")).strip()
+            for row in rows
+            if str(row.get(patient_column, "")).strip()
+        })
+    if patient_column and cell_fields:
+        grain = "single-cell rows with patient linkage"
+    elif cell_fields:
+        grain = "single-cell rows"
+    elif patient_column:
+        grain = "patient-level rows (explicit patient/subject identifier)"
+    elif sample_fields:
+        grain = "sample-level rows; patient linkage not demonstrated"
+    else:
+        grain = "unknown; no explicit patient/sample identifier"
+    return grain, patient_column, unique_patients
+
+
+def is_patient_level(table: dict[str, Any]) -> bool:
+    return str(table.get("row_grain", "")).startswith("patient-level rows")
+
+
+def matching_fields(columns: list[str], aliases: tuple[str, ...]) -> list[str]:
+    result = []
+    for column in columns:
+        normalized = normalize_name(column)
+        if any(normalized == normalize_name(alias) or normalize_name(alias) in normalized for alias in aliases):
+            result.append(column)
+    return result
+
+
+def examples_for(rows: list[dict[str, Any]], column: str, maximum: int = 8) -> list[str]:
+    values = []
+    for row in rows:
+        value = str(row.get(column, "")).strip()
+        if not value or len(value) > 80:
+            continue
+        if value not in values:
+            values.append(value)
+        if len(values) >= maximum:
+            break
+    return values
+
+
+def classify_table(table: dict[str, Any]) -> dict[str, Any]:
+    columns = table["columns"]
+    rows = table["rows"]
+    grain, patient_column, patient_count = row_grain(columns, rows)
+    normalized_columns = {column: normalize_name(column) for column in columns}
+    method_fields = [
+        column for column, norm in normalized_columns.items()
+        if any(term in norm for term in ("assay", "method", "platform", "technology", "protocol", "measurement"))
+    ]
+    unit_fields = [
+        column for column, norm in normalized_columns.items()
+        if any(term in norm for term in ("unit", "scale", "measureunit", "measurementunit"))
+    ]
+    modality_values = " ".join(
+        value
+        for column in method_fields
+        for value in examples_for(rows, column, 5)
+    ) if method_fields else ""
+    modality_text = (" ".join(columns) + " " + modality_values).lower()
+    if any(term in modality_text for term in ("cite-seq", "adt", "surface protein", "flow cytometry", "flow-cytometry", "protein")):
+        modality = "protein/surface assay indicated by metadata"
+    elif any(term in modality_text for term in ("scrna", "single-cell rna", "rna-seq", "transcript", "gene expression")):
+        modality = "RNA/transcript expression indicated by metadata"
+    else:
+        modality = "measurement modality not explicit in available fields"
+
+    antigen_results = []
+    for antigen, aliases in ANTIGENS.items():
+        fields = matching_fields(columns, aliases)
+        if fields:
+            for field in fields:
+                antigen_results.append({
+                    "antigen": antigen,
+                    "field": field,
+                    "method_fields": method_fields,
+                    "unit_fields": unit_fields,
+                    "unit_values": {key: examples_for(rows, key, 5) for key in unit_fields},
+                    "method_values": {
+                        key: examples_for(rows, key, 5) for key in method_fields
+                    },
+                    "unit_values": {
+                        key: examples_for(rows, key, 5) for key in unit_fields
+                    },
+                    "value_examples": examples_for(rows, field, 5),
+                    "modality_interpretation": modality,
+                })
+
+    hla_fields = [
+        column for column, norm in normalized_columns.items()
+        if "hla" in norm or re.search(r"(^|[^a-z])h[la]", column.lower())
+    ]
+    hla_context = " ".join(
+        examples_for(rows, field, 5) for field in hla_fields
+    ).lower()
+    hla_names = " ".join(hla_fields).lower()
+    if hla_fields and any(term in (hla_names + " " + hla_context) for term in ("genotype", "allele", "typing", "dosage", "sequence", "wgs", "wes")):
+        hla_kind = "genotype/allele typing fields indicated"
+    elif hla_fields and any(term in (hla_names + " " + hla_context) for term in ("expression", "transcript", "rna", "counts")):
+        hla_kind = "HLA expression/transcript fields only; not genotype"
+    elif hla_fields:
+        hla_kind = "HLA-related field exists; genotype versus expression not resolved"
+    else:
+        hla_kind = "no HLA field observed"
+
+    product_fields = [
+        column for column, norm in normalized_columns.items()
+        if any(term in norm for term in (
+            "carproduct", "product", "construct", "cartype", "treatment",
+            "intervention", "therapy", "treatmentarm",
+        ))
+        or norm in {"cartarget", "cartargets", "targetantigen"}
+    ]
+    endpoint_terms = (
+        "response", "orr", "remission", "bestresponse", "pfs", "os",
+        "survival", "recist", "lugano", "responder", "nonresponder",
+    )
+    response_fields = [
+        column for column, norm in normalized_columns.items()
+        if any(term in norm for term in endpoint_terms)
+        and not any(term in norm for term in ("crs", "icans", "neurotoxicity"))
+    ]
+    toxicity_fields = [
+        column for column, norm in normalized_columns.items()
+        if any(term in norm for term in ("crs", "icans", "neurotoxicity", "icaht", "cytokinereleasesyndrome"))
+    ]
+    grade_fields = [
+        column for column, norm in normalized_columns.items()
+        if "grade" in norm or "severity" in norm or "astct" in norm
+    ]
+    timing_fields = [
+        column for column, norm in normalized_columns.items()
+        if any(term in norm for term in ("onset", "day", "timepoint", "eventdate", "dateofevent", "timeto", "followup"))
+    ]
+
+    return {
+        "table_name": table["table_name"],
+        "source_url": table.get("source_url"),
+        "row_count": len(rows),
+        "column_count": len(columns),
+        "columns": columns,
+        "row_grain": grain,
+        "patient_identifier_field": patient_column,
+        "unique_patient_count": patient_count,
+        "sample_identifier_fields": [
+            column for column, norm in normalized_columns.items()
+            if "sample" in norm or norm in {"gsm", "geoaccession", "biosampleid"}
+        ],
+        "antigen_measurements": antigen_results,
+        "hla": {
+            "fields": hla_fields,
+            "interpretation": hla_kind,
+            "required_v2_hla_fields_found": {
+                "HLA-A*02:01": any("hlaa02" in normalize_name(field) for field in hla_fields),
+                "HLA-DRB1*01:01": any("hladrb101" in normalize_name(field) for field in hla_fields),
+            },
+        },
+        "car_product": {
+            "fields": product_fields,
+            "value_examples": {field: examples_for(rows, field, 8) for field in product_fields},
+            "product_or_construct_field_present": bool(product_fields),
+            "legacy_class_mapping_values_present": any(
+                any(f"carv{version}" in value.lower().replace(" ", "") for version in (1, 2, 3))
+                for field in product_fields for value in examples_for(rows, field, 20)
+            ),
+        },
+        "endpoints": {
+            "response_fields": response_fields,
+            "toxicity_fields": toxicity_fields,
+            "grade_or_severity_fields": grade_fields,
+            "timing_fields": timing_fields,
+            "response_value_examples": {
+                field: examples_for(rows, field, 8) for field in response_fields
+            },
+            "toxicity_value_examples": {
+                field: examples_for(rows, field, 8) for field in toxicity_fields
+            },
+            "grade_value_examples": {
+                field: examples_for(rows, field, 8) for field in grade_fields
+            },
+        },
+        "measurement_context": {
+            "interpreted_modality": modality,
+            "method_fields": method_fields,
+            "unit_fields": unit_fields,
+            "method_values": {field: examples_for(rows, field, 8) for field in method_fields},
+            "unit_values": {field: examples_for(rows, field, 8) for field in unit_fields},
+        },
+    }
+
+
+def table_from_html(table: dict[str, Any], source_url: str, index: int) -> dict[str, Any] | None:
+    header = [re.sub(r"\s+", " ", str(item)).strip() for item in table.get("header", [])]
+    if len(header) < 2:
+        return None
+    rows = []
+    for raw_row in table.get("rows", [])[:MAX_TABLE_ROWS]:
+        if len(raw_row) < 2:
+            continue
+        rows.append({
+            header[i] if i < len(header) else f"column_{i+1}": str(value).strip()
+            for i, value in enumerate(raw_row)
+        })
+    if not rows:
+        return None
+    return {
+        "table_name": f"HTML table {index}",
+        "source_url": source_url,
+        "columns": header,
+        "rows": rows,
+    }
+
+
+def parse_js_resource_refs(text: str, base_url: str) -> list[str]:
+    refs = set()
+    patterns = (
+        r"""https?://[^\s"'<>\\]+""",
+        r"""["'](/[^"']*(?:api|data|download|file|dataset|metadata)[^"']*)["']""",
+        r"""["']([^"']+\.(?:csv|tsv|json|xlsx)(?:\?[^"']*)?)["']""",
+    )
+    for pattern in patterns:
+        for match in re.findall(pattern, text, flags=re.IGNORECASE):
+            candidate = urllib.parse.urljoin(base_url, match.rstrip("),;"))
+            if is_same_origin(candidate, base_url):
+                refs.add(candidate)
+    return sorted(refs)
+
+
+def discover_immunocar_resources() -> dict[str, Any]:
+    """Inspect the Atlas landing page, same-origin linked pages, scripts and small metadata files."""
+    source: dict[str, Any] = {
+        "name": "ImmunoCAR Atlas",
+        "landing_url": IMMUNOCAR_URL,
+        "access_status": "not_attempted",
+        "page_evidence": [],
+        "metadata_downloads": [],
+        "tables": [],
+        "errors": [],
+    }
+    queue = [IMMUNOCAR_URL]
+    visited: set[str] = set()
+    candidate_files: dict[str, str] = {}
+    js_assets: list[str] = []
+
+    while queue and len(visited) < MAX_ATLAS_PAGES:
+        url = queue.pop(0)
+        if url in visited:
+            continue
+        visited.add(url)
+        try:
+            payload, info = request_bytes(url, MAX_PAGE_BYTES)
+        except Exception as exc:
+            source["errors"].append({"url": url, "error": f"{type(exc).__name__}: {exc}"})
+            continue
+        source["access_status"] = "landing_page_reachable" if url == IMMUNOCAR_URL else source["access_status"]
+        info["resource_type"] = "html_or_page"
+        info["page_url"] = url
+        parser = PageParser()
+        content_type = info.get("content_type", "").lower()
+        body_text = payload.decode("utf-8", errors="replace")
+        if "json" in content_type or body_text.lstrip().startswith(("{", "[")):
+            try:
+                tables = parse_json_tables(payload, safe_filename(url, "atlas-page.json"))
+                for table in tables:
+                    table["source_url"] = url
+                source["tables"].extend(tables)
+                source["page_evidence"].append({**info, "json_tables": len(tables)})
+                continue
+            except Exception:
+                pass
+        parser.feed(body_text)
+        html_tables = []
+        for index, table in enumerate(parser.tables, 1):
+            converted = table_from_html(table, url, index)
+            if converted:
+                html_tables.append(converted)
+        source["tables"].extend(html_tables)
+        source["page_evidence"].append({
+            **info,
+            "title_or_text_excerpt": " ".join(parser.text_parts[:40])[:1200],
+            "link_count": len(parser.links),
+            "script_count": len(parser.scripts),
+            "html_table_count": len(html_tables),
+            "meta": parser.meta[:40],
+        })
+
+        for link in parser.links:
+            target = urllib.parse.urljoin(url, link.get("href", "").strip())
+            hint = link.get("text", "")
+            if not target.startswith("https://"):
+                continue
+            if has_metadata_filename(target, hint):
+                candidate_files[target] = hint
+            elif is_same_origin(target, IMMUNOCAR_URL):
+                link_hint = (hint + " " + target).lower()
+                if any(term in link_hint for term in (
+                    "download", "clinical", "patient", "metadata", "sample", "cohort",
+                    "study", "data", "atlas", "about", "documentation",
+                )) and target not in visited and target not in queue:
+                    queue.append(target)
+        for script in parser.scripts:
+            target = urllib.parse.urljoin(url, script)
+            if is_same_origin(target, IMMUNOCAR_URL) and target not in js_assets and len(js_assets) < MAX_JS_ASSETS:
+                js_assets.append(target)
+
+    for js_url in js_assets:
+        try:
+            payload, info = request_bytes(js_url, MAX_PAGE_BYTES)
+            refs = parse_js_resource_refs(payload.decode("utf-8", errors="replace"), js_url)
+            source["page_evidence"].append({
+                **info, "resource_type": "javascript_asset",
+                "discovered_resource_reference_count": len(refs),
+            })
+            for ref in refs:
+                if has_metadata_filename(ref):
+                    candidate_files[ref] = "discovered in first-party JavaScript"
+                elif is_same_origin(ref, IMMUNOCAR_URL) and ref not in visited:
+                    try:
+                        api_payload, api_info = request_bytes(ref, MAX_PAGE_BYTES)
+                        decoded = api_payload.decode("utf-8", errors="replace")
+                        api_tables = []
+                        try:
+                            api_tables = parse_json_tables(api_payload, safe_filename(ref, "atlas-api.json"))
+                        except Exception:
+                            api_parser = PageParser()
+                            api_parser.feed(decoded)
+                            api_tables = [
+                                converted for index, html_table in enumerate(api_parser.tables, 1)
+                                if (converted := table_from_html(html_table, ref, index))
+                            ]
+                        for table in api_tables:
+                            table["source_url"] = ref
+                        source["tables"].extend(api_tables)
+                        source["page_evidence"].append({
+                            **api_info, "resource_type": "discovered_api_or_page",
+                            "parsed_table_count": len(api_tables),
+                        })
+                    except Exception as exc:
+                        source["errors"].append({"url": ref, "error": f"{type(exc).__name__}: {exc}"})
+        except Exception as exc:
+            source["errors"].append({"url": js_url, "error": f"{type(exc).__name__}: {exc}"})
+
+    for index, (url, hint) in enumerate(sorted(candidate_files.items()), 1):
+        try:
+            payload, info = request_bytes(url, MAX_METADATA_BYTES)
+            filename = safe_filename(url, f"immunocar-metadata-{index}.csv")
+            tables = parse_payload(payload, filename)
+            if not tables:
+                source["metadata_downloads"].append({
+                    **info, "filename": filename, "parsed_table_count": 0,
+                    "screening_note": "downloaded but no supported tabular structure was parsed",
+                })
+                continue
+            for table in tables:
+                table["source_url"] = url
+                table["table_name"] = table.get("table_name", filename)
+            source["tables"].extend(tables)
+            source["metadata_downloads"].append({
+                **info, "filename": filename, "link_text": hint,
+                "parsed_table_count": len(tables),
+            })
+        except Exception as exc:
+            source["errors"].append({"url": url, "error": f"{type(exc).__name__}: {exc}"})
+
+    source["table_summaries"] = [classify_table(table) for table in source.pop("tables")]
+    if source["access_status"] == "not_attempted":
+        source["access_status"] = "landing_page_unavailable"
+    source["patient_level_metadata_found"] = any(
+        is_patient_level(table) for table in source["table_summaries"]
+    )
+    return source
+
+
+def zenodo_metadata_candidate(file_record: dict[str, Any]) -> bool:
+    key = str(file_record.get("key", ""))
+    size = int(file_record.get("size", 0) or 0)
+    return (
+        has_metadata_filename(key)
+        and 0 < size <= MAX_METADATA_BYTES
+    )
+
+
+def discover_zenodo_resources() -> dict[str, Any]:
+    source: dict[str, Any] = {
+        "name": "Open CAR-T single-cell atlas",
+        "landing_url": ZENODO_LANDING_URL,
+        "api_url": ZENODO_API_URL,
+        "access_status": "not_attempted",
+        "record_metadata": {},
+        "file_inventory": [],
+        "metadata_downloads": [],
+        "table_summaries": [],
+        "errors": [],
+    }
+    try:
+        payload, info = request_bytes(ZENODO_API_URL, MAX_PAGE_BYTES)
+        record = json.loads(payload.decode("utf-8", errors="replace"))
+        meta = record.get("metadata", {})
+        license_info = meta.get("license") or {}
+        source["access_status"] = "record_api_reachable"
+        source["record_metadata"] = {
+            "id": record.get("id"),
+            "doi": meta.get("doi"),
+            "title": meta.get("title"),
+            "publication_date": meta.get("publication_date"),
+            "creators": [item.get("name") for item in meta.get("creators", []) if isinstance(item, dict)],
+            "description_excerpt": re.sub(r"<[^>]+>", " ", str(meta.get("description", "")))[:1600],
+            "keywords": meta.get("keywords", []),
+            "access_right": meta.get("access_right"),
+            "license_id": license_info.get("id") if isinstance(license_info, dict) else None,
+            "license_title": license_info.get("title") if isinstance(license_info, dict) else None,
+            "related_identifiers": meta.get("related_identifiers", []),
+        }
+        source["record_response"] = info
+        files = record.get("files", [])
+        for item in files:
+            links = item.get("links", {}) if isinstance(item, dict) else {}
+            source["file_inventory"].append({
+                "key": item.get("key"),
+                "size_bytes": item.get("size"),
+                "checksum": item.get("checksum"),
+                "type": item.get("type"),
+                "metadata_candidate": zenodo_metadata_candidate(item),
+                "download_url_available": bool(links.get("self") or links.get("download")),
+            })
+        candidates = [item for item in files if isinstance(item, dict) and zenodo_metadata_candidate(item)]
+        for index, item in enumerate(candidates, 1):
+            links = item.get("links", {})
+            download_url = links.get("self") or links.get("download")
+            if not download_url:
+                source["errors"].append({
+                    "filename": item.get("key"),
+                    "error": "Zenodo API did not provide a file download URL",
+                })
+                continue
+            try:
+                file_bytes, file_info = request_bytes(download_url, MAX_METADATA_BYTES)
+                filename = str(item.get("key") or f"zenodo-metadata-{index}.csv")
+                tables = parse_payload(file_bytes, filename)
+                for table in tables:
+                    table["source_url"] = download_url
+                    table["table_name"] = table.get("table_name", filename)
+                source["table_summaries"].extend(classify_table(table) for table in tables)
+                source["metadata_downloads"].append({
+                    **file_info,
+                    "filename": filename,
+                    "zenodo_checksum": item.get("checksum"),
+                    "parsed_table_count": len(tables),
+                })
+            except Exception as exc:
+                source["errors"].append({
+                    "filename": item.get("key"),
+                    "url": download_url,
+                    "error": f"{type(exc).__name__}: {exc}",
+                })
+    except urllib.error.HTTPError as exc:
+        source["access_status"] = f"http_error_{exc.code}"
+        source["errors"].append({"url": ZENODO_API_URL, "error": f"HTTP {exc.code}: {exc.reason}"})
+    except Exception as exc:
+        source["access_status"] = "record_api_unavailable"
+        source["errors"].append({"url": ZENODO_API_URL, "error": f"{type(exc).__name__}: {exc}"})
+    source["patient_level_metadata_found"] = any(
+        str(table.get("row_grain", "")).startswith("patient-level rows")
+        for table in source["table_summaries"]
+    )
+    return source
+
+
+def aggregate_tables(source: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        table for table in source.get("table_summaries", [])
+        if isinstance(table, dict)
+    ]
+
+
+def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
+    tables = aggregate_tables(source)
+    patient_tables = [
+        table for table in tables
+        if str(table.get("row_grain", "")).startswith("patient-level rows")
+    ]
+    antigen_fields: dict[str, list[dict[str, Any]]] = {name: [] for name in V2_REQUIRED_ANTIGENS}
+    hla_fields: list[str] = []
+    product_fields: list[str] = []
+    response_fields: list[str] = []
+    patient_contract_tables = []
+    for table in tables:
+        local_antigens: dict[str, list[dict[str, Any]]] = {name: [] for name in V2_REQUIRED_ANTIGENS}
+        for item in table.get("antigen_measurements", []):
+            evidence = {
+                "table": table["table_name"],
+                "field": item["field"],
+                "modality": item["modality_interpretation"],
+                "method_fields": item["method_fields"],
+                "unit_fields": item["unit_fields"],
+                "unit_values": item.get("unit_values", {}),
+                "value_examples": item["value_examples"],
+            }
+            antigen_fields.setdefault(item["antigen"], []).append(evidence)
+            local_antigens.setdefault(item["antigen"], []).append(evidence)
+        local_hla = table.get("hla", {})
+        hla_fields.extend(local_hla.get("fields", []))
+        local_product = table.get("car_product", {})
+        product_fields.extend(local_product.get("fields", []))
+        local_endpoints = table.get("endpoints", {})
+        response_fields.extend(local_endpoints.get("response_fields", []))
+
+        observed_surface = {
+            antigen for antigen, items in local_antigens.items()
+            if any("protein/surface" in item["modality"] for item in items)
+        }
+        surface_percent_complete = observed_surface == set(V2_REQUIRED_ANTIGENS) and all(
+            any(
+                (
+                    bool(item["method_fields"])
+                    and any(item.get("method_values", {}).values())
+                    and (
+                        any(
+                            "%" in str(value)
+                            or "percent" in str(value).lower()
+                            or "percentage" in str(value).lower()
+                            for value in item.get("unit_values", {}).values()
+                        )
+                        or any(
+                            "percent" in field.lower() or "pct" in field.lower() or "%" in field
+                            for field in item["unit_fields"] + [item["field"]]
+                        )
+                    )
+                )
+                for item in local_antigens[antigen]
+            )
+            for antigen in V2_REQUIRED_ANTIGENS
+        )
+        normalized_hla = " ".join(local_hla.get("fields", [])).lower()
+        normalized_hla = re.sub(r"[^a-z0-9]", "", normalized_hla)
+        hla_a = "hlaa0201" in normalized_hla
+        hla_drb1 = "hladrb10101" in normalized_hla or "hladrb101" in normalized_hla
+        hla_is_genotype = local_hla.get("interpretation", "").startswith("genotype/")
+        local_product_fields = local_product.get("fields", [])
+        local_endpoint_fields = local_endpoints.get("response_fields", [])
+        if is_patient_level(table):
+            patient_contract_tables.append({
+                "table": table["table_name"],
+                "patient_level_records": True,
+                "all_eight_direct_surface_antigens_with_percent_scale": surface_percent_complete,
+                "HLA_A_02_01_and_HLA_DRB1_01_01_genotype_or_dosage": (
+                    hla_a and hla_drb1 and hla_is_genotype
+                ),
+                "CAR_product_or_construct_field": bool(local_product_fields),
+                "legacy_CARv1_v2_v3_mapping_evidenced": local_product.get(
+                    "legacy_class_mapping_values_present", False
+                ),
+                "clinical_response_endpoint_field": bool(local_endpoint_fields),
+            })
+
+    def uniq(items: list[str]) -> list[str]:
+        return list(dict.fromkeys(items))
+
+    required = (
+        "patient_level_records",
+        "all_eight_direct_surface_antigens_with_percent_scale",
+        "HLA_A_02_01_and_HLA_DRB1_01_01_genotype_or_dosage",
+        "CAR_product_or_construct_field",
+        "legacy_CARv1_v2_v3_mapping_evidenced",
+        "clinical_response_endpoint_field",
+    )
+    complete_table = next(
+        (
+            item for item in patient_contract_tables
+            if all(item.get(key, False) for key in required)
+        ),
+        None,
+    )
+    aggregate_conditions = {
+        key: any(item.get(key, False) for item in patient_contract_tables)
+        for key in required
+    }
+    return {
+        "patient_level_table_count": len(patient_tables),
+        "all_table_count": len(tables),
+        "observed_surface_antigen_fields": {
+            name: antigen_fields.get(name, []) for name in V2_REQUIRED_ANTIGENS
+        },
+        "observed_protein_surface_antigens": [
+            name for name, items in antigen_fields.items()
+            if any("protein/surface" in item["modality"] for item in items)
+        ],
+        "observed_hla_fields": uniq(hla_fields),
+        "car_product_fields": uniq(product_fields),
+        "response_endpoint_fields": uniq(response_fields),
+        "patient_table_contract_checks": patient_contract_tables,
+        "v2_conditions": aggregate_conditions,
+        "all_required_fields_observed_together_in_one_patient_table": complete_table,
+        "v2_status": "COMPLETE_ON_METADATA_FIELDS" if complete_table else "INCOMPLETE_ON_AVAILABLE_METADATA",
+        "v2_status_note": (
+            "A complete result requires all fields on the same patient-level table. Field-name "
+            "screening still does not verify non-missing values, assay validation, timepoint alignment, "
+            "product mapping provenance, data rights, or independent clinical validity."
+        ),
+    }
+
+
+def toxicity_assessment(source: dict[str, Any]) -> dict[str, Any]:
+    tables = aggregate_tables(source)
+    table_checks = []
+    all_tox_fields: list[str] = []
+    all_grade_fields: list[str] = []
+    all_timing_fields: list[str] = []
+    all_product_fields: list[str] = []
+    for table in tables:
+        endpoints = table.get("endpoints", {})
+        tox_fields = endpoints.get("toxicity_fields", [])
+        grade_fields = endpoints.get("grade_or_severity_fields", [])
+        timing_fields = endpoints.get("timing_fields", [])
+        product_fields = table.get("car_product", {}).get("fields", [])
+        all_tox_fields.extend(tox_fields)
+        all_grade_fields.extend(grade_fields)
+        all_timing_fields.extend(timing_fields)
+        all_product_fields.extend(product_fields)
+        has_crs = any("crs" in field.lower() or "cytokine" in field.lower() for field in tox_fields)
+        has_icans = any("icans" in field.lower() or "neurotoxicity" in field.lower() for field in tox_fields)
+        table_checks.append({
+            "table": table["table_name"],
+            "patient_level_records": is_patient_level(table),
+            "CRS_endpoint_field": has_crs,
+            "ICANS_endpoint_field": has_icans,
+            "grade_or_severity_field": bool(grade_fields),
+            "onset_or_followup_time_field": bool(timing_fields),
+            "CAR_product_or_construct_field": bool(product_fields),
+        })
+    required = (
+        "patient_level_records",
+        "CRS_endpoint_field",
+        "ICANS_endpoint_field",
+        "grade_or_severity_field",
+        "onset_or_followup_time_field",
+        "CAR_product_or_construct_field",
+    )
+    complete = any(all(item.get(key, False) for key in required) for item in table_checks)
+    conditions = {
+        key: any(item.get(key, False) for item in table_checks)
+        for key in required
+    }
+    return {
+        "observed_toxicity_fields": list(dict.fromkeys(all_tox_fields)),
+        "observed_grade_fields": list(dict.fromkeys(all_grade_fields)),
+        "observed_timing_fields": list(dict.fromkeys(all_timing_fields)),
+        "observed_car_product_fields": list(dict.fromkeys(all_product_fields)),
+        "patient_table_contract_checks": table_checks,
+        "conditions": conditions,
+        "all_toxicity_fields_observed_together_in_one_patient_table": complete,
+        "field_level_screening": "STRUCTURAL_FIELDS_PRESENT" if complete else "INSUFFICIENT_FIELDS_IN_SCREENED_METADATA",
+        "clinical_validation_sufficiency": "NO — metadata screening alone cannot establish endpoint adjudication, follow-up completeness, cohort independence, or validation performance.",
+    }
+
+def format_list(values: list[str]) -> str:
+    return ", ".join(f"`{value}`" for value in values) if values else "Not observed in screened metadata"
+
+
+def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) -> list[str]:
+    lines = [
+        f"### {source['name']}",
+        "",
+        f"- Landing page/API: {source['landing_url']}",
+        f"- Access status: `{source.get('access_status')}`",
+        f"- Downloaded metadata tables: {len(source.get('table_summaries', []))}",
+        f"- Patient-level metadata found: `{source.get('patient_level_metadata_found', False)}`",
+    ]
+    meta = source.get("record_metadata", {})
+    if meta:
+        lines.extend([
+            f"- Title: {meta.get('title') or 'not exposed by API'}",
+            f"- DOI: {meta.get('doi') or 'not exposed by API'}",
+            f"- Access right: {meta.get('access_right') or 'not exposed by API'}",
+            f"- License: {meta.get('license_id') or meta.get('license_title') or 'not exposed by API'}",
+        ])
+    if source.get("metadata_downloads"):
+        lines.extend(["", "| Metadata file | Size (bytes) | SHA-256 | Tables parsed |", "|---|---:|---|---:|"])
+        for item in source["metadata_downloads"]:
+            lines.append(
+                f"| {item.get('filename', 'page')} | {item.get('downloaded_bytes')} | "
+                f"`{item.get('sha256')}` | {item.get('parsed_table_count', 0)} |"
+            )
+    else:
+        lines.append("- No downloadable patient/clinical metadata table was identified and parsed.")
+    if source.get("table_summaries"):
+        lines.extend(["", "| Table | Rows | Patient fields | Row grain |", "|---|---:|---|---|"])
+        for table in source["table_summaries"]:
+            lines.append(
+                f"| {table['table_name']} | {table['row_count']} | "
+                f"{table.get('patient_identifier_field') or 'none'} | {table['row_grain']} |"
+            )
+        lines.extend([
+            "",
+            "**Observed fields**",
+            "",
+            "- Antigen fields: " + format_list(sorted({
+                item["field"] for table in source["table_summaries"]
+                for item in table.get("antigen_measurements", [])
+            })),
+            "- HLA fields: " + format_list(sorted({
+                field for table in source["table_summaries"]
+                for field in table.get("hla", {}).get("fields", [])
+            })),
+            "- HLA interpretation: " + format_list(sorted({
+                table.get("hla", {}).get("interpretation", "")
+                for table in source["table_summaries"]
+                if table.get("hla", {}).get("interpretation")
+            })),
+            "- CAR product/construct fields: " + format_list(assessment["car_product_fields"]),
+            "- CAR product value examples: " + format_list(sorted({
+                str(value)
+                for table in source["table_summaries"]
+                for field_values in table.get("car_product", {}).get("value_examples", {}).values()
+                for value in field_values
+            })),
+            "- Response endpoint fields: " + format_list(assessment["response_endpoint_fields"]),
+            "- Response endpoint values: " + format_list(sorted({
+                str(value)
+                for table in source["table_summaries"]
+                for field_values in table.get("endpoints", {}).get("response_value_examples", {}).values()
+                for value in field_values
+            })),
+            "- CRS/ICANS/toxicity fields: " + format_list(assessment["observed_toxicity_fields"]),
+            "- CRS/ICANS/toxicity values: " + format_list(sorted({
+                str(value)
+                for table in source["table_summaries"]
+                for field_values in table.get("endpoints", {}).get("toxicity_value_examples", {}).values()
+                for value in field_values
+            })),
+            "- Grade/severity fields: " + format_list(assessment.get("grade_or_severity_fields", assessment.get("observed_grade_fields", []))),
+            "- Grade/severity values: " + format_list(sorted({
+                str(value)
+                for table in source["table_summaries"]
+                for field_values in table.get("endpoints", {}).get("grade_value_examples", {}).values()
+                for value in field_values
+            })),
+            "- Timing/follow-up fields: " + format_list(assessment.get("timing_fields", assessment.get("observed_timing_fields", []))),
+            "",
+            "**Antigen measurement method and units**",
+            "",
+        ])
+        antigen_items = [
+            (table["table_name"], item)
+            for table in source["table_summaries"]
+            for item in table.get("antigen_measurements", [])
+        ]
+        if antigen_items:
+            lines.extend([
+                "| Antigen | Field | Modality evidence | Method fields and values | Unit fields and values |",
+                "|---|---|---|---|---|",
+            ])
+            for table_name, item in antigen_items:
+                lines.append(
+                    f"| {item['antigen']} | {item['field']} | {item['modality_interpretation']} | "
+                    f"{', '.join(item['method_fields']) or 'not explicit'} | "
+                    f"{', '.join(item['unit_fields']) or 'not explicit'} |"
+                )
+        else:
+            lines.append("No canonical v2 antigen-named measurement columns were observed.")
+    if source.get("errors"):
+        lines.extend(["", "**Retrieval/parsing notes**", ""])
+        for error in source["errors"][:12]:
+            lines.append(f"- {error.get('url') or error.get('filename')}: {error.get('error')}")
+    lines.append("")
+    return lines
+
+
+def render_report(result: dict[str, Any]) -> str:
+    immunocar = result["sources"]["immunocar"]
+    zenodo = result["sources"]["zenodo"]
+    assessments = result["assessments"]
+    sources = []
+    for key in ("immunocar", "zenodo"):
+        source = result["sources"][key]
+        assessment = assessments[key]["v2"]
+        toxicity = assessments[key]["toxicity"]
+        combined = {
+            **assessment,
+            "observed_toxicity_fields": toxicity["observed_toxicity_fields"],
+            "observed_grade_fields": toxicity["observed_grade_fields"],
+            "observed_timing_fields": toxicity["observed_timing_fields"],
+        }
+        sources.extend(render_source_section(source, combined))
+
+    lines = [
+        f"# {REPORT_TITLE}",
+        "",
+        f"**Assessment date:** {result['assessment_date_utc']}",
+        "**Branch:** `security/stage-9-hardening`",
+        "**Scope:** Public landing pages and bounded clinical/sample metadata files only; no h5ad or full expression matrices.",
+        "",
+        "## Decision",
+        "",
+        f"- ImmunoCAR Atlas v2 metadata result: **{assessments['immunocar']['v2']['v2_status']}**.",
+        f"- Open CAR-T single-cell atlas v2 metadata result: **{assessments['zenodo']['v2']['v2_status']}**.",
+        f"- CRS/ICANS field-level screening: ImmunoCAR **{assessments['immunocar']['toxicity']['field_level_screening']}**; Zenodo **{assessments['zenodo']['toxicity']['field_level_screening']}**.",
+        "- Clinical or biological validity is not inferred from the presence of metadata field names.",
+        "",
+        "The decision above is calculated from tables actually retrieved during this screening run. "
+        "A missing field means it was not present in the metadata tables screened; it does not prove "
+        "that the underlying study never collected that variable.",
+        "",
+        "## 1. Exact legacy-v2 inputs used as the comparison contract",
+        "",
+        "| Input group | Required data | Screening rule |",
+        "|---|---|---|",
+        "| Tumor surface antigen | HER2, EGFR, PD-L1, CD19, CD20, BCMA, MUC1, CEA | Direct protein/surface measurement, documented method and percentage-positive scale; transcript counts are not treated as surface protein. |",
+        "| HLA genotype | HLA-A*02:01, HLA-DRB1*01:01 | Allele/genotype or sequence-based dosage fields; HLA expression alone is not genotype. |",
+        "| CAR product | Product/construct, target(s), actual treatment | Product-level fields must be observed; legacy CARv1/v2/v3 mapping is separately checked. |",
+        "| Patient/timepoint | Patient-level identifier and pretreatment sample/timepoint | Sample or cell barcode alone does not establish patient-level records. |",
+        "| Response endpoint | Clinical response definition and assessment time | Endpoint field presence is reported; definition and assessment time need explicit evidence. |",
+        "",
+        "## 2. Source-by-source observed metadata",
+        "",
+    ] + sources + [
+        "## 3. Exact v2 compatibility determination",
+        "",
+        "| v2 criterion | ImmunoCAR Atlas | Open CAR-T single-cell atlas |",
+        "|---|---|---|",
+    ]
+    condition_names = [
+        ("patient_level_records", "Patient-level records"),
+        ("all_eight_direct_surface_antigens_with_percent_scale", "All eight direct surface antigens on percentage scale"),
+        ("HLA_A_02_01_and_HLA_DRB1_01_01_genotype_or_dosage", "Both required HLA genotype/dosage fields"),
+        ("CAR_product_or_construct_field", "CAR product/construct field"),
+        ("legacy_CARv1_v2_v3_mapping_evidenced", "Evidence mapping product to legacy CARv1/v2/v3"),
+        ("clinical_response_endpoint_field", "Clinical response endpoint field"),
+    ]
+    for key, label in condition_names:
+        values = []
+        for source_key in ("immunocar", "zenodo"):
+            check = assessments[source_key]["v2"]["v2_conditions"][key]
+            values.append("Observed" if check else "Not observed / not established")
+        lines.append(f"| {label} | {values[0]} | {values[1]} |")
+    lines.extend([
+        "",
+        "A cohort is not declared v2-compatible merely because it contains CAR-T patients, "
+        "single-cell measurements, or clinical annotations. The same patient-level table must "
+        "contain the required feature, product, timing, and endpoint fields together; observations "
+        "spread across separate tables do not count as a complete contract. This screening does "
+        "not convert RNA expression into antigen percentage-positive or HLA genotype.",
+        "",
+        "## 4. CRS/ICANS toxicity-pathway assessment",
+        "",
+        "| Toxicity criterion | ImmunoCAR Atlas | Open CAR-T single-cell atlas |",
+        "|---|---|---|",
+    ])
+    tox_names = [
+        ("patient_level_records", "Patient-level records"),
+        ("CRS_endpoint_field", "CRS endpoint"),
+        ("ICANS_endpoint_field", "ICANS endpoint"),
+        ("grade_or_severity_field", "Grade/severity field"),
+        ("onset_or_followup_time_field", "Onset/follow-up timing"),
+        ("CAR_product_or_construct_field", "CAR product/construct"),
+    ]
+    for key, label in tox_names:
+        values = []
+        for source_key in ("immunocar", "zenodo"):
+            check = assessments[source_key]["toxicity"]["conditions"][key]
+            values.append("Observed" if check else "Not observed / not established")
+        lines.append(f"| {label} | {values[0]} | {values[1]} |")
+    lines.extend([
+        "",
+        f"- ImmunoCAR Atlas: **{assessments['immunocar']['toxicity']['field_level_screening']}**.",
+        f"- Open CAR-T single-cell atlas: **{assessments['zenodo']['toxicity']['field_level_screening']}**.",
+        "",
+        "Even when all field-level toxicity columns are present, this screening alone is not sufficient "
+        "for clinical validation. Endpoint grading standard (for example ASTCT), onset window, "
+        "follow-up completeness, competing events, product/construct details, cohort independence, "
+        "access authorization, and independent validation performance must be verified.",
+        "",
+        "## 5. Data access, license and download boundary",
+        "",
+        "- Only small, discoverable metadata/clinical/annotation files were eligible for download.",
+        "- Large expression matrices and sequencing/raw-data formats were excluded by filename and size rules.",
+        "- Zenodo access right and license are reported only when returned by the record API.",
+        "- A publicly reachable page or file is not by itself a redistribution license or permission for PHI processing.",
+        "- The screening stores file sizes and SHA-256 fingerprints, not patient-level row values or raw clinical files in the report.",
+        "",
+        "## 6. Gate status",
+        "",
+        "| Gate | Result from this screen |",
+        "|---|---|",
+        f"| ImmunoCAR Atlas patient-level metadata | {'Found' if immunocar.get('patient_level_metadata_found') else 'Not established'} |",
+        f"| Zenodo atlas patient-level metadata | {'Found' if zenodo.get('patient_level_metadata_found') else 'Not established'} |",
+        f"| ImmunoCAR Atlas complete legacy-v2 metadata contract | {assessments['immunocar']['v2']['v2_status']} |",
+        f"| Zenodo atlas complete legacy-v2 metadata contract | {assessments['zenodo']['v2']['v2_status']} |",
+        f"| ImmunoCAR Atlas CRS/ICANS field-level structure | {assessments['immunocar']['toxicity']['field_level_screening']} |",
+        f"| Zenodo atlas CRS/ICANS field-level structure | {assessments['zenodo']['toxicity']['field_level_screening']} |",
+        "| Clinical validation or treatment-decision use | Not established by metadata screening |",
+        "",
+        "## 7. Reproducibility",
+        "",
+        f"- Screening script version: `{result['script_version']}`.",
+        f"- ImmunoCAR landing-page SHA-256: `{result['sources']['immunocar'].get('page_evidence', [{}])[0].get('sha256', 'not available')}`.",
+        f"- Zenodo API response SHA-256: `{result['sources']['zenodo'].get('record_response', {}).get('sha256', 'not available')}`.",
+        "- Full machine-readable table/field inventory: `immunocar_atlas_screening.json` in the workflow artifact.",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def run_screening() -> dict[str, Any]:
+    with tempfile.TemporaryDirectory(prefix="cellforge-atlas-screen-") as temp_dir:
+        scratch = Path(temp_dir)
+        immunocar = discover_immunocar_resources()
+        zenodo = discover_zenodo_resources()
+        # Downloaded metadata exists only in temporary storage; summaries and checksums remain.
+        _ = scratch
+    sources = {"immunocar": immunocar, "zenodo": zenodo}
+    assessments = {}
+    for key, source in sources.items():
+        assessments[key] = {
+            "v2": source_v2_assessment(source),
+            "toxicity": toxicity_assessment(source),
+        }
+    return {
+        "schema_version": 1,
+        "script_version": "1.0.0",
+        "assessment_date_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "sources": sources,
+        "assessments": assessments,
+        "download_policy": {
+            "metadata_only": True,
+            "maximum_page_bytes": MAX_PAGE_BYTES,
+            "maximum_metadata_file_bytes": MAX_METADATA_BYTES,
+            "large_expression_and_raw_files_excluded": True,
+            "raw_patient_rows_written_to_report": False,
+        },
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out-dir", type=Path, default=Path("atlas-screening-evidence"))
+    parser.add_argument(
+        "--report-path",
+        type=Path,
+        default=Path("docs/P0_02_IMMUNOCAR_ATLAS_SCREENING.md"),
+    )
+    args = parser.parse_args()
+    result = run_screening()
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = args.out_dir / "immunocar_atlas_screening.json"
+    json_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    report = render_report(result)
+    args.report_path.parent.mkdir(parents=True, exist_ok=True)
+    args.report_path.write_text(report, encoding="utf-8")
+    print(json.dumps({
+        "report_path": str(args.report_path),
+        "json_path": str(json_path),
+        "immunocar_access_status": result["sources"]["immunocar"].get("access_status"),
+        "zenodo_access_status": result["sources"]["zenodo"].get("access_status"),
+        "immunocar_tables": len(result["sources"]["immunocar"].get("table_summaries", [])),
+        "zenodo_tables": len(result["sources"]["zenodo"].get("table_summaries", [])),
+        "immunocar_v2_status": result["assessments"]["immunocar"]["v2"]["v2_status"],
+        "zenodo_v2_status": result["assessments"]["zenodo"]["v2"]["v2_status"],
+        "immunocar_toxicity_status": result["assessments"]["immunocar"]["toxicity"]["field_level_screening"],
+        "zenodo_toxicity_status": result["assessments"]["zenodo"]["toxicity"]["field_level_screening"],
+    }, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"ImmunoCAR Atlas screening failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        raise

@@ -1,0 +1,52 @@
+name: ImmunoCAR Atlas metadata screening
+
+on:
+  push:
+    branches: [security/stage-9-hardening]
+  pull_request:
+    branches: [security/stage-9-hardening]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: immunocar-atlas-screening-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  screen-metadata:
+    name: Download and screen bounded clinical metadata only
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run screening unit tests
+        run: |
+          python -m pip install pytest ruff==0.8.2
+          ruff check scripts/screen_immunocar_atlas.py tests/test_screen_immunocar_atlas.py
+          pytest -q tests/test_screen_immunocar_atlas.py
+
+      - name: Screen ImmunoCAR and Zenodo metadata
+        run: |
+          python scripts/screen_immunocar_atlas.py \
+            --out-dir atlas-screening-evidence \
+            --report-path docs/P0_02_IMMUNOCAR_ATLAS_SCREENING.md
+
+      - name: Upload source fingerprints, field inventory and generated report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immunocar-atlas-screening-evidence
+          path: |
+            atlas-screening-evidence/
+            docs/P0_02_IMMUNOCAR_ATLAS_SCREENING.md
+          if-no-files-found: warn
+          retention-days: 30
