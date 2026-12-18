@@ -265,6 +265,27 @@ def select_cell_level_metadata_fields(obs_field_names: list[str]) -> list[str]:
     ]
 
 
+def select_patient_metadata_fields(
+    obs_field_names: list[str], patient_field: str
+) -> list[str]:
+    """Always retain the patient key, then take a bounded set of relevant metadata."""
+    tokens = (
+        "patient", "subject", "participant", "time", "point", "visit",
+        "status", "response", "icans", "crs", "sex", "age", "scfv",
+        "construct", "car", "product", "disease", "antigen", "hla",
+        "study", "origident", "sample", "specimen", "toxicity", "maxresponse",
+    )
+    candidates = [
+        field for field in obs_field_names
+        if field != patient_field
+        and any(
+            token in re.sub(r"[^a-z0-9]", "", field.lower())
+            for token in tokens
+        )
+    ]
+    return [patient_field, *candidates[:MAX_METADATA_COLUMNS - 1]]
+
+
 def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
     """Read bounded /obs metadata in chunks; never materialize the full H5AD or matrix."""
     result: dict[str, Any] = {
@@ -372,17 +393,7 @@ def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
                 })
                 return result
 
-            tokens = (
-                "patient", "subject", "participant", "time", "point", "visit",
-                "status", "response", "icans", "crs", "sex", "age", "scfv",
-                "construct", "car", "product", "disease", "antigen", "hla",
-                "study", "origident", "sample", "specimen", "toxicity", "maxresponse",
-            )
-            selected = list(dict.fromkeys(
-                field for field in obs_fields
-                if field == patient_field
-                or any(token in re.sub(r"[^a-z0-9]", "", field.lower()) for token in tokens)
-            ))[:MAX_METADATA_COLUMNS]
+            selected = select_patient_metadata_fields(obs_fields, patient_field)
 
             lengths = {
                 field: _obs_column_length(obs, field, h5py)
