@@ -7,8 +7,8 @@ This is an internal automated DAST harness, not an independent penetration test.
 
 from __future__ import annotations
 
+import jwt
 import os
-import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -40,8 +40,6 @@ os.environ.update(
         "METRICS_ENABLED": "true",
     }
 )
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -52,7 +50,6 @@ from barekat_cell_therapy.core.security import ALGORITHM, hash_password
 from barekat_cell_therapy.core.storage import StorageService
 from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
 from barekat_cell_therapy.models.user import User
-import jwt
 
 RESULTS: dict[str, dict] = {}
 
