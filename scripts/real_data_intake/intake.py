@@ -43,6 +43,12 @@ FILES: dict[str, list[dict[str, Any]]] = {
         {"name": "GSE267097_RAW.tar", "url": f"{GEO}/GSE267nnn/GSE267097/suppl/GSE267097_RAW.tar", "role": "10x_matrix_archive", "kind": "tar", "include": False},
         {"name": "GSE267097_Seurat_annotated_GEO.rds", "url": f"{GEO}/GSE267nnn/GSE267097/suppl/GSE267097_Seurat_annotated_GEO.rds", "role": "annotated_seurat_object", "kind": "binary", "include": False},
     ],
+
+    "GSE248835": [
+        {"name": "GSE248835_Normalized_data.csv.gz", "url": f"{GEO}/GSE248nnn/GSE248835/suppl/GSE248835_Normalized_data.csv.gz", "role": "author_normalized_pretreatment_tumor_nanoString_matrix", "kind": "table", "delimiter": ",", "include": True},
+        {"name": "GSE248835_series_matrix.txt.gz", "url": f"{GEO}/GSE248nnn/GSE248835/matrix/GSE248835_series_matrix.txt.gz", "role": "series_matrix_metadata", "kind": "geo_text", "include": True},
+        {"name": "GSE248835_family.soft.gz", "url": f"{GEO}/GSE248nnn/GSE248835/soft/GSE248835_family.soft.gz", "role": "family_soft_metadata", "kind": "geo_soft", "include": True},
+    ],
 }
 
 MISSING = {"", "na", "n/a", "nan", "null", "none", "unknown"}
