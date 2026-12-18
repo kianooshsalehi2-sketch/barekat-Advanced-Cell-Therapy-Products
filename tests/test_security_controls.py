@@ -48,6 +48,12 @@ def _valid_production_settings_values():
     values = _valid_staging_settings().model_dump()
     values["app_env"] = "production"
     values["s3_endpoint"] = "https://s3.cellforge.example"
+    values["phi_encryption_provider"] = "aws_kms"
+    values["phi_encryption_active_key_id"] = ""
+    values["phi_encryption_keys_json"] = ""
+    values["phi_encryption_legacy_keys_json"] = ""
+    values["phi_kms_key_id"] = "arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab"
+    values["phi_kms_region"] = "eu-central-1"
     values["database_url"] += "?sslmode=verify-full"
     values["redis_url"] = values["redis_url"].replace("redis://", "rediss://", 1)
     values["celery_broker_url"] = values["celery_broker_url"].replace("redis://", "rediss://", 1)
@@ -72,6 +78,29 @@ def test_production_settings_require_tls_for_database_redis_and_object_storage()
     values["s3_endpoint"] = "http://s3.cellforge.example"
     with pytest.raises(ValueError, match="S3_ENDPOINT"):
         Settings(**values)
+
+
+def test_production_requires_aws_kms_and_rejects_static_keyrings():
+    values = _valid_production_settings_values()
+
+    static_provider = {**values, "phi_encryption_provider": "static"}
+    with pytest.raises(ValueError, match="PHI_ENCRYPTION_PROVIDER"):
+        Settings(**static_provider)
+
+    missing_key = {**values, "phi_kms_key_id": ""}
+    with pytest.raises(ValueError, match="PHI_KMS_KEY_ID"):
+        Settings(**missing_key)
+
+    wrong_region = {**values, "phi_kms_region": "us-east-1"}
+    with pytest.raises(ValueError, match="PHI_KMS_KEY_ID"):
+        Settings(**wrong_region)
+
+    active_static_key = {
+        **values,
+        "phi_encryption_keys_json": '{"key-a":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}',
+    }
+    with pytest.raises(ValueError, match="PHI_ENCRYPTION_KEYS_JSON"):
+        Settings(**active_static_key)
 
 
 def test_production_settings_reject_public_registration():
