@@ -816,20 +816,23 @@ def discover_immunocar_detail_candidates(tables: list[dict[str, Any]]) -> list[d
 
 
 def aggregate_patient_table_from_samples(table: dict[str, Any]) -> dict[str, Any] | None:
-    """Create a de-identified patient summary using only within-patient stable fields."""
+    """Create a de-identified patient summary only for patients with one sample ID."""
     patient_field = table.get("patient_identifier_field")
     if not patient_field or not str(table.get("row_grain", "")).startswith(
-        ("sample-level rows with patient linkage", "single-cell rows with patient linkage")
+        "sample-level rows with patient linkage"
     ):
         return None
 
     columns = list(table.get("columns", []))
     normalized = {column: normalize_name(column) for column in columns}
-    sample_fields = {
+    sample_fields = [
         column for column, value in normalized.items()
         if value in {"sampleid", "specimenid", "biosampleid", "gsm", "geoaccession"}
         or value.endswith(("sampleid", "specimenid"))
-    }
+    ]
+    if not sample_fields:
+        return None
+    sample_id_field = sample_fields[0]
     excluded = {patient_field, *sample_fields}
     excluded_names = {
         "sno", "rownumber", "rawdata", "cellsbeforeprocessing",
@@ -838,6 +841,8 @@ def aggregate_patient_table_from_samples(table: dict[str, Any]) -> dict[str, Any
     excluded.update(column for column, value in normalized.items() if value in excluded_names)
 
     grouped: dict[str, dict[str, set[str]]] = {}
+    patient_sample_ids: dict[str, set[str]] = {}
+    patient_missing_sample_rows: dict[str, int] = {}
     for row in table.get("rows", []):
         patient_key = str(row.get(patient_field, "")).strip()
         if not patient_key or patient_key.lower() in {"nan", "none", "<na>"}:
@@ -848,6 +853,15 @@ def aggregate_patient_table_from_samples(table: dict[str, Any]) -> dict[str, Any
                 return None
             patient_values = {column: set() for column in columns if column not in excluded}
             grouped[patient_key] = patient_values
+            patient_sample_ids[patient_key] = set()
+            patient_missing_sample_rows[patient_key] = 0
+
+        sample_value = str(row.get(sample_id_field, "") or "").strip()
+        if sample_value.lower() in {"", "nan", "none", "<na>"}:
+            patient_missing_sample_rows[patient_key] += 1
+        else:
+            patient_sample_ids[patient_key].add(sample_value)
+
         for column in patient_values:
             raw = row.get(column, "")
             value = "" if raw is None else str(raw).strip()
@@ -857,10 +871,27 @@ def aggregate_patient_table_from_samples(table: dict[str, Any]) -> dict[str, Any
             if value in observed or len(observed) < 2:
                 observed.add(value)
 
-    if not grouped:
+    source_patient_count = len(grouped)
+    eligible_patient_keys = [
+        patient_key
+        for patient_key in grouped
+        if len(patient_sample_ids.get(patient_key, set())) == 1
+        and patient_missing_sample_rows.get(patient_key, 0) == 0
+    ]
+    if not eligible_patient_keys:
         return None
 
-    patient_count = len(grouped)
+    patient_count = len(eligible_patient_keys)
+    patients_with_multiple_samples = sum(
+        len(patient_sample_ids.get(patient_key, set())) > 1
+        for patient_key in grouped
+    )
+    patients_with_missing_sample_id = sum(
+        len(patient_sample_ids.get(patient_key, set())) == 0
+        or patient_missing_sample_rows.get(patient_key, 0) > 0
+        for patient_key in grouped
+    )
+
     coverage: dict[str, dict[str, int]] = {}
     stable_fields: list[str] = []
     for column in columns:
@@ -869,8 +900,8 @@ def aggregate_patient_table_from_samples(table: dict[str, Any]) -> dict[str, Any
         consistent = 0
         conflicts = 0
         missing = 0
-        for values in grouped.values():
-            observed = values.get(column, set())
+        for patient_key in eligible_patient_keys:
+            observed = grouped[patient_key].get(column, set())
             if len(observed) == 1:
                 consistent += 1
             elif len(observed) > 1:
@@ -887,10 +918,10 @@ def aggregate_patient_table_from_samples(table: dict[str, Any]) -> dict[str, Any
         }
 
     patient_rows = []
-    for index, values in enumerate(grouped.values(), start=1):
+    for index, patient_key in enumerate(eligible_patient_keys, start=1):
         output_row: dict[str, str] = {patient_field: f"SCREEN_PATIENT_{index:08d}"}
         for column in stable_fields:
-            observed = values.get(column, set())
+            observed = grouped[patient_key].get(column, set())
             output_row[column] = next(iter(observed)) if len(observed) == 1 else ""
         patient_rows.append(output_row)
 
@@ -902,12 +933,25 @@ def aggregate_patient_table_from_samples(table: dict[str, Any]) -> dict[str, Any
         "table_kind": "de-identified patient-level aggregation from per-sample metadata",
         "patient_level_field_coverage": coverage,
         "patient_aggregation_source_row_count": len(table.get("rows", [])),
+        "patient_sample_selection": {
+            "sample_identifier_field": sample_id_field,
+            "source_patient_count": source_patient_count,
+            "retained_patient_count": patient_count,
+            "patients_with_multiple_samples": patients_with_multiple_samples,
+            "patients_with_missing_sample_id": patients_with_missing_sample_id,
+            "patients_excluded_for_sample_ambiguity": source_patient_count - patient_count,
+            "all_retained_patients_have_exactly_one_sample": True,
+            "prespecified_sample_selection_rule_documented": False,
+        },
         "patient_aggregation_method": (
             "Grouped by source Patient ID in memory; emitted synthetic SCREEN_PATIENT keys only. "
-            "A field is populated for a patient only when exactly one non-missing value occurs "
-            "across that patient's sample rows. Varying sample/timepoint fields are blanked."
+            "Only patients with exactly one distinct sample identifier and no rows missing that "
+            "identifier were retained. No protocol-level prespecified sample-selection rule was "
+            "inferred. A field is populated only when exactly one non-missing value occurs across "
+            "that patient's rows. Varying sample/timepoint fields are blanked."
         ),
     }
+
 
 
 def screen_immunocar_dataset_exports(source: dict[str, Any]) -> None:
