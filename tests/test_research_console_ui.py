@@ -184,6 +184,22 @@ def test_patient_reference_is_generated_with_browser_cryptographic_randomness():
     assert "const SAFE_ID = /^CFP_[0-9a-f]{32}$/" in script
 
 
+def test_read_only_profile_panel_is_available_after_login_for_all_roles():
+    parser = _console()
+    assert _element(parser, "profileReadPanel") is not None
+    assert _element(parser, "readProfileForm") is not None
+    patient_id = _element(parser, "readProfileId")
+    assert patient_id is not None
+    assert patient_id.get("pattern") == "CFP_[0-9a-f]{32}"
+    assert patient_id.get("maxlength") == "36"
+    output = _element(parser, "profileReadOutput")
+    assert output is not None and output.get("aria-live") == "polite"
+    script = _script()
+    assert 'setVisible("profileReadPanel", true)' in script
+    assert '"/patients/" + encodeURIComponent(patientId)' in script
+    assert 'method: "GET"' in script
+
+
 def test_role_capabilities_match_backend_role_hierarchy():
     script = _script()
     assert "const ROLE_LEVEL = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };" in script
