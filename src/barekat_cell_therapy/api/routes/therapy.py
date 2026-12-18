@@ -76,22 +76,21 @@ def create_therapy_plan(
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("scientist")),
 ) -> TherapyPlanResponse:
-    with therapy.therapy_plan_access_guard(db):
-        require_patient_access(db, user, payload.patient_id, "manage")
-        try:
-            return therapy.create_therapy_plan(
-                db, payload, actor_id=user.user_id if user else None
-            )
-        except ResourceConflictError as exc:
-            raise HTTPException(
-                status_code=409,
-                detail="CAR design does not belong to the requested patient",
-            ) from exc
-        except ValueError:
-            raise HTTPException(
-                status_code=404,
-                detail="Referenced research resource is unavailable",
-            ) from None
+    require_patient_access(db, user, payload.patient_id, "manage")
+    try:
+        return therapy.create_therapy_plan(
+            db, payload, actor_id=user.user_id if user else None
+        )
+    except ResourceConflictError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="CAR design does not belong to the requested patient",
+        ) from exc
+    except ValueError:
+        raise HTTPException(
+            status_code=404,
+            detail="Referenced research resource is unavailable",
+        ) from None
 
 
 @router.post("/simulations/batch", response_model=BatchJobResponse, status_code=202)

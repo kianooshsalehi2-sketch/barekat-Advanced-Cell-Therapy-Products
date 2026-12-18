@@ -155,13 +155,15 @@ def main() -> None:
     for i in range(n):
         pid = f"VAL_{i:03d}"
         created = client.post(f"{P}/patients/", json=_patient_payload(rng, pid), headers=hc)
-        granted = client.post(
-            f"{P}/patients/{pid}/access",
-            json={"user_id": sci["user_id"], "permission": "manage"},
-            headers=ha,
-        )
+        # Provision the synthetic performance fixture through the same grant service
+        # rather than consuming the per-IP HTTP rate budget with 30 extra admin calls.
+        from barekat_cell_therapy.services.patient_access import grant_patient_access
+
+        if created.status_code == 201:
+            with SessionLocal() as db:
+                grant_patient_access(db, pid, sci["user_id"], admin["user_id"], "manage")
         t = time.perf_counter()
-        if created.status_code != 201 or granted.status_code != 201:
+        if created.status_code != 201:
             r = None
         else:
             r = client.post(f"{P}/therapy/plan", json={"patient_id": pid}, headers=hs)

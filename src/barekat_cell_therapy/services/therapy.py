@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 import json
-from contextlib import contextmanager
 from datetime import datetime, timezone
-from threading import RLock
-from typing import Iterator
 
 import structlog
 from sqlalchemy.orm import Session
@@ -38,24 +35,6 @@ from barekat_cell_therapy.schemas import (
 from barekat_cell_therapy.services.audit import write_audit
 
 logger = structlog.get_logger(__name__)
-_SQLITE_THERAPY_PLAN_LOCK = RLock()
-
-
-@contextmanager
-def therapy_plan_access_guard(db: Session) -> Iterator[None]:
-    """Serialize composed write transactions only for SQLite's single-writer backend.
-
-    FastAPI authentication dependencies perform read queries before entering the route.
-    Rolling that read-only transaction back before taking the lock prevents concurrent
-    SQLite readers from deadlocking while upgrading to a writer. PostgreSQL and other
-    backends retain native transaction concurrency and never take this process lock.
-    """
-    if db.get_bind().dialect.name == "sqlite":
-        db.rollback()
-        with _SQLITE_THERAPY_PLAN_LOCK:
-            yield
-    else:
-        yield
 
 
 def _parse_hla(raw: str | None) -> list[HlaAllele]:
