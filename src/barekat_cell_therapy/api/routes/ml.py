@@ -47,7 +47,7 @@ def evaluate(
     if requested.is_absolute():
         path = requested.resolve()
     elif requested.parts[:2] == ("data", "raw"):
-        path = (Path(get_settings().data_root).resolve().parent / requested).resolve()
+        path = (data_root / Path(*requested.parts[2:])).resolve()
     else:
         path = (data_root / requested).resolve()
     try:
