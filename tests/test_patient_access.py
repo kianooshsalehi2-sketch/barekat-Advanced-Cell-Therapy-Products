@@ -1,5 +1,6 @@
 """Patient-scoped access-control regression tests."""
 import hashlib
+import hmac
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import create_engine
@@ -94,6 +95,8 @@ def test_patient_audit_resource_identifier_is_hashed(db):
         actor_id="USR_AAAAAAAAAA",
     )
     row = db.query(AuditLog).filter_by(action="patient.create").one()
-    expected = hashlib.sha256(patient_ref.encode("utf-8")).hexdigest()
+    key = get_settings().secret_key.encode("utf-8")
+    message = b"cellforge:audit:patient:v1:" + patient_ref.encode("utf-8")
+    expected = hmac.new(key, message, hashlib.sha256).hexdigest()
     assert row.resource_id == expected
     assert patient_ref not in row.resource_id
