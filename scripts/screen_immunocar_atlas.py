@@ -1749,21 +1749,21 @@ def render_zenodo_workflow_schema(schema: dict[str, Any]) -> list[str]:
         "## 3. Zenodo-linked analysis workflow: documented schema, not direct payload extraction",
         "",
         f"- Linked repository: {schema.get('repository')}",
-        f"- Schema inspection status: \`{schema.get('status')}\`",
-        f"- Matching Zenodo file: \`{schema.get('matched_zenodo_payload_file') or 'not found in record inventory'}\`",
-        f"- Matched file gzip-compressed: \`{schema.get('matched_payload_is_gzip_compressed', False)}\`",
-        f"- Direct patient rows read from that compressed file: \`{schema.get('direct_patient_rows_read_from_matched_gzip_payload', False)}\`",
+        f"- Schema inspection status: `{schema.get('status')}`",
+        f"- Matching Zenodo file: `{schema.get('matched_zenodo_payload_file') or 'not found in record inventory'}`",
+        f"- Matched file gzip-compressed: `{schema.get('matched_payload_is_gzip_compressed', False)}`",
+        f"- Direct patient rows read from that compressed file: `{schema.get('direct_patient_rows_read_from_matched_gzip_payload', False)}`",
         f"- Patient identifier field(s) in linked workflow: {format_list(schema.get('patient_identifier_fields', []))}",
         f"- Patient metadata fields documented in linked workflow: {format_list(schema.get('patient_metadata_fields', []))}",
         f"- Product/construct fields documented: {format_list(schema.get('car_product_fields', []))}",
         f"- Toxicity fields documented: {format_list(schema.get('toxicity_endpoint_fields', []))}",
         f"- Response fields documented: {format_list(schema.get('response_endpoint_fields', []))}",
         f"- ICANS grade categories used in linked code: {format_list(schema.get('icans_grade_categories', []))}",
-        f"- Patient-level grouping logic present: \`{schema.get('source_workflow_documents_patient_level_grouping', False)}\`",
-        f"- Within-patient metadata consistency checks present: \`{schema.get('source_workflow_documents_patient_metadata_consistency_checks', False)}\`",
-        f"- CRS missingness handling explicitly noted: \`{schema.get('source_workflow_documents_CRS_missingness_handling', False)}\`",
-        f"- Explicit v2 HLA-genotype fields in linked patient contract: \`{schema.get('explicit_HLA_genotype_fields_in_linked_patient_contract', False)}\`",
-        f"- Explicit eight-antigen surface panel fields in linked patient contract: \`{schema.get('explicit_eight_antigen_surface_panel_fields_in_linked_patient_contract', False)}\`",
+        f"- Patient-level grouping logic present: `{schema.get('source_workflow_documents_patient_level_grouping', False)}`",
+        f"- Within-patient metadata consistency checks present: `{schema.get('source_workflow_documents_patient_metadata_consistency_checks', False)}`",
+        f"- CRS missingness handling explicitly noted: `{schema.get('source_workflow_documents_CRS_missingness_handling', False)}`",
+        f"- Explicit v2 HLA-genotype fields in linked patient contract: `{schema.get('explicit_HLA_genotype_fields_in_linked_patient_contract', False)}`",
+        f"- Explicit eight-antigen surface panel fields in linked patient contract: `{schema.get('explicit_eight_antigen_surface_panel_fields_in_linked_patient_contract', False)}`",
         "",
         "**Field provenance by linked script**",
         "",
@@ -1773,7 +1773,7 @@ def render_zenodo_workflow_schema(schema: dict[str, Any]) -> list[str]:
     for item in schema.get("source_scripts", []):
         parsed = item.get("schema", {})
         lines.append(
-            f"| \`{item.get('path')}\` | {parsed.get('patient_identifier_field') or '—'} | "
+            f"| `{item.get('path')}` | {parsed.get('patient_identifier_field') or '—'} | "
             f"{', '.join(parsed.get('patient_metadata_fields', [])) or '—'} | "
             f"{parsed.get('response_field') or '—'} | "
             f"{str(parsed.get('filters', {}))[:180]} |"
@@ -1787,8 +1787,8 @@ def render_zenodo_workflow_schema(schema: dict[str, Any]) -> list[str]:
         "or directly parsed, so value completeness, missingness and patient-level row counts remain "
         "unverified against that specific Zenodo payload.",
         "",
-        "The separately range-inspected uncompressed \`scVI_hub_adata.h5ad\` is a different file in the "
-        "same Zenodo record. Its \`obs\` group exposes cell-level product/timepoint/study/barcode "
+        "The separately range-inspected uncompressed `scVI_hub_adata.h5ad` is a different file in the "
+        "same Zenodo record. Its `obs` group exposes cell-level product/timepoint/study/barcode "
         "annotations but no patient identifier or CRS/ICANS endpoint columns. It must not be used as "
         "a substitute for the patient-level V4 file.",
         "",
