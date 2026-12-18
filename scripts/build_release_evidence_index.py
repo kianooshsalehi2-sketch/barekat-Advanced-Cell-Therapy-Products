@@ -7,6 +7,8 @@ import json
 import os
 import sys
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -30,6 +32,50 @@ def request_bytes(url):
 
 def get_json(url):
     return json.loads(request_bytes(url))
+
+def download_artifact_archive(archive_api_url):
+    """Fetch artifact ZIP through an authenticated API redirect without leaking the token."""
+    request = urllib.request.Request(archive_api_url, headers={
+        "Authorization": f"Bearer {TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "cellforge-release-evidence-index",
+    })
+
+    class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            # Handle the redirect manually so the bearer token never leaves api.github.com.
+            return None
+
+    opener = urllib.request.build_opener(NoRedirectHandler())
+    try:
+        with opener.open(request, timeout=90) as response:
+            return response.read()
+    except urllib.error.HTTPError as exc:
+        if exc.code not in {301, 302, 303, 307, 308}:
+            raise
+        signed_url = exc.headers.get("Location")
+        if not signed_url:
+            raise RuntimeError(
+                f"Artifact API returned HTTP {exc.code} without a signed Location URL"
+            ) from exc
+
+    parsed = urllib.parse.urlsplit(signed_url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise RuntimeError("Artifact API returned a non-HTTPS redirect URL")
+
+    # Signed object-storage URL already carries scoped authorization; never send GH_TOKEN.
+    storage_request = urllib.request.Request(
+        signed_url,
+        headers={
+            "User-Agent": "cellforge-release-evidence-index",
+            "Accept": "application/zip",
+        },
+    )
+    with urllib.request.urlopen(storage_request, timeout=120) as response:
+        return response.read()
+
+
 
 def latest_runs():
     payload = get_json(f"{API}/repos/{REPO}/actions/runs?head_sha={TARGET_SHA}&per_page=100")
@@ -70,7 +116,7 @@ def archive_for(run_id, name):
     if len(matches) != 1:
         raise RuntimeError(f"Expected one unexpired artifact {name} in run {run_id}; found {len(matches)}")
     a = matches[0]
-    data = request_bytes(a["archive_download_url"])
+    data = download_artifact_archive(a["archive_download_url"])
     info = {
         "artifact_id": a["id"], "name": name, "run_id": run_id,
         "size_bytes": len(data), "archive_sha256": hashlib.sha256(data).hexdigest(),
