@@ -203,4 +203,5 @@ PY
 
 "${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=10
 bash scripts/operational_recovery_check.sh
+bash scripts/backup_restore_smoke_test.sh
 "${COMPOSE[@]}" ps
