@@ -464,6 +464,34 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
                     "modality_interpretation": modality,
                 })
 
+    qualitative_antigen_fields = [
+        column for column, norm in normalized_columns.items()
+        if any(term in norm for term in (
+            "relapsephenotype", "antigenstatus", "tumorphenotype",
+            "tumourphenotype", "antigenexpression", "immunohistochemistry",
+        ))
+    ]
+    qualitative_antigen_values = {
+        field: examples_for(rows, field, 12) for field in qualitative_antigen_fields
+    }
+    qualitative_antigen_labels = []
+    for field, values in qualitative_antigen_values.items():
+        for value in values:
+            normalized_value = normalize_name(value)
+            for antigen, aliases in ANTIGENS.items():
+                if any(alias in normalized_value for alias in aliases):
+                    qualitative_antigen_labels.append({
+                        "antigen": antigen,
+                        "field": field,
+                    })
+    qualitative_assessment_fields = [
+        column for column, norm in normalized_columns.items()
+        if any(term in norm for term in (
+            "relapseassessment", "antigenassessment", "immunohistochemistry",
+            "ihc", "stainingmethod",
+        ))
+    ]
+
     hla_fields = [
         column for column, norm in normalized_columns.items()
         if "hla" in norm
@@ -603,6 +631,17 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
             if "sample" in norm or norm in {"gsm", "geoaccession", "biosampleid"}
         ],
         "antigen_measurements": antigen_results,
+        "qualitative_tumor_antigen_assessment": {
+            "fields": qualitative_antigen_fields,
+            "value_examples": qualitative_antigen_values,
+            "antigen_labels_observed_in_qualitative_fields": qualitative_antigen_labels,
+            "assessment_method_or_context_fields": qualitative_assessment_fields,
+            "interpretation": (
+                "Qualitative phenotype/assessment annotations only. These are not direct "
+                "quantitative surface-protein measurements and do not satisfy the v2 "
+                "percentage-positive antigen input contract."
+            ),
+        },
         "hla": {
             "fields": hla_fields,
             "interpretation": hla_kind,
@@ -2110,6 +2149,36 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
             "**Antigen measurement method and units**",
             "",
         ])
+        qualitative_tables = [
+            table for table in source["table_summaries"]
+            if table.get("qualitative_tumor_antigen_assessment", {}).get("fields")
+        ]
+        if qualitative_tables:
+            lines.extend([
+                "",
+                "**Qualitative tumor-antigen / relapse-phenotype annotations (not quantitative antigen assays)**",
+                "",
+                "| Study table | Qualitative fields | Antigen labels in field values | Assessment/context fields |",
+                "|---|---|---|---|",
+            ])
+            for table in qualitative_tables:
+                qualitative = table["qualitative_tumor_antigen_assessment"]
+                labels = list(dict.fromkeys(
+                    item["antigen"]
+                    for item in qualitative.get("antigen_labels_observed_in_qualitative_fields", [])
+                ))
+                lines.append(
+                    f"| {table['table_name']} | {format_list(qualitative.get('fields', []))} | "
+                    f"{format_list(labels)} | "
+                    f"{format_list(qualitative.get('assessment_method_or_context_fields', []))} |"
+                )
+            lines.extend([
+                "",
+                "These fields are kept separate from direct antigen measurement. For example, an "
+                "IHC-tagged relapse phenotype or a CD19-positive/weak phenotype does not provide "
+                "an eight-antigen flow-cytometry percentage-positive panel, calibrated density, "
+                "or a complete assay/unit contract.",
+            ])
         antigen_items = [
             (table["table_name"], item)
             for table in source["table_summaries"]
