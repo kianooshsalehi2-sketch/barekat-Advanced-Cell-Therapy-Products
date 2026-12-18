@@ -306,6 +306,14 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 
+        # The research console has no inline scripts or styles; enforce a strict
+        # same-origin policy to reduce stored, reflected and DOM-based XSS impact.
+        if request.url.path == "/dashboard" or request.url.path.startswith("/dashboard/"):
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'",
+            )
+
         settings = get_settings()
         protected_path = request.url.path.startswith(settings.api_prefix.rstrip("/") + "/")
         if protected_path or request.url.path == "/metrics":
