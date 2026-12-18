@@ -62,29 +62,45 @@ def test_training_never_touches_repo_registry():
 
 def test_rbac_and_audit(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "auth_required", True)
+    bootstrap_secret = "unit-test-bootstrap-token-0123456789"
+    monkeypatch.setattr(get_settings(), "bootstrap_admin_token", bootstrap_secret)
     assert client.post(f"{P}/patients/", json=_patient("RB_0")).status_code == 401
 
-    def login(email, role, admin_tok=None):
-        h = {"Authorization": f"Bearer {admin_tok}"} if admin_tok else None
-        client.post(
+    def login(email, role, admin_tok=None, bootstrap=False):
+        headers = {}
+        if admin_tok:
+            headers["Authorization"] = f"Bearer {admin_tok}"
+        if bootstrap:
+            headers["X-Bootstrap-Token"] = bootstrap_secret
+        created = client.post(
             f"{P}/auth/register",
             json={"email": email, "password": "pw-123456", "role": role},
-            headers=h,
+            headers=headers or None,
         )
-        return client.post(f"{P}/auth/login", json={"email": email, "password": "pw-123456"}).json()
+        assert created.status_code == 201, created.text
+        return client.post(
+            f"{P}/auth/login", json={"email": email, "password": "pw-123456"}
+        ).json()
 
-    first = login("first@t.test", "admin")  # bootstrap; may already exist from earlier runs
+    first = login("first@t.test", "admin", bootstrap=True)
     admin_tok = first["access_token"]
-    # self-registration can never grant a privileged role
-    evil = login("evil@t.test", "admin")
-    assert evil["role"] == "viewer"
+
+    # Unauthenticated registration cannot self-assign a role or create an account.
+    blocked = client.post(
+        f"{P}/auth/register",
+        json={"email": "evil@t.test", "password": "pw-123456", "role": "admin"},
+    )
+    assert blocked.status_code == 403
+
+    evil = login("evil@t.test", "viewer", admin_tok)
     viewer = {"Authorization": f"Bearer {evil['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("RB_1"), headers=viewer).status_code == 403
 
     clin = login("c@t.test", "clinician", admin_tok)
     hc = {"Authorization": f"Bearer {clin['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=hc).status_code == 201
-    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 200
+    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 403
+    assert client.get(f"{P}/patients/RB_2", headers=hc).status_code == 200
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
     actions = {r["action"] for r in rows}
@@ -106,4 +122,98 @@ def test_production_refuses_dev_security_defaults():
         Settings(app_env="production")
     with pytest.raises(ValueError):
         Settings(app_env="production", secret_key="x" * 40, auth_required=False)
-    assert Settings(app_env="production", secret_key="x" * 40, auth_required=True)
+    with pytest.raises(ValueError, match="PHI encryption"):
+        Settings(app_env="production", secret_key="x" * 40, auth_required=True)
+
+
+def test_security_sensitive_api_surfaces_are_closed(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(get_settings(), "auth_required", False)
+    assert client.get("/openapi.json").status_code == 404
+    assert client.get("/metrics").status_code == 401
+
+    outside_csv = tmp_path / "outside_dataset.csv"
+    outside_csv.write_text("Treatment_Response\\n0\\n1\\n", encoding="utf-8")
+    response = client.post(
+        f"{P}/ml/evaluate", params={"csv_path": str(outside_csv)}
+    )
+    assert response.status_code == 400
+
+    bad_patient = client.post(
+        f"{P}/patients/",
+        json={"patient_id": "../../outside", "hla_profile": [], "antigen_expression": []},
+    )
+    assert bad_patient.status_code == 422
+
+
+def test_login_rejects_deactivated_accounts(client):
+    """Inactive accounts cannot obtain fresh tokens or reuse an old token."""
+    from uuid import uuid4
+
+    from sqlalchemy.orm import Session
+
+    from barekat_cell_therapy.core.security import hash_password
+    from barekat_cell_therapy.models.user import User
+
+    email = f"inactive-{uuid4().hex[:10]}@test.invalid"
+    password = "Strong-Test-Password-123"
+    user_id = f"USR_{uuid4().hex[:10].upper()}"
+    with Session(engine) as db:
+        db.add(
+            User(
+                user_id=user_id,
+                email=email,
+                full_name="Inactive test account",
+                hashed_password=hash_password(password),
+                role="viewer",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+    login = client.post(f"{P}/auth/login", json={"email": email, "password": password})
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    with Session(engine) as db:
+        user = db.query(User).filter(User.user_id == user_id).one()
+        user.is_active = False
+        db.commit()
+
+    assert client.post(f"{P}/auth/login", json={"email": email, "password": password}).status_code == 401
+    assert client.get(
+        f"{P}/auth/me", headers={"Authorization": f"Bearer {token}"}
+    ).status_code == 401
+
+
+def test_disabled_registration_does_not_disclose_existing_emails(client, monkeypatch):
+    """Closed registration returns the same denial for known and unknown emails."""
+    from uuid import uuid4
+
+    from sqlalchemy.orm import Session
+
+    from barekat_cell_therapy.core.security import hash_password
+    from barekat_cell_therapy.models.user import User
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "registration_enabled", False)
+    email = f"known-{uuid4().hex[:10]}@test.invalid"
+    with Session(engine) as db:
+        db.add(
+            User(
+                user_id=f"USR_{uuid4().hex[:10].upper()}",
+                email=email,
+                full_name="Existing test account",
+                hashed_password=hash_password("Strong-Test-Password-123"),
+                role="viewer",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+    payload = {"password": "Strong-Test-Password-123", "role": "viewer"}
+    known = client.post(f"{P}/auth/register", json={"email": email, **payload})
+    unknown = client.post(
+        f"{P}/auth/register",
+        json={"email": f"unknown-{uuid4().hex[:10]}@test.invalid", **payload},
+    )
+    assert known.status_code == unknown.status_code == 403

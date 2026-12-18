@@ -712,6 +712,175 @@ def process_gse267097(root: Path, output_root: Path) -> dict[str, Any]:
     }
 
 
+def process_gse248835(root: Path, output_root: Path) -> dict[str, Any]:
+    """Prepare an assay-specific exploratory matrix and patient-level splits for ZUMA-7.
+
+    Author-normalized NanoString values are preserved as supplied. This is not
+    cross-assay harmonization, model fitting, or independent clinical validation.
+    """
+    source = root / "data/raw/GSE248835/GSE248835_Normalized_data.csv.gz"
+    crosswalk_path = root / "data/processed/GSE248835/patient_outcome_crosswalk.csv"
+    if not source.exists() or not crosswalk_path.exists():
+        raise FileNotFoundError("GSE248835 normalized matrix or reconciled patient crosswalk is missing")
+
+    crosswalk = read_csv(crosswalk_path)
+    if not crosswalk:
+        raise ValueError("GSE248835 patient outcome crosswalk is empty")
+    eligible = [
+        row for row in crosswalk
+        if row.get("eligible_for_axi_cel_response_analysis", "").strip().lower() == "true"
+    ]
+    if not eligible:
+        raise ValueError("GSE248835 has no eligible, labelled axi-cel patients")
+
+    patient_ids = [row.get("patient_id_pseudonym", "").strip() for row in eligible]
+    sample_ids = [row.get("matrix_sample_column", "").strip() for row in eligible]
+    if any(not value for value in patient_ids + sample_ids):
+        raise ValueError("GSE248835 eligible crosswalk contains blank patient/sample identifiers")
+    if len(patient_ids) != len(set(patient_ids)):
+        raise ValueError("GSE248835 eligible crosswalk contains duplicate patient IDs")
+    if len(sample_ids) != len(set(sample_ids)):
+        raise ValueError("GSE248835 eligible crosswalk contains duplicate matrix sample columns")
+
+    endpoint_map = {"sustained_response": "R", "treatment_failure": "NR"}
+    split_rows: list[dict[str, str]] = []
+    for row in eligible:
+        endpoint = row.get("endpoint_label_axi_cel", "").strip()
+        if endpoint not in endpoint_map:
+            raise ValueError(f"Unsupported GSE248835 endpoint for {row['geo_sample_id']}: {endpoint!r}")
+        split_rows.append({
+            "patient_id_pseudonym": row["patient_id_pseudonym"],
+            "response_label": endpoint_map[endpoint],
+            "geo_sample_id": row["geo_sample_id"],
+            "matrix_sample_column": row["matrix_sample_column"],
+            "study_endpoint": endpoint,
+        })
+
+    header, matrix_rows = read_gzip_csv(source, ",")
+    if len(header) < 2:
+        raise ValueError("GSE248835 normalized matrix must include a feature column and sample columns")
+    matrix_sample_ids = [value.strip() for value in header[1:]]
+    if len(matrix_sample_ids) != len(set(matrix_sample_ids)):
+        raise ValueError("GSE248835 normalized matrix has duplicate sample columns")
+    if set(matrix_sample_ids) != {row["matrix_sample_column"] for row in crosswalk}:
+        raise ValueError("GSE248835 matrix sample columns do not exactly match the reconciled crosswalk")
+
+    selected_indices = [matrix_sample_ids.index(sample_id) for sample_id in sample_ids]
+    feature_ids: list[str] = []
+    feature_rows: list[list[str]] = []
+    seen_features: set[str] = set()
+    for line_number, row in enumerate(matrix_rows, start=2):
+        if len(row) != len(header):
+            raise ValueError(f"GSE248835 row {line_number} has {len(row)} fields, expected {len(header)}")
+        feature_id = row[0].strip()
+        if not feature_id or feature_id in seen_features:
+            raise ValueError(f"GSE248835 feature identifier is blank or duplicated: {feature_id!r}")
+        seen_features.add(feature_id)
+        values = row[1:]
+        for value in values:
+            try:
+                numeric = float(value)
+            except ValueError as exc:
+                raise ValueError(f"GSE248835 expression value is not numeric at {feature_id}: {value!r}") from exc
+            if not math.isfinite(numeric):
+                raise ValueError(f"GSE248835 expression value is not finite at {feature_id}: {value!r}")
+        feature_ids.append(feature_id)
+        feature_rows.append([values[index] for index in selected_indices])
+
+    if not feature_rows:
+        raise ValueError("GSE248835 normalized matrix contains no features")
+    expression_rows = []
+    for patient_index, patient in enumerate(split_rows):
+        expression_rows.append([
+            patient["patient_id_pseudonym"],
+            patient["response_label"],
+            patient["geo_sample_id"],
+            patient["matrix_sample_column"],
+            *[feature_rows[feature_index][patient_index] for feature_index in range(len(feature_ids))],
+        ])
+
+    output_dir = output_root / "GSE248835"
+    matrix_out = output_dir / "axi_cel_labeled_normalized_expression.csv.gz"
+    write_gzip_csv(
+        matrix_out,
+        ["patient_id_pseudonym", "response_label", "geo_sample_id", "matrix_sample_column", *feature_ids],
+        expression_rows,
+    )
+
+    splits = stratified_patient_splits(
+        split_rows,
+        roles=["train", "internal_validation", "held_out_test"],
+        proportions=[0.7, 0.15, 0.15],
+        seed=SEED,
+    )
+    split_path = output_dir / "patient_split_manifest.csv"
+    split_report = write_split_manifest(
+        split_path,
+        split_rows,
+        splits,
+        "GSE248835_ZUMA7_axi_cel",
+        extra_fields=["geo_sample_id", "matrix_sample_column", "study_endpoint"],
+    )
+
+    source_sha = sha256_file(source)
+    crosswalk_sha = sha256_file(crosswalk_path)
+    return {
+        "status": "PASS",
+        "assay": "pretreatment tumor NanoString PanCancer IO360 / lymphoma panel",
+        "source_file": str(source.relative_to(root)),
+        "source_sha256": source_sha,
+        "crosswalk_file": str(crosswalk_path.relative_to(root)),
+        "crosswalk_sha256": crosswalk_sha,
+        "matrix_sample_count": len(matrix_sample_ids),
+        "crosswalk_sample_count": len(crosswalk),
+        "eligible_axi_cel_patient_count": len(split_rows),
+        "excluded_soc_comparator_count": sum(
+            row.get("treatment_arm") == "Standard of Care Chemotherapy" for row in crosswalk
+        ),
+        "excluded_unclassified_axi_cel_count": sum(
+            row.get("endpoint_label_axi_cel") == "unclassified" for row in crosswalk
+        ),
+        "feature_count": len(feature_ids),
+        "normalization": "author-normalized NanoString values preserved unchanged; no additional scaling or cross-sample fitting",
+        "expression_matrix": str(matrix_out.relative_to(output_root)),
+        "expression_matrix_sha256": sha256_file(matrix_out),
+        "split_manifest": str(split_path.relative_to(output_root)),
+        "split_manifest_sha256": sha256_file(split_path),
+        "split_report": split_report,
+        "clinical_validation_claimed": False,
+        "model_ready": False,
+        "model_readiness_reason": (
+            "This is a small, single-trial, assay-specific exploratory matrix. "
+            "No model has been fitted or externally validated; the held-out split is internal to ZUMA-7."
+        ),
+        "notes": [
+            "Only pretreatment axi-cel samples with explicit Ongoing/Others endpoint labels are included.",
+            "Six axi-cel Missing labels and all 122 standard-of-care samples are excluded from this axi-cel response target.",
+            "Do not merge NanoString features with cfRNA or PBMC scRNA-seq features.",
+            "The existing HLA/CAR/antigen design predictor does not consume this feature schema directly.",
+        ],
+    }
+
+
+def process_gse267097_if_available(root: Path, output_root: Path) -> dict[str, Any]:
+    """Skip the optional multi-gigabyte raw archive cleanly in lightweight PR intake runs."""
+    raw_archive = root / "data/raw/GSE267097/GSE267097_RAW.tar"
+    metadata = root / "data/raw/GSE267097/GSE267097_GEO_metadata.tsv.gz"
+    if not raw_archive.exists():
+        return {
+            "status": "SKIPPED_RAW_ARCHIVE_NOT_DOWNLOADED",
+            "model_ready": False,
+            "metadata_present": metadata.exists(),
+            "raw_archive_present": False,
+            "note": (
+                "The optional 10x archive was not requested in this run. "
+                "Patient-level pseudobulk preprocessing is not performed from metadata alone. "
+                "Re-run intake with --include-gse267097-raw-tar to complete this assay."
+            ),
+        }
+    return process_gse267097(root, output_root)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("real-data-intake-output"))
@@ -726,21 +895,53 @@ def main() -> int:
         "product": "CellForge",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "random_seed": SEED,
-        "assay_separation_policy": "cfRNA and scRNA-seq are processed and stored independently; no cross-assay feature concatenation",
+        "assay_separation_policy": "cfRNA, PBMC scRNA-seq, and tumor NanoString are kept as separate assays; no cross-assay feature concatenation",
         "cohorts": {},
     }
     report["cohorts"]["GSE325315"] = process_gse325315(root, output_root)
-    report["cohorts"]["GSE267097"] = process_gse267097(root, output_root)
+    report["cohorts"]["GSE267097"] = process_gse267097_if_available(root, output_root)
+    report["cohorts"]["GSE248835"] = process_gse248835(root, output_root)
+    cohort_statuses = [item.get("status") for item in report["cohorts"].values()]
+    partial_only_due_to_optional_archive = (
+        report["cohorts"]["GSE325315"].get("status") == "PASS"
+        and report["cohorts"]["GSE267097"].get("status") == "SKIPPED_RAW_ARCHIVE_NOT_DOWNLOADED"
+    )
+    gse248835_result = report["cohorts"]["GSE248835"]
+    report["candidate_cohorts"] = {
+        "GSE248835": {
+            "status": gse248835_result.get("status"),
+            "model_ready": gse248835_result.get("model_ready", False),
+            "patient_count": gse248835_result.get("eligible_axi_cel_patient_count"),
+            "feature_count": gse248835_result.get("feature_count"),
+            "split_report": gse248835_result.get("split_report"),
+            "note": "The GEO sample-to-matrix-to-endpoint crosswalk and separate NanoString preprocessing are complete. This is an exploratory within-trial split, not independent validation; no model has been fitted.",
+        }
+    }
     report["overall"] = {
-        "status": "PASS" if all(item.get("status") == "PASS" for item in report["cohorts"].values()) else "FAIL",
-        "both_assays_preprocessed_separately": len(report["cohorts"]) == 2,
+        "status": "PASS" if all(status == "PASS" for status in cohort_statuses) else ("PARTIAL" if partial_only_due_to_optional_archive else "FAIL"),
+        "eligible_assays_preprocessed_separately": all(
+            report["cohorts"][name].get("status") == "PASS" for name in ("GSE325315", "GSE248835")
+        ),
+        "optional_gse267097_raw_archive_downloaded": report["cohorts"]["GSE267097"].get("status") != "SKIPPED_RAW_ARCHIVE_NOT_DOWNLOADED",
         "patient_level_splits_created": all(
             item.get("split_report", {}).get("all_patients_assigned_once", False)
             for item in report["cohorts"].values()
         ),
+        "any_patient_level_splits_created": any(
+            item.get("split_report", {}).get("all_patients_assigned_once", False)
+            for item in report["cohorts"].values()
+        ),
+        "patient_level_split_status_by_cohort": {
+            name: {
+                "created": item.get("split_report", {}).get("all_patients_assigned_once", False),
+                "split_counts": item.get("split_report", {}).get("split_counts", {}),
+            }
+            for name, item in report["cohorts"].items()
+        },
         "clinical_validation_claimed": False,
         "model_training_approval": "NOT_GRANTED_BY_PREPROCESSING_ALONE",
         "remaining_gates": [
+            "complete 10x scRNA-seq archive download and GSE267097 pseudobulk preprocessing",
             "independent biological/model validation and calibration",
             "dataset license and governance review before redistribution or product use",
             "prespecified endpoint and product-stratified error analysis",
@@ -767,7 +968,7 @@ def main() -> int:
             for name, item in report["cohorts"].items()
         },
     }, indent=2))
-    return 0 if report["overall"]["status"] == "PASS" else 1
+    return 0 if report["overall"]["status"] in {"PASS", "PARTIAL"} else 1
 
 
 if __name__ == "__main__":

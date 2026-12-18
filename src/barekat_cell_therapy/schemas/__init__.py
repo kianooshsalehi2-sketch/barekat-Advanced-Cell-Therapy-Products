@@ -1,9 +1,30 @@
 """Pydantic schemas for the API."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
+
+from barekat_cell_therapy.core.config import get_settings
+
+
+def _validate_patient_pseudonym(value: str) -> str:
+    if get_settings().app_env == "production":
+        try:
+            parsed = UUID(value)
+            if parsed.version not in {4, 7} or str(parsed) != value.lower():
+                raise ValueError("UUID must be canonical version 4 or 7")
+        except (ValueError, AttributeError) as exc:
+            raise ValueError("Production patient_id must be an opaque UUID pseudonym, not a direct identifier") from exc
+    return value
+
+
+OpaquePatientId = Annotated[
+    str,
+    Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"),
+    AfterValidator(_validate_patient_pseudonym),
+]
 
 
 class HealthResponse(BaseModel):
@@ -23,13 +44,15 @@ class HlaAllele(BaseModel):
 
 
 class PatientCreate(BaseModel):
-    patient_id: str
+    patient_id: OpaquePatientId = Field(
+        ..., description="Opaque pseudonymous UUID in production; never a direct patient identifier"
+    )
     hla_profile: list[HlaAllele] = Field(default_factory=list)
     antigen_expression: list[AntigenExpression] = Field(default_factory=list)
 
 
 class PatientResponse(BaseModel):
-    patient_id: str
+    patient_id: OpaquePatientId
     status: str
     best_target_antigen: str | None = None
     hla_profile: list[HlaAllele] = Field(default_factory=list)
@@ -39,7 +62,7 @@ class PatientResponse(BaseModel):
 
 
 class CarDesignRequest(BaseModel):
-    patient_id: str
+    patient_id: OpaquePatientId
     target_antigen: str | None = None
     car_version: str | None = None
     costimulatory_domains: list[str] = Field(default_factory=lambda: ["CD28", "4-1BB"])
@@ -47,7 +70,7 @@ class CarDesignRequest(BaseModel):
 
 class CarDesignResponse(BaseModel):
     design_id: str
-    patient_id: str
+    patient_id: OpaquePatientId
     target_antigen: str
     car_version: str
     scfv_affinity: float | None = None
@@ -72,7 +95,7 @@ class ModelExplanation(BaseModel):
 
 
 class SimulationRequest(BaseModel):
-    patient_id: str
+    patient_id: OpaquePatientId
     design_id: str
     dose_cells: float = Field(default=1e8, gt=0)
     horizon_days: int | None = None
@@ -86,7 +109,7 @@ class LongitudinalPoint(BaseModel):
 
 class SimulationResponse(BaseModel):
     simulation_id: str
-    patient_id: str
+    patient_id: OpaquePatientId
     design_id: str
     status: str
     response_probability: float | None = None
@@ -103,7 +126,7 @@ class SimulationResponse(BaseModel):
 
 
 class ProtocolRequest(BaseModel):
-    patient_id: str
+    patient_id: OpaquePatientId
     design_id: str
     vector_type: Literal["lentiviral", "retroviral", "transposon"] = "lentiviral"
     target_cell_dose: float = Field(default=1e8, gt=0)
@@ -111,7 +134,7 @@ class ProtocolRequest(BaseModel):
 
 class ProtocolResponse(BaseModel):
     protocol_id: str
-    patient_id: str
+    patient_id: OpaquePatientId
     design_id: str
     vector_type: str
     transduction_efficiency: float | None = None
@@ -123,21 +146,21 @@ class ProtocolResponse(BaseModel):
 class TherapyPlanRequest(BaseModel):
     """End-to-end: design CAR + simulate + produce protocol."""
 
-    patient_id: str
+    patient_id: OpaquePatientId
     target_antigen: str | None = None
     car_version: str | None = None
     dose_cells: float = Field(default=1e8, gt=0)
 
 
 class TherapyPlanResponse(BaseModel):
-    patient_id: str
+    patient_id: OpaquePatientId
     design: CarDesignResponse
     simulation: SimulationResponse
     protocol: ProtocolResponse
 
 
 class BatchSimulateRequest(BaseModel):
-    patient_ids: list[str] = Field(..., min_length=1, max_length=200)
+    patient_ids: list[OpaquePatientId] = Field(..., min_length=1, max_length=200)
 
 
 class BatchJobResponse(BaseModel):

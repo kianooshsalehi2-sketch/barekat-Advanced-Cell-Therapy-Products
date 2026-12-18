@@ -32,7 +32,7 @@ USER_AGENT = "CellForge-Research-Data-Intake/1.0"
 FILES: dict[str, list[dict[str, Any]]] = {
     "GSE325315": [
         {"name": "GSE325315_counts_raw_cart_paper.csv.gz", "url": f"{GEO}/GSE325nnn/GSE325315/suppl/GSE325315_counts_raw_cart_paper.csv.gz", "role": "author_provided_count_matrix", "kind": "table", "delimiter": ",", "include": True},
-        {"name": "GSE325315_series_matrix.txt.gz", "url": f"{GEO}/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz", "role": "series_matrix_metadata", "kind": "geo_text", "include": True},
+        {"name": "GSE325315_series_matrix.txt.gz", "url": f"{GEO}/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz", "role": "optional_series_matrix_metadata", "kind": "geo_text", "include": False, "skip_reason": "Repeated HTTP 404 on 2026-12-18; the author-provided count matrix and Family SOFT file remain the default data sources."},
         {"name": "GSE325315_family.soft.gz", "url": f"{GEO}/GSE325nnn/GSE325315/soft/GSE325315_family.soft.gz", "role": "family_soft_metadata", "kind": "geo_soft", "include": True},
     ],
     "GSE267097": [
@@ -42,6 +42,12 @@ FILES: dict[str, list[dict[str, Any]]] = {
         {"name": "GSE267097_family.soft.gz", "url": f"{GEO}/GSE267nnn/GSE267097/soft/GSE267097_family.soft.gz", "role": "family_soft_metadata", "kind": "geo_soft", "include": True},
         {"name": "GSE267097_RAW.tar", "url": f"{GEO}/GSE267nnn/GSE267097/suppl/GSE267097_RAW.tar", "role": "10x_matrix_archive", "kind": "tar", "include": False},
         {"name": "GSE267097_Seurat_annotated_GEO.rds", "url": f"{GEO}/GSE267nnn/GSE267097/suppl/GSE267097_Seurat_annotated_GEO.rds", "role": "annotated_seurat_object", "kind": "binary", "include": False},
+    ],
+
+    "GSE248835": [
+        {"name": "GSE248835_Normalized_data.csv.gz", "url": f"{GEO}/GSE248nnn/GSE248835/suppl/GSE248835_Normalized_data.csv.gz", "role": "author_normalized_pretreatment_tumor_nanoString_matrix", "kind": "table", "delimiter": ",", "allow_negative": True, "include": True},
+        {"name": "GSE248835_series_matrix.txt.gz", "url": f"{GEO}/GSE248nnn/GSE248835/matrix/GSE248835_series_matrix.txt.gz", "role": "series_matrix_metadata", "kind": "geo_text", "include": True},
+        {"name": "GSE248835_family.soft.gz", "url": f"{GEO}/GSE248nnn/GSE248835/soft/GSE248835_family.soft.gz", "role": "family_soft_metadata", "kind": "geo_soft", "include": True},
     ],
 }
 
@@ -117,7 +123,7 @@ def is_number(value: str) -> bool:
         return False
 
 
-def inspect_table(path: Path, delimiter: str, dataset: str, role: str, processed_path: Path) -> dict[str, Any]:
+def inspect_table(path: Path, delimiter: str, dataset: str, role: str, processed_path: Path, allow_negative: bool = False) -> dict[str, Any]:
     """Stream a delimited gzip table, remove only blank/exact duplicate records, and summarize."""
     processed_path.parent.mkdir(parents=True, exist_ok=True)
     header: list[str] = []
@@ -227,8 +233,10 @@ def inspect_table(path: Path, delimiter: str, dataset: str, role: str, processed
         "numeric_feature_column_count": len(numeric_columns),
         "patient_outcome_mapping": mapping,
         "preview": sample_preview,
+        "numeric_sign_policy": "SIGNED_VALUES_ALLOWED" if allow_negative else "NONNEGATIVE_REQUIRED",
         "checks": {
-            "nonnegative_numeric_values": negative_numeric_cells == 0,
+            "numeric_sign_policy_respected": allow_negative or negative_numeric_cells == 0,
+            "nonnegative_numeric_values": None if allow_negative else negative_numeric_cells == 0,
             "rectangular_table": ragged_rows == 0,
             "no_exact_duplicate_rows": duplicate_rows == 0
         },
@@ -382,7 +390,7 @@ def main() -> int:
                 continue
             clean_path = processed_root / dataset / item["name"].replace(".csv.gz", ".clean.csv.gz").replace(".tsv.gz", ".clean.tsv.gz")
             try:
-                cohort["qc"][item["name"]] = inspect_table(source, item["delimiter"], dataset, item["role"], clean_path)
+                cohort["qc"][item["name"]] = inspect_table(source, item["delimiter"], dataset, item["role"], clean_path, allow_negative=item.get("allow_negative", False))
             except Exception as exc:  # noqa: BLE001
                 cohort["qc"][item["name"]] = {"status": "QC_FAILED", "error": str(exc)}
                 failures.append(f"{dataset}/{item['name']} QC: {exc}")

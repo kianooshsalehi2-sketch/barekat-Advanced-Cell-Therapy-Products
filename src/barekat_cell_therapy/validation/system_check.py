@@ -29,10 +29,15 @@ def _hdr(token: str) -> dict:
 
 
 def _user(client, admin_token, email, role):
+    headers = (
+        _hdr(admin_token)
+        if admin_token
+        else {"X-Bootstrap-Token": "cellforge-trl5-bootstrap-validation-only-0123456789"}
+    )
     client.post(
         f"{P}/auth/register",
         json={"email": email, "password": PW, "role": role},
-        headers=_hdr(admin_token) if admin_token else None,
+        headers=headers,
     )
     return client.post(f"{P}/auth/login", json={"email": email, "password": PW}).json()
 
@@ -75,7 +80,8 @@ def main() -> None:
         == 403,
         "clinician_can_write": client.post(f"{P}/patients/", json=pl, headers=hc).status_code
         == 201,
-        "viewer_can_read": client.get(f"{P}/patients/RBAC_1", headers=hv).status_code == 200,
+        "viewer_patient_read_denied": client.get(f"{P}/patients/RBAC_1", headers=hv).status_code == 403,
+        "clinician_can_read_patient": client.get(f"{P}/patients/RBAC_1", headers=hc).status_code == 200,
         "clinician_blocked_from_audit": client.get(f"{P}/audit/", headers=hc).status_code == 403,
         "scientist_reads_audit": client.get(f"{P}/audit/", headers=hs).status_code == 200,
         "bad_token_rejected": client.get(

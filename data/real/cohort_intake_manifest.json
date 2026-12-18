@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "CellForge",
   "purpose": "Reproducible, source-traceable intake of public CAR-T research cohorts",
-  "reviewed_on": "2026-12-17",
+  "reviewed_on": "2026-12-18",
   "policy": {
     "raw_patient_sequencing_data": "Do not represent processed count matrices as FASTQ/raw sequencing reads.",
     "licensing": "No dataset-specific redistribution license has been independently verified in the GEO Series records. Retain source attribution and do not assign a permissive license to the data.",
@@ -30,7 +30,9 @@
           "role": "GEO series/sample metadata",
           "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz",
           "expected_listing_size": "6.6K",
-          "include_by_default": true
+          "include_by_default": false,
+          "availability_status": "OPTIONAL_404_2026-12-18",
+          "availability_note": "Three HTTP 404 attempts at the standard NCBI GEO series matrix URL in GitHub Actions run 50235329199. The author-provided count matrix and Family SOFT records are retained; this file is not required for patient crosswalk or cfRNA preprocessing."
         },
         {
           "name": "GSE325315_family.soft.gz",
@@ -103,6 +105,81 @@
       "endpoint": "Published CAR-T treatment outcomes; exact patient-label crosswalk must be reconciled against the paper supplement and per-patient mapping before use.",
       "mapping_status": "Cell/patient and sample/outcome mapping require explicit validation; metadata presence alone is not validation.",
       "license_status": "No dataset-specific license field identified in the retrieved GEO Series record; retain citation and verify reuse/redistribution terms before public redistribution."
+    },
+    {
+      "accession": "GSE248835",
+      "role": "candidate_pretreatment_tumor_nanoString_response_cohort",
+      "population": "256 pretreatment tumor biopsies in ZUMA-7: 134 axi-cel arm and 122 standard-of-care arm",
+      "assay": "NanoString Human PanCancer IO360 and Lymphoma Subtyping Test; normalized expression matrix",
+      "source_record": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE248835",
+      "publication": "https://www.mdpi.com/2076-3271/14/6/671",
+      "public_files": [
+        {
+          "name": "GSE248835_Normalized_data.csv.gz",
+          "role": "author-normalized expression matrix",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/suppl/GSE248835_Normalized_data.csv.gz",
+          "expected_listing_size": "1.1M",
+          "include_by_default": true
+        },
+        {
+          "name": "GSE248835_series_matrix.txt.gz",
+          "role": "GEO sample metadata",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/matrix/GSE248835_series_matrix.txt.gz",
+          "include_by_default": true
+        },
+        {
+          "name": "GSE248835_family.soft.gz",
+          "role": "GEO sample records",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/soft/GSE248835_family.soft.gz",
+          "include_by_default": true
+        }
+      ],
+      "raw_data_note": "The normalized CSV is not raw sequencing data. The GEO series also lists a small RCC TAR file. No FASTQ claim is made.",
+      "endpoint": "A secondary published reanalysis defines sustained response versus treatment failure in the axi-cel arm; reported counts are 58 sustained response, 70 treatment failure, and 6 unclassified. Labels must be mapped to exact GSM/sample IDs and independently reconciled before use.",
+      "mapping_status": "CROSSWALK_PASS_256",
+      "compatibility_note": "Pretreatment tumor NanoString is a separate assay/task from plasma cfRNA and PBMC scRNA-seq. It may support a separate tumor-expression response model; it does not directly validate the existing HLA/CAR/antigen feature model. Use axi-cel arm only for CAR-T response analyses; keep SOC as a separately defined comparator.",
+      "license_status": "GEO record provides public files; verify specific reuse/redistribution terms and study provenance before training or redistribution.",
+      "sample_mapping_evidence": {
+        "verified_run_id": 50233903447,
+        "verified_commit": "8b3d0f3ef088bf8daa6af625af0a00541f995cf4",
+        "geo_sample_records": 256,
+        "matrix_sample_columns": 256,
+        "matched_sample_titles": 256,
+        "unique_derived_patient_keys": 256,
+        "treatment_arm_counts": {
+          "axi_cel": 134,
+          "standard_of_care": 122
+        },
+        "axi_cel_endpoint_groups": {
+          "sustained_response_ongoing": 58,
+          "treatment_failure_others": 70,
+          "unclassified_missing": 6
+        },
+        "axi_cel_labeled_for_exploratory_analysis": 128,
+        "source_sample_matrix_match": "1:1 exact title-to-column match"
+      },
+      "preprocessing_evidence": {
+        "verified_run_id": 50234520396,
+        "verified_commit": "56b1632ab6b86d0afddd57414d5a69fa9aba8518",
+        "assay_features": 817,
+        "eligible_axi_cel_patients": 128,
+        "split_counts": {
+          "train": 89,
+          "internal_validation": 20,
+          "held_out_test": 19
+        },
+        "normalized_expression_file_sha256": "3e68475904f8e8a9fcd69da094efdb2f6cc1f2a31ef2f09585ad7f703100d5f8",
+        "patient_split_manifest_sha256": "6ea5314acbc4092c4043cee430ef25234c445f03a510c61b78f90819542b17d3",
+        "crosswalk_sha256": "eb2d79aecb83b18cbd5f2387442eb9dc63939d8f40154bd0afac17aa867fd9e3",
+        "interpretation": "Exploratory within-study split only; no model fit and no external validation."
+      },
+      "public_file_sha256": {
+        "GSE248835_Normalized_data.csv.gz": "450e147e6b68e4d2ff3c9f7a97b124cc744e62924bf8842aef41c36179d1b610",
+        "GSE248835_series_matrix.txt.gz": "930fc77b761d7275dd94f494a9e053c0c2b0adbcd12e6c1511bf3c3bc47a7b7f",
+        "GSE248835_family.soft.gz": "f1c380e1c9654b068adcf39a39287625e9bc4d708d31497eb75deeb8942db65f"
+      },
+      "model_ready": false,
+      "model_readiness_reason": "GEO sample-to-matrix-to-endpoint crosswalk and assay-specific exploratory preprocessing passed, but 128 labeled patients belong to one trial; no model has been fitted, no independent external validation has been run, and the feature schema is distinct from the existing HLA/CAR/antigen predictor. License/governance review remains required."
     }
   ]
 }

@@ -1,3 +1,5 @@
+> **Historical snapshot — not current TRL-5 evidence.** This report was generated on 2026-10-08 using synthetic cohorts only. Its earlier “ALL CRITERIA MET” verdict is superseded for current assessment purposes by the fixed-head CI run on 2026-12-18 ([run 50230959691](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50230959691)), where the shifted-site synthetic subgroup criterion M6 measured 0.5596 against the unchanged minimum of 0.58. The historical table below is retained for auditability; it does not establish real-data, biological, clinical, researcher-use, or multicenter validation.
+
 # TRL-5 Validation Evidence - v0.3.0
 
 Generated: 2026-10-08T08:05:43+00:00  

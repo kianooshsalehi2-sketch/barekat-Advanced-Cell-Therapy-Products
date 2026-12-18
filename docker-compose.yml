@@ -2,25 +2,31 @@ services:
   api:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file: .env
     environment:
       LOG_JSON: "true"
-      DATABASE_URL: postgresql://barekat:barekat@postgres:5432/barekat_cell_therapy
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:?set POSTGRES_USER}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB}
+      AUTH_REQUIRED: "true"
+      DEBUG: "false"
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+      BOOTSTRAP_ADMIN_TOKEN: ${BOOTSTRAP_ADMIN_TOKEN:?set BOOTSTRAP_ADMIN_TOKEN}
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
-      S3_ENDPOINT: http://minio:9000
+      STORAGE_BACKEND: local
+      LOCAL_STORAGE_DIR: /data/uploads
+      DATASET_DIR: /data
+      MODEL_PATH: /data/models
+      MAX_DATASET_BYTES: "50000000"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
-        condition: service_started
     volumes:
       - ./data:/data
-    command: uvicorn barekat_cell_therapy.api.main:app --host 0.0.0.0 --port 8000 --reload
+    command: uvicorn barekat_cell_therapy.api.main:app --host 0.0.0.0 --port 8000
 
   worker:
     build: .
@@ -29,11 +35,15 @@ services:
       PIPELINE_MODE: simulated
       PIPELINE_WORK_DIR: /data/processed
       LOG_JSON: "true"
-      DATABASE_URL: postgresql://barekat:barekat@postgres:5432/barekat_cell_therapy
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:?set POSTGRES_USER}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB}
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
-      S3_ENDPOINT: http://minio:9000
+      STORAGE_BACKEND: local
+      LOCAL_STORAGE_DIR: /data/uploads
+      DATASET_DIR: /data
+      MODEL_PATH: /data/models
+      MAX_DATASET_BYTES: "50000000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -46,24 +56,20 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: barekat
-      POSTGRES_PASSWORD: barekat
-      POSTGRES_DB: barekat_cell_therapy
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U barekat -d barekat_cell_therapy"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 5
 
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -72,30 +78,6 @@ services:
       timeout: 5s
       retries: 5
 
-  minio:
-    image: minio/minio:latest
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    environment:
-      MINIO_ROOT_USER: barekat
-      MINIO_ROOT_PASSWORD: barekatsecret
-    volumes:
-      - minio_data:/data
-    command: server /data --console-address ":9001"
-
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      - minio
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 barekat barekatsecret &&
-      mc mb --ignore-existing local/barekat-cell-therapy &&
-      exit 0
-      "
-
 volumes:
   postgres_data:
   redis_data:
-  minio_data:

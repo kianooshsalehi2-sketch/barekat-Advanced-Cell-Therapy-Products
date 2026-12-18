@@ -4,7 +4,7 @@ import numpy as np
 
 from barekat_cell_therapy.validation.criteria import MODEL_CRITERIA, SYSTEM_CRITERIA
 from barekat_cell_therapy.validation.model_validation import _ece
-from barekat_cell_therapy.validation.runner import evaluate
+from barekat_cell_therapy.validation.runner import evaluate, runtime_versions
 
 
 def test_ece_perfect_and_worst():
@@ -36,3 +36,28 @@ def test_evaluate_flags_a_failing_system():
     assert evaluate(model, system)["all_passed"]
     system["rbac_pass_fraction"] = 0.9
     assert not evaluate(model, system)["all_passed"]
+
+
+def test_runtime_versions_records_reproducibility_fingerprint():
+    runtime = runtime_versions()
+    assert runtime["python"]
+    for package in ("numpy", "pandas", "scipy", "scikit-learn", "joblib"):
+        assert runtime[package] != "not-installed"
+
+
+
+def test_model_validation_marks_simulated_cohorts_as_non_independent(tmp_path):
+    from barekat_cell_therapy.validation.model_validation import run_model_validation
+
+    report = run_model_validation(str(tmp_path))
+    assert report["validation_type"] == "held_out_synthetic_scenario_regression_only"
+    assert report["independent_real_cohort_validation"] is False
+    candidate = report["candidate_model_comparison"]
+    assert candidate["status"] == "DIAGNOSTIC_ONLY_NOT_PROMOTED"
+    assert candidate["promotion_decision"] == "NOT_PROMOTED_PENDING_REAL_DATA_AND_OPERATING_POINT_REVIEW"
+    assert candidate["robustness"]["invalid_predictions"] == 0
+    assert candidate["reproducibility"]["prediction_mismatches"] == 0
+    shifted = report["cohorts"]["shifted_site"]
+    assert set(shifted["subgroup_counts"]) == {"CARv1", "CARv2", "CARv3"}
+    assert shifted["subgroup_counts"]["CARv2"]["n"] > 0
+    assert shifted["subgroup_counts"]["CARv2"]["responders"] > 0

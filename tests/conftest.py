@@ -17,6 +17,7 @@ os.environ.update(
         "LOCAL_STORAGE_DIR": f"{Path(_TMP).as_posix()}/uploads",
         "MODEL_PATH": f"{Path(_TMP).as_posix()}/models",
         "AUTH_REQUIRED": "false",
+        "SECRET_KEY": "unit-test-only-secret-key-0123456789-abcdefgh",
         "DEBUG": "false",
     }
 )

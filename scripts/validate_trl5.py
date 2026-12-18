@@ -2,7 +2,19 @@
 """Run TRL-5 validation; exit 1 if any pre-specified criterion fails."""
 
 import argparse
+import os
 import sys
+
+# Validation is an isolated synthetic development run. Supply a dedicated,
+# non-production key so fail-closed application settings can be exercised
+# without relying on developer .env files or production credentials.
+os.environ["APP_ENV"] = "development"
+os.environ["AUTH_REQUIRED"] = "true"
+os.environ["SECRET_KEY"] = (
+    "cellforge-trl5-validation-only-secret-key-0123456789-abcdefgh"
+)
+os.environ["PHI_ENCRYPTION_ENABLED"] = "false"
+os.environ["STORAGE_BACKEND"] = "local"
 
 from barekat_cell_therapy.validation.runner import run_all
 

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError, version as package_version
 from pathlib import Path
 
 from barekat_cell_therapy import __version__
@@ -19,6 +21,18 @@ from barekat_cell_therapy.validation.criteria import (
 from barekat_cell_therapy.validation.model_validation import run_model_validation
 
 
+def runtime_versions() -> dict[str, str]:
+    """Capture exact interpreter and numerical/ML package versions."""
+    packages = ("numpy", "pandas", "scipy", "scikit-learn", "joblib")
+    result = {"python": platform.python_version()}
+    for package in packages:
+        try:
+            result[package] = package_version(package)
+        except PackageNotFoundError:
+            result[package] = "not-installed"
+    return result
+
+
 def run_system_check(model_dir: str, workdir: str) -> dict:
     env = {
         **os.environ,
@@ -28,6 +42,8 @@ def run_system_check(model_dir: str, workdir: str) -> dict:
         "LOCAL_STORAGE_DIR": f"{Path(workdir).as_posix()}/uploads",
         "MODEL_PATH": model_dir,
         "AUTH_REQUIRED": "true",
+        "BOOTSTRAP_ADMIN_TOKEN": "cellforge-trl5-bootstrap-validation-only-0123456789",
+        "REGISTRATION_ENABLED": "true",
         "AUDIT_LOG_ENABLED": "true",
         "METRICS_ENABLED": "true",
         "LOG_LEVEL": "WARNING",
@@ -129,6 +145,7 @@ def run_all(out_dir: str = "docs/validation") -> dict:
     report = {
         "version": __version__,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "runtime": runtime_versions(),
         "model": model,
         "system": system,
     }
