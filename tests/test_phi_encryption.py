@@ -11,7 +11,12 @@ import pytest
 from sqlalchemy import Column, Integer, MetaData, Table, create_engine, select, text
 
 from barekat_cell_therapy.core import encryption
-from barekat_cell_therapy.core.encryption import EncryptedValueError, decrypt_text, encrypt_text
+from barekat_cell_therapy.core.encryption import (
+    EncryptedValueError,
+    EncryptionConfigurationError,
+    decrypt_text,
+    encrypt_text,
+)
 from barekat_cell_therapy.models.encrypted_types import (
     EncryptedBoolean,
     EncryptedFloat,
