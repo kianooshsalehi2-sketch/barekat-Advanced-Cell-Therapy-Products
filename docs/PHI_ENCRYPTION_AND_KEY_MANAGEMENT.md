@@ -46,7 +46,8 @@ Configure these application settings through the deployment platform's secret/co
 | `PHI_KMS_KEY_ID` | Full customer-managed KMS key ARN; aliases are not accepted |
 | `PHI_KMS_REGION` | Region encoded in the key ARN |
 | `PHI_ENCRYPTION_KEYS_JSON` | Empty; active static keyrings are rejected in production |
-| `PHI_ENCRYPTION_LEGACY_KEYS_JSON` | Empty after legacy static ciphertext has been rewrapped; temporary read-only keyring only during migration |
+| `PHI_ENCRYPTION_LEGACY_KEYS_JSON` | Temporary read-only keyring while any active `cfenc:v1` ciphertext remains; empty only after verified migration |
+| `PHI_ENCRYPTION_MIGRATION_COMPLETE` | `false` while legacy keys are configured; set `true` only after active DB, objects, backups, replicas and retained versions are verified |
 
 The KMS key must be:
 - customer-managed (`KeyManager=CUSTOMER`);
@@ -79,14 +80,17 @@ Safe migration procedure:
 
 1. Provision the customer-managed symmetric KMS key. Enable automatic rotation and create the workload IAM/key policy.
 2. Take a recoverable database snapshot and enable S3 versioning or take an immutable object-store snapshot. Verify that the backup can be restored.
-3. Deploy with `PHI_ENCRYPTION_PROVIDER=aws_kms`, the full `PHI_KMS_KEY_ID` and `PHI_KMS_REGION`. Keep the old 32-byte static keys only in `PHI_ENCRYPTION_LEGACY_KEYS_JSON`. Keep `PHI_ENCRYPTION_KEYS_JSON` empty.
+3. Deploy with `PHI_ENCRYPTION_PROVIDER=aws_kms`, the full `PHI_KMS_KEY_ID` and `PHI_KMS_REGION`. Keep the old 32-byte static keys only in `PHI_ENCRYPTION_LEGACY_KEYS_JSON`. Keep `PHI_ENCRYPTION_KEYS_JSON` empty and `PHI_ENCRYPTION_MIGRATION_COMPLETE=false`.
 4. Run `python scripts/rotate_phi_encryption.py` in dry-run mode. It reads legacy static envelopes and rewrites values through the configured provider only when `--apply` is set.
 5. For S3/local JSON objects, review the dry-run counts from `scripts/migrate_phi_storage_objects.py`. The object migration uses the same legacy-read/KMS-write behavior.
 6. Only after backup confirmation, run the rotation tools with `--apply --confirm-recoverable-backup`. Record the output counts and inspect a sampled restore/decryption using the intended production workload identity.
 7. Run the application and full staging/production smoke tests. Check that database fields and object contents use the `cfenc:kms:v1` prefix, that no old `cfenc:v1` records remain in active storage, and that application reads succeed.
-8. Keep the legacy keyring until backups, replicas, exports and retained snapshots that contain `cfenc:v1` values have been migrated or reached end of retention. Remove `PHI_ENCRYPTION_LEGACY_KEYS_JSON` only after that point. Removing it too early makes old static ciphertext unreadable.
+8. Keep the legacy keyring until backups, replicas, exports and retained snapshots that contain `cfenc:v1` values have been migrated or reached end of retention. Remove `PHI_ENCRYPTION_LEGACY_KEYS_JSON` only after that point, then set `PHI_ENCRYPTION_MIGRATION_COMPLETE=true`. The app rejects both an empty legacy keyring with the completion flag false and a non-empty legacy keyring with the flag true. This is an explicit operator attestation, not automatic proof that external backups have been migrated. Removing legacy keys too early makes old static ciphertext unreadable.
 
 The object migration utility is scoped to approved CellForge JSON namespaces. It skips unrelated objects and defaults to dry-run. Database rotation rewrites the encrypted SQLAlchemy fields; the migration requires a tested backup because database and object-store changes are not a single distributed transaction.
+
+
+For a genuinely new environment with no legacy static ciphertext anywhere, leave `PHI_ENCRYPTION_LEGACY_KEYS_JSON` empty and set `PHI_ENCRYPTION_MIGRATION_COMPLETE=true` only after confirming the database and object store start empty or contain only KMS envelopes. For an existing environment, the application requires the legacy keyring until the rewrap procedure and retention checks are complete.
 
 ## Rotation and key replacement
 
