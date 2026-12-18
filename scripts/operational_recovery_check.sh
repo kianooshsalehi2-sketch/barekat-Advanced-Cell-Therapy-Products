@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
+: "${COMPOSE_PROJECT_NAME:?COMPOSE_PROJECT_NAME must be exported by the isolated staging runner}"
+COMPOSE=(docker compose --project-name "$COMPOSE_PROJECT_NAME" -f docker-compose.yml -f docker-compose.staging.yml)
 BASE_URL="${CELLFORGE_BASE_URL:-http://127.0.0.1:8000}"
 
 # Refuse to restart anything unless the API explicitly identifies itself as

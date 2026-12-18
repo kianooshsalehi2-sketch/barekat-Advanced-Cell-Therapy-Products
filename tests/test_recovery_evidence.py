@@ -89,3 +89,16 @@ def test_backup_restore_requires_postgres_backup_sha256_metadata():
 
     assert report["overall_status"] == "incomplete"
     assert "postgres_backup_sha256_and_size" in report["evidence_groups"]["backup_restore"]["missing_checks"]
+
+
+def test_recovery_scripts_are_scoped_to_the_unique_staging_compose_project():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    staging = (root / "scripts" / "staging_smoke_test.sh").read_text(encoding="utf-8")
+    for script_name in ("operational_recovery_check.sh", "backup_restore_smoke_test.sh"):
+        script = (root / "scripts" / script_name).read_text(encoding="utf-8")
+        assert 'COMPOSE_PROJECT_NAME' in script
+        assert 'docker compose --project-name "$COMPOSE_PROJECT_NAME"' in script
+        assert ': "${COMPOSE_PROJECT_NAME:?' in script
+    assert 'export COMPOSE_PROJECT_NAME=' in staging
