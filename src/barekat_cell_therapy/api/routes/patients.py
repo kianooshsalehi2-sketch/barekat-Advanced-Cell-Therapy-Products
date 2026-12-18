@@ -1,12 +1,16 @@
 """Patient profile and patient-scoped access endpoints."""
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.models.user import User
-from barekat_cell_therapy.schemas import PatientCreate, PatientResponse
+from barekat_cell_therapy.schemas import (
+    PSEUDONYMOUS_PATIENT_ID_PATTERN,
+    PatientCreate,
+    PatientResponse,
+)
 from barekat_cell_therapy.services import therapy
 from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.services.patient_access import (
@@ -38,7 +42,7 @@ def register_patient(
 
 @router.get("/patients/{patient_id}", response_model=PatientResponse)
 def get_patient(
-    patient_id: str,
+    patient_id: str = Path(pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN),
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("viewer")),
 ) -> PatientResponse:
@@ -55,7 +59,7 @@ def get_patient(
 
 @router.post("/patients/{patient_id}/access", status_code=201)
 def grant_access(
-    patient_id: str,
+    patient_id: str = Path(pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN),
     payload: PatientAccessGrantRequest,
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("admin")),
@@ -75,7 +79,7 @@ def grant_access(
 
 @router.delete("/patients/{patient_id}/access/{target_user_id}", status_code=204)
 def revoke_access(
-    patient_id: str,
+    patient_id: str = Path(pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN),
     target_user_id: str,
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("admin")),
