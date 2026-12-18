@@ -28,6 +28,8 @@ def run_system_check(model_dir: str, workdir: str) -> dict:
         "LOCAL_STORAGE_DIR": f"{Path(workdir).as_posix()}/uploads",
         "MODEL_PATH": model_dir,
         "AUTH_REQUIRED": "true",
+        "BOOTSTRAP_ADMIN_TOKEN": "cellforge-trl5-bootstrap-validation-only-0123456789",
+        "REGISTRATION_ENABLED": "true",
         "AUDIT_LOG_ENABLED": "true",
         "METRICS_ENABLED": "true",
         "LOG_LEVEL": "WARNING",
