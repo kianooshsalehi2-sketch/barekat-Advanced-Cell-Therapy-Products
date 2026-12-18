@@ -39,7 +39,7 @@ def test_signed_normalized_matrix_is_not_flagged_as_invalid_negative_counts(tmp_
     assert processed.is_file()
 
 
-def test_gse248835_reconciliation_stays_blocked_without_verified_crosswalk(tmp_path):
+def test_gse248835_reconciliation_blocks_when_matrix_is_missing(tmp_path):
     manifest = tmp_path / "data/interim/GSE248835/geo_sample_manifest.tsv"
     manifest.parent.mkdir(parents=True)
     manifest.write_text(
@@ -49,8 +49,7 @@ def test_gse248835_reconciliation_stays_blocked_without_verified_crosswalk(tmp_p
 
     result = reconcile_gse248835(tmp_path)
 
-    assert result["status"] == "PENDING_SAMPLE_OUTCOME_CROSSWALK"
-    assert result["sample_records"] == 1
+    assert result["status"] == "BLOCKED_MISSING_SOURCE_FILE"
     assert result["patient_outcome_mapping_confirmed"] is False
 
 
@@ -74,7 +73,7 @@ def test_gse248835_builds_exact_sample_and_axi_cel_endpoint_crosswalk(tmp_path):
         {"geo_sample_id": "GSM4", "title": "P4_04", "characteristics": "visit: Screening | treatment arm: Standard of Care Chemotherapy | ongoing_2grps: Ongoing | ongoing.response: Ongoing Response"},
     ]
     with manifest.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["geo_sample_id", "title", "characteristics"], delimiter="\\t")
+        writer = csv.DictWriter(handle, fieldnames=["geo_sample_id", "title", "characteristics"], delimiter="\t")
         writer.writeheader()
         writer.writerows(rows)
 
