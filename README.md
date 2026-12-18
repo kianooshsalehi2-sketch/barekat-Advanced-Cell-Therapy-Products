@@ -55,6 +55,9 @@ curl -X POST http://localhost:8000/api/v1/therapy/plan \
 - [Stage 11 real-data integration, provenance, and compatibility gates](docs/DATA_INTEGRATION_STAGE_11.md)
 - [Research-only real-cohort validation report](docs/REAL_DATA_VALIDATION.md)
 - [Comprehensive current TRL-5 gate assessment](docs/TRL5_CURRENT_ASSESSMENT.md)
+- [Staging deployment and recovery runbook](docs/STAGING_OPERATIONS_RUNBOOK.md)
+- [Research-user acceptance protocol](docs/RESEARCH_USER_ACCEPTANCE_PROTOCOL.md) — protocol prepared; user sessions not yet executed.
+- [Independent penetration-test scope](docs/INDEPENDENT_PENETRATION_TEST_SCOPE.md) — external test not yet performed.
 
 ## Roadmap
 
