@@ -36,7 +36,7 @@ regexes = [
   "^ImmunoCAR-Atlas-43-Studies-2026$",
   "^JCI207142-WRS$",
   "^e61cd999f41fea8d570b9491d51a93f9b55a29d960c5896621f2b040685b1b62$",
-  "^MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE$",
+  "^MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=?$",
   "^DefinitelyWrong-123$",
   "^pw-1234567890$",
   "^severe_neurotoxicity_grade3_4$",

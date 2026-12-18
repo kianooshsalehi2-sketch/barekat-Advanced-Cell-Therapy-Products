@@ -36,6 +36,7 @@ def test_gitleaks_allowlist_is_exact_match_scoped_not_path_scoped():
 
     exact_patterns = re.findall(r'"\^.*?\$"', allowlist)
     assert len(exact_patterns) >= 16
+    assert '"^MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=?$"' in allowlist
     assert all(pattern.startswith('"^') and pattern.endswith('$"') for pattern in exact_patterns)
     assert "paths =" not in allowlist
     assert "stopwords =" not in allowlist
