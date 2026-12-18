@@ -327,6 +327,7 @@ def _empty_patient() -> dict[str, Any]:
         "response": set(),
         "sex": set(),
         "age_range": set(),
+        "age": set(),
         "study": set(),
         "samples": set(),
         "n_cells": 0,
@@ -392,7 +393,7 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
                         current = value.get(logical, "")
                         if current:
                             _add_distinct_value(patient["consistent"][logical], current)
-                    for logical in ("icans", "crs", "response", "sex", "age_range", "study"):
+                    for logical in ("icans", "crs", "response", "sex", "age_range", "age", "study"):
                         current = value.get(logical, "")
                         if current:
                             _add_distinct_value(patient[logical], current)
@@ -414,7 +415,7 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
                         patient = _empty_patient()
                         composition_patients[patient_id] = patient
                     patient["n_cells"] += 1
-                    for logical in ("sex", "age_range", "response", "study"):
+                    for logical in ("sex", "age_range", "age", "response", "study"):
                         current = value.get(logical, "")
                         if current:
                             patient[logical].add(current)
