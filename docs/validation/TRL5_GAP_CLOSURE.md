@@ -68,6 +68,15 @@ Verified GitHub Actions evidence:
 
 Interpretation: the ZUMA-7 cohort is now sample-reconciled and separately preprocessed, but it does not share the production predictor's HLA/CAR/antigen feature schema. It is a candidate for a separate, assay-specific model only; the 19-patient holdout is not an independent multicenter validation set.
 
+
+## Additional cross-study PBMC research evidence — separate branch, separate model track
+
+A research-only evaluation was executed on the separate branch `security/stage-9-hardening`, commit `c7f34fa9a75950962bf5bc963e4486f9a76ab545`, workflow run [50235597182](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50235597182), artifact [17198574945](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50235597182/artifacts/17198574945).
+
+This was a separate PBMC immune-composition/pathway model trained on 51 GSE267097 patients and evaluated on 20 baseline Haradhvala/GSE197268 patients. Cell frequencies alone yielded external AUC 0.34 (95% CI 0.10–0.61); adding the CD16-monocyte TNFA/NFKB pathway feature yielded AUC 0.73 (95% CI 0.48–0.94), balanced accuracy 0.55, sensitivity 0.90 and specificity 0.20 at threshold 0.5. The external estimate is highly uncertain and the confidence interval includes 0.5. Hyperparameter and preprocessing fits were confined to the primary cohort, but canonical cross-study patient-identity reconciliation was not verified. The external sample is one study, not multicenter validation.
+
+**Gate interpretation:** an actual cross-study real-data performance assessment exists for this orthogonal PBMC research track. It does not validate CellForge v2, does not close the independent multicenter gate, and does not establish clinical utility or validity. Full method, hashes, sample counts and limits are documented in `docs/validation/REAL_PBMC_CROSS_STUDY_EVIDENCE_2026-12-18.md`.
+
 ## Gate 2 — Demonstration in a relevant research environment
 
 **Status: NOT DEMONSTRATED**
