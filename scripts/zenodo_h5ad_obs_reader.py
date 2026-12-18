@@ -16,6 +16,11 @@ USER_AGENT = "CellForge-ImmunoCAR-Atlas-Screening/1.0"
 DEFAULT_RANGE_BUDGET = 128 * 1024 * 1024
 DEFAULT_BLOCK_SIZE = 1024 * 1024
 MAX_METADATA_COLUMNS = 32
+MAX_OBS_ROWS = 5_000_000
+MAX_UNIQUE_PATIENTS = 50_000
+METADATA_CHUNK_ROWS = 8_192
+MAX_CATEGORIES = 10_000
+MAX_METADATA_VALUE_CHARS = 1_024
 
 
 class HttpRangeFile(io.RawIOBase):
@@ -168,27 +173,82 @@ def _text(value: Any) -> str:
     return "" if text.lower() in {"nan", "none", "<na>"} else text
 
 
-def _read_obs_column(obs: Any, field: str, h5py: Any) -> list[str]:
+def _obs_column_length(obs: Any, field: str, h5py: Any) -> int:
+    """Read only HDF5 shape metadata; do not materialize column values."""
     node = obs[field]
+    if isinstance(node, h5py.Group):
+        if "codes" not in node or "categories" not in node:
+            return 0
+        codes = node["codes"]
+        categories = node["categories"]
+        if len(codes.shape) != 1 or len(categories.shape) != 1:
+            raise ValueError(f"AnnData obs column {field!r} is not one-dimensional.")
+        if int(categories.shape[0]) > MAX_CATEGORIES:
+            raise RuntimeError(
+                f"AnnData obs column {field!r} has too many categorical labels."
+            )
+        return int(codes.shape[0])
+    if isinstance(node, h5py.Dataset):
+        if len(node.shape) != 1:
+            raise ValueError(f"AnnData obs column {field!r} is not one-dimensional.")
+        return int(node.shape[0])
+    return 0
+
+
+def _validate_obs_row_count(row_count: int, field: str, maximum: int = MAX_OBS_ROWS) -> None:
+    if row_count < 0 or row_count > maximum:
+        raise RuntimeError(
+            f"AnnData obs column {field!r} exceeds the bounded row budget "
+            f"({row_count} rows; maximum {maximum})."
+        )
+
+
+def _read_obs_column(
+    obs: Any,
+    field: str,
+    h5py: Any,
+    start: int = 0,
+    stop: int | None = None,
+) -> list[str]:
+    """Read one bounded slice of an AnnData obs column."""
+    node = obs[field]
+    row_count = _obs_column_length(obs, field, h5py)
+    if stop is None:
+        stop = row_count
+    if start < 0 or stop < start or stop > row_count:
+        raise ValueError(f"Invalid HDF5 obs slice for column {field!r}.")
+    if stop - start > METADATA_CHUNK_ROWS:
+        raise RuntimeError(
+            f"AnnData obs slice for column {field!r} exceeds the chunk limit."
+        )
+
     if isinstance(node, h5py.Group) and "codes" in node and "categories" in node:
-        codes = node["codes"][:]
+        codes = node["codes"][start:stop]
         categories_node = node["categories"]
-        if h5py.check_string_dtype(categories_node.dtype) is not None:
-            categories = categories_node.asstr()[:]
-        else:
-            categories = categories_node[:]
-        return [
+        categories = (
+            categories_node.asstr()[:]
+            if h5py.check_string_dtype(categories_node.dtype) is not None
+            else categories_node[:]
+        )
+        values = [
             _text(categories[int(code)]) if int(code) >= 0 else ""
             for code in codes
         ]
-    if isinstance(node, h5py.Dataset):
+    elif isinstance(node, h5py.Dataset):
         values = (
-            node.asstr()[:]
+            node.asstr()[start:stop]
             if h5py.check_string_dtype(node.dtype) is not None
-            else node[:]
+            else node[start:stop]
         )
-        return [_text(value) for value in values]
-    return []
+        values = [_text(value) for value in values]
+    else:
+        return []
+
+    if any(len(value) > MAX_METADATA_VALUE_CHARS for value in values):
+        raise RuntimeError(
+            f"AnnData obs column {field!r} contains a value above the bounded text limit."
+        )
+    return values
 
 
 def select_cell_level_metadata_fields(obs_field_names: list[str]) -> list[str]:
@@ -206,11 +266,7 @@ def select_cell_level_metadata_fields(obs_field_names: list[str]) -> list[str]:
 
 
 def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
-    """Return read metrics and an in-memory patient table for the screening caller.
-
-    The caller must consume and remove the table key before serializing evidence because
-    its rows contain the source's pseudonymous patient identifiers.
-    """
+    """Read bounded /obs metadata in chunks; never materialize the full H5AD or matrix."""
     result: dict[str, Any] = {
         "status": "not_attempted",
         "source_file": file_record.get("key"),
@@ -263,19 +319,39 @@ def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
                 category_counts = {}
                 cell_count = None
                 for field in cell_level_fields:
-                    values = _read_obs_column(obs, field, h5py)
+                    column_count = _obs_column_length(obs, field, h5py)
+                    _validate_obs_row_count(column_count, field)
                     if cell_count is None:
-                        cell_count = len(values)
-                    elif len(values) != cell_count:
+                        cell_count = column_count
+                    elif column_count != cell_count:
                         raise ValueError(
-                            f"AnnData obs column {field!r} has {len(values)} rows; "
+                            f"AnnData obs column {field!r} has {column_count} rows; "
                             f"expected {cell_count}."
                         )
-                    counts = Counter(value for value in values if value)
-                    category_counts[field] = [
+                    counts: Counter[str] = Counter()
+                    overflow_count = 0
+                    for chunk_start in range(0, column_count, METADATA_CHUNK_ROWS):
+                        chunk_stop = min(chunk_start + METADATA_CHUNK_ROWS, column_count)
+                        values = _read_obs_column(
+                            obs, field, h5py, chunk_start, chunk_stop
+                        )
+                        for value in values:
+                            if not value:
+                                continue
+                            if value in counts or len(counts) < MAX_CATEGORIES:
+                                counts[value] += 1
+                            else:
+                                overflow_count += 1
+                    category_items = [
                         {"value": value, "count": count}
                         for value, count in counts.most_common(30)
                     ]
+                    if overflow_count:
+                        category_items.append({
+                            "value": "[additional categories omitted]",
+                            "count": overflow_count,
+                        })
+                    category_counts[field] = category_items
                 result.update({
                     "range_requests": reader.range_request_count,
                     "range_bytes_transferred": reader.bytes_transferred,
@@ -284,6 +360,7 @@ def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
                     ),
                     "range_read_policy": (
                         f"HTTP Range only; maximum {reader.max_transferred_bytes} bytes; "
+                        f"at most {MAX_OBS_ROWS} obs rows; {METADATA_CHUNK_ROWS} rows per read; "
                         "selected obs metadata columns only; expression matrix X not read."
                     ),
                     "status": "patient_identifier_field_missing",
@@ -306,40 +383,74 @@ def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
                 if field == patient_field
                 or any(token in re.sub(r"[^a-z0-9]", "", field.lower()) for token in tokens)
             ))[:MAX_METADATA_COLUMNS]
-            columns = {
-                field: _read_obs_column(obs, field, h5py)
+
+            lengths = {
+                field: _obs_column_length(obs, field, h5py)
                 for field in selected
             }
-            cell_count = len(columns.get(patient_field, []))
+            cell_count = lengths.get(patient_field, 0)
             if not cell_count:
                 result["status"] = "empty_patient_identifier_column"
                 result["obs_field_names"] = obs_fields
                 return result
+            _validate_obs_row_count(cell_count, patient_field)
             bad_lengths = {
-                field: len(values) for field, values in columns.items()
-                if len(values) != cell_count
+                field: length for field, length in lengths.items()
+                if length != cell_count
             }
             if bad_lengths:
                 raise ValueError(f"AnnData obs column lengths differ: {bad_lengths}")
 
-            # Raw patient keys remain in memory only; never persist or emit identifiers.
+            # Raw patient keys remain in memory only. Read one bounded row chunk at a time.
             patients: dict[str, dict[str, set[str]]] = {}
-            for row_index, key in enumerate(columns[patient_field]):
-                if not key:
-                    continue
-                values = patients.setdefault(
-                    key, {field: set() for field in selected if field != patient_field}
-                )
-                for field in selected:
-                    if field == patient_field:
-                        continue
-                    value = columns[field][row_index]
-                    if value:
-                        values[field].add(value)
-
-            patient_rows = []
             conflicts = {field: 0 for field in selected if field != patient_field}
             nonmissing = {field: 0 for field in selected if field != patient_field}
+            for chunk_start in range(0, cell_count, METADATA_CHUNK_ROWS):
+                chunk_stop = min(chunk_start + METADATA_CHUNK_ROWS, cell_count)
+                columns = {
+                    field: _read_obs_column(
+                        obs, field, h5py, chunk_start, chunk_stop
+                    )
+                    for field in selected
+                }
+                bad_chunk_lengths = {
+                    field: len(values) for field, values in columns.items()
+                    if len(values) != chunk_stop - chunk_start
+                }
+                if bad_chunk_lengths:
+                    raise ValueError(
+                        f"AnnData obs chunk lengths differ: {bad_chunk_lengths}"
+                    )
+                for row_index, key in enumerate(columns[patient_field]):
+                    if not key:
+                        continue
+                    values = patients.get(key)
+                    if values is None:
+                        if len(patients) >= MAX_UNIQUE_PATIENTS:
+                            raise RuntimeError(
+                                "AnnData patient count exceeds the bounded "
+                                f"limit ({MAX_UNIQUE_PATIENTS})."
+                            )
+                        values = {
+                            field: set()
+                            for field in selected
+                            if field != patient_field
+                        }
+                        patients[key] = values
+                    for field in selected:
+                        if field == patient_field:
+                            continue
+                        value = columns[field][row_index]
+                        if value:
+                            observed = values[field]
+                            # Only two distinct values are needed to detect a conflict.
+                            # Capping each set avoids memory growth from adversarial cardinality.
+                            if len(observed) < 2:
+                                observed.add(value)
+                            elif value not in observed:
+                                continue
+
+            patient_rows = []
             for patient_index, values in enumerate(patients.values(), start=1):
                 # Stable synthetic row key for the in-memory summary only; never emit source IDs.
                 row = {"patient_id": f"SCREEN_ROW_{patient_index:08d}"}
@@ -371,6 +482,8 @@ def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
                 "source_file_bytes_not_downloaded": max(0, size_bytes - reader.bytes_transferred),
                 "range_read_policy": (
                     f"HTTP Range only; maximum {reader.max_transferred_bytes} bytes; "
+                    f"at most {MAX_OBS_ROWS} obs rows, {MAX_UNIQUE_PATIENTS} unique patients, "
+                    f"{METADATA_CHUNK_ROWS} rows per read; "
                     "only AnnData obs metadata columns accessed; expression matrix X not read."
                 ),
                 "table": {
