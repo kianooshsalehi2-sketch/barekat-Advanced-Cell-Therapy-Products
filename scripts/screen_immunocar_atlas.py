@@ -431,9 +431,6 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
                     "method_values": {
                         key: examples_for(rows, key, 5) for key in method_fields
                     },
-                    "unit_values": {
-                        key: examples_for(rows, key, 5) for key in unit_fields
-                    },
                     "value_examples": examples_for(rows, field, 5),
                     "modality_interpretation": modality,
                 })
