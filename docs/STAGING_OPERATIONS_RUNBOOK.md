@@ -40,6 +40,7 @@ The repository has two separate checks:
 
 - staging smoke test builds an ephemeral stack, generates temporary credentials, creates a temporary database/model/storage environment, executes authenticated end-to-end checks, restarts services, and removes its Compose volumes and temporary data when it exits. **Run only on a disposable isolated host. It is destructive to the Compose project volumes it controls.**
 - operational recovery check restarts API, PostgreSQL, Redis, MinIO, and the Celery worker, then waits for service recovery. **Run only on a noncritical staging deployment after confirming that no active test workload depends on it.**
+- backup/restore smoke check creates a temporary PostgreSQL custom-format dump, restores it into a separate temporary database, and compares row counts plus deterministic table fingerprints for core tables. It also writes, reads, and deletes a synthetic S3 object. The temporary dump, restore database and probe object are removed at exit. **Run only on the disposable staging stack.**
 
 Capture the exact commit, command output, timestamps, and container diagnostics. Do not run these commands against a production system or any environment containing live patient data.
 
@@ -53,7 +54,7 @@ Before storing any approved patient-linked dataset:
 5. Restore database and object-store backups into a separate isolated recovery environment. Verify migration state, row counts, object counts, representative encrypted object reads, audit integrity, and API readiness.
 6. Record measured RPO/RTO, checksums, restore operator, independent reviewer and evidence references.
 
-The current automated Compose recovery script verifies service restart/readiness and Celery recovery. It does not by itself prove a full point-in-time database restore, object-store snapshot restore, or business-continuity RPO/RTO. Those must be executed and documented in the target environment.
+The automated staging smoke now verifies a temporary PostgreSQL backup/restore round-trip with row fingerprints and a synthetic S3-compatible object round-trip. It does not prove a full point-in-time recovery from a retained backup, object-store bucket snapshot/version restore, off-site backup integrity, or business-continuity RPO/RTO. Those must be executed and documented in the target environment.
 
 ## 5. Rollback
 
