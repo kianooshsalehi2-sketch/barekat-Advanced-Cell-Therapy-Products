@@ -123,7 +123,7 @@ def password_hash_needs_upgrade(hashed_password: str) -> bool:
         return True
 
 
-def create_access_token(user_id: str, role: str, email: str) -> str:
+def create_access_token(user_id: str, role: str, email: str, token_version: int = 0) -> str:
     settings = get_settings()
     now = datetime.now(timezone.utc)
     expire = now + timedelta(minutes=settings.access_token_expire_minutes)
@@ -131,6 +131,7 @@ def create_access_token(user_id: str, role: str, email: str) -> str:
         "sub": user_id,
         "role": role,
         "email": email,
+        "ver": int(token_version),
         "iat": now,
         "exp": expire,
     }
