@@ -350,8 +350,11 @@ def row_grain(columns: list[str], rows: list[dict[str, Any]]) -> tuple[str, str 
     normalized = {column: normalize_name(column) for column in columns}
     patient_fields = [
         column for column, value in normalized.items()
-        if value in {"patientid", "subjectid", "participantid", "patient", "subject", "participant"}
-        or value.endswith(("patientid", "subjectid", "participantid"))
+        if value in {
+            "patientid", "subjectid", "participantid", "patient",
+            "subject", "participant", "normpatientname",
+        }
+        or value.endswith(("patientid", "subjectid", "participantid", "normpatientname"))
     ]
     cell_fields = [
         column for column, value in normalized.items()
@@ -1762,9 +1765,13 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
             "**Directly range-read cell-level categories from uncompressed scVI-Hub H5AD obs (not patient-level)**",
             "",
             f"- Cell metadata rows represented: {range_result.get('cell_metadata_row_count', 'not available')}",
-            "- Product values: " + format_list([
+            "- Product annotation values (cell-level): " + format_list([
                 f"{item['value']} (n={item['count']})"
                 for item in cell_categories.get("Product", [])
+            ]),
+            "- Product_norm annotation values (cell-level): " + format_list([
+                f"{item['value']} (n={item['count']})"
+                for item in cell_categories.get("Product_norm", [])
             ]),
             "- Timepoint values: " + format_list([
                 f"{item['value']} (n={item['count']})"
@@ -1774,6 +1781,8 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
                 f"{item['value']} (n={item['count']})"
                 for item in cell_categories.get("orig_ident", [])
             ]),
+            "- These are cell-level sample/product/study annotations; they are not patient identifiers or standardized CAR medicinal-product names.",
+            "- The Infusion timepoint label is not a CRS/ICANS onset or follow-up clock.",
         ])
     if source.get("documented_api_endpoints"):
         lines.extend([
@@ -1819,6 +1828,8 @@ def render_zenodo_workflow_schema(schema: dict[str, Any]) -> list[str]:
         f"- Toxicity fields documented: {format_list(schema.get('toxicity_endpoint_fields', []))}",
         f"- Response fields documented: {format_list(schema.get('response_endpoint_fields', []))}",
         f"- ICANS grade categories used in linked code: {format_list(schema.get('icans_grade_categories', []))}",
+        f"- Response-analysis categories used in linked code: {format_list(schema.get('response_analysis_categories', []))}",
+        f"- Costimulation domains recognized in linked code: {format_list(schema.get('costimulation_domains_in_source_logic', []))}",
         f"- Patient-level grouping logic present: `{schema.get('source_workflow_documents_patient_level_grouping', False)}`",
         f"- Within-patient metadata consistency checks present: `{schema.get('source_workflow_documents_patient_metadata_consistency_checks', False)}`",
         f"- CRS missingness handling explicitly noted: `{schema.get('source_workflow_documents_CRS_missingness_handling', False)}`",
@@ -1839,6 +1850,10 @@ def render_zenodo_workflow_schema(schema: dict[str, Any]) -> list[str]:
             f"{str(parsed.get('filters', {}))[:180]} |"
         )
     lines.extend([
+        "",
+        "The linked workflow's Antigen field is used with the filter value Blood; this is sample/source metadata, not evidence of a measured tumor-antigen panel. Its Time_Point_Ranges filter selects Infusion_Product; this is an infusion-product sample category, not proof of a pretreatment tumor specimen or a CRS/ICANS onset/follow-up timestamp.",
+        "",
+        "The linked analysis uses Max_Response and a response analysis subset with CR and NR categories; the source code does not document a response assessment day/date. It defines ICANS_Grade_Range categories as 0, 1-2, and 3-4, but the retrieved scripts do not establish an ASTCT grading standard/version or a time-to-toxicity field. The CRS_Grade_Range field is referenced, while the code explicitly notes CRS missingness overlaps with ICANS missingness and excludes CRS from imputation.",
         "",
         "The Zenodo record contains the compressed file matching the patient-level workflow's expected "
         "uncompressed basename. The linked scripts document the fields they select and aggregate, "
@@ -1890,6 +1905,7 @@ def render_report(result: dict[str, Any]) -> str:
         f"- ImmunoCAR Atlas v2 metadata result: **{assessments['immunocar']['v2']['v2_status']}**.",
         f"- Open CAR-T single-cell atlas v2 metadata result: **{assessments['zenodo']['v2']['v2_status']}**.",
         f"- CRS/ICANS field-level screening: ImmunoCAR **{assessments['immunocar']['toxicity']['field_level_screening']}**; Zenodo **{assessments['zenodo']['toxicity']['field_level_screening']}**.",
+        "- Standalone CRS/ICANS toxicity-pathway sufficiency: **NO**; the linked field schema is not direct patient-row evidence, CRS missingness is noted, and onset/follow-up timing and grading-standard details are not established.",
         "- Clinical or biological validity is not inferred from the presence of metadata field names.",
         "",
         "The decision above is calculated from tables actually retrieved during this screening run. "
@@ -1969,7 +1985,7 @@ def render_report(result: dict[str, Any]) -> str:
         "",
         "## 6. Data access, license and download boundary",
         "",
-        "- Only small, discoverable metadata/clinical/annotation files were eligible for download.",
+        "- Only small, discoverable metadata/clinical/annotation files were eligible for download; no standalone clinical metadata table was found among the Zenodo record files or ImmunoCAR catalogue downloads.",
         "- Large expression matrices and sequencing/raw-data formats were excluded by filename and size rules.",
         "- Zenodo access right and license are reported only when returned by the record API.",
         "- A publicly reachable page or file is not by itself a redistribution license or permission for PHI processing.",

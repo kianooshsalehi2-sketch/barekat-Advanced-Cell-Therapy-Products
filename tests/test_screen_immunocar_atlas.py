@@ -450,3 +450,15 @@ def test_cell_level_selector_matches_product_study_and_timepoint_headers() -> No
         "barcode",
         "barcode_timepoint",
     ]) == ["Product", "Product_norm", "orig_ident", "timepoint"]
+
+def test_norm_patient_name_is_recognized_as_a_patient_identifier() -> None:
+    grain, patient_field, unique_patients = row_grain(
+        ["Norm_Patient_Name", "ICANS_Grade_Range"],
+        [
+            {"Norm_Patient_Name": "patient-A", "ICANS_Grade_Range": "0"},
+            {"Norm_Patient_Name": "patient-B", "ICANS_Grade_Range": "1-2"},
+        ],
+    )
+    assert grain == "patient-level rows (explicit patient/subject identifier)"
+    assert patient_field == "Norm_Patient_Name"
+    assert unique_patients == 2
