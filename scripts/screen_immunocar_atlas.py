@@ -580,13 +580,22 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
         column for column, norm in normalized_columns.items()
         if "grade" in norm or "severity" in norm or "astct" in norm
     ]
+    # Only explicit CRS/ICANS-specific timing fields satisfy this criterion.
+    # Generic response times (e.g. Broad ResponseTime (M)), visit timepoints,
+    # and unspecific follow-up variables must not be treated as toxicity onset.
+    toxicity_specific_markers = (
+        "crs", "icans", "cytokinerelease", "neurotoxicity",
+    )
+    toxicity_time_markers = (
+        "onset", "eventdate", "dateofevent", "timeto", "duration",
+        "followup", "daysafter", "daypost", "toxicitytime",
+    )
     timing_fields = [
         column for column, norm in normalized_columns.items()
-        if any(term in norm for term in (
-            "onset", "eventdate", "dateofevent", "timeto", "duration",
-            "followup", "daysafter", "daypost", "crsday", "icansday",
-            "toxicitytime",
-        ))
+        if (
+            any(marker in norm for marker in toxicity_specific_markers)
+            and any(marker in norm for marker in toxicity_time_markers)
+        )
     ]
     timepoint_fields = [
         column for column, norm in normalized_columns.items()
@@ -2626,7 +2635,7 @@ def run_screening() -> dict[str, Any]:
         }
     return {
         "schema_version": 1,
-        "script_version": "1.3.0",
+        "script_version": "1.3.1",
         "assessment_date_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "sources": sources,
         "assessments": assessments,
