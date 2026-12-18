@@ -4,7 +4,7 @@ title = "CellForge repository secret scanning policy"
 useDefault = true
 
 [allowlist]
-description = "Narrowly scoped historical commits containing non-production dummy Settings values in unit tests, including two PHI encryption test commits, plus one deterministic placeholder key in .env.example where PHI encryption is disabled. Active test fixtures generate random credentials at runtime. Commit ca6afb40 contains a static secret_key mock used only by an in-memory Redis rate-limit unit test; commit c23d7e30 contains a static Settings test fixture in the PHI configuration tests. Neither value is an environment credential. Exact commits are allowlisted because Gitleaks reports commit-level findings; all other history and all default detector rules remain scanned."
+description = "Narrowly scoped historical commits containing non-production dummy Settings values and deterministic encryption keys in unit tests, plus one placeholder key in .env.example where PHI encryption is disabled. Active test fixtures generate random credentials and encryption keys at runtime. Commits ca6afb40 and a603acbe contain only test-local secret_key mocks used by in-memory unit tests; commits b3ff2a65 and 47a1ce2d contain deterministic AES test keys used only by local-storage path-validation tests. These are not deployed credentials or production key material. Exact commit SHAs are allowlisted because Gitleaks reports commit-level findings; all other history and default detector rules remain scanned."
 commits = [
   "f088f95753e37ee77710551a8865fd73c905f4ff",
   "e1de1c5075d9c608e33245c6401c62ed38e8ebf4",
@@ -19,5 +19,8 @@ commits = [
   "596f61c08cfc8a61a9ebc28362e1542b79a1324a",
   "8a0a3975472d41d12e754520de4ed28fea8b7dd3",
   "fa2d44938707aed2bd0cb3b0b9361b02cf990dd3",
-  "c23d7e30e3b2e4fa64f44676eaeb1fd9dd0580e6"
+  "c23d7e30e3b2e4fa64f44676eaeb1fd9dd0580e6",
+  "a603acbe20098f5399a29dd88d28a11b6a832f8d",
+  "b3ff2a65a46f53d4e3e5ca28016f94ab35f6e344",
+  "47a1ce2d766dab93473a6b11f0c8172853f5df13"
 ]
