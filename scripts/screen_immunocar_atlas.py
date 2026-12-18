@@ -811,16 +811,16 @@ def discover_immunocar_resources() -> dict[str, Any]:
             elif is_same_origin(target, IMMUNOCAR_URL):
                 link_hint = (hint + " " + target).lower()
                 if (
-                any(term in link_hint for term in (
-                    "download", "clinical", "patient", "metadata", "sample", "cohort",
-                    "study", "data", "atlas", "about", "documentation", "browse",
-                ))
-                or (
-                    urllib.parse.urlsplit(target).path.lower() == "/browse/by_timepoint"
-                    and "timepoint=" in urllib.parse.urlsplit(target).query.lower()
-                )
-            ) and target not in visited and target not in queue:
-                queue.append(target)
+                    any(term in link_hint for term in (
+                        "download", "clinical", "patient", "metadata", "sample", "cohort",
+                        "study", "data", "atlas", "about", "documentation", "browse",
+                    ))
+                    or (
+                        urllib.parse.urlsplit(target).path.lower() == "/browse/by_timepoint"
+                        and "timepoint=" in urllib.parse.urlsplit(target).query.lower()
+                    )
+                ) and target not in visited and target not in queue:
+                    queue.append(target)
 
         for route in documented_api_routes:
             if route["method"] == "GET":
@@ -1052,11 +1052,28 @@ def extract_workflow_script_schema(source_text: str, source_file: str) -> dict[s
     else:
         icans_categories = []
 
+    needed_columns_fields = []
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "needed_columns"
+            for target in node.targets
+        ) and isinstance(node.value, (ast.List, ast.Tuple)):
+            needed_columns_fields = [
+                item.value for item in node.value.elts
+                if isinstance(item, ast.Constant) and isinstance(item.value, str)
+            ]
+            break
     metadata_fields = list(dict.fromkeys(
         str(value) for value in metadata_columns.values() if isinstance(value, str)
     ))
     patient_fields = list(dict.fromkeys(
-        ([str(patient_id_field)] if patient_id_field else []) + metadata_fields
+        ([str(patient_id_field)] if patient_id_field else [])
+        + metadata_fields
+        + ([str(sample_field)] if sample_field else [])
+        + ([str(study_field)] if study_field else [])
+        + ([str(response_field)] if response_field else [])
+        + needed_columns_fields
+        + [str(key) for key in filters]
     ))
     clinical_fields = [
         field for field in patient_fields
