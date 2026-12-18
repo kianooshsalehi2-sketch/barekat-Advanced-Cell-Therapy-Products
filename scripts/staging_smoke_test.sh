@@ -182,7 +182,7 @@ assert plan['protocol']['steps'], plan
 print('STAGING E2E PASS: PostgreSQL + S3-backed research API + v2 research-only model; clinical use blocked')
 PY
 
-"${COMPOSE[@]}" exec -T api python - <<'PY'
+"${COMPOSE[@]}" exec -T -e "STAGING_PATIENT_ID=${STAGING_PATIENT_ID}" api python - <<'PY'
 import os
 import boto3
 from botocore.client import Config
