@@ -108,7 +108,7 @@ jobs:
             --volume "$GITHUB_WORKSPACE:/repo" \
             --workdir /repo \
             ghcr.io/gitleaks/gitleaks:v8.30.1 \
-            git --redact --exit-code 2 \
+            git --verbose --redact=100 --exit-code 2 \
               --report-format sarif \
               --report-path /repo/security-evidence/gitleaks-full-history.sarif \
               --log-opts="--full-history --all" \
