@@ -56,6 +56,12 @@ PATIENT_CONSISTENCY_FIELDS = (
     "study", "sex", "age_range", "person_source_general",
     "person_source_specific", "scfv", "car_construct", "icans", "crs",
 )
+SOURCE_WORKFLOW_REQUIRED_FIELDS = (
+    "patient_id", "timepoint", "status", "antigen_source", "stimulated",
+    "response", "icans", "crs", "study", "sex", "age_range",
+    "person_source_general", "person_source_specific", "scfv",
+    "car_construct", "product_norm", "cell_type",
+)
 MODEL_AGE_EXCLUSIONS = {"20-40", "<20"}
 MODEL_RESPONSE_LEVELS = {"cr", "nr"}
 EXPECTED_SOURCE_CHECKS = {
@@ -463,12 +469,27 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
         ))
     ]
     consistency_ok = base_conflict_patients == 0
+    source_contract_missing_fields = [
+        logical for logical in SOURCE_WORKFLOW_REQUIRED_FIELDS
+        if field_map.get(logical) is None
+    ]
+    source_contract_present = not source_contract_missing_fields
     result = {
         "status": (
             "PASS"
-            if base_patients and not base_missing_ids and base_conflict_patients == 0
+            if (
+                base_patients
+                and not base_missing_ids
+                and consistency_ok
+                and source_contract_present
+            )
             else "REVIEW"
         ),
+        "source_workflow_contract": {
+            "required_logical_fields": list(SOURCE_WORKFLOW_REQUIRED_FIELDS),
+            "missing_required_logical_fields": source_contract_missing_fields,
+            "all_required_fields_present": source_contract_present,
+        },
         "data_grain": {
             "h5ad_obs_rows": total_rows,
             "base_filter": "Time_Point_Ranges=Infusion_Product AND STATUS=DISEASE",
