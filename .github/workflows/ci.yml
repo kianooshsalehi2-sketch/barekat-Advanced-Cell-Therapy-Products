@@ -126,6 +126,10 @@ jobs:
           load: true
           tags: barekat-cell-therapy:ci
 
+      - name: Verify runtime image excludes development tooling
+        run: |
+          docker run --rm --entrypoint python barekat-cell-therapy:ci -c "import importlib.util, shutil; assert importlib.util.find_spec('pytest') is None, 'pytest must not ship in runtime image'; assert shutil.which('ruff') is None, 'ruff must not ship in runtime image'; print('Runtime image contains no pytest/ruff development tooling')"
+
       - name: Verify model loading and inference inside Docker
         run: |
           docker run -d --user "$(id -u):$(id -g)" --name cellforge-api-smoke -p 8000:8000 \
