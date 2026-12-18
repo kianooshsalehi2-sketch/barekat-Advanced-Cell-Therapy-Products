@@ -1130,3 +1130,88 @@ def test_api_responses_do_not_receive_dashboard_specific_csp():
 
     response = TestClient(app).get("/api/v1/health")
     assert "Content-Security-Policy" not in response.headers
+
+
+def test_access_token_embeds_account_token_version(monkeypatch):
+    from barekat_cell_therapy.core import security
+
+    settings = Settings(secret_key="s" * 40)
+    monkeypatch.setattr(security, "get_settings", lambda: settings)
+    token = security.create_access_token("USR_1", "scientist", "researcher@example.test", 7)
+    payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"])
+    assert payload["ver"] == 7
+
+
+def test_rbac_rejects_revoked_token_version(monkeypatch):
+    from barekat_cell_therapy.core import rbac
+
+    database_user = SimpleNamespace(
+        user_id="USR_1", is_active=True, role="scientist", token_version=3
+    )
+
+    class FakeQuery:
+        def filter(self, *args, **kwargs):
+            return self
+
+        def first(self):
+            return database_user
+
+    class FakeDB:
+        def query(self, model):
+            return FakeQuery()
+
+    monkeypatch.setattr(
+        rbac, "verify_access_token", lambda token: {"sub": "USR_1", "ver": 2}
+    )
+    with pytest.raises(HTTPException) as exc:
+        rbac._resolve_active_user("previously-valid-token", FakeDB())
+    assert exc.value.status_code == 401
+    assert exc.value.detail == "Invalid or revoked token"
+
+
+def test_rbac_accepts_current_token_version(monkeypatch):
+    from barekat_cell_therapy.core import rbac
+
+    database_user = SimpleNamespace(
+        user_id="USR_1", is_active=True, role="scientist", token_version=3
+    )
+
+    class FakeQuery:
+        def filter(self, *args, **kwargs):
+            return self
+
+        def first(self):
+            return database_user
+
+    class FakeDB:
+        def query(self, model):
+            return FakeQuery()
+
+    monkeypatch.setattr(
+        rbac, "verify_access_token", lambda token: {"sub": "USR_1", "ver": 3}
+    )
+    assert rbac._resolve_active_user("current-token", FakeDB()) is database_user
+
+
+def test_logout_increments_token_version_and_audits(monkeypatch):
+    from barekat_cell_therapy.api.routes import auth
+
+    class FakeDB:
+        def __init__(self):
+            self.added = []
+            self.commits = 0
+
+        def add(self, value):
+            self.added.append(value)
+
+        def commit(self):
+            self.commits += 1
+
+    monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
+    user = SimpleNamespace(user_id="USR_1", token_version=4)
+    db = FakeDB()
+    response = auth.logout(user, db)
+    assert response.status_code == 204
+    assert user.token_version == 5
+    assert db.commits == 1
+    assert db.added == [user]
