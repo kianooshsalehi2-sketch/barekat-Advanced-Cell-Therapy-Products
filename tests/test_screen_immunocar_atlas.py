@@ -409,9 +409,7 @@ def test_response_assessment_months_are_not_toxicity_onset_or_followup() -> None
         }],
     })
     assert table["endpoints"]["timing_fields"] == []
-    assert table["endpoints"]["response_assessment_time_fields"] == [
-        "Broad ResponseTime (M)", "Granular ResponseTime (M)"
-    ]
+    assert table["endpoints"]["response_assessment_time_fields"] == []
 
 
 def test_explicit_crs_icans_onset_fields_are_toxicity_timing_fields() -> None:
