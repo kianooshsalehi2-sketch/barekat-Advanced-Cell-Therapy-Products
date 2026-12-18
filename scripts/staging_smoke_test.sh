@@ -40,15 +40,17 @@ on_exit() {
 }
 trap on_exit EXIT
 
-export SECRET_KEY="$(openssl rand -hex 32)"
+# Base64url has a wider character alphabet and avoids reserved URI characters
+# when the database/Redis credentials are embedded in connection URLs.
+export SECRET_KEY="$(openssl rand -base64 48 | tr '+/' '-_' | tr -d '=')"
 export POSTGRES_USER="cellforge"
-export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+export POSTGRES_PASSWORD="$(openssl rand -base64 36 | tr '+/' '-_' | tr -d '=')"
 export POSTGRES_DB="cellforge_staging"
-export REDIS_PASSWORD="$(openssl rand -hex 24)"
+export REDIS_PASSWORD="$(openssl rand -base64 36 | tr '+/' '-_' | tr -d '=')"
 export MINIO_ROOT_USER="cellforge"
-export MINIO_ROOT_PASSWORD="$(openssl rand -hex 24)"
-export AUTH_TEST_PASSWORD="$(openssl rand -hex 18)"
-export BOOTSTRAP_ADMIN_TOKEN="$(openssl rand -hex 32)"
+export MINIO_ROOT_PASSWORD="$(openssl rand -base64 36 | tr '+/' '-_' | tr -d '=')"
+export AUTH_TEST_PASSWORD="$(openssl rand -base64 18 | tr '+/' '-_' | tr -d '=')"
+export BOOTSTRAP_ADMIN_TOKEN="$(openssl rand -base64 48 | tr '+/' '-_' | tr -d '=')"
 export PHI_ENCRYPTION_KEY="$(openssl rand -base64 32 | tr -d '\n')"
 export PHI_ENCRYPTION_ACTIVE_KEY_ID="staging-1"
 export PHI_ENCRYPTION_KEYS_JSON="$(python -c 'import json,os; print(json.dumps({os.environ["PHI_ENCRYPTION_ACTIVE_KEY_ID"]:os.environ["PHI_ENCRYPTION_KEY"]}))')"
