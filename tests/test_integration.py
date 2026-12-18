@@ -1,6 +1,5 @@
 """Integrated-system tests: API + DB + storage + trained model + RBAC + audit (hermetic)."""
 
-import base64
 import json
 import secrets
 from pathlib import Path
