@@ -11,6 +11,7 @@ fi
 export CONTAINER_UID="$(id -u)"
 export CONTAINER_GID="$(id -g)"
 STAGING_RUN_ID="${BASHPID}-$(date +%s)"
+export STAGING_PATIENT_ID="CFP_$(openssl rand -hex 16)"
 # A unique Compose project ensures "down -v" can only remove this disposable run.
 COMPOSE=(docker compose --project-name "cellforge-smoke-${STAGING_RUN_ID}" -f docker-compose.yml -f docker-compose.staging.yml)
 STAGING_DATA_DIR="data/staging-smoke-test-${STAGING_RUN_ID}"
@@ -147,12 +148,14 @@ grep -Eq '8000/tcp[[:space:]]+open' artifacts/security-dast/nmap-localhost-8000.
 chmod 0755 artifacts/security-dast
 echo "LOCAL DAST + TCP SURFACE CHECK PASS"
 
+PATIENT_PAYLOAD=$(printf '{"patient_id":"%s","hla_profile":[{"allele":"HLA-A*02:01","copies":1},{"allele":"HLA-DRB1*01:01","copies":1}],"antigen_expression":[{"antigen":"HER2","expression_pct":20.0},{"antigen":"EGFR","expression_pct":15.0},{"antigen":"PD-L1","expression_pct":10.0},{"antigen":"CD19","expression_pct":80.0},{"antigen":"CD20","expression_pct":12.0},{"antigen":"BCMA","expression_pct":8.0},{"antigen":"MUC1","expression_pct":16.0},{"antigen":"CEA","expression_pct":5.0}]}' "$STAGING_PATIENT_ID")
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/patients/ \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"patient_id":"STAGING_E2E_1","hla_profile":[{"allele":"HLA-A*02:01","copies":1},{"allele":"HLA-DRB1*01:01","copies":1}],"antigen_expression":[{"antigen":"HER2","expression_pct":20.0},{"antigen":"EGFR","expression_pct":15.0},{"antigen":"PD-L1","expression_pct":10.0},{"antigen":"CD19","expression_pct":80.0},{"antigen":"CD20","expression_pct":12.0},{"antigen":"BCMA","expression_pct":8.0},{"antigen":"MUC1","expression_pct":16.0},{"antigen":"CEA","expression_pct":5.0}]}' >/tmp/cellforge-patient.json
+  -d "$PATIENT_PAYLOAD" >/tmp/cellforge-patient.json
+PLAN_PAYLOAD=$(printf '{"patient_id":"%s","car_version":"CARv2"}' "$STAGING_PATIENT_ID")
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/therapy/plan \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"patient_id":"STAGING_E2E_1","car_version":"CARv2"}' >/tmp/cellforge-plan.json
+  -d "$PLAN_PAYLOAD" >/tmp/cellforge-plan.json
 
 python - <<'PY'
 import json
@@ -192,10 +195,10 @@ client = boto3.client(
 bucket = os.environ.get("S3_BUCKET", "barekat-cell-therapy")
 keys = {item["Key"] for item in client.list_objects_v2(Bucket=bucket).get("Contents", [])}
 expected = [
-    "profiles/STAGING_E2E_1.json",
+    f"profiles/{os.environ['STAGING_PATIENT_ID']}.json",
     "car-designs/",
     "simulations/",
-    "protocols/STAGING_E2E_1/",
+    f"protocols/{os.environ['STAGING_PATIENT_ID']}/",
 ]
 missing = [prefix for prefix in expected if not any(key.startswith(prefix) for key in keys)]
 assert not missing, {"missing_object_prefixes": missing, "observed_keys": sorted(keys)}
