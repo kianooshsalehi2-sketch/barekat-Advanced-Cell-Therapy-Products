@@ -502,3 +502,137 @@ def test_local_storage_rejects_symlink_escape_and_symlink_leaf(tmp_path, monkeyp
     with pytest.raises(ValueError, match="symlink"):
         service.download_bytes("profiles/LEAF.json")
     assert secret_file.read_text(encoding="utf-8") == "external"
+
+
+def _fake_kms_client(key_arn: str):
+    class FakeKMS:
+        def __init__(self):
+            self.data_key = bytes(range(32))
+            self.wrapped_key = b"wrapped-test-dek"
+            self.last_context = None
+            self.generate_calls = 0
+            self.decrypt_calls = 0
+
+        def describe_key(self, KeyId):
+            assert KeyId == key_arn
+            return {
+                "KeyMetadata": {
+                    "Arn": key_arn,
+                    "KeyManager": "CUSTOMER",
+                    "KeySpec": "SYMMETRIC_DEFAULT",
+                    "KeyUsage": "ENCRYPT_DECRYPT",
+                    "KeyState": "Enabled",
+                }
+            }
+
+        def get_key_rotation_status(self, KeyId):
+            assert KeyId == key_arn
+            return {"KeyRotationEnabled": True}
+
+        def generate_data_key(self, KeyId, KeySpec, EncryptionContext):
+            assert KeyId == key_arn
+            assert KeySpec == "AES_256"
+            assert EncryptionContext["application"] == "CellForge"
+            assert "context_sha256" in EncryptionContext
+            self.last_context = EncryptionContext
+            self.generate_calls += 1
+            return {
+                "Plaintext": self.data_key,
+                "CiphertextBlob": self.wrapped_key,
+                "KeyId": key_arn,
+            }
+
+        def decrypt(self, KeyId, CiphertextBlob, EncryptionContext):
+            assert KeyId == key_arn
+            assert CiphertextBlob == self.wrapped_key
+            if EncryptionContext != self.last_context:
+                raise ValueError("KMS encryption context mismatch")
+            self.decrypt_calls += 1
+            return {"Plaintext": self.data_key}
+
+    return FakeKMS()
+
+
+def _kms_settings(key_arn: str, **overrides):
+    values = {
+        "phi_encryption_enabled": True,
+        "phi_encryption_provider": "aws_kms",
+        "phi_encryption_active_key_id": "",
+        "phi_encryption_keys_json": "",
+        "phi_encryption_legacy_keys_json": "",
+        "phi_kms_key_id": key_arn,
+        "phi_kms_region": "eu-central-1",
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def test_kms_envelope_encrypts_with_per_value_dek_and_authenticates_context(monkeypatch):
+    key_arn = "arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab"
+    cfg = _kms_settings(key_arn)
+    fake_kms = _fake_kms_client(key_arn)
+    monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
+    monkeypatch.setattr(encryption.boto3, "client", lambda service, **kwargs: fake_kms)
+
+    envelope = encrypt_text("sensitive patient payload", "patients.hla_profile_json")
+    assert envelope.startswith("cfenc:kms:v1:")
+    assert "sensitive patient payload" not in envelope
+    assert "patients.hla_profile_json" not in envelope
+    assert decrypt_text(envelope, "patients.hla_profile_json") == "sensitive patient payload"
+    assert fake_kms.generate_calls == 1
+    assert fake_kms.decrypt_calls == 1
+
+    with pytest.raises(EncryptedValueError):
+        decrypt_text(envelope, "patients.antigen_expression_json")
+
+
+def test_kms_startup_validation_checks_customer_key_rotation_and_permissions(monkeypatch):
+    key_arn = "arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab"
+    cfg = _kms_settings(key_arn)
+    fake_kms = _fake_kms_client(key_arn)
+    monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
+    monkeypatch.setattr(encryption.boto3, "client", lambda service, **kwargs: fake_kms)
+
+    status = encryption.validate_kms_configuration()
+    assert status["key_arn"] == key_arn
+    assert status["key_state"] == "Enabled"
+    assert status["automatic_rotation"] == "enabled"
+    assert status["runtime_permissions"] == "GenerateDataKey+Decrypt verified"
+    assert fake_kms.generate_calls == 1
+    assert fake_kms.decrypt_calls == 1
+
+
+def test_kms_startup_validation_fails_closed_when_rotation_is_disabled(monkeypatch):
+    key_arn = "arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab"
+    cfg = _kms_settings(key_arn)
+    fake_kms = _fake_kms_client(key_arn)
+    fake_kms.get_key_rotation_status = lambda KeyId: {"KeyRotationEnabled": False}
+    monkeypatch.setattr(encryption, "get_settings", lambda: cfg)
+    monkeypatch.setattr(encryption.boto3, "client", lambda service, **kwargs: fake_kms)
+
+    with pytest.raises(encryption.EncryptionConfigurationError, match="Automatic rotation"):
+        encryption.validate_kms_configuration()
+
+
+def test_kms_mode_can_read_legacy_static_envelopes_but_writes_kms(monkeypatch):
+    key_arn = "arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab"
+    legacy_key = bytes(range(32))
+    legacy_cfg = _settings({"legacy-key": legacy_key}, "legacy-key")
+    monkeypatch.setattr(encryption, "get_settings", lambda: legacy_cfg)
+    legacy_envelope = encrypt_text("legacy encrypted value", "patients.hla_profile_json")
+
+    kms_cfg = _kms_settings(
+        key_arn,
+        phi_encryption_legacy_keys_json=json.dumps({
+            "legacy-key": base64.b64encode(legacy_key).decode("ascii")
+        }),
+    )
+    fake_kms = _fake_kms_client(key_arn)
+    monkeypatch.setattr(encryption, "get_settings", lambda: kms_cfg)
+    monkeypatch.setattr(encryption.boto3, "client", lambda service, **kwargs: fake_kms)
+
+    assert decrypt_text(legacy_envelope, "patients.hla_profile_json") == "legacy encrypted value"
+    kms_envelope = encrypt_text("new KMS encrypted value", "patients.hla_profile_json")
+    assert kms_envelope.startswith("cfenc:kms:v1:")
+    assert decrypt_text(kms_envelope, "patients.hla_profile_json") == "new KMS encrypted value"
+
