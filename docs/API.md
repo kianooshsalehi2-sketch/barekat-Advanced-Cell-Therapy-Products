@@ -81,4 +81,4 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 
 Every new patient request must use a pseudonymous reference with the exact form `CFP_<32 lowercase hexadecimal characters>`. Generate 16 random bytes with a cryptographically secure random number generator (CSPRNG); do not use names, phone numbers, medical-record numbers, dates of birth or other identifying values. The researcher dashboard uses the browser Web Crypto API. API clients must generate the same format using a CSPRNG.
 
-The reference is pseudonymous, not anonymous. Keep any re-identification mapping outside CellForge under separate access controls. Audit resource identifiers for patient resources are stored as SHA-256 digests.
+The reference is pseudonymous, not anonymous. Keep any re-identification mapping outside CellForge under separate access controls. Audit resource identifiers for patient resources are stored as domain-separated HMAC-SHA-256 pseudonyms keyed by the high-entropy application secret.
