@@ -39,23 +39,33 @@ def register(
     bootstrap_token: str | None = Header(default=None, alias="X-Bootstrap-Token"),
 ) -> UserResponse:
     email = payload.email.strip().lower()
-    if db.query(User).filter(User.email == email).first():
-        raise HTTPException(status_code=409, detail="Email already registered")
-    # Only the initial bootstrap account or an authenticated admin can assign a role.
-    bootstrap = db.query(User).count() == 0
     settings = get_settings()
-    if bootstrap and settings.app_env in {"staging", "production"}:
-        expected = settings.bootstrap_admin_token
-        if (
-            not bootstrap_token
-            or not expected
-            or not secrets.compare_digest(bootstrap_token, expected)
-        ):
-            raise HTTPException(status_code=403, detail="Bootstrap authorization required")
-        if payload.role != "admin":
-            raise HTTPException(status_code=403, detail="Initial account must be an administrator")
-    caller_is_admin = caller is not None and caller.role == "admin"
-    role = payload.role if (bootstrap or caller_is_admin) else "viewer"
+    bootstrap = db.query(User).count() == 0
+    caller_is_admin = caller is not None and caller.is_active and caller.role == "admin"
+
+    # Decide whether this caller may register before querying the submitted email.
+    # Otherwise a 409/403 difference lets unauthenticated callers enumerate accounts.
+    if bootstrap:
+        if settings.app_env in {"staging", "production"}:
+            expected = settings.bootstrap_admin_token
+            if (
+                not bootstrap_token
+                or not expected
+                or not secrets.compare_digest(bootstrap_token, expected)
+            ):
+                raise HTTPException(status_code=403, detail="Bootstrap authorization required")
+            if payload.role != "admin":
+                raise HTTPException(status_code=403, detail="Initial account must be an administrator")
+        role = payload.role
+    elif caller_is_admin:
+        role = payload.role
+    elif settings.registration_enabled:
+        role = "viewer"
+    else:
+        raise HTTPException(status_code=403, detail="Public registration is disabled")
+
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(status_code=409, detail="Email or user identifier already registered")
     user = User(
         user_id=f"USR_{uuid.uuid4().hex[:10].upper()}",
         email=email,
