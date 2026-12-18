@@ -148,6 +148,21 @@ def test_rbac_and_audit(client, monkeypatch):
     scientist = login("s@t.test", "scientist", admin_tok)
     scientist_token = scientist["access_token"]
     hs = {"Authorization": f"Bearer {scientist_token}"}
+
+    # The account directory is visible to an authenticated administrator only
+    # and never includes password material.
+    directory = client.get(
+        f"{P}/auth/users", headers={"Authorization": f"Bearer {admin_tok}"}
+    )
+    assert directory.status_code == 200
+    directory_users = directory.json()
+    assert {row["user_id"] for row in directory_users} >= {
+        first["user_id"], evil["user_id"], clin["user_id"], scientist["user_id"],
+    }
+    assert all("hashed_password" not in row and "password" not in row for row in directory_users)
+    assert client.get(f"{P}/auth/users", headers=hs).status_code == 403
+    assert client.get(f"{P}/auth/users", headers=viewer).status_code == 403
+    assert client.get(f"{P}/auth/users").status_code == 401
     granted = client.post(
         f"{P}/patients/CFP_00000000000000000000000000000004/access",
         json={"user_id": scientist["user_id"], "permission": "manage"},
