@@ -23,7 +23,8 @@
 
   <main>
     <section id="loginPanel" class="wide">
-      <h2>ورود پژوهشگر</h2>
+      <h2>Researcher Login</h2>
+      <p class="hint">ورود امن با حساب پژوهشی اختصاص‌یافته.</p>
       <p id="authMessage" class="hint" role="status" aria-live="polite"></p>
       <form id="loginForm">
         <div class="grid2">
@@ -60,7 +61,7 @@
     </section>
 
     <section id="profileReadPanel" class="wide" hidden>
-      <h2>مشاهده پروفایل دارای مجوز</h2>
+      <h2>Authorized Profile View</h2>
       <p class="hint">شناسه CFP_ پروفایل را وارد کنید. فقط اگر حساب شما مجوز فعال read یا manage داشته باشد، سرور اطلاعات آن پروفایل را بازمی‌گرداند. خطای 404 می‌تواند به معنی شناسه ناموجود یا نداشتن مجوز باشد.</p>
       <form id="readProfileForm">
         <label for="readProfileId">شناسه پروفایل (CFP_…)</label>
@@ -73,14 +74,16 @@
     </section>
 
     <section id="environmentPanel" hidden>
-      <h2>وضعیت محیط و مدل</h2>
+      <h2>Environment &amp; Model Status</h2>
+      <p class="hint">وضعیت اتصال API، آمادگی سرویس‌ها و نسخه‌های مدل.</p>
       <p id="apiStatus">وضعیت API هنوز بررسی نشده است.</p>
       <p id="registryStatus">وضعیت ثبت نسخه مدل هنوز دریافت نشده است.</p>
       <button id="refreshStatusButton" class="secondary" type="button">به‌روزرسانی وضعیت</button>
     </section>
 
     <section id="profilePanel" hidden>
-      <h2>ثبت پروفایل پژوهشی آزمایشی</h2>
+      <h2>Research Profile Intake</h2>
+      <p class="hint">ثبت مشخصات پژوهشی با شناسه مستعار و داده‌های اندازه‌گیری‌شده.</p>
       <form id="registerForm">
         <label for="patientId">شناسه آزمایشی (بدون اطلاعات هویتی)</label>
         <div class="row">
@@ -88,7 +91,7 @@
           <button id="generatePatientIdButton" class="secondary" type="button">تولید شناسه مستعار امن</button>
         </div>
         <p id="patientHint" class="hint">شناسه با مولد تصادفی امن مرورگر ساخته می‌شود. از نام، ایمیل، شماره پرونده، تاریخ تولد یا شناسه ملی استفاده نکنید. جدول تطبیق هویت را خارج از CellForge و با کنترل دسترسی مستقل نگهداری کنید.</p>
-        <h3 class="muted">پنل کامل اندازه‌گیری آنتی‌ژن</h3>
+        <h3 class="muted">Antigen Expression Panel</h3>
         <p class="hint">برای هر هشت ویژگی مقدار اندازه‌گیری‌شده وارد شود. مقدار صفر فقط در صورت اندازه‌گیری واقعی و نتیجه صفر ثبت شود؛ داده گمشده را با صفر جایگزین نکنید.</p>
         <div class="grid4" id="antigenPanel">
           <div><label for="expr">CD19 (%)</label><input id="expr" data-antigen="CD19" type="number" min="0" max="100" step="0.1" required></div>
@@ -100,7 +103,7 @@
           <div><label for="expr_muc1">MUC1 (%)</label><input id="expr_muc1" data-antigen="MUC1" type="number" min="0" max="100" step="0.1" required></div>
           <div><label for="expr_cea">CEA (%)</label><input id="expr_cea" data-antigen="CEA" type="number" min="0" max="100" step="0.1" required></div>
         </div>
-        <h3 class="muted">ویژگی‌های HLA</h3>
+        <h3 class="muted">HLA Genotype Panel</h3>
         <div class="grid2">
           <div><label for="hla_a">HLA-A*02:01 (copies: 0–2)</label><input id="hla_a" type="number" min="0" max="2" step="1" required></div>
           <div><label for="hla_drb">HLA-DRB1*01:01 (copies: 0–2)</label><input id="hla_drb" type="number" min="0" max="2" step="1" required></div>
@@ -110,7 +113,7 @@
     </section>
 
     <section id="adminPanel" class="wide" hidden>
-      <h2>مدیریت حساب‌ها و دسترسی پروفایل‌ها</h2>
+      <h2>User &amp; Profile Access Management</h2>
       <p class="hint">این ابزار فقط برای نقش admin نمایش داده می‌شود. مجوزهای هر پروفایل همچنان در API بررسی می‌شوند؛ نقش مدیر به‌تنهایی دسترسی خودکار به اطلاعات همهٔ پروفایل‌ها ایجاد نمی‌کند. مدیر نمی‌تواند دسترسی خودش را با این فرم اعطا کند.</p>
       <div class="row">
         <p id="adminUsersStatus" class="hint" role="status" aria-live="polite">فهرست حساب‌ها هنوز دریافت نشده است.</p>
@@ -118,7 +121,7 @@
       </div>
       <div class="grid2">
         <form id="provisionUserForm">
-          <h3 class="muted">ایجاد حساب کاربری</h3>
+          <h3 class="muted">Account Provisioning</h3>
           <label for="newUserName">نام نمایشی</label>
           <input id="newUserName" name="full_name" maxlength="255" autocomplete="name">
           <label for="newUserEmail">ایمیل حساب</label>
@@ -136,7 +139,7 @@
         </form>
 
         <form id="grantAccessForm">
-          <h3 class="muted">اعطای دسترسی به پروفایل</h3>
+          <h3 class="muted">Profile Access Grant</h3>
           <label for="grantPatientId">شناسه پروفایل (CFP_…)</label>
           <input id="grantPatientId" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" required>
           <label for="grantUserId">شناسه حساب فعال (USR_…)</label>
@@ -150,7 +153,7 @@
         </form>
       </div>
       <form id="revokeAccessForm">
-        <h3 class="muted">لغو دسترسی فعال</h3>
+        <h3 class="muted">Revoke Profile Access</h3>
         <div class="grid2">
           <div>
             <label for="revokePatientId">شناسه پروفایل (CFP_…)</label>
@@ -166,7 +169,8 @@
     </section>
 
     <section id="planPanel" hidden>
-      <h2>گردش کار پژوهشی (غیر بالینی)</h2>
+      <h2>Research Workflow (Non-clinical)</h2>
+      <p class="hint">اجرای مسیر محاسباتی پژوهش؛ این بخش توصیه درمانی تولید نمی‌کند.</p>
       <form id="planForm">
         <label for="planPatient">شناسه آزمایشی پروفایل ثبت‌شده</label>
         <input id="planPatient" name="planPatient" value="" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" readonly required aria-describedby="planHint">
@@ -184,7 +188,8 @@
     </section>
 
     <section class="wide" id="outputPanel" hidden>
-      <h2>خروجی پژوهشی — بدون تفسیر بالینی</h2>
+      <h2>Research Output — No Clinical Interpretation</h2>
+      <p class="hint">مشاهده پاسخ API به‌صورت خام و ایمن؛ نتایج فقط در چارچوب پژوهش قابل استفاده‌اند.</p>
       <pre id="out" role="status" aria-live="polite">آماده.</pre>
     </section>
   </main>
