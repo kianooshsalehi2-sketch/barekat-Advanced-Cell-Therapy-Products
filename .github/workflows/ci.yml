@@ -7,7 +7,7 @@ on:
     branches: [main, master, develop]
 
 env:
-  PYTHON_VERSION: "3.12"
+  PYTHON_VERSION: "3.12.16"
 
 jobs:
   lint:
@@ -59,7 +59,7 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -c requirements/trl5-validation.txt -e ".[dev]"
 
       - name: Run TRL-5 validation (fails if any criterion is not met)
         run: python scripts/validate_trl5.py --out-dir trl5-evidence
