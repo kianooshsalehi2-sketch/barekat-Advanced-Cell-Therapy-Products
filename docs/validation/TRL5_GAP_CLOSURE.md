@@ -42,6 +42,19 @@ Control added in this branch:
 Next experiment: rerun on this pinned environment, inspect subgroup membership/sample counts and per-class score distributions, and investigate sensitivity to random seeds only as a pre-registered stability analysis. Do not choose a seed or dependency version solely because it produces a pass.
 
 
+### Model architecture diagnostic — pinned environment
+
+A diagnostic comparator was run on the same Python 3.12.16 / NumPy 2.5.5 / pandas 3.1.2 / SciPy 1.18.1 / scikit-learn 1.10.0 stack, using the same stratified 75% synthetic development split as the registered RandomForest model:
+
+- Registered RandomForest on shifted-site synthetic scenario: overall AUC **0.6020**; worst subgroup CARv2 AUC **0.5596** (n=411; 178 responders, 233 non-responders) — M6 fails.
+- StandardScaler + LogisticRegression diagnostic candidate: shifted-site overall AUC **0.6418**; worst subgroup CARv2 AUC **0.6064** — M6 passes in this synthetic diagnostic.
+- Candidate shifted-site calibration/error metrics: ECE **0.0676**, Brier-minus-prevalence baseline **-0.0104**, balanced accuracy **0.5822**.
+- At a fixed 0.5 threshold, candidate sensitivity was only **0.2719** and specificity **0.8925**. This operating point is not clinically acceptable by default and demonstrates why the current AUC/balanced-accuracy gates are insufficient to establish clinical utility.
+
+The comparator remains `DIAGNOSTIC_ONLY_NOT_PROMOTED`. It must not be selected or deployed solely because it clears one synthetic threshold. The next comparison also records perturbation robustness and deterministic-repeat behavior. Any operating threshold must be specified with intended researchers before independent real-cohort evaluation.
+
+
+
 
 ### Updated real-cohort intake and preprocessing evidence — 2026-12-18
 
