@@ -41,6 +41,7 @@ def test_worker_training_csv_path_accepts_only_existing_csv_under_data_root(monk
     )
 
     assert tasks._training_csv_path("cohort.csv") == source.resolve()
+    assert tasks._training_csv_path("data/raw/cohort.csv") == source.resolve()
 
 
 def test_synthetic_generation_task_rejects_unbounded_population(monkeypatch):
@@ -128,9 +129,10 @@ def test_batch_task_does_not_persist_raw_exception_text(monkeypatch):
             RuntimeError("private PHI / secret token must not be persisted")
         ),
     )
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="^Batch simulation failed$") as exc:
         tasks.batch_simulate_task.run(job.job_id, ["PATIENT_1"])
 
+    assert exc.value.__cause__ is None
     assert job.status == "failed"
     assert json.loads(job.results_json) == {"error": "Batch simulation failed"}
     assert "private PHI" not in job.results_json
