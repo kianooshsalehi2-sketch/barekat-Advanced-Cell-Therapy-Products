@@ -906,11 +906,15 @@ def main() -> int:
         report["cohorts"]["GSE325315"].get("status") == "PASS"
         and report["cohorts"]["GSE267097"].get("status") == "SKIPPED_RAW_ARCHIVE_NOT_DOWNLOADED"
     )
+    gse248835_result = report["cohorts"]["GSE248835"]
     report["candidate_cohorts"] = {
         "GSE248835": {
-            "status": "QC_ONLY_ENDPOINT_CROSSWALK_PENDING",
-            "model_ready": False,
-            "note": "The normalized NanoString matrix and GEO sample metadata are staged by intake.py. A verified axi-cel GSM-to-clinical-outcome crosswalk and endpoint review are still required before preprocessing or model fitting.",
+            "status": gse248835_result.get("status"),
+            "model_ready": gse248835_result.get("model_ready", False),
+            "patient_count": gse248835_result.get("eligible_axi_cel_patient_count"),
+            "feature_count": gse248835_result.get("feature_count"),
+            "split_report": gse248835_result.get("split_report"),
+            "note": "The GEO sample-to-matrix-to-endpoint crosswalk and separate NanoString preprocessing are complete. This is an exploratory within-trial split, not independent validation; no model has been fitted.",
         }
     }
     report["overall"] = {
@@ -923,6 +927,17 @@ def main() -> int:
             item.get("split_report", {}).get("all_patients_assigned_once", False)
             for item in report["cohorts"].values()
         ),
+        "any_patient_level_splits_created": any(
+            item.get("split_report", {}).get("all_patients_assigned_once", False)
+            for item in report["cohorts"].values()
+        ),
+        "patient_level_split_status_by_cohort": {
+            name: {
+                "created": item.get("split_report", {}).get("all_patients_assigned_once", False),
+                "split_counts": item.get("split_report", {}).get("split_counts", {}),
+            }
+            for name, item in report["cohorts"].items()
+        },
         "clinical_validation_claimed": False,
         "model_training_approval": "NOT_GRANTED_BY_PREPROCESSING_ALONE",
         "remaining_gates": [
