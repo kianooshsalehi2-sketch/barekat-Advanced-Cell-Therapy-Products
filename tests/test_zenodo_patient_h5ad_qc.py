@@ -61,3 +61,44 @@ def test_patient_level_h5ad_qc_uses_obs_only_and_redacts_patient_ids(tmp_path) -
         assert patient_id not in serialized
     assert qc["disclosure"]["patient_identifiers_written"] is False
     assert qc["disclosure"]["expression_matrix_X_read"] is False
+
+
+def test_streaming_download_checks_compressed_md5_and_decompressed_sha256(tmp_path, monkeypatch) -> None:
+    import gzip
+    import hashlib
+    import io
+
+    from scripts import qc_zenodo_patient_h5ad as qc_module
+
+    uncompressed = b"synthetic h5ad payload for streaming checksum verification"
+    compressed = gzip.compress(uncompressed)
+
+    class FakeResponse(io.BytesIO):
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.close()
+            return False
+
+    monkeypatch.setattr(
+        qc_module,
+        "http_open",
+        lambda url, timeout=180: FakeResponse(compressed),
+    )
+    output = tmp_path / "synthetic.h5ad"
+    compressed_result, decompressed_result = qc_module.download_decompress_and_verify(
+        "https://example.invalid/synthetic.h5ad.gz",
+        expected_size=len(compressed),
+        expected_md5=hashlib.md5(compressed).hexdigest(),
+        h5ad_path=output,
+    )
+
+    assert output.read_bytes() == uncompressed
+    assert compressed_result["downloaded_bytes"] == len(compressed)
+    assert compressed_result["md5_matches_zenodo"] is True
+    assert compressed_result["sha256"] == hashlib.sha256(compressed).hexdigest()
+    assert decompressed_result["uncompressed_bytes"] == len(uncompressed)
+    assert decompressed_result["uncompressed_sha256"] == hashlib.sha256(uncompressed).hexdigest()
