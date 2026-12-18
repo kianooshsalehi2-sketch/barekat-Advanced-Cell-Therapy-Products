@@ -255,6 +255,38 @@ def test_crs_icans_fields_are_not_misclassified_as_response_fields() -> None:
     assert table["car_product"]["value_examples"]["CAR_product"] == ["axi-cel"]
 
 
+def test_generic_toxicity_field_is_not_relabelled_as_crs_or_icans() -> None:
+    table = classify_table({
+        "table_name": "clinical_features.csv",
+        "source_url": "https://example.invalid/clinical_features.csv",
+        "columns": ["Patient ID", "Sample ID", "Therapy", "Toxicity"],
+        "rows": [
+            {
+                "Patient ID": "P1",
+                "Sample ID": "S1",
+                "Therapy": "axi-cel",
+                "Toxicity": "No",
+            },
+            {
+                "Patient ID": "P2",
+                "Sample ID": "S2",
+                "Therapy": "axi-cel",
+                "Toxicity": "Yes",
+            },
+        ],
+    })
+    assert table["endpoints"]["toxicity_fields"] == []
+    assert table["endpoints"]["generic_unclassified_toxicity_fields"] == ["Toxicity"]
+    assert table["endpoints"]["generic_unclassified_toxicity_value_examples"]["Toxicity"] == ["No", "Yes"]
+
+    toxicity = toxicity_assessment({"table_summaries": [table]})
+    assert toxicity["observed_generic_unclassified_toxicity_fields"] == ["Toxicity"]
+    assert toxicity["observed_toxicity_fields"] == []
+    assert toxicity["conditions"]["CRS_endpoint_field"] is False
+    assert toxicity["conditions"]["ICANS_endpoint_field"] is False
+    assert toxicity["field_level_screening"] == "INSUFFICIENT_FIELDS_IN_SCREENED_METADATA"
+
+
 def test_fields_from_separate_tables_are_not_pooled_into_compatibility() -> None:
     feature_table = classify_table({
         "table_name": "patient_features.csv",
