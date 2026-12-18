@@ -178,7 +178,7 @@ def test_production_refuses_dev_security_defaults():
         s3_endpoint="https://s3.cellforge.test",
         database_url=(
             "postgresql+psycopg2://cellforge:"
-            f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge?sslmode=require"
+            f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge?sslmode=verify-full"
         ),
         redis_url=f"rediss://:{redis_password}@redis:6379/0",
         celery_broker_url=f"rediss://:{redis_password}@redis:6379/1",
