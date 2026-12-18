@@ -169,12 +169,22 @@ jobs:
           mkdir -p artifacts/staging
           bash scripts/staging_smoke_test.sh 2>&1 | tee artifacts/staging/docker-compose-staging-recovery.log
 
+      - name: Create structured recovery evidence report
+        if: always()
+        run: |
+          python scripts/summarize_recovery_evidence.py \
+            --log artifacts/staging/docker-compose-staging-recovery.log \
+            --output artifacts/recovery/recovery-evidence.json \
+            --commit-sha "$GITHUB_SHA"
+
       - name: Upload staging Compose and recovery log
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: cellforge-staging-compose-recovery-evidence
-          path: artifacts/staging/docker-compose-staging-recovery.log
+          path: |
+            artifacts/staging/docker-compose-staging-recovery.log
+            artifacts/recovery/recovery-evidence.json
           if-no-files-found: warn
 
       - name: Prepare Trivy security evidence directory
