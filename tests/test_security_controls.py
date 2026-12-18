@@ -74,6 +74,29 @@ def test_production_settings_require_tls_for_database_redis_and_object_storage()
         Settings(**values)
 
 
+def test_production_settings_reject_public_registration():
+    values = _valid_production_settings_values()
+    values["registration_enabled"] = True
+    with pytest.raises(ValueError, match="REGISTRATION_ENABLED"):
+        Settings(**values)
+
+
+def test_settings_ignore_compose_only_dotenv_variables(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "APP_ENV=development\\n"
+        "POSTGRES_USER=compose_only_user\\n"
+        "POSTGRES_PASSWORD=compose_only_password\\n"
+        "MINIO_ROOT_USER=compose_only_minio\\n",
+        encoding="utf-8",
+    )
+
+    settings = Settings(_env_file=env_file)
+    assert settings.app_env == "development"
+    assert not hasattr(settings, "postgres_password")
+    assert not hasattr(settings, "minio_root_user")
+
+
 def test_auth_rate_limit_returns_429_and_retry_after():
     from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
 
