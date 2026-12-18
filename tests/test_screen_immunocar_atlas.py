@@ -165,3 +165,73 @@ def test_sc_tcr_seq_is_not_misclassified_as_crs() -> None:
         "rows": [{"Dataset": "Study 1", "scTCR-seq": "Yes"}],
     })
     assert table["endpoints"]["toxicity_fields"] == []
+
+def test_http_range_reader_rejects_full_file_response(monkeypatch) -> None:
+    from scripts.zenodo_h5ad_obs_reader import HttpRangeFile
+
+    class FakeResponse:
+        status = 200
+        headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, size=-1):
+            return b"not-range"
+
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda *args, **kwargs: FakeResponse(),
+    )
+    reader = HttpRangeFile("https://example.invalid/large.h5ad", size_bytes=100)
+    try:
+        try:
+            reader.read(4)
+        except RuntimeError as exc:
+            assert "HTTP Range unsupported" in str(exc)
+        else:
+            raise AssertionError("A full-file 200 response must be rejected")
+    finally:
+        reader.close()
+
+
+def test_http_range_reader_accepts_only_requested_partial_bytes(monkeypatch) -> None:
+    from scripts.zenodo_h5ad_obs_reader import HttpRangeFile
+
+    class FakeHeaders(dict):
+        pass
+
+    class FakeResponse:
+        status = 206
+        headers = FakeHeaders({"Content-Range": "bytes 0-3/10"})
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, size=-1):
+            return b"ABCD"
+
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda *args, **kwargs: FakeResponse(),
+    )
+    reader = HttpRangeFile(
+        "https://example.invalid/large.h5ad",
+        size_bytes=10,
+        block_size=4,
+    )
+    try:
+        assert reader.read(4) == b"ABCD"
+        assert reader.bytes_transferred == 4
+        assert reader.range_request_count == 1
+        assert reader.seek(0) == 0
+        assert reader.read(4) == b"ABCD"
+        assert reader.bytes_transferred == 4
+    finally:
+        reader.close()

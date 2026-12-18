@@ -1002,6 +1002,37 @@ def discover_zenodo_resources() -> dict[str, Any]:
     except Exception as exc:
         source["access_status"] = "record_api_unavailable"
         source["errors"].append({"url": ZENODO_API_URL, "error": f"{type(exc).__name__}: {exc}"})
+    range_target = next(
+        (
+            item for item in files
+            if str(item.get("key", "")).lower() == "scvi_hub_adata.h5ad"
+            and int(item.get("size", 0) or 0) > 0
+        ),
+        None,
+    )
+    if range_target is not None:
+        try:
+            from zenodo_h5ad_obs_reader import read_patient_obs_metadata
+        except ModuleNotFoundError:
+            from scripts.zenodo_h5ad_obs_reader import read_patient_obs_metadata
+        range_result = read_patient_obs_metadata(range_target)
+        patient_table = range_result.pop("table", None)
+        source["patient_level_metadata_extraction"] = range_result
+        if patient_table:
+            patient_summary = classify_table(patient_table)
+            patient_summary["table_kind"] = (
+                "patient-level metadata aggregated from single-cell obs"
+            )
+            patient_summary["source_row_grain"] = (
+                "single-cell obs rows grouped by patient"
+            )
+            source["table_summaries"].append(patient_summary)
+    else:
+        source["patient_level_metadata_extraction"] = {
+            "status": "uncompressed_scvi_hub_h5ad_not_listed",
+            "full_h5ad_downloaded": False,
+        }
+
     source["patient_level_metadata_found"] = any(
         str(table.get("row_grain", "")).startswith("patient-level rows")
         for table in source["table_summaries"]
@@ -1228,6 +1259,18 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
         f"- Separately downloaded metadata files: {len(source.get('metadata_downloads', []))}",
         f"- Patient-level metadata found: `{source.get('patient_level_metadata_found', False)}`",
     ]
+    range_result = source.get("patient_level_metadata_extraction", {})
+    if range_result:
+        lines.extend([
+            f"- H5AD obs-only range extraction: `{range_result.get('status')}`",
+            f"- Full H5AD downloaded: `{range_result.get('full_h5ad_downloaded', False)}`",
+            f"- Expression matrix X read: `{range_result.get('expression_matrix_read', False)}`",
+            f"- HTTP range bytes transferred: {range_result.get('range_bytes_transferred', 0)}",
+            f"- Unique patients in selected obs metadata: {range_result.get('unique_patient_count', 'not available')}",
+            f"- Patient-field conflicts across cells: {range_result.get('patient_field_conflict_total', 'not available')}",
+        ])
+        if range_result.get("error"):
+            lines.append(f"- Range extraction note: {range_result['error']}")
     meta = source.get("record_metadata", {})
     if meta:
         lines.extend([
