@@ -1,22 +1,29 @@
+# Build dependencies and package wheels in an isolated stage.
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml README.md ./
+COPY src/ src/
+
+# Install runtime dependencies only. Developer/test tools are not copied into the runtime image.
+RUN pip install --no-cache-dir --prefix=/install .
+
+# Minimal runtime stage: no compiler, headers, pip cache or development extras.
 FROM python:3.12-slim
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc libpq-dev \
-    && apt-get upgrade -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY pyproject.toml .
-COPY src/ src/
-RUN pip install --no-cache-dir -e ".[dev]"
-
+COPY --from=builder /install /usr/local
 COPY alembic/ alembic/
 COPY alembic.ini .
 COPY static/ static/
 COPY scripts/ scripts/
 
-ENV PYTHONPATH=/app/src
 EXPOSE 8000
 
 RUN groupadd --system --gid 10001 cellforge \
