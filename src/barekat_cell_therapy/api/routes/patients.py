@@ -1,4 +1,6 @@
 """Patient profile and patient-scoped access endpoints."""
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -42,7 +44,7 @@ def register_patient(
 
 @router.get("/patients/{patient_id}", response_model=PatientResponse)
 def get_patient(
-    patient_id: str = Path(pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN),
+    patient_id: Annotated[str, Path(pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN)],
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("viewer")),
 ) -> PatientResponse:
@@ -59,7 +61,7 @@ def get_patient(
 
 @router.post("/patients/{patient_id}/access", status_code=201)
 def grant_access(
-    patient_id: str = Path(pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN),
+    patient_id: Annotated[str, Path(pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN)],
     payload: PatientAccessGrantRequest,
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("admin")),
@@ -79,8 +81,8 @@ def grant_access(
 
 @router.delete("/patients/{patient_id}/access/{target_user_id}", status_code=204)
 def revoke_access(
-    patient_id: str = Path(pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN),
-    target_user_id: str,
+    patient_id: Annotated[str, Path(pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN)],
+    target_user_id: Annotated[str, Path(pattern=r"^USR_[A-Fa-f0-9]{10}$")],
     db: Session = Depends(get_db),
     user: User | None = Depends(require_role("admin")),
 ) -> Response:
