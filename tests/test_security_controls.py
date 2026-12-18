@@ -941,6 +941,7 @@ def test_metrics_endpoint_has_independent_request_limit():
 def test_ml_evaluation_route_has_a_dedicated_rate_limit(monkeypatch):
     from types import SimpleNamespace
     from barekat_cell_therapy.api import middleware
+    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
 
     monkeypatch.setattr(
         middleware,
