@@ -26,3 +26,16 @@ def test_primary_workflows_use_node24_compatible_github_actions():
         assert "actions/checkout@v4" not in workflow
         assert "actions/setup-python@v5" not in workflow
         assert "actions/upload-artifact@v4" not in workflow
+
+
+
+def test_gitleaks_allowlist_is_exact_match_scoped_not_path_scoped():
+    config = (ROOT / ".gitleaks.toml").read_text(encoding="utf-8")
+    allowlist = config.split("[allowlist]", 1)[1]
+    import re
+
+    exact_patterns = re.findall(r'"\^.*?\$"', allowlist)
+    assert len(exact_patterns) >= 16
+    assert all(pattern.startswith('"^') and pattern.endswith('$"') for pattern in exact_patterns)
+    assert "paths =" not in allowlist
+    assert "stopwords =" not in allowlist
