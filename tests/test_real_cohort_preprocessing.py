@@ -15,6 +15,7 @@ from scipy.io import mmwrite
 from scripts.real_data_intake.preprocess import (
     log1p_cpm,
     process_gse267097,
+    process_gse267097_if_available,
     process_gse325315,
     stratified_patient_splits,
     validate_gse267097_pretreatment_sample,
@@ -283,3 +284,16 @@ def test_gse267097_rejects_non_pbmc_even_if_title_says_baseline() -> None:
             },
             "GSM0001",
         )
+
+
+def test_optional_scrna_archive_is_reported_as_partial_not_a_pipeline_crash(tmp_path: Path) -> None:
+    metadata = tmp_path / "data/raw/GSE267097/GSE267097_GEO_metadata.tsv.gz"
+    metadata.parent.mkdir(parents=True)
+    metadata.write_bytes(b"metadata placeholder")
+
+    result = process_gse267097_if_available(tmp_path, tmp_path / "processed")
+
+    assert result["status"] == "SKIPPED_RAW_ARCHIVE_NOT_DOWNLOADED"
+    assert result["metadata_present"] is True
+    assert result["raw_archive_present"] is False
+    assert result["model_ready"] is False
