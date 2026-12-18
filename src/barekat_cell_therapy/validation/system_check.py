@@ -90,7 +90,14 @@ def main() -> None:
         == 403,
         "clinician_can_write": client.post(f"{P}/patients/", json=pl, headers=hc).status_code
         == 201,
-        "viewer_can_read": client.get(f"{P}/patients/RBAC_1", headers=hv).status_code == 200,
+        "viewer_cannot_read_patient_profile": client.get(
+            f"{P}/patients/RBAC_1", headers=hv
+        ).status_code
+        == 403,
+        "clinician_can_read_patient_profile": client.get(
+            f"{P}/patients/RBAC_1", headers=hc
+        ).status_code
+        == 200,
         "clinician_blocked_from_audit": client.get(f"{P}/audit/", headers=hc).status_code == 403,
         "scientist_blocked_from_audit": client.get(f"{P}/audit/", headers=hs).status_code == 403,
         "admin_reads_audit": client.get(f"{P}/audit/", headers=ha).status_code == 200,

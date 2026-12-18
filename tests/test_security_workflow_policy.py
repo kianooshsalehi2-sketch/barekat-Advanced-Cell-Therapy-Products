@@ -40,3 +40,17 @@ def test_gitleaks_allowlist_is_exact_match_scoped_not_path_scoped():
     assert all(pattern.startswith('"^') and pattern.endswith('$"') for pattern in exact_patterns)
     assert "paths =" not in allowlist
     assert "stopwords =" not in allowlist
+
+
+def test_release_evidence_index_does_not_block_push_ci_runners():
+    workflow = (ROOT / ".github" / "workflows" / "release-evidence-index.yml").read_text(
+        encoding="utf-8"
+    )
+    triggers = workflow.split("permissions:", 1)[0]
+    assert "workflow_dispatch:" in triggers
+    assert "  push:" not in triggers
+    assert "EVIDENCE_WAIT_SECONDS: \"180\"" in workflow
+    assert "actions/checkout@v7" in workflow
+    assert "actions/setup-python@v7" in workflow
+    assert "actions/upload-artifact@v7" in workflow
+    assert "timeout-minutes: 10" in workflow
