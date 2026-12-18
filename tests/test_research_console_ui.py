@@ -40,7 +40,7 @@ def _element(parser, element_id):
 
 
 def _script():
-    return "".join(_console().script_text)
+    return (CONSOLE.parent / "research-console.js").read_text(encoding="utf-8")
 
 
 def test_research_console_has_persistent_research_only_notice():
@@ -137,3 +137,32 @@ def test_output_uses_text_content_and_live_region():
     assert output is not None
     assert output.get("aria-live") == "polite"
     assert "out.textContent" in _script()
+
+
+def test_research_console_loads_external_assets_without_inline_code():
+    parser = _console()
+    stylesheet = next(
+        attrs for tag, attrs in parser.elements
+        if tag == "link" and attrs.get("rel") == "stylesheet"
+    )
+    script = next(attrs for tag, attrs in parser.elements if tag == "script")
+    assert stylesheet.get("href") == "/dashboard/research-console.css"
+    assert script.get("src") == "/dashboard/research-console.js"
+    assert parser.script_text == []
+    assert not any(tag == "style" for tag, _ in parser.elements)
+    assert (CONSOLE.parent / "research-console.css").is_file()
+    assert (CONSOLE.parent / "research-console.js").is_file()
+
+
+def test_research_console_logout_calls_server_revocation_endpoint():
+    script = _script()
+    assert 'requestJson("/auth/logout",{method:"POST"})' in script
+    assert "توکن‌های قبلی این حساب در سرور باطل شدند" in script
+
+
+def test_simulation_parameter_requires_a_positive_integer():
+    parser = _console()
+    dose = _element(parser, "doseCells")
+    assert dose is not None
+    assert dose.get("step") == "1"
+    assert "Number.isInteger(dose_cells)" in _script()
