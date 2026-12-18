@@ -127,9 +127,13 @@ def _verify_locked_object(
     key: str,
     version_id: str,
     expected_sha256: str,
+    kms_key_arn: str,
     minimum_retain_until: datetime,
 ) -> None:
     try:
+        head = client.head_object(Bucket=bucket, Key=key, VersionId=version_id)
+        if head.get("ServerSideEncryption") != "aws:kms" or head.get("SSEKMSKeyId") != kms_key_arn:
+            raise AuditWormError("Audit WORM object is not encrypted with the configured SSE-KMS key")
         retention = client.get_object_retention(
             Bucket=bucket,
             Key=key,
@@ -213,7 +217,12 @@ def export_audit_batch(
         existing_version = None
         existing_metadata = {}
 
-    if existing is not None and existing_version and existing_metadata.get("sha256") == manifest["sha256"]:
+    if existing is not None and (
+        not existing_version or existing_metadata.get("sha256") != manifest["sha256"]
+    ):
+        raise AuditWormError("An existing WORM object key has conflicting version or SHA-256 metadata")
+
+    if existing is not None and existing_version:
         try:
             retention = client.get_object_retention(
                 Bucket=bucket,
@@ -234,6 +243,7 @@ def export_audit_batch(
                     key=object_key,
                     version_id=existing_version,
                     expected_sha256=manifest["sha256"],
+                    kms_key_arn=kms_key_arn,
                     minimum_retain_until=retain_until,
                 )
                 return {
@@ -280,6 +290,7 @@ def export_audit_batch(
             key=object_key,
             version_id=version_id,
             expected_sha256=manifest["sha256"],
+            kms_key_arn=kms_key_arn,
             minimum_retain_until=retain_until,
         )
     except AuditWormError:
