@@ -9,8 +9,8 @@ from time import monotonic
 
 import structlog
 from fastapi import Request
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse, Response
+from starlette.datastructures import MutableHeaders
+from starlette.responses import JSONResponse
 
 from barekat_cell_therapy.core.config import get_settings
 
@@ -26,8 +26,8 @@ return {count, redis.call('TTL', KEYS[1])}
 """
 
 
-class AuthRateLimitMiddleware(BaseHTTPMiddleware):
-    """Apply per-IP limits; production/staging require a shared Redis backend."""
+class AuthRateLimitMiddleware:
+    """Apply rate limits as pure ASGI middleware without buffering downstream responses."""
 
     AUTH_LIMITS = {
         "/auth/login": (10, 60),
@@ -38,7 +38,7 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
     EVALUATION_LIMIT = (3, 60)
 
     def __init__(self, app):
-        super().__init__(app)
+        self.app = app
         # Development/test fallback only. Production uses Redis shared across replicas.
         self._windows: dict[tuple[str, str], tuple[float, int]] = {}
         self._request_count = 0
@@ -143,13 +143,20 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
             }
         return True, 0
 
-    async def dispatch(self, request: Request, call_next):
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        request = Request(scope, receive=receive)
         if request.method == "OPTIONS":
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
         policy = self._route_policy(request.url.path)
         if policy is None:
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
         bucket, limit, window_seconds = policy
         client_key = self._client_key(request)
@@ -167,11 +174,13 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         if settings.app_env in {"staging", "production"}:
             redis_client = getattr(request.app.state, "auth_rate_limit_redis", None)
             if redis_client is None:
-                return JSONResponse(
+                response = JSONResponse(
                     status_code=503,
                     content={"detail": "Request protection is temporarily unavailable"},
                     headers={"Retry-After": "30"},
                 )
+                await response(scope, receive, send)
+                return
             route_key = hashlib.sha256(bucket.encode("utf-8")).hexdigest()[:16]
             redis_key = f"cellforge:rate-limit:{route_key}:{client_key}"
             try:
@@ -180,30 +189,37 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
                 )
             except Exception as exc:
                 logger.error("rate_limit_backend_unavailable", error_type=type(exc).__name__)
-                return JSONResponse(
+                response = JSONResponse(
                     status_code=503,
                     content={"detail": "Request protection is temporarily unavailable"},
                     headers={"Retry-After": "30"},
                 )
+                await response(scope, receive, send)
+                return
             if int(count) > limit:
-                return JSONResponse(
+                response = JSONResponse(
                     status_code=429,
                     content={"detail": "Too many requests"},
                     headers={"Retry-After": str(max(1, int(ttl)))},
                 )
+                await response(scope, receive, send)
+                return
         else:
             allowed, retry_after = self._check_local(
                 bucket, client_key, limit, window_seconds, monotonic()
             )
             if not allowed:
-                return JSONResponse(
+                response = JSONResponse(
                     status_code=429,
                     content={"detail": "Too many requests"},
                     headers={"Retry-After": str(retry_after)},
                 )
+                await response(scope, receive, send)
+                return
 
-        return await call_next(request)
-
+        # Forward the original ASGI response stream untouched. In particular,
+        # preserve FileResponse's http.response.pathsend/sendfile extension.
+        await self.app(scope, receive, send)
 
 
 class RequestBodyLimitMiddleware:
@@ -294,44 +310,65 @@ class RequestBodyLimitMiddleware:
         await self.app(scope, replay_receive, send)
 
 
-class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """Set conservative response headers without assuming TLS termination location."""
+class SecurityHeadersMiddleware:
+    """Set browser-facing headers as pure ASGI middleware, preserving file streaming."""
 
-    async def dispatch(self, request: Request, call_next) -> Response:
-        response = await call_next(request)
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "no-referrer")
-        # API and dashboard resources are intended for same-origin use only.
-        response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    def __init__(self, app):
+        self.app = app
 
-        # The research console has no inline scripts or styles; enforce a strict
-        # same-origin policy to reduce stored, reflected and DOM-based XSS impact.
-        if request.url.path == "/dashboard" or request.url.path.startswith("/dashboard/"):
-            response.headers.setdefault(
-                "Content-Security-Policy",
-                "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'",
-            )
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-        settings = get_settings()
-        api_prefix = settings.api_prefix.rstrip("/")
-        api_root = "/" + api_prefix.strip("/").split("/", 1)[0]
-        api_namespace = request.url.path == api_root or request.url.path.startswith(api_root + "/")
-        metrics_path = request.url.path == "/metrics"
-        # Include API namespace roots and all error responses. ZAP found that the
-        # bare /, /api and /api/v1 404s were otherwise cacheable even though the
-        # versioned API payloads already carried no-store.
-        if api_namespace or metrics_path or response.status_code >= 400:
-            response.headers["Cache-Control"] = "no-store, private"
-            response.headers["Pragma"] = "no-cache"
-            if api_namespace or metrics_path:
-                vary_values = [
-                    value.strip()
-                    for value in response.headers.get("Vary", "").split(",")
-                    if value.strip()
-                ]
-                if not any(value.lower() == "authorization" for value in vary_values):
-                    vary_values.append("Authorization")
-                response.headers["Vary"] = ", ".join(vary_values)
-        return response
+        path = scope.get("path", "")
+
+        async def send_with_security_headers(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers.setdefault("X-Content-Type-Options", "nosniff")
+                headers.setdefault("X-Frame-Options", "DENY")
+                headers.setdefault("Referrer-Policy", "no-referrer")
+                # API and dashboard resources are intended for same-origin use only.
+                headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+                headers.setdefault(
+                    "Permissions-Policy",
+                    "camera=(), microphone=(), geolocation=()",
+                )
+
+                # The research console has no inline scripts or styles; enforce a strict
+                # same-origin policy to reduce stored, reflected and DOM-based XSS impact.
+                if path == "/dashboard" or path.startswith("/dashboard/"):
+                    headers.setdefault(
+                        "Content-Security-Policy",
+                        "default-src 'self'; base-uri 'self'; object-src 'none'; "
+                        "frame-ancestors 'none'; form-action 'self'; script-src 'self'; "
+                        "style-src 'self'; connect-src 'self'; img-src 'self' data:; "
+                        "font-src 'self'",
+                    )
+
+                settings = get_settings()
+                api_prefix = settings.api_prefix.rstrip("/")
+                api_root = "/" + api_prefix.strip("/").split("/", 1)[0]
+                api_namespace = path == api_root or path.startswith(api_root + "/")
+                metrics_path = path == "/metrics"
+                # Include API namespace roots and all error responses. ZAP found that the
+                # bare /, /api and /api/v1 404s were otherwise cacheable even though the
+                # versioned API payloads already carried no-store.
+                if api_namespace or metrics_path or message["status"] >= 400:
+                    headers["Cache-Control"] = "no-store, private"
+                    headers["Pragma"] = "no-cache"
+                    if api_namespace or metrics_path:
+                        vary_values = [
+                            value.strip()
+                            for value in headers.get("Vary", "").split(",")
+                            if value.strip()
+                        ]
+                        if not any(value.lower() == "authorization" for value in vary_values):
+                            vary_values.append("Authorization")
+                        headers["Vary"] = ", ".join(vary_values)
+
+            # Do not consume, buffer, or rewrite http.response.body/pathsend messages.
+            await send(message)
+
+        await self.app(scope, receive, send_with_security_headers)
