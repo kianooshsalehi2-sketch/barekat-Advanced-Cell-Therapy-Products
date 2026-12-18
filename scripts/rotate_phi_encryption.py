@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Rotate encrypted PHI database fields and object-store records to the active key.
+"""Rewrap encrypted PHI database fields and objects using the configured provider.
 
-Supply the old and new keys together in PHI_ENCRYPTION_KEYS_JSON, set
-PHI_ENCRYPTION_ACTIVE_KEY_ID to the new key ID, run a dry-run, then pass --apply.
+For static-key rotation, supply historical and new keys in PHI_ENCRYPTION_KEYS_JSON
+and choose the new PHI_ENCRYPTION_ACTIVE_KEY_ID. For a static-to-KMS migration,
+configure PHI_ENCRYPTION_PROVIDER=aws_kms and temporarily supply old static keys
+in PHI_ENCRYPTION_LEGACY_KEYS_JSON. This tool always defaults to a read-only dry-run.
 """
 from __future__ import annotations
 
@@ -68,7 +70,12 @@ def rotate_database(apply: bool) -> int:
             {
                 "database_fields_processed": processed,
                 "mode": "apply" if apply else "dry-run",
-                "active_key_id": settings.phi_encryption_active_key_id,
+                "encryption_provider": getattr(settings, "phi_encryption_provider", "static"),
+                "active_key_id": (
+                    settings.phi_kms_key_id
+                    if getattr(settings, "phi_encryption_provider", "static") == "aws_kms"
+                    else settings.phi_encryption_active_key_id
+                ),
             },
             sort_keys=True,
         )
@@ -91,12 +98,23 @@ def main() -> None:
         raise SystemExit("--apply requires --confirm-recoverable-backup after verifying a recoverable snapshot")
     settings = get_settings()
     if not settings.phi_encryption_enabled:
-        raise SystemExit("PHI_ENCRYPTION_ENABLED and a valid keyring are required")
-    if len(json.loads(settings.phi_encryption_keys_json)) < 2:
-        print(
-            "Warning: keyring contains fewer than two keys; confirm that old ciphertexts "
-            "are still readable before applying rotation."
-        )
+        raise SystemExit("PHI_ENCRYPTION_ENABLED and a valid encryption provider are required")
+    provider = getattr(settings, "phi_encryption_provider", "static")
+    if provider == "aws_kms":
+        if not settings.phi_kms_key_id or not settings.phi_kms_region:
+            raise SystemExit("AWS KMS provider requires PHI_KMS_KEY_ID and PHI_KMS_REGION")
+        if settings.phi_encryption_legacy_keys_json:
+            print(
+                "KMS migration mode: legacy static envelopes can be read and rewritten; "
+                "retain the legacy keyring until backups and stored objects are verified."
+            )
+    else:
+        keyring = json.loads(settings.phi_encryption_keys_json or "{}")
+        if len(keyring) < 2:
+            print(
+                "Warning: static keyring contains fewer than two keys; confirm that old ciphertexts "
+                "are still readable before applying rotation."
+            )
     if args.apply:
         print("APPLY mode: encrypted data will be rewritten in place.")
     else:
