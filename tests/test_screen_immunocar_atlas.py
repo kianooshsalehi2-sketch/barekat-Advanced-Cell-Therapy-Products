@@ -437,3 +437,16 @@ def test_release_index_does_not_forward_github_token_to_signed_artifact_url(monk
 
     assert payload == b"artifact-zip-bytes"
     assert captured["storage_authorization"] is None
+
+def test_cell_level_selector_matches_product_study_and_timepoint_headers() -> None:
+    from scripts.zenodo_h5ad_obs_reader import select_cell_level_metadata_fields
+
+    assert select_cell_level_metadata_fields([
+        "G2M.Score",
+        "Product",
+        "Product_norm",
+        "orig_ident",
+        "timepoint",
+        "barcode",
+        "barcode_timepoint",
+    ]) == ["Product", "Product_norm", "orig_ident", "timepoint"]

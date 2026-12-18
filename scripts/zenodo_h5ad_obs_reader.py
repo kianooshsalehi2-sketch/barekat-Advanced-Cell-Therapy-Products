@@ -191,6 +191,20 @@ def _read_obs_column(obs: Any, field: str, h5py: Any) -> list[str]:
     return []
 
 
+def select_cell_level_metadata_fields(obs_field_names: list[str]) -> list[str]:
+    """Select cell-level product, study and timepoint annotations without patient IDs."""
+    normalized = {
+        re.sub(r"[^a-z0-9]", "", field.lower()): field
+        for field in obs_field_names
+    }
+    wanted = {"product", "productnorm", "timepoint", "origident"}
+    return [
+        original_name
+        for normalized_name, original_name in normalized.items()
+        if normalized_name in wanted
+    ]
+
+
 def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
     """Return read metrics and an in-memory patient table for the screening caller.
 
@@ -245,10 +259,7 @@ def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
                 None,
             )
             if patient_field is None:
-                cell_level_fields = [
-                    field for field, norm in normalized.items()
-                    if norm in {"product", "timepoint", "origident"}
-                ]
+                cell_level_fields = select_cell_level_metadata_fields(obs_fields)
                 category_counts = {}
                 cell_count = None
                 for field in cell_level_fields:
