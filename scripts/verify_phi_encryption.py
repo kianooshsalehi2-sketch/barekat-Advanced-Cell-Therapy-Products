@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 import boto3
 from botocore.client import Config
@@ -12,6 +13,9 @@ from barekat_cell_therapy.core.encryption import decrypt_text
 
 
 def main() -> None:
+    patient_id = os.environ.get("CELLFORGE_PATIENT_ID", "")
+    if re.fullmatch(r"CFP_[0-9a-f]{32}", patient_id) is None:
+        raise SystemExit("CELLFORGE_PATIENT_ID must be the CFP_ reference created by the staging run")
     engine = create_engine(os.environ["DATABASE_URL"])
     with engine.connect() as connection:
         patient = connection.execute(
@@ -19,7 +23,7 @@ def main() -> None:
                 "SELECT hla_profile_json, antigen_expression_json, best_target_antigen "
                 "FROM patients WHERE patient_id=:patient_id"
             ),
-            {"patient_id": "STAGING_E2E_1"},
+            {"patient_id": patient_id},
         ).one()
         assert all(value and value.startswith("cfenc:v1:") for value in patient)
         design = connection.execute(
@@ -27,7 +31,7 @@ def main() -> None:
                 "SELECT target_antigen, scfv_affinity, costimulatory_domains, design_json "
                 "FROM car_designs WHERE patient_id=:patient_id"
             ),
-            {"patient_id": "STAGING_E2E_1"},
+            {"patient_id": patient_id},
         ).one()
         assert all(value and value.startswith("cfenc:v1:") for value in design)
         simulation = connection.execute(
@@ -36,7 +40,7 @@ def main() -> None:
                 "neurotoxicity_risk, efficacy_score, safety_score, longitudinal_json, explanation_json "
                 "FROM simulations WHERE patient_id=:patient_id"
             ),
-            {"patient_id": "STAGING_E2E_1"},
+            {"patient_id": patient_id},
         ).one()
         assert all(value and value.startswith("cfenc:v1:") for value in simulation)
         protocol = connection.execute(
@@ -44,7 +48,7 @@ def main() -> None:
                 "SELECT vector_type, transduction_efficiency, target_cell_dose, protocol_json "
                 "FROM production_protocols WHERE patient_id=:patient_id"
             ),
-            {"patient_id": "STAGING_E2E_1"},
+            {"patient_id": patient_id},
         ).one()
         assert all(value and value.startswith("cfenc:v1:") for value in protocol)
     print("DATABASE PHI AT-REST PASS")
@@ -65,10 +69,10 @@ def main() -> None:
         for item in page.get("Contents", [])
     ]
     expected = [
-        "profiles/STAGING_E2E_1.json",
+        f"profiles/{patient_id}.json",
         "car-designs/",
         "simulations/",
-        "protocols/STAGING_E2E_1/",
+        f"protocols/{patient_id}/",
     ]
     missing = [prefix for prefix in expected if not any(key.startswith(prefix) for key in objects)]
     assert not missing, {"missing_object_prefixes": missing}
