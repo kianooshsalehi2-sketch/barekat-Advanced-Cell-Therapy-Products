@@ -30,7 +30,9 @@
           "role": "GEO series/sample metadata",
           "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz",
           "expected_listing_size": "6.6K",
-          "include_by_default": true
+          "include_by_default": false,
+          "availability_status": "OPTIONAL_404_2026-12-18",
+          "availability_note": "Three HTTP 404 attempts at the standard NCBI GEO series matrix URL in GitHub Actions run 50235329199. The author-provided count matrix and Family SOFT records are retained; this file is not required for patient crosswalk or cfRNA preprocessing."
         },
         {
           "name": "GSE325315_family.soft.gz",
