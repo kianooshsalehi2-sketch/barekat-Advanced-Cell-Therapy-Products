@@ -316,6 +316,8 @@ obs.groupby(patient_id)
     }
     assert schema["icans_grade_categories"] == ["0", "1-2", "3-4"]
     assert schema["patient_level_grouping_logic_present"] is True
+    assert schema["response_analysis_categories"] == ["NR", "CR"]
+    assert schema["costimulation_domains_in_source_logic"] == ["CD28", "4-1BB"]
 
 
 def test_api_route_parser_extracts_explicit_methods_only() -> None:

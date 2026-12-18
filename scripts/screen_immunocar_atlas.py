@@ -1225,6 +1225,13 @@ def discover_zenodo_linked_workflow_schema(
     icans_categories = unique([
         value for schema in schemas for value in schema.get("icans_grade_categories", [])
     ])
+    response_analysis_categories = unique([
+        value for schema in schemas for value in schema.get("response_analysis_categories", [])
+    ])
+    costimulation_domains = unique([
+        value for schema in schemas
+        for value in schema.get("costimulation_domains_in_source_logic", [])
+    ])
     zenodo_names = {str(item.get("key", "")) for item in zenodo_files}
     matched_file = (
         "Python_scVI_adata_big_V4_state4.h5ad.gz"
@@ -1239,6 +1246,8 @@ def discover_zenodo_linked_workflow_schema(
         "response_endpoint_fields": response_fields,
         "car_product_fields": product_fields,
         "icans_grade_categories": icans_categories,
+        "response_analysis_categories": response_analysis_categories,
+        "costimulation_domains_in_source_logic": costimulation_domains,
         "matched_zenodo_payload_file": matched_file,
         "matched_payload_is_gzip_compressed": bool(matched_file and matched_file.endswith(".gz")),
         "matched_payload_size_bytes": next(
