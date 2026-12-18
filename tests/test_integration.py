@@ -85,22 +85,55 @@ def test_training_never_touches_repo_registry():
 
 
 def test_rbac_and_audit(client, monkeypatch):
-    monkeypatch.setattr(get_settings(), "auth_required", True)
+    from uuid import uuid4
+
+    from barekat_cell_therapy.core.security import hash_password
+    from barekat_cell_therapy.models.user import User
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "auth_required", True)
+    monkeypatch.setattr(settings, "registration_enabled", False)
     assert client.post(f"{P}/patients/", json=_patient("RB_0")).status_code == 401
 
-    def login(email, role, admin_tok=None):
-        h = {"Authorization": f"Bearer {admin_tok}"} if admin_tok else None
-        client.post(
+    admin_email = f"admin-{uuid4().hex[:12]}@test.invalid"
+    admin_password = "pw-123456"
+    with SessionLocal() as db:
+        db.add(
+            User(
+                user_id=f"USR_{uuid4().hex[:10].upper()}",
+                email=admin_email,
+                full_name="RBAC test administrator",
+                hashed_password=hash_password(admin_password),
+                role="admin",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+    first = client.post(
+        f"{P}/auth/login", json={"email": admin_email, "password": admin_password}
+    ).json()
+    admin_tok = first["access_token"]
+
+    # Public registration is disabled; admin-mediated creation remains available.
+    public_attempt = client.post(
+        f"{P}/auth/register",
+        json={"email": "evil-public@t.test", "password": "pw-123456", "role": "admin"},
+    )
+    assert public_attempt.status_code == 403
+
+    def login(email, role, admin_token):
+        response = client.post(
             f"{P}/auth/register",
             json={"email": email, "password": "pw-123456", "role": role},
-            headers=h,
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
-        return client.post(f"{P}/auth/login", json={"email": email, "password": "pw-123456"}).json()
+        assert response.status_code in {201, 409}
+        return client.post(
+            f"{P}/auth/login", json={"email": email, "password": "pw-123456"}
+        ).json()
 
-    first = login("first@t.test", "admin")  # bootstrap; may already exist from earlier runs
-    admin_tok = first["access_token"]
-    # self-registration can never grant a privileged role
-    evil = login("evil@t.test", "admin")
+    evil = login(f"evil-{uuid4().hex[:8]}@t.test", "viewer", admin_tok)
     assert evil["role"] == "viewer"
     viewer = {"Authorization": f"Bearer {evil['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("RB_1"), headers=viewer).status_code == 403
