@@ -1340,7 +1340,7 @@ def discover_immunocar_resources() -> dict[str, Any]:
         for key in (
             "table_kind", "dataset_slug", "catalogue_therapy",
             "patient_level_field_coverage", "patient_aggregation_source_row_count",
-            "patient_aggregation_method",
+            "patient_sample_selection", "patient_aggregation_method",
         ):
             if key in table:
                 summary[key] = table[key]
@@ -1851,9 +1851,16 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
         local_product_fields = local_product.get("fields", [])
         local_endpoint_fields = local_endpoints.get("response_fields", [])
         if is_patient_level(table):
+            sample_selection = table.get("patient_sample_selection", {})
             patient_contract_tables.append({
                 "table": table["table_name"],
                 "patient_level_records": True,
+                "one_unique_sample_per_patient": bool(
+                    sample_selection.get("all_retained_patients_have_exactly_one_sample", False)
+                ),
+                "prespecified_sample_selection_rule_documented": bool(
+                    sample_selection.get("prespecified_sample_selection_rule_documented", False)
+                ),
                 "all_eight_direct_surface_antigens_with_percent_scale": surface_percent_complete,
                 "HLA_A_02_01_and_HLA_DRB1_01_01_genotype_or_dosage": (
                     hla_a and hla_drb1 and hla_is_genotype
@@ -1872,6 +1879,8 @@ def source_v2_assessment(source: dict[str, Any]) -> dict[str, Any]:
 
     required = (
         "patient_level_records",
+        "one_unique_sample_per_patient",
+        "prespecified_sample_selection_rule_documented",
         "all_eight_direct_surface_antigens_with_percent_scale",
         "HLA_A_02_01_and_HLA_DRB1_01_01_genotype_or_dosage",
         "CAR_product_or_construct_field",
@@ -2427,6 +2436,8 @@ def render_report(result: dict[str, Any]) -> str:
     ]
     condition_names = [
         ("patient_level_records", "Patient-level records"),
+        ("one_unique_sample_per_patient", "One unique sample ID per retained patient"),
+        ("prespecified_sample_selection_rule_documented", "Protocol-level prespecified sample selection"),
         ("all_eight_direct_surface_antigens_with_percent_scale", "All eight direct surface antigens on percentage scale"),
         ("HLA_A_02_01_and_HLA_DRB1_01_01_genotype_or_dosage", "Both required HLA genotype/dosage fields"),
         ("CAR_product_or_construct_field", "CAR product/construct field"),

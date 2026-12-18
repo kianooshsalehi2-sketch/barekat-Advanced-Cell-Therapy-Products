@@ -78,11 +78,16 @@ def test_patient_aggregation_keeps_only_within_patient_stable_fields() -> None:
     assert classified["row_grain"] == "sample-level rows with patient linkage"
     aggregate = aggregate_patient_table_from_samples({**table, **classified})
     assert aggregate is not None
-    assert len(aggregate["rows"]) == 2
+    assert len(aggregate["rows"]) == 1
     assert aggregate["columns"][0] == "Patient ID"
-    assert aggregate["rows"][0]["Patient ID"].startswith("SCREEN_PATIENT_")
-    assert aggregate["patient_level_field_coverage"]["Timepoint"]["patients_with_conflicting_values"] == 1
-    assert aggregate["patient_level_field_coverage"]["Therapy"]["patients_with_one_consistent_value"] == 2
+    assert aggregate["rows"][0]["Patient ID"] == "SCREEN_PATIENT_00000001"
+    assert aggregate["patient_level_field_coverage"]["Timepoint"]["patients_with_conflicting_values"] == 0
+    assert aggregate["patient_level_field_coverage"]["Therapy"]["patients_with_one_consistent_value"] == 1
+    assert aggregate["patient_sample_selection"]["source_patient_count"] == 2
+    assert aggregate["patient_sample_selection"]["retained_patient_count"] == 1
+    assert aggregate["patient_sample_selection"]["patients_with_multiple_samples"] == 1
+    assert aggregate["patient_sample_selection"]["patients_excluded_for_sample_ambiguity"] == 1
+    assert aggregate["patient_sample_selection"]["prespecified_sample_selection_rule_documented"] is False
     assert "private-patient-A" not in str(aggregate)
     patient_summary = classify_table(aggregate)
     assert patient_summary["row_grain"].startswith("patient-level rows")
@@ -158,7 +163,9 @@ def test_immunocar_metadata_screen_downloads_only_bounded_patient_csv(monkeypatc
         item for item in source["tables"]
         if item.get("table_kind", "").startswith("de-identified patient-level")
     )
-    assert len(patient_aggregate["rows"]) == 2
+    assert len(patient_aggregate["rows"]) == 1
+    assert patient_aggregate["patient_sample_selection"]["patients_with_multiple_samples"] == 1
+    assert patient_aggregate["patient_sample_selection"]["retained_patient_count"] == 1
     assert "P1" not in str(patient_aggregate["rows"])
 
  
@@ -640,3 +647,32 @@ def test_catalogue_therapy_field_does_not_satisfy_patient_level_toxicity_product
     assert result["patient_level_car_product_fields"] == []
     assert result["conditions"]["CAR_product_or_construct_field"] is False
     assert result["field_level_screening"] == "INSUFFICIENT_FIELDS_IN_SCREENED_METADATA"
+
+def test_sample_aggregation_requires_an_explicit_sample_id() -> None:
+    table = {
+        "table_name": "clinical_features.csv",
+        "patient_identifier_field": "Patient ID",
+        "row_grain": "sample-level rows with patient linkage",
+        "columns": ["Patient ID", "Therapy", "Response"],
+        "rows": [{"Patient ID": "private-patient-A", "Therapy": "Axi-cel", "Response": "CR"}],
+    }
+    assert aggregate_patient_table_from_samples(table) is None
+
+
+def test_sample_aggregation_keeps_repeated_rows_for_the_same_sample() -> None:
+    table = {
+        "table_name": "clinical_features.csv",
+        "patient_identifier_field": "Patient ID",
+        "row_grain": "sample-level rows with patient linkage",
+        "columns": ["Patient ID", "Sample ID", "Timepoint", "Therapy", "Response"],
+        "rows": [
+            {"Patient ID": "private-patient-A", "Sample ID": "S1", "Timepoint": "pre-treatment", "Therapy": "Axi-cel", "Response": "CR"},
+            {"Patient ID": "private-patient-A", "Sample ID": "S1", "Timepoint": "pre-treatment", "Therapy": "Axi-cel", "Response": "CR"},
+        ],
+    }
+    aggregate = aggregate_patient_table_from_samples(table)
+    assert aggregate is not None
+    assert len(aggregate["rows"]) == 1
+    assert aggregate["patient_sample_selection"]["all_retained_patients_have_exactly_one_sample"] is True
+    assert aggregate["patient_level_field_coverage"]["Timepoint"]["patients_with_one_consistent_value"] == 1
+    assert aggregate["patient_level_field_coverage"]["Therapy"]["patients_with_one_consistent_value"] == 1
