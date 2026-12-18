@@ -19,3 +19,14 @@ CAR design, simulation, protocol and audit rows are written in one SQL transacti
 - Staging/production startup requires a loadable model artifact; the staging smoke script trains into the mounted model directory before starting the API.
 - Database clinical fields and patient-associated object JSON use application-layer encryption when PHI encryption is enabled; staging and production configuration rejects disabled encryption.
 - Login rejects inactive accounts and public registration authorization is checked before email lookup.
+
+
+## Opaque patient-reference enforcement (Stage 15)
+
+New API patient references must have the exact form `CFP_<32 lowercase hexadecimal characters>`. The researcher console generates the 128-bit token with the browser Web Crypto `getRandomValues` CSPRNG; the API validates the format on patient creation, design, simulation, protocol, therapy-plan and batch requests, and on patient-specific routes.
+
+The reference is pseudonymous, not anonymous. CellForge must not contain a reference-to-identity lookup table. Any necessary re-identification mapping must remain in a separately controlled system with distinct access controls. Never encode a name, medical-record number, telephone number, birth date, national identifier or any other direct identifier in a patient reference.
+
+Patient audit events store SHA-256 digests of the opaque reference in `AuditLog.resource_id`; allowlisted audit details continue to exclude patient fields. Database foreign keys and object-storage paths still use the opaque reference as a linkage key, not as direct identity data.
+
+**Compatibility requirement:** existing patient records whose identifiers do not match the new format are rejected by the new patient routes. Before upgrading a deployment containing legacy records, perform a separately reviewed, recoverable pseudonymization migration across patient, access-grant, design, simulation, protocol, batch-job and object-storage references. Do not delete the old-to-new mapping until record counts, referential integrity, object access and backup restoration have been verified.
