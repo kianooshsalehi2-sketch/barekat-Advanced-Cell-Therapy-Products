@@ -364,5 +364,6 @@ def test_human_challenge_is_rate_limited_server_side_and_not_an_admin_ui_bypass(
         / "src" / "barekat_cell_therapy" / "api" / "routes" / "auth.py"
     ).read_text(encoding="utf-8")
     assert '"/auth/challenge": (20, 60)' in middleware
-    assert 'await _verify_human_challenge(request, human_challenge_id, human_challenge_answer)' in auth
+    assert 'anyio.from_thread.run(_verify_human_challenge, request, human_challenge_id, human_challenge_answer)' in auth
+    assert 'def login(' in auth and 'def register(' in auth
     assert "if not caller_is_admin:" in auth
