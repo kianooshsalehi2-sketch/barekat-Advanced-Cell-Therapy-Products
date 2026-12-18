@@ -48,7 +48,7 @@ def _valid_production_settings_values():
     values = _valid_staging_settings().model_dump()
     values["app_env"] = "production"
     values["s3_endpoint"] = "https://s3.cellforge.example"
-    values["database_url"] += "?sslmode=require"
+    values["database_url"] += "?sslmode=verify-full"
     values["redis_url"] = values["redis_url"].replace("redis://", "rediss://", 1)
     values["celery_broker_url"] = values["celery_broker_url"].replace("redis://", "rediss://", 1)
     values["celery_result_backend"] = values["celery_result_backend"].replace("redis://", "rediss://", 1)
@@ -59,7 +59,7 @@ def test_production_settings_require_tls_for_database_redis_and_object_storage()
     assert Settings(**_valid_production_settings_values()).app_env == "production"
 
     values = _valid_production_settings_values()
-    values["database_url"] = values["database_url"].replace("?sslmode=require", "")
+    values["database_url"] = values["database_url"].replace("?sslmode=verify-full", "")
     with pytest.raises(ValueError, match="sslmode"):
         Settings(**values)
 
