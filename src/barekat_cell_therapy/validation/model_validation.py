@@ -10,6 +10,7 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
 from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
@@ -144,11 +145,14 @@ def run_model_validation(model_dir: str) -> dict:
     # synthetic scenarios. This does not replace/promote the registered model
     # and is not evidence of real-cohort or biological predictive validity.
     X_dev, y_dev = prepare_features(dev)
+    X_dev_train, _, y_dev_train, _ = train_test_split(
+        X_dev, y_dev, test_size=0.25, random_state=42, stratify=y_dev
+    )
     logistic_candidate = make_pipeline(
         StandardScaler(),
         LogisticRegression(C=1.0, class_weight="balanced", max_iter=2000, random_state=42),
     )
-    logistic_candidate.fit(X_dev, y_dev)
+    logistic_candidate.fit(X_dev_train, y_dev_train)
     candidate_cohorts = {
         name: _metrics(logistic_candidate, frame) for name, frame in frames.items()
     }
@@ -160,7 +164,7 @@ def run_model_validation(model_dir: str) -> dict:
         "candidate_model_comparison": {
             "status": "DIAGNOSTIC_ONLY_NOT_PROMOTED",
             "candidate": "StandardScaler + LogisticRegression(C=1.0, class_weight=balanced)",
-            "reason": "Comparator trained only on synthetic development data and evaluated on held-out synthetic scenarios; not a real-data validation or production promotion.",
+            "reason": "Comparator trained on the same stratified 75% synthetic development split as the registered model and evaluated on the same held-out synthetic scenarios; not a real-data validation or production promotion.",
             "cohorts": candidate_cohorts,
         },
         "development_cohort": DEV,
