@@ -9,6 +9,7 @@ field-level evidence inventory and a P0-02 compatibility report; it never assume
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import gzip
 import hashlib
@@ -30,6 +31,13 @@ from xml.etree import ElementTree
 IMMUNOCAR_URL = "https://car-t-atlas.igib.res.in/"
 ZENODO_LANDING_URL = "https://zenodo.org/records/22903018"
 ZENODO_API_URL = "https://zenodo.org/api/records/22903018"
+ZENODO_LINKED_REPO = "https://github.com/ML4BM-Lab/Functional-cart-atlas"
+ZENODO_LINKED_RAW_BASE = "https://raw.githubusercontent.com/ML4BM-Lab/Functional-cart-atlas/main"
+ZENODO_LINKED_WORKFLOW_FILES = (
+    "Article/3_Plotting/3.6_Supplementary/3.6.11_Supplementary_Notes/"
+    "3.6.11.2_Supplementary_Note_2/01_Prepare_ICANS_Data.py",
+    "Article/3_Plotting/3.7_Additional_Scripts/IP_Composition_Patient_Analysis.py",
+)
 REPORT_TITLE = "Priority P0-02 — ImmunoCAR Atlas and Open CAR-T single-cell atlas screening"
 MAX_PAGE_BYTES = 5 * 1024 * 1024
 MAX_METADATA_BYTES = 25 * 1024 * 1024
@@ -662,6 +670,24 @@ def parse_js_resource_refs(text: str, base_url: str) -> list[str]:
     return sorted(refs)
 
 
+def parse_documented_api_routes(document: str, base_url: str) -> list[dict[str, str]]:
+    """Extract explicit API method/path pairs from first-party API documentation."""
+    routes: dict[tuple[str, str], dict[str, str]] = {}
+    pattern = re.compile(
+        r"\b(GET|POST|PUT|PATCH|DELETE)\s+"
+        r"((?:https?://[^/\s]+)?/api/[A-Za-z0-9_./{}?=&%:-]+)",
+        flags=re.IGNORECASE,
+    )
+    for match in pattern.finditer(document):
+        method = match.group(1).upper()
+        raw_path = match.group(2).rstrip("),;.")
+        url = urllib.parse.urljoin(base_url, raw_path)
+        if not is_same_origin(url, IMMUNOCAR_URL):
+            continue
+        routes[(method, url)] = {"method": method, "url": url}
+    return list(routes.values())
+
+
 def discover_immunocar_resources() -> dict[str, Any]:
     """Inspect first-party Atlas pages and bounded public metadata endpoints."""
     source: dict[str, Any] = {
@@ -672,6 +698,7 @@ def discover_immunocar_resources() -> dict[str, Any]:
         "metadata_downloads": [],
         "discovered_metadata_links": [],
         "discovered_api_references": [],
+        "documented_api_endpoints": [],
         "catalogue_pages": [],
         "tables": [],
         "errors": [],
@@ -736,6 +763,21 @@ def discover_immunocar_resources() -> dict[str, Any]:
 
         parser.feed(body_text)
         page_path = urllib.parse.urlsplit(url).path.lower()
+        documented_api_routes = parse_documented_api_routes(
+            body_text + "\n" + " ".join(parser.text_parts), url
+        )
+        for route in documented_api_routes:
+            source["documented_api_endpoints"].append({
+                **route,
+                "documented_on": url,
+                "attempted": False,
+            })
+            if route["method"] == "GET":
+                parsed_route = urllib.parse.urlsplit(route["url"])
+                if not parsed_route.query and not any(
+                    marker in parsed_route.path for marker in ("{", "}", "<", ">")
+                ):
+                    add_api_reference(route["url"], f"documented GET route at {url}")
         is_documentation_page = any(token in page_path for token in (
             "/help", "/api-docs", "/references", "/team", "/feedback",
         ))
@@ -768,11 +810,21 @@ def discover_immunocar_resources() -> dict[str, Any]:
                 candidate_files[target] = hint or f"linked from {url}"
             elif is_same_origin(target, IMMUNOCAR_URL):
                 link_hint = (hint + " " + target).lower()
-                if any(term in link_hint for term in (
+                if (
+                any(term in link_hint for term in (
                     "download", "clinical", "patient", "metadata", "sample", "cohort",
                     "study", "data", "atlas", "about", "documentation", "browse",
-                )) and target not in visited and target not in queue:
-                    queue.append(target)
+                ))
+                or (
+                    urllib.parse.urlsplit(target).path.lower() == "/browse/by_timepoint"
+                    and "timepoint=" in urllib.parse.urlsplit(target).query.lower()
+                )
+            ) and target not in visited and target not in queue:
+                queue.append(target)
+
+        for route in documented_api_routes:
+            if route["method"] == "GET":
+                add_api_reference(route["url"], f"documented GET route at {url}")
 
         for ref in api_refs:
             if has_metadata_filename(ref):
@@ -794,6 +846,7 @@ def discover_immunocar_resources() -> dict[str, Any]:
                 "download_like_links": download_links[:100],
                 "links": link_records[:120],
                 "api_references": api_refs[:100],
+                "documented_api_endpoints": documented_api_routes[:100],
             })
 
         source["page_evidence"].append({
@@ -811,6 +864,7 @@ def discover_immunocar_resources() -> dict[str, Any]:
             "documentation_tables_excluded": len(parser.tables) if is_documentation_page else 0,
             "download_like_links": download_links[:80],
             "inline_api_reference_count": len(api_refs),
+            "documented_api_endpoints": documented_api_routes[:80],
             "meta": parser.meta[:40],
         })
 
@@ -850,6 +904,12 @@ def discover_immunocar_resources() -> dict[str, Any]:
             continue
         try:
             payload, info = request_bytes(ref, MAX_PAGE_BYTES)
+            for endpoint in source["documented_api_endpoints"]:
+                if endpoint["url"] == ref and endpoint["method"] == "GET":
+                    endpoint["attempted"] = True
+                    endpoint["http_status"] = info.get("http_status")
+                    endpoint["response_sha256"] = info.get("sha256")
+                    endpoint["downloaded_bytes"] = info.get("downloaded_bytes")
             content_type = info.get("content_type", "").lower()
             body = payload.decode("utf-8", errors="replace")
             api_tables = []
@@ -921,6 +981,261 @@ def zenodo_metadata_candidate(file_record: dict[str, Any]) -> bool:
         has_metadata_filename(key)
         and 0 < size <= MAX_METADATA_BYTES
     )
+
+
+def _literal_module_assignments(source_text: str) -> tuple[dict[str, Any], dict[str, int]]:
+    """Read top-level literal Python assignments without executing repository code."""
+    tree = ast.parse(source_text)
+    values: dict[str, Any] = {}
+    lines: dict[str, int] = {}
+    for node in tree.body:
+        if not isinstance(node, (ast.Assign, ast.AnnAssign)):
+            continue
+        value_node = node.value
+        if value_node is None:
+            continue
+        try:
+            literal_value = ast.literal_eval(value_node)
+        except (ValueError, TypeError, SyntaxError):
+            literal_value = None
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        for target in targets:
+            if isinstance(target, ast.Name) and literal_value is not None:
+                values[target.id] = literal_value
+                lines[target.id] = node.lineno
+            elif isinstance(target, (ast.Tuple, ast.List)) and isinstance(value_node, (ast.Tuple, ast.List)):
+                try:
+                    for name_node, value_item in zip(target.elts, value_node.elts):
+                        if isinstance(name_node, ast.Name):
+                            values[name_node.id] = ast.literal_eval(value_item)
+                            lines[name_node.id] = node.lineno
+                except (ValueError, TypeError, SyntaxError):
+                    continue
+    return values, lines
+
+
+def extract_workflow_script_schema(source_text: str, source_file: str) -> dict[str, Any]:
+    """Extract field names and literal categories from a linked workflow without executing it."""
+    tree = ast.parse(source_text)
+    values, line_numbers = _literal_module_assignments(source_text)
+    metadata_columns = values.get("metadata_columns", {})
+    if not isinstance(metadata_columns, dict):
+        metadata_columns = {}
+
+    patient_id_field = values.get("patient_id") or values.get("PATIENT")
+    response_field = values.get("RESPONSE")
+    study_field = values.get("STUDY")
+    sample_field = values.get("SAMPLE")
+    filters = values.get("FILTERS", {})
+    if not isinstance(filters, dict):
+        filters = {}
+
+    string_literals = {
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    }
+    costimulation_domains = [
+        value for value in ("CD28", "4-1BB") if value in string_literals
+    ]
+    response_categories = []
+    response_category_match = re.search(
+        r"categories\s*=\s*\[\s*['\"]NR['\"]\s*,\s*['\"]CR['\"]\s*\]",
+        source_text,
+    )
+    if response_category_match:
+        response_categories = ["NR", "CR"]
+
+    icans_categories = values.get("icans_categories", set())
+    if isinstance(icans_categories, (set, list, tuple)):
+        icans_categories = sorted(str(value) for value in icans_categories)
+    else:
+        icans_categories = []
+
+    metadata_fields = list(dict.fromkeys(
+        str(value) for value in metadata_columns.values() if isinstance(value, str)
+    ))
+    patient_fields = list(dict.fromkeys(
+        ([str(patient_id_field)] if patient_id_field else []) + metadata_fields
+    ))
+    clinical_fields = [
+        field for field in patient_fields
+        if any(token in normalize_name(field) for token in (
+            "icans", "crs", "response", "age", "sex", "disease", "study",
+            "patient", "construct", "scfv",
+        ))
+    ]
+    product_fields = list(dict.fromkeys(
+        field for field in patient_fields
+        if any(token in normalize_name(field) for token in ("construct", "scfv", "product"))
+    ))
+    endpoint_fields = list(dict.fromkeys(
+        field for field in patient_fields
+        if any(token in normalize_name(field) for token in (
+            "icans", "crs", "response", "maxresponse",
+        ))
+    ))
+
+    return {
+        "source_file": source_file,
+        "patient_identifier_field": patient_id_field,
+        "sample_field": sample_field,
+        "study_field": study_field,
+        "response_field": response_field,
+        "patient_metadata_field_map": metadata_columns,
+        "patient_metadata_fields": patient_fields,
+        "clinical_metadata_fields": clinical_fields,
+        "toxicity_endpoint_fields": [
+            field for field in endpoint_fields
+            if "icans" in normalize_name(field) or "crs" in normalize_name(field)
+        ],
+        "response_endpoint_fields": [
+            field for field in endpoint_fields
+            if "response" in normalize_name(field)
+        ],
+        "car_product_fields": product_fields,
+        "timepoint_filter": {
+            "field": next(
+                (str(key) for key in filters if normalize_name(str(key)) == "timepointranges"),
+                None,
+            ),
+            "value": next(
+                (str(value) for key, value in filters.items()
+                 if normalize_name(str(key)) == "timepointranges"),
+                None,
+            ),
+        },
+        "filters": {str(key): str(value) for key, value in filters.items()},
+        "icans_grade_categories": icans_categories,
+        "response_analysis_categories": response_categories,
+        "costimulation_domains_in_source_logic": costimulation_domains,
+        "patient_level_grouping_logic_present": (
+            "groupby(patient_id" in source_text
+            or "groupby(PATIENT" in source_text
+        ),
+        "patient_metadata_consistency_checks_present": (
+            "check_patient_variable" in source_text
+            or "nunique().eq(1)" in source_text
+        ),
+        "crs_missingness_handling_note_present": (
+            "CRS is excluded from imputation" in source_text
+        ),
+        "line_references": {
+            key: line_numbers[key]
+            for key in ("patient_id", "metadata_columns", "icans_categories", "PATIENT", "RESPONSE", "FILTERS")
+            if key in line_numbers
+        },
+        "explicit_HLA_genotype_fields_in_patient_contract": any(
+            "hla" in normalize_name(field) for field in patient_fields
+        ),
+        "explicit_eight_antigen_surface_panel_fields_in_patient_contract": all(
+            any(alias in normalize_name(field) for field in patient_fields)
+            for alias in (
+                "her2", "egfr", "cd274", "cd19", "cd20", "tnfrsf17",
+                "muc1", "ceacam5",
+            )
+        ),
+    }
+
+
+def discover_zenodo_linked_workflow_schema(
+    zenodo_files: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Inspect small linked source-code files; never fetch the linked large H5AD payload."""
+    result: dict[str, Any] = {
+        "repository": ZENODO_LINKED_REPO,
+        "repository_linked_from_zenodo_description": True,
+        "status": "not_attempted",
+        "source_scripts": [],
+        "direct_payload_schema_verification": False,
+        "note": (
+            "This is source-code schema documentation from the repository linked by the Zenodo record. "
+            "It is not a direct extraction of the compressed H5AD rows."
+        ),
+    }
+    schemas = []
+    for path in ZENODO_LINKED_WORKFLOW_FILES:
+        url = f"{ZENODO_LINKED_RAW_BASE}/{path}"
+        try:
+            payload, info = request_bytes(url, MAX_PAGE_BYTES)
+            text_body = payload.decode("utf-8-sig", errors="replace")
+            schema = extract_workflow_script_schema(text_body, path)
+            result["source_scripts"].append({
+                **info,
+                "path": path,
+                "schema": schema,
+            })
+            schemas.append(schema)
+        except Exception as exc:
+            result["source_scripts"].append({
+                "path": path,
+                "url": url,
+                "error": f"{type(exc).__name__}: {exc}",
+            })
+
+    def unique(items: list[Any]) -> list[Any]:
+        return list(dict.fromkeys(item for item in items if item not in (None, "")))
+
+    all_fields = unique([
+        field for schema in schemas for field in schema.get("patient_metadata_fields", [])
+    ])
+    patient_id_fields = unique([
+        schema.get("patient_identifier_field") for schema in schemas
+    ])
+    toxicity_fields = unique([
+        field for schema in schemas for field in schema.get("toxicity_endpoint_fields", [])
+    ])
+    response_fields = unique([
+        field for schema in schemas for field in schema.get("response_endpoint_fields", [])
+    ])
+    product_fields = unique([
+        field for schema in schemas for field in schema.get("car_product_fields", [])
+    ])
+    icans_categories = unique([
+        value for schema in schemas for value in schema.get("icans_grade_categories", [])
+    ])
+    zenodo_names = {str(item.get("key", "")) for item in zenodo_files}
+    matched_file = (
+        "Python_scVI_adata_big_V4_state4.h5ad.gz"
+        if "Python_scVI_adata_big_V4_state4.h5ad.gz" in zenodo_names
+        else None
+    )
+    result.update({
+        "status": "linked_workflow_schema_found" if schemas else "linked_workflow_unavailable",
+        "patient_identifier_fields": patient_id_fields,
+        "patient_metadata_fields": all_fields,
+        "toxicity_endpoint_fields": toxicity_fields,
+        "response_endpoint_fields": response_fields,
+        "car_product_fields": product_fields,
+        "icans_grade_categories": icans_categories,
+        "matched_zenodo_payload_file": matched_file,
+        "matched_payload_is_gzip_compressed": bool(matched_file and matched_file.endswith(".gz")),
+        "matched_payload_size_bytes": next(
+            (item.get("size") for item in zenodo_files if item.get("key") == matched_file),
+            None,
+        ),
+        "matched_payload_checksum": next(
+            (item.get("checksum") for item in zenodo_files if item.get("key") == matched_file),
+            None,
+        ),
+        "direct_patient_rows_read_from_matched_gzip_payload": False,
+        "explicit_HLA_genotype_fields_in_linked_patient_contract": any(
+            schema.get("explicit_HLA_genotype_fields_in_patient_contract") for schema in schemas
+        ),
+        "explicit_eight_antigen_surface_panel_fields_in_linked_patient_contract": any(
+            schema.get("explicit_eight_antigen_surface_panel_fields_in_patient_contract") for schema in schemas
+        ),
+        "source_workflow_documents_patient_level_grouping": any(
+            schema.get("patient_level_grouping_logic_present") for schema in schemas
+        ),
+        "source_workflow_documents_patient_metadata_consistency_checks": any(
+            schema.get("patient_metadata_consistency_checks_present") for schema in schemas
+        ),
+        "source_workflow_documents_CRS_missingness_handling": any(
+            schema.get("crs_missingness_handling_note_present") for schema in schemas
+        ),
+    })
+    return result
 
 
 def discover_zenodo_resources() -> dict[str, Any]:
@@ -1036,6 +1351,10 @@ def discover_zenodo_resources() -> dict[str, Any]:
     source["patient_level_metadata_found"] = any(
         str(table.get("row_grain", "")).startswith("patient-level rows")
         for table in source["table_summaries"]
+    )
+    source["linked_workflow_schema"] = discover_zenodo_linked_workflow_schema(files)
+    source["patient_level_metadata_documented_in_linked_workflow"] = bool(
+        source["linked_workflow_schema"].get("patient_identifier_fields")
     )
     return source
 
@@ -1279,6 +1598,19 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
             f"- Access right: {meta.get('access_right') or 'not exposed by API'}",
             f"- License: {meta.get('license_id') or meta.get('license_title') or 'not exposed by API'}",
         ])
+    if source.get("file_inventory"):
+        lines.extend([
+            "",
+            "**Zenodo record file inventory (inventory only; no large H5AD payload download)**",
+            "",
+            "| File | Size (bytes) | Checksum | Eligible small metadata file |",
+            "|---|---:|---|---|",
+        ])
+        for item in source["file_inventory"]:
+            lines.append(
+                f"| {item.get('key')} | {item.get('size_bytes')} | "
+                f"{item.get('checksum')} | {'Yes' if item.get('metadata_candidate') else 'No'} |"
+            )
     if source.get("metadata_downloads"):
         lines.extend(["", "| Metadata file | Size (bytes) | SHA-256 | Tables parsed |", "|---|---:|---|---:|"])
         for item in source["metadata_downloads"]:
@@ -1392,6 +1724,61 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
     return lines
 
 
+def render_zenodo_workflow_schema(schema: dict[str, Any]) -> list[str]:
+    if not schema:
+        return []
+    lines = [
+        "",
+        "## 3. Zenodo-linked analysis workflow: documented schema, not direct payload extraction",
+        "",
+        f"- Linked repository: {schema.get('repository')}",
+        f"- Schema inspection status: \`{schema.get('status')}\`",
+        f"- Matching Zenodo file: \`{schema.get('matched_zenodo_payload_file') or 'not found in record inventory'}\`",
+        f"- Matched file gzip-compressed: \`{schema.get('matched_payload_is_gzip_compressed', False)}\`",
+        f"- Direct patient rows read from that compressed file: \`{schema.get('direct_patient_rows_read_from_matched_gzip_payload', False)}\`",
+        f"- Patient identifier field(s) in linked workflow: {format_list(schema.get('patient_identifier_fields', []))}",
+        f"- Patient metadata fields documented in linked workflow: {format_list(schema.get('patient_metadata_fields', []))}",
+        f"- Product/construct fields documented: {format_list(schema.get('car_product_fields', []))}",
+        f"- Toxicity fields documented: {format_list(schema.get('toxicity_endpoint_fields', []))}",
+        f"- Response fields documented: {format_list(schema.get('response_endpoint_fields', []))}",
+        f"- ICANS grade categories used in linked code: {format_list(schema.get('icans_grade_categories', []))}",
+        f"- Patient-level grouping logic present: \`{schema.get('source_workflow_documents_patient_level_grouping', False)}\`",
+        f"- Within-patient metadata consistency checks present: \`{schema.get('source_workflow_documents_patient_metadata_consistency_checks', False)}\`",
+        f"- CRS missingness handling explicitly noted: \`{schema.get('source_workflow_documents_CRS_missingness_handling', False)}\`",
+        f"- Explicit v2 HLA-genotype fields in linked patient contract: \`{schema.get('explicit_HLA_genotype_fields_in_linked_patient_contract', False)}\`",
+        f"- Explicit eight-antigen surface panel fields in linked patient contract: \`{schema.get('explicit_eight_antigen_surface_panel_fields_in_linked_patient_contract', False)}\`",
+        "",
+        "**Field provenance by linked script**",
+        "",
+        "| Source script | Patient ID | Metadata fields | Response alias | Filter |",
+        "|---|---|---|---|---|",
+    ]
+    for item in schema.get("source_scripts", []):
+        parsed = item.get("schema", {})
+        lines.append(
+            f"| \`{item.get('path')}\` | {parsed.get('patient_identifier_field') or '—'} | "
+            f"{', '.join(parsed.get('patient_metadata_fields', [])) or '—'} | "
+            f"{parsed.get('response_field') or '—'} | "
+            f"{str(parsed.get('filters', {}))[:180]} |"
+        )
+    lines.extend([
+        "",
+        "The Zenodo record contains the compressed file matching the patient-level workflow's expected "
+        "uncompressed basename. The linked scripts document the fields they select and aggregate, "
+        "including patient identifier, CAR construct/ScFv, CRS/ICANS grades and response. This is "
+        "schema evidence from the linked analysis code; the compressed H5AD rows were not downloaded "
+        "or directly parsed, so value completeness, missingness and patient-level row counts remain "
+        "unverified against that specific Zenodo payload.",
+        "",
+        "The separately range-inspected uncompressed \`scVI_hub_adata.h5ad\` is a different file in the "
+        "same Zenodo record. Its \`obs\` group exposes cell-level product/timepoint/study/barcode "
+        "annotations but no patient identifier or CRS/ICANS endpoint columns. It must not be used as "
+        "a substitute for the patient-level V4 file.",
+        "",
+    ])
+    return lines
+
+
 def render_report(result: dict[str, Any]) -> str:
     immunocar = result["sources"]["immunocar"]
     zenodo = result["sources"]["zenodo"]
@@ -1408,13 +1795,18 @@ def render_report(result: dict[str, Any]) -> str:
             "observed_timing_fields": toxicity["observed_timing_fields"],
         }
         sources.extend(render_source_section(source, combined))
+    sources.extend(
+        render_zenodo_workflow_schema(
+            result["sources"]["zenodo"].get("linked_workflow_schema", {})
+        )
+    )
 
     lines = [
         f"# {REPORT_TITLE}",
         "",
         f"**Assessment date:** {result['assessment_date_utc']}",
         "**Branch:** `security/stage-9-hardening`",
-        "**Scope:** Public landing pages and bounded clinical/sample metadata files only; no h5ad or full expression matrices.",
+        "**Scope:** Public catalogues, small metadata endpoints, linked source-code schema, and bounded HTTP Range inspection of selected H5AD obs metadata only; no full H5AD or expression matrix retrieval.",
         "",
         "## Decision",
         "",
@@ -1440,7 +1832,7 @@ def render_report(result: dict[str, Any]) -> str:
         "## 2. Source-by-source observed metadata",
         "",
     ] + sources + [
-        "## 3. Exact v2 compatibility determination",
+        "## 4. Exact v2 compatibility determination",
         "",
         "| v2 criterion | ImmunoCAR Atlas | Open CAR-T single-cell atlas |",
         "|---|---|---|",
@@ -1469,7 +1861,7 @@ def render_report(result: dict[str, Any]) -> str:
         "spread across separate tables do not count as a complete contract. This screening does "
         "not convert RNA expression into antigen percentage-positive or HLA genotype.",
         "",
-        "## 4. CRS/ICANS toxicity-pathway assessment",
+        "## 5. CRS/ICANS toxicity-pathway assessment",
         "",
         "| Toxicity criterion | ImmunoCAR Atlas | Open CAR-T single-cell atlas |",
         "|---|---|---|",
@@ -1498,7 +1890,7 @@ def render_report(result: dict[str, Any]) -> str:
         "follow-up completeness, competing events, product/construct details, cohort independence, "
         "access authorization, and independent validation performance must be verified.",
         "",
-        "## 5. Data access, license and download boundary",
+        "## 6. Data access, license and download boundary",
         "",
         "- Only small, discoverable metadata/clinical/annotation files were eligible for download.",
         "- Large expression matrices and sequencing/raw-data formats were excluded by filename and size rules.",
@@ -1506,7 +1898,7 @@ def render_report(result: dict[str, Any]) -> str:
         "- A publicly reachable page or file is not by itself a redistribution license or permission for PHI processing.",
         "- The screening stores file sizes and SHA-256 fingerprints, not patient-level row values or raw clinical files in the report.",
         "",
-        "## 6. Gate status",
+        "## 7. Gate status",
         "",
         "| Gate | Result from this screen |",
         "|---|---|",
@@ -1518,7 +1910,7 @@ def render_report(result: dict[str, Any]) -> str:
         f"| Zenodo atlas CRS/ICANS field-level structure | {assessments['zenodo']['toxicity']['field_level_screening']} |",
         "| Clinical validation or treatment-decision use | Not established by metadata screening |",
         "",
-        "## 7. Reproducibility",
+        "## 8. Reproducibility",
         "",
         f"- Screening script version: `{result['script_version']}`.",
         f"- ImmunoCAR landing-page SHA-256: `{result['sources']['immunocar'].get('page_evidence', [{}])[0].get('sha256', 'not available')}`.",

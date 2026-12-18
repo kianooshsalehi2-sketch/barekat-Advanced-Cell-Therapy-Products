@@ -286,3 +286,48 @@ def test_http_range_reader_accepts_only_requested_partial_bytes(monkeypatch) -> 
         assert reader.bytes_transferred == 4
     finally:
         reader.close()
+
+def test_linked_workflow_schema_extracts_patient_toxicity_and_response_fields() -> None:
+    from scripts.screen_immunocar_atlas import extract_workflow_script_schema
+
+    source = '''
+patient_id = "Norm_Patient_Name"
+metadata_columns = {
+    "ICANS_Grade_Range": "ICANS_Grade_Range",
+    "orig_ident": "Study",
+    "ScFv": "ScFv",
+    "CAR_Construct": "CAR_Construct",
+    "CRS_Grade_Range": "CRS_Grade_Range",
+}
+icans_categories = {"0", "1-2", "3-4"}
+SAMPLE, PATIENT, STUDY = "Product_norm", "Norm_Patient_Name", "orig_ident"
+SEX, AGE, RESPONSE = "Sex", "Age_Range", "Max_Response"
+FILTERS = {"Time_Point_Ranges": "Infusion_Product", "STATUS": "DISEASE"}
+obs.groupby(patient_id)
+'''
+    schema = extract_workflow_script_schema(source, "fixture.py")
+    assert schema["patient_identifier_field"] == "Norm_Patient_Name"
+    assert "ICANS_Grade_Range" in schema["toxicity_endpoint_fields"]
+    assert "CRS_Grade_Range" in schema["toxicity_endpoint_fields"]
+    assert schema["response_endpoint_fields"] == ["Max_Response"]
+    assert schema["timepoint_filter"] == {
+        "field": "Time_Point_Ranges",
+        "value": "Infusion_Product",
+    }
+    assert schema["icans_grade_categories"] == ["0", "1-2", "3-4"]
+    assert schema["patient_level_grouping_logic_present"] is True
+
+
+def test_api_route_parser_extracts_explicit_methods_only() -> None:
+    from scripts.screen_immunocar_atlas import parse_documented_api_routes
+
+    routes = parse_documented_api_routes(
+        "GET /api/metadata/fields\nPOST /api/download\n"
+        "GET /api/patients/{patient_id}",
+        "https://car-t-atlas.igib.res.in/api-docs",
+    )
+    assert routes == [
+        {"method": "GET", "url": "https://car-t-atlas.igib.res.in/api/metadata/fields"},
+        {"method": "POST", "url": "https://car-t-atlas.igib.res.in/api/download"},
+        {"method": "GET", "url": "https://car-t-atlas.igib.res.in/api/patients/{patient_id}"},
+    ]

@@ -340,6 +340,11 @@ def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
         result["range_bytes_transferred"] = reader.bytes_transferred
         result["source_file_bytes_not_downloaded"] = max(0, size_bytes - reader.bytes_transferred)
     finally:
+        result["range_requests"] = reader.range_request_count
+        result["range_bytes_transferred"] = reader.bytes_transferred
+        result["source_file_bytes_not_downloaded"] = max(
+            0, size_bytes - reader.bytes_transferred
+        )
         try:
             reader.close()
         except Exception:
