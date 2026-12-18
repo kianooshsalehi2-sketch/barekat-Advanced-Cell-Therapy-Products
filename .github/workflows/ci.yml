@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: cellforge-ci-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
 env:
   PYTHON_VERSION: "3.12"
 
@@ -26,6 +33,9 @@ jobs:
 
       - name: Ruff check
         run: ruff check src tests scripts
+
+      - name: Validate researcher console JavaScript syntax
+        run: node --check static/research-console.js
 
   test:
     name: Unit tests
