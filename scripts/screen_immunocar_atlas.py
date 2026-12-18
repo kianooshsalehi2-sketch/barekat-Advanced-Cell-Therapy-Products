@@ -490,7 +490,19 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
     ]
     toxicity_fields = [
         column for column, norm in normalized_columns.items()
-        if any(term in norm for term in ("crs", "icans", "neurotoxicity", "icaht", "cytokinereleasesyndrome"))
+        if (
+            (
+                norm == "crs"
+                or norm.startswith(("crs", "crsgrade", "crsseverity"))
+                or norm.endswith("crs")
+                or "gradecrs" in norm
+                or "severitycrs" in norm
+                or "cytokinereleasesyndrome" in norm
+            )
+            or "icans" in norm
+            or "neurotoxicity" in norm
+            or "icaht" in norm
+        )
     ]
     grade_fields = [
         column for column, norm in normalized_columns.items()
@@ -508,9 +520,29 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
         ))
     ]
 
+    source_path = urllib.parse.urlsplit(str(table.get("source_url", ""))).path.lower()
+    catalogue_examples = []
+    if source_path.rstrip("/") == "/download":
+        catalogue_columns = [
+            column for column, norm in normalized_columns.items()
+            if any(token in norm for token in ("dataset", "integration", "size", "md5", "checksum", "download"))
+        ]
+        for row in rows[:12]:
+            catalogue_examples.append({
+                column: str(row.get(column, ""))[:180]
+                for column in catalogue_columns
+            })
+
     return {
         "table_name": table["table_name"],
         "source_url": table.get("source_url"),
+        "table_kind": (
+            "download catalogue" if source_path.rstrip("/") == "/download"
+            else "browse catalogue" if "/browse/" in source_path
+            else "API response" if "/api/" in source_path
+            else "metadata table"
+        ),
+        "catalogue_row_examples": catalogue_examples,
         "row_count": len(rows),
         "column_count": len(columns),
         "columns": columns,
@@ -1153,7 +1185,8 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
         "",
         f"- Landing page/API: {source['landing_url']}",
         f"- Access status: `{source.get('access_status')}`",
-        f"- Downloaded metadata tables: {len(source.get('table_summaries', []))}",
+        f"- Parsed public HTML/API/download tables: {len(source.get('table_summaries', []))}",
+        f"- Separately downloaded metadata files: {len(source.get('metadata_downloads', []))}",
         f"- Patient-level metadata found: `{source.get('patient_level_metadata_found', False)}`",
     ]
     meta = source.get("record_metadata", {})
@@ -1180,6 +1213,25 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
                 f"| {table['table_name']} | {table['row_count']} | "
                 f"{table.get('patient_identifier_field') or 'none'} | {table['row_grain']} |"
             )
+        download_rows = [
+            (table["table_name"], row)
+            for table in source["table_summaries"]
+            for row in table.get("catalogue_row_examples", [])
+        ]
+        if download_rows:
+            lines.extend([
+                "",
+                "**Public download-catalogue entries (catalogue metadata only)**",
+                "",
+                "| Catalogue table | Dataset / integration | Approx. size | MD5 / checksum ID |",
+                "|---|---|---:|---|",
+            ])
+            for table_name, row in download_rows[:24]:
+                dataset_name = next((value for key, value in row.items() if "dataset" in normalize_name(key) or "integration" in normalize_name(key)), "")
+                size = next((value for key, value in row.items() if "size" in normalize_name(key)), "")
+                checksum = next((value for key, value in row.items() if "md5" in normalize_name(key) or "checksum" in normalize_name(key)), "")
+                lines.append(f"| {table_name} | {dataset_name} | {size} | {checksum} |")
+
         lines.extend([
             "",
             "**Observed fields**",

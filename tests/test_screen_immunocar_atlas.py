@@ -156,3 +156,12 @@ def test_documentation_words_do_not_become_hla_or_response_endpoints() -> None:
     })
     assert table["hla"]["fields"] == []
     assert table["endpoints"]["response_fields"] == []
+
+def test_sc_tcr_seq_is_not_misclassified_as_crs() -> None:
+    table = classify_table({
+        "table_name": "catalogue.csv",
+        "source_url": "https://example.invalid/catalogue.csv",
+        "columns": ["Dataset", "scTCR-seq"],
+        "rows": [{"Dataset": "Study 1", "scTCR-seq": "Yes"}],
+    })
+    assert table["endpoints"]["toxicity_fields"] == []
