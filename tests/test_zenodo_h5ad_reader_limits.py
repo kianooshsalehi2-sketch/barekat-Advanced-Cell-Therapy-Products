@@ -116,7 +116,7 @@ def test_patient_identifier_is_retained_when_metadata_column_budget_is_full():
         select_patient_metadata_fields,
     )
 
-    fields = [f"Response_{index}" for index in range(MAX_METADATA_COLUMNS + 5)]
+    fields = [f"Response_{index}" for index in range(MAX_METADATA_COLUMNS + 15)]
     fields.append("Norm_Patient_Name")
 
     selected = select_patient_metadata_fields(fields, "Norm_Patient_Name")
