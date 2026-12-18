@@ -1,5 +1,6 @@
 """Integrated-system tests: API + DB + storage + trained model + RBAC + audit (hermetic)."""
 
+import hashlib
 import json
 import secrets
 from pathlib import Path
@@ -50,8 +51,8 @@ def _patient(pid):
 
 
 def test_end_to_end_plan_uses_trained_model(client):
-    assert client.post(f"{P}/patients/", json=_patient("E2E_1")).status_code == 201
-    r = client.post(f"{P}/therapy/plan", json={"patient_id": "E2E_1"})
+    assert client.post(f"{P}/patients/", json=_patient("CFP_00000000000000000000000000000001")).status_code == 201
+    r = client.post(f"{P}/therapy/plan", json={"patient_id": "CFP_00000000000000000000000000000001"})
     assert r.status_code == 201
     body = r.json()
     assert body["simulation"]["inference_source"] == "ml_model_research_only"
@@ -92,7 +93,7 @@ def test_rbac_and_audit(client, monkeypatch):
     settings = get_settings()
     monkeypatch.setattr(settings, "auth_required", True)
     monkeypatch.setattr(settings, "registration_enabled", False)
-    assert client.post(f"{P}/patients/", json=_patient("RB_0")).status_code == 401
+    assert client.post(f"{P}/patients/", json=_patient("CFP_00000000000000000000000000000002")).status_code == 401
 
     admin_email = f"admin-{uuid4().hex[:12]}@test.invalid"
     admin_password = "pw-123456"
@@ -135,24 +136,24 @@ def test_rbac_and_audit(client, monkeypatch):
     evil = login(f"evil-{uuid4().hex[:8]}@t.test", "viewer", admin_tok)
     assert evil["role"] == "viewer"
     viewer = {"Authorization": f"Bearer {evil['access_token']}"}
-    assert client.post(f"{P}/patients/", json=_patient("RB_1"), headers=viewer).status_code == 403
+    assert client.post(f"{P}/patients/", json=_patient("CFP_00000000000000000000000000000003"), headers=viewer).status_code == 403
 
     clin = login("c@t.test", "clinician", admin_tok)
     hc = {"Authorization": f"Bearer {clin['access_token']}"}
-    assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=hc).status_code == 201
-    assert client.post(f"{P}/designs/", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
+    assert client.post(f"{P}/patients/", json=_patient("CFP_00000000000000000000000000000004"), headers=hc).status_code == 201
+    assert client.post(f"{P}/designs/", json={"patient_id": "CFP_00000000000000000000000000000004"}, headers=hc).status_code == 403
     # Clinicians cannot access the unvalidated model-dependent workflow.
-    assert client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
+    assert client.post(f"{P}/therapy/plan", json={"patient_id": "CFP_00000000000000000000000000000004"}, headers=hc).status_code == 403
     scientist = login("s@t.test", "scientist", admin_tok)
     scientist_token = scientist["access_token"]
     hs = {"Authorization": f"Bearer {scientist_token}"}
     granted = client.post(
-        f"{P}/patients/RB_2/access",
+        f"{P}/patients/CFP_00000000000000000000000000000004/access",
         json={"user_id": scientist["user_id"], "permission": "manage"},
         headers={"Authorization": f"Bearer {admin_tok}"},
     )
     assert granted.status_code == 201
-    research_plan = client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hs)
+    research_plan = client.post(f"{P}/therapy/plan", json={"patient_id": "CFP_00000000000000000000000000000004"}, headers=hs)
     assert research_plan.status_code == 201
     plan_body = research_plan.json()
     assert plan_body["simulation"]["clinical_use_allowed"] is False
@@ -165,22 +166,28 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hs).status_code == 200
     # Viewer accounts cannot read sensitive HLA and antigen profile fields.
-    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 404
+    assert client.get(f"{P}/patients/CFP_00000000000000000000000000000004", headers=viewer).status_code == 404
     # Clinicians retain traceable read access to research patient profiles.
-    assert client.get(f"{P}/patients/RB_2", headers=hc).status_code == 200
+    assert client.get(f"{P}/patients/CFP_00000000000000000000000000000004", headers=hc).status_code == 200
     assert client.get(f"{P}/audit/", headers=hs).status_code == 403
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
     actions = {r["action"] for r in rows}
     assert {"patient.create", "patient.read", "user.login"} <= actions
-    created = [r for r in rows if r["action"] == "patient.create" and r["resource_id"] == "RB_2"]
+    hashed_patient_ref = hashlib.sha256(
+        "CFP_00000000000000000000000000000004".encode("utf-8")
+    ).hexdigest()
+    created = [
+        r for r in rows
+        if r["action"] == "patient.create" and r["resource_id"] == hashed_patient_ref
+    ]
     assert created and created[0]["actor_id"] == clin["user_id"]
 
 
 def test_missing_antigens_do_not_crash(client):
-    payload = {"patient_id": "SPARSE_1", "antigen_expression": [], "hla_profile": []}
+    payload = {"patient_id": "CFP_00000000000000000000000000000005", "antigen_expression": [], "hla_profile": []}
     assert client.post(f"{P}/patients/", json=payload).status_code == 201
-    r = client.post(f"{P}/therapy/plan", json={"patient_id": "SPARSE_1", "target_antigen": "CD19"})
+    r = client.post(f"{P}/therapy/plan", json={"patient_id": "CFP_00000000000000000000000000000005", "target_antigen": "CD19"})
     assert r.status_code == 201
     assert json.dumps(r.json())  # serialisable, finite
 
