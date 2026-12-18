@@ -39,11 +39,11 @@ cat "$BACKUP_FILE" | "${COMPOSE[@]}" exec -T postgres pg_restore \
 count_core_rows() {
   local database="$1"
   "${COMPOSE[@]}" exec -T postgres psql -U "$POSTGRES_USER" -d "$database" -Atqc \
-    "SELECT 'patients=' || count(*) FROM patients
-     UNION ALL SELECT 'car_designs=' || count(*) FROM car_designs
-     UNION ALL SELECT 'simulations=' || count(*) FROM simulations
-     UNION ALL SELECT 'production_protocols=' || count(*) FROM production_protocols
-     UNION ALL SELECT 'batch_jobs=' || count(*) FROM batch_jobs
+    "SELECT 'patients=' || count(*) || ':' || md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY t.patient_id), '')) FROM patients t
+     UNION ALL SELECT 'car_designs=' || count(*) || ':' || md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY t.design_id), '')) FROM car_designs t
+     UNION ALL SELECT 'simulations=' || count(*) || ':' || md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY t.simulation_id), '')) FROM simulations t
+     UNION ALL SELECT 'production_protocols=' || count(*) || ':' || md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY t.protocol_id), '')) FROM production_protocols t
+     UNION ALL SELECT 'batch_jobs=' || count(*) || ':' || md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY t.job_id), '')) FROM batch_jobs t
      ORDER BY 1"
 }
 
