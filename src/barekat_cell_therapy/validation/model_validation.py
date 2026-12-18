@@ -7,6 +7,9 @@ import tempfile
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
 from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
@@ -60,10 +63,18 @@ def _metrics(model, df: pd.DataFrame) -> dict:
     oracle = float(roc_auc_score(yv, df["Response_Probability"]))
     prev = float(yv.mean())
     sub = {}
+    sub_counts = {}
     for car, g in df.groupby("CAR_Type"):
         gy = g["Treatment_Response"].to_numpy()
         if len(set(gy)) == 2:
-            sub[car] = round(float(roc_auc_score(gy, _predict(model, prepare_features(g)[0]))), 4)
+            subgroup_auc = float(roc_auc_score(gy, _predict(model, prepare_features(g)[0])))
+            sub[car] = round(subgroup_auc, 4)
+            sub_counts[car] = {
+                "n": int(len(gy)),
+                "responders": int(gy.sum()),
+                "non_responders": int(len(gy) - gy.sum()),
+                "auc": round(subgroup_auc, 4),
+            }
     return {
         "n": int(len(yv)),
         "prevalence": round(prev, 4),
@@ -77,6 +88,7 @@ def _metrics(model, df: pd.DataFrame) -> dict:
         "specificity": {"value": round(spec, 4), "ci": _wilson_ci(tn, neg)},
         "balanced_accuracy": round((sens + spec) / 2, 4),
         "subgroup_auc": sub,
+        "subgroup_counts": sub_counts,
         "worst_subgroup_auc": min(sub.values()) if sub else 0.0,
     }
 
@@ -127,11 +139,30 @@ def run_model_validation(model_dir: str) -> dict:
     for name, kw in COHORTS.items():
         frames[name] = generate_cell_therapy_data(**kw)
         cohorts[name] = _metrics(model, frames[name])
+
+    # Diagnostic-only comparator: same synthetic development set and held-out
+    # synthetic scenarios. This does not replace/promote the registered model
+    # and is not evidence of real-cohort or biological predictive validity.
+    X_dev, y_dev = prepare_features(dev)
+    logistic_candidate = make_pipeline(
+        StandardScaler(),
+        LogisticRegression(C=1.0, class_weight="balanced", max_iter=2000, random_state=42),
+    )
+    logistic_candidate.fit(X_dev, y_dev)
+    candidate_cohorts = {
+        name: _metrics(logistic_candidate, frame) for name, frame in frames.items()
+    }
     rob = _robustness(model, frames["shifted_site"])
     rob.update(_reproducibility(dev, frames["same_distribution"].head(200)))
     return {
         "validation_type": "held_out_synthetic_scenario_regression_only",
         "independent_real_cohort_validation": False,
+        "candidate_model_comparison": {
+            "status": "DIAGNOSTIC_ONLY_NOT_PROMOTED",
+            "candidate": "StandardScaler + LogisticRegression(C=1.0, class_weight=balanced)",
+            "reason": "Comparator trained only on synthetic development data and evaluated on held-out synthetic scenarios; not a real-data validation or production promotion.",
+            "cohorts": candidate_cohorts,
+        },
         "development_cohort": DEV,
         "internal_holdout": {k: train_metrics[k] for k in ("accuracy", "f1_score", "roc_auc")},
         "cohorts": cohorts,
