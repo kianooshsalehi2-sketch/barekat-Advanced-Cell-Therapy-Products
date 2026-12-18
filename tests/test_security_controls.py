@@ -1096,3 +1096,37 @@ def test_request_body_middleware_rejects_ambiguous_or_invalid_framing(headers):
     assert sent[0]["type"] == "http.response.start"
     assert sent[0]["status"] == 400
     assert sent[-1]["body"] == b'{"detail":"Invalid request framing"}' or sent[-1]["body"] == b'{"detail":"Invalid Content-Length"}'
+
+
+def test_dashboard_security_headers_include_strict_content_security_policy():
+    from barekat_cell_therapy.api.middleware import SecurityHeadersMiddleware
+
+    app = FastAPI()
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    @app.get("/dashboard/")
+    def dashboard():
+        return {"ok": True}
+
+    response = TestClient(app).get("/dashboard/")
+    policy = response.headers["Content-Security-Policy"]
+    assert "default-src 'self'" in policy
+    assert "script-src 'self'" in policy
+    assert "style-src 'self'" in policy
+    assert "object-src 'none'" in policy
+    assert "frame-ancestors 'none'" in policy
+    assert "'unsafe-inline'" not in policy
+
+
+def test_api_responses_do_not_receive_dashboard_specific_csp():
+    from barekat_cell_therapy.api.middleware import SecurityHeadersMiddleware
+
+    app = FastAPI()
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    @app.get("/api/v1/health")
+    def health():
+        return {"ok": True}
+
+    response = TestClient(app).get("/api/v1/health")
+    assert "Content-Security-Policy" not in response.headers
