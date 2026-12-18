@@ -188,8 +188,26 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.get(f"{P}/jobs/NO_SUCH_JOB", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hs).status_code == 200
-    # Viewer accounts cannot read sensitive HLA and antigen profile fields.
+    # Viewer accounts cannot read sensitive profile fields without an explicit grant.
     assert client.get(f"{P}/patients/CFP_00000000000000000000000000000004", headers=viewer).status_code == 404
+    viewer_read_grant = client.post(
+        f"{P}/patients/CFP_00000000000000000000000000000004/access",
+        json={"user_id": evil["user_id"], "permission": "read"},
+        headers={"Authorization": f"Bearer {admin_tok}"},
+    )
+    assert viewer_read_grant.status_code == 201
+    assert client.get(
+        f"{P}/patients/CFP_00000000000000000000000000000004", headers=viewer
+    ).status_code == 200
+    # A read grant never promotes a viewer to clinician or scientist.
+    assert client.post(
+        f"{P}/patients/", json=_patient("CFP_00000000000000000000000000000006"), headers=viewer
+    ).status_code == 403
+    assert client.post(
+        f"{P}/therapy/plan",
+        json={"patient_id": "CFP_00000000000000000000000000000004"},
+        headers=viewer,
+    ).status_code == 403
     # Clinicians retain traceable read access to research patient profiles.
     assert client.get(f"{P}/patients/CFP_00000000000000000000000000000004", headers=hc).status_code == 200
     assert client.get(f"{P}/audit/", headers=hs).status_code == 403
