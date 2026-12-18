@@ -128,7 +128,7 @@ jobs:
 
       - name: Verify model loading and inference inside Docker
         run: |
-          docker run -d --name cellforge-api-smoke -p 8000:8000 \
+          docker run -d --user "$(id -u):$(id -g)" --name cellforge-api-smoke -p 8000:8000 \
             -v "$GITHUB_WORKSPACE/data:/data" \
             -e APP_ENV=development \
             -e AUTH_REQUIRED=false \
@@ -139,6 +139,7 @@ jobs:
             -e RESPONSE_MODEL=response_predictor_v2.pkl \
             barekat-cell-therapy:ci
           trap 'docker logs cellforge-api-smoke || true; docker rm -f cellforge-api-smoke || true' EXIT
+          test "$(docker exec cellforge-api-smoke id -u)" != "0"
           for i in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8000/api/v1/health/live; then
               break
