@@ -301,7 +301,18 @@ async function establishSession(token) {
   }
   authToken = token;
   try {
-    currentUser = await requestJson("/auth/me", { method: "GET" });
+    const user = await requestJson("/auth/me", { method: "GET" });
+    if (
+      !user ||
+      typeof user !== "object" ||
+      !ROLE_LEVEL[user.role] ||
+      user.is_active !== true ||
+      !validUserId(user.user_id) ||
+      typeof user.email !== "string"
+    ) {
+      throw new Error("پاسخ هویت حساب نامعتبر یا غیرفعال است؛ نشست پذیرفته نشد.");
+    }
+    currentUser = user;
   } catch (error) {
     clearSession();
     throw error;
