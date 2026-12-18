@@ -151,6 +151,44 @@ jobs:
       - name: Run full staging Compose smoke test (PostgreSQL, Redis, MinIO, API, worker)
         run: bash scripts/staging_smoke_test.sh
 
+      - name: Prepare Trivy security evidence directory
+        if: always()
+        run: mkdir -p artifacts/security
+
+      - name: Scan built API image for OS/library vulnerabilities and secrets
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: barekat-cell-therapy:ci
+          version: v0.77.0
+          format: json
+          output: artifacts/security/trivy-image.json
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          scanners: vuln,secret
+
+      - name: Scan repository Docker/Compose configuration for misconfigurations and secrets
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          version: v0.77.0
+          format: json
+          output: artifacts/security/trivy-config.json
+          exit-code: '0'
+          severity: HIGH,CRITICAL
+          scanners: misconfig,secret
+
+      - name: Upload Trivy image and configuration scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellforge-trivy-security-evidence
+          path: artifacts/security/
+          if-no-files-found: warn
+
+
       - name: Upload scoped DAST and local TCP scan evidence
         if: always()
         uses: actions/upload-artifact@v4
