@@ -53,6 +53,11 @@
       <p id="accessNotice" class="hint" role="status" aria-live="polite"></p>
     </section>
 
+    <section id="operationStatusPanel" class="wide" hidden>
+      <h2>وضعیت عملیات</h2>
+      <p id="operationStatus" role="status" aria-live="polite" class="hint">—</p>
+    </section>
+
     <section id="environmentPanel" hidden>
       <h2>وضعیت محیط و مدل</h2>
       <p id="apiStatus">وضعیت API هنوز بررسی نشده است.</p>
@@ -87,6 +92,58 @@
           <div><label for="hla_drb">HLA-DRB1*01:01 (copies: 0–2)</label><input id="hla_drb" type="number" min="0" max="2" step="1" required></div>
         </div>
         <button id="registerButton" type="submit">ثبت پروفایل پژوهشی</button>
+      </form>
+    </section>
+
+    <section id="adminPanel" class="wide" hidden>
+      <h2>مدیریت حساب‌ها و دسترسی پروفایل‌ها</h2>
+      <p class="hint">این ابزار فقط برای نقش admin نمایش داده می‌شود. مجوزهای هر پروفایل همچنان در API بررسی می‌شوند؛ نقش مدیر به‌تنهایی دسترسی خودکار به اطلاعات همهٔ پروفایل‌ها ایجاد نمی‌کند. مدیر نمی‌تواند دسترسی خودش را با این فرم اعطا کند.</p>
+      <div class="grid2">
+        <form id="provisionUserForm">
+          <h3 class="muted">ایجاد حساب کاربری</h3>
+          <label for="newUserName">نام نمایشی</label>
+          <input id="newUserName" name="full_name" maxlength="255" autocomplete="name">
+          <label for="newUserEmail">ایمیل حساب</label>
+          <input id="newUserEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
+          <label for="newUserPassword">گذرواژه موقت (حداقل ۸ نویسه)</label>
+          <input id="newUserPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+          <label for="newUserRole">نقش حساب</label>
+          <select id="newUserRole" name="role" required>
+            <option value="scientist">پژوهشگر (scientist)</option>
+            <option value="clinician">ثبت‌کننده پروفایل (clinician)</option>
+            <option value="viewer">مشاهده‌گر (viewer)</option>
+          </select>
+          <button id="provisionUserButton" type="submit">ایجاد حساب</button>
+          <p class="hint">ایجاد نخستین مدیر سامانه خارج از این فرم و با سازوکار bootstrap محافظت‌شده انجام می‌شود. این فرم حساب مدیر جدید ایجاد نمی‌کند.</p>
+        </form>
+
+        <form id="grantAccessForm">
+          <h3 class="muted">اعطای دسترسی به پروفایل</h3>
+          <label for="grantPatientId">شناسه پروفایل (CFP_…)</label>
+          <input id="grantPatientId" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" required>
+          <label for="grantUserId">شناسه حساب فعال (USR_…)</label>
+          <input id="grantUserId" maxlength="14" pattern="USR_[A-Fa-f0-9]{10}" autocomplete="off" required>
+          <label for="grantPermission">سطح دسترسی</label>
+          <select id="grantPermission" required>
+            <option value="read">فقط مشاهده (read)</option>
+            <option value="manage">مدیریت و اجرای گردش کار پژوهشی (manage)</option>
+          </select>
+          <button id="grantAccessButton" type="submit">اعطای دسترسی</button>
+        </form>
+      </div>
+      <form id="revokeAccessForm">
+        <h3 class="muted">لغو دسترسی فعال</h3>
+        <div class="grid2">
+          <div>
+            <label for="revokePatientId">شناسه پروفایل (CFP_…)</label>
+            <input id="revokePatientId" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" required>
+          </div>
+          <div>
+            <label for="revokeUserId">شناسه حساب (USR_…)</label>
+            <input id="revokeUserId" maxlength="14" pattern="USR_[A-Fa-f0-9]{10}" autocomplete="off" required>
+          </div>
+        </div>
+        <button id="revokeAccessButton" class="secondary" type="submit">لغو دسترسی با تأیید</button>
       </form>
     </section>
 
