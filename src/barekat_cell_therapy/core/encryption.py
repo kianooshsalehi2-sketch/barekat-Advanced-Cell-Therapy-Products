@@ -77,6 +77,34 @@ def _decode_keyring() -> dict[str, bytes]:
     return keys
 
 
+def _decode_legacy_keyring() -> dict[str, bytes]:
+    """Decode read-only static keys retained temporarily for KMS rewrapping."""
+    settings = get_settings()
+    raw_value = getattr(settings, "phi_encryption_legacy_keys_json", "") or ""
+    if not raw_value:
+        return {}
+    try:
+        raw = json.loads(raw_value)
+    except (TypeError, ValueError) as exc:
+        raise EncryptionConfigurationError(
+            "Legacy PHI encryption keyring is not valid JSON"
+        ) from exc
+    if not isinstance(raw, dict) or not raw:
+        raise EncryptionConfigurationError("Legacy PHI encryption keyring is empty")
+    keys: dict[str, bytes] = {}
+    for key_id, encoded_key in raw.items():
+        if not isinstance(key_id, str) or not _KEY_ID.fullmatch(key_id):
+            raise EncryptionConfigurationError("Legacy PHI key ID has an invalid format")
+        try:
+            key = base64.b64decode(encoded_key, validate=True)
+        except (TypeError, ValueError) as exc:
+            raise EncryptionConfigurationError("Legacy PHI key is not valid Base64") from exc
+        if len(key) != _KEY_BYTES:
+            raise EncryptionConfigurationError("Every legacy PHI key must be exactly 32 bytes")
+        keys[key_id] = key
+    return keys
+
+
 def _kms_client():
     """Use the AWS SDK default credential chain; never read static AWS keys from settings."""
     settings = get_settings()
@@ -216,7 +244,7 @@ def validate_encryption_configuration() -> None:
     settings = get_settings()
     if not settings.phi_encryption_enabled:
         raise EncryptionConfigurationError("PHI encryption is disabled")
-    if settings.phi_encryption_provider == "aws_kms":
+    if getattr(settings, "phi_encryption_provider", "static") == "aws_kms":
         validate_kms_configuration()
     else:
         _decode_keyring()
@@ -224,7 +252,7 @@ def validate_encryption_configuration() -> None:
 
 def validate_keyring() -> dict[str, bytes]:
     """Backward-compatible static-keyring validation for development/staging tests."""
-    if get_settings().phi_encryption_provider == "aws_kms":
+    if getattr(get_settings(), "phi_encryption_provider", "static") == "aws_kms":
         validate_kms_configuration()
         return {}
     return _decode_keyring()
@@ -235,7 +263,7 @@ def encrypt_text(plaintext: str, context: str) -> str:
     settings = get_settings()
     if not settings.phi_encryption_enabled:
         raise EncryptionConfigurationError("PHI encryption is disabled")
-    if settings.phi_encryption_provider == "aws_kms":
+    if getattr(settings, "phi_encryption_provider", "static") == "aws_kms":
         return _encrypt_text_kms(plaintext, context)
 
     keys = _decode_keyring()
@@ -300,7 +328,11 @@ def decrypt_text(envelope: str, context: str) -> str:
     if not _KEY_ID.fullmatch(key_id):
         raise EncryptedValueError("Malformed PHI ciphertext key ID")
     try:
-        keys = _decode_keyring()
+        settings = get_settings()
+        if getattr(settings, "phi_encryption_provider", "static") == "aws_kms":
+            keys = _decode_legacy_keyring()
+        else:
+            keys = _decode_keyring()
         key = keys[key_id]
         nonce = _b64url_decode(nonce_text)
         ciphertext = _b64url_decode(ciphertext_text)
