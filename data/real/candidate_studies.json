@@ -109,7 +109,51 @@
       "role": "independent_external_tumor_signature_validation_candidate",
       "source_type": "Public GEO RNA-seq subseries; Moffitt Cancer Center; part of GSE153439",
       "status": "public_expression_and_sample_metadata_ingested_orthogonal_research_only",
-      "timepoint": "Pretreatment tumor biopsy collected within one month before CAR-T infusion"
+      "timepoint": "Pretreatment tumor biopsy collected within one month before CAR-T infusion",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153437",
+            "https://doi.org/10.1158/1078-0432.CCR-20-1434"
+          ]
+        },
+        "download": {
+          "status": "complete_in_repository",
+          "repository_file_count": 4,
+          "repository_files": [
+            "data/real/GSE153437/GSE153437_series_matrix.txt.gz",
+            "data/real/GSE153437/GSE153437_read_counts_normalized_20200414.csv.gz",
+            "data/real/GSE153437/GSE153437_sample_manifest.csv",
+            "data/real/GSE153437/GSE153437_expression_qc_report.json"
+          ],
+          "supporting_documents": [
+            "data/real/GSE153439/moffitt_assay_crosswalk.csv",
+            "data/real/GSE153439/paired_assay_qc_report.json"
+          ],
+          "note": "25-sample normalized tumor RNA-seq matrix, GEO matrix, manifest and QC report are tracked. Paired Moffitt subseries crosswalk is available; one neurotoxicity label discordance remains open."
+        },
+        "processing": {
+          "status": "expression_qc_complete_pairing_review_open",
+          "evidence_files": [
+            "data/real/GSE153437/GSE153437_sample_manifest.csv",
+            "data/real/GSE153437/GSE153437_expression_qc_report.json"
+          ],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_review_required",
+          "blockers": [
+            "GSE153437 and GSE153438 are paired assay subseries in one GSE153439 study, not independent cohorts.",
+            "Fifteen shared specimen EXP tokens are not direct patient-identity proof; one paired neurotoxicity label is discordant (EXP964RNA13).",
+            "Normalized tumor RNA-seq is not pretreatment plasma cfRNA and cannot directly validate the cfRNA classifier."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Small, independent-center orthogonal tumor-microenvironment signature validation only after sample-level endpoint audit and pre-specified gene/signature harmonization. Not plasma cfRNA, not a direct cfRNA classifier validation set, and not a stand-alone toxicity model training cohort."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "GSE153438",
@@ -214,7 +258,50 @@
       "role": "independent_external_tumor_signature_validation_candidate",
       "source_type": "Public GEO NanoString subseries; Moffitt Cancer Center; part of GSE153439",
       "status": "public_expression_and_sample_metadata_ingested_orthogonal_research_only",
-      "timepoint": "Pretreatment tumor biopsy collected within one month before CAR-T infusion"
+      "timepoint": "Pretreatment tumor biopsy collected within one month before CAR-T infusion",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153438",
+            "https://doi.org/10.1158/1078-0432.CCR-20-1434"
+          ]
+        },
+        "download": {
+          "status": "complete_in_repository",
+          "repository_file_count": 3,
+          "repository_files": [
+            "data/real/GSE153438/GSE153438_series_matrix.txt.gz",
+            "data/real/GSE153438/GSE153438_sample_manifest.csv",
+            "data/real/GSE153438/GSE153438_expression_qc_report.json"
+          ],
+          "supporting_documents": [
+            "data/real/GSE153439/moffitt_assay_crosswalk.csv",
+            "data/real/GSE153439/paired_assay_qc_report.json"
+          ],
+          "note": "36-sample NanoString series matrix, sample manifest and QC report are tracked. The Moffitt paired-assay review remains open."
+        },
+        "processing": {
+          "status": "expression_qc_complete_pairing_review_open",
+          "evidence_files": [
+            "data/real/GSE153438/GSE153438_sample_manifest.csv",
+            "data/real/GSE153438/GSE153438_expression_qc_report.json"
+          ],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_review_required",
+          "blockers": [
+            "GSE153437 and GSE153438 are paired assay subseries in one GSE153439 study, not independent cohorts.",
+            "Fifteen shared specimen EXP tokens are not direct patient-identity proof; one paired neurotoxicity label is discordant (EXP964RNA13).",
+            "The QC report counts 750 expression features while source descriptions cite a 770-gene panel; retain the measured matrix feature count and investigate the panel discrepancy."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Orthogonal NanoString tumor-microenvironment signature validation only after exact sample-level arm/endpoint and assay review. Not plasma cfRNA, not a direct cfRNA classifier validation set, and not a stand-alone toxicity model training cohort."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "GSE197268",
@@ -240,7 +327,44 @@
       "role": "orthogonal_pbmc_feature_compatibility_candidate_not_validated",
       "status": "feature_compatibility_audit_only_response_label_semantics_blocked",
       "study_title": "Distinct cellular dynamics associated with response to CAR-T therapy for refractory B-cell lymphoma",
-      "product_code_mapping": "Public notebook codebook states GIL=0 and NOV=1; per-patient mapping still requires supplement reconciliation."
+      "product_code_mapping": "Public notebook codebook states GIL=0 and NOV=1; per-patient mapping still requires supplement reconciliation.",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE197268",
+            "https://www.nature.com/articles/s41591-022-01959-0"
+          ]
+        },
+        "download": {
+          "status": "derived_table_in_repository",
+          "repository_file_count": 1,
+          "repository_files": [
+            "data/real/Haradhvala/haradvala_cell_type_abundance_by_response.csv"
+          ],
+          "supporting_documents": [],
+          "note": "Only the 20-row derived Haradhvala feature export is tracked; the full 32-donor/109-record source cohort is not staged."
+        },
+        "processing": {
+          "status": "quarantined_label_semantics_unresolved",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "blocked",
+          "blockers": [
+            "Source outcomes distinguish long-term responder, relapsed and non-responder; the binary R/NR export has not been reconciled.",
+            "Patient identifiers and Product 0/1 mapping remain unverified.",
+            "Excluded from model fitting and external-performance reporting."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Schema/feature-compatibility audit only. Excluded from model fitting, prediction and external performance reporting until every row is mapped to the original clinical outcome and subject identifiers."
+        }
+      },
+      "clinical_use_allowed": false,
+      "metadata_in_repository": false,
+      "expression_data_in_repository": false
     },
     {
       "accession": "GSE200296",
@@ -630,7 +754,52 @@
       "role": "crs_mechanistic_cohort",
       "series_matrix_sample_count": 43,
       "status": "downloaded_raw_counts_and_metadata_integrity_verified_endpoint_review_pending",
-      "study_title": "Gene expression profile of CD22 CAR T-cell products"
+      "study_title": "Gene expression profile of CD22 CAR T-cell products",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE200296",
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC9331024/"
+          ]
+        },
+        "download": {
+          "status": "complete_in_repository",
+          "repository_file_count": 52,
+          "repository_files": [
+            "data/real/GSE200296/GSE200296_RAW.tar",
+            "data/real/GSE200296/GSE200296_counts_matrix.csv.gz",
+            "data/real/GSE200296/GSE200296_sample_metadata.csv",
+            "data/real/GSE200296/GSE200296_rcc_attributes.csv",
+            "data/real/GSE200296/GSE200296_qc_report.json",
+            "data/real/GSE200296/GSE200296_qc_per_sample.csv"
+          ],
+          "supporting_documents": [],
+          "note": "GEO matrix, raw archive, 43 RCC files, sample metadata, raw count matrix and descriptive QC outputs are tracked."
+        },
+        "processing": {
+          "status": "descriptive_assay_qc_complete",
+          "evidence_files": [
+            "data/real/GSE200296/GSE200296_qc_report.json",
+            "data/real/GSE200296/GSE200296_qc_per_sample.csv"
+          ],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_research_only",
+          "blockers": [
+            "The source class balance is 40 CRS versus 3 no-CRS; unsuitable as a stand-alone event predictor.",
+            "Current QC is descriptive only; normalization, feature selection, outcome comparison and predictive modeling were not performed.",
+            "Patient, product and exact endpoint mapping remain separate review gates."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Exploratory NanoString product-expression analysis only. The published 40 CRS / 3 no-CRS imbalance is inadequate for a stand-alone clinical occurrence predictor; no clinical-use or predictive-validity claim."
+        }
+      },
+      "clinical_use_allowed": false,
+      "metadata_in_repository": true,
+      "expression_data_in_repository": true
     },
     {
       "accession": "GSE216005",
@@ -732,7 +901,45 @@
       ],
       "role": "icaht_mechanistic_cohort",
       "status": "public_series_metadata_ingested_endpoint_mapping_pending_mechanistic_only",
-      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells"
+      "study_title": "Prolonged cytopenia following CD19 CAR T cell therapy is linked with bone marrow infiltration of clonally expanded IFNγ-expressing CD8 T cells",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE216005"
+          ]
+        },
+        "download": {
+          "status": "metadata_only_in_repository",
+          "repository_file_count": 4,
+          "repository_files": [
+            "data/real/GSE216005/GSE216005_series_matrix.txt.gz",
+            "data/real/GSE216005/GSE216005_sample_metadata.csv",
+            "data/real/GSE216005/metadata_intake_report.json"
+          ],
+          "supporting_documents": [],
+          "note": "GEO series matrix, 22-row sample metadata extract and metadata intake report are tracked; restricted raw single-cell data are not."
+        },
+        "processing": {
+          "status": "metadata_parsed",
+          "evidence_files": [
+            "data/real/GSE216005/metadata_intake_report.json"
+          ],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_access_and_endpoint_pending",
+          "blockers": [
+            "Raw single-cell data are reported as access-restricted; current tracked material is metadata only.",
+            "Patient mapping, platelet time series, cytopenia timing and endpoint labels remain unverified.",
+            "Mechanistic research only until lawful access and endpoint reconciliation."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Mechanistic research subject to access and endpoint validation."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "GSE248835",
@@ -842,7 +1049,50 @@
         "unique_gsm_count": 256,
         "unique_sample_title_count": 256
       },
-      "status": "public_sample_level_metadata_and_expression_reconciled_research_only"
+      "status": "public_sample_level_metadata_and_expression_reconciled_research_only",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE248835",
+            "https://www.nature.com/articles/s41591-023-02754-1"
+          ]
+        },
+        "download": {
+          "status": "complete_in_repository",
+          "repository_file_count": 4,
+          "repository_files": [
+            "data/real/GSE248835/GSE248835_series_matrix.txt.gz",
+            "data/real/GSE248835/GSE248835_Normalized_data.csv.gz",
+            "data/real/GSE248835/GSE248835_sample_manifest.csv",
+            "data/real/GSE248835/GSE248835_intake_report.json"
+          ],
+          "supporting_documents": [],
+          "note": "256-sample ZUMA-7 series matrix, normalized NanoString expression matrix, sample manifest and intake report are tracked; 817 features and treatment-arm counts are audited."
+        },
+        "processing": {
+          "status": "sample_metadata_and_expression_qc_complete",
+          "evidence_files": [
+            "data/real/GSE248835/GSE248835_sample_manifest.csv",
+            "data/real/GSE248835/GSE248835_intake_report.json"
+          ],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_orthogonal_tumor_reference_only",
+          "blockers": [
+            "GEO identifiers are biospecimen records; direct patient-identity crosswalk is not supplied.",
+            "This is tumor NanoString, not plasma cfRNA; it is not direct external validation of the GSE325315 classifier.",
+            "The dataset is from the same ZUMA-7 study context used by the source signatures; do not describe it as an independent validation of those signatures."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Orthogonal tumor-tissue research reference only. Do not pool with plasma cfRNA, do not claim direct validation of the GSE325315 cfRNA classifier, and do not train stand-alone toxicity predictors from the sparse severe-event counts."
+        }
+      },
+      "clinical_use_allowed": false,
+      "metadata_in_repository": true,
+      "expression_data_in_repository": true
     },
     {
       "accession": "GSE267097",
@@ -879,7 +1129,49 @@
       "staged_records": 58,
       "staged_unique_patient_ids": 58,
       "status": "research_only_internal_baseline_allowed_external_validation_pending",
-      "study_title": "Distinct Cellular and Molecular Patterns in Pretreatment Peripheral Blood Are Associated with CAR T-cell Outcomes in Diffuse Large B-cell Lymphoma"
+      "study_title": "Distinct Cellular and Molecular Patterns in Pretreatment Peripheral Blood Are Associated with CAR T-cell Outcomes in Diffuse Large B-cell Lymphoma",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE267097",
+            "https://aacrjournals.org/cancerres/article/85/24/5066/770543/Distinct-Cellular-and-Molecular-Patterns-in"
+          ]
+        },
+        "download": {
+          "status": "derived_research_export_in_repository",
+          "repository_file_count": 5,
+          "repository_files": [
+            "data/real/GSE267097/250126_Features_for_model.csv",
+            "data/real/GSE267097/derived/gse267097_research_baseline_report.json",
+            "data/real/GSE267097/derived/gse267097_lopo_predictions.csv"
+          ],
+          "supporting_documents": [],
+          "note": "Derived 58-row patient feature export and research-only LOPO artifacts/report are tracked; six source-notebook exclusions leave 52 rows."
+        },
+        "processing": {
+          "status": "internal_lopo_baseline_evaluated",
+          "evidence_files": [
+            "data/real/GSE267097/derived/gse267097_research_baseline_report.json",
+            "data/real/GSE267097/derived/gse267097_lopo_predictions.csv"
+          ],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_internal_research_only",
+          "blockers": [
+            "The paper describes 57 patients while the derived CSV contains 58 identifiers; full CSV-to-GEO reconciliation remains open.",
+            "The result is an internal leave-one-patient-out baseline, not external validation.",
+            "PBMC cell-frequency/pathway features do not match CellForge v2 HLA/antigen feature schema."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Exploratory research baseline and internal leave-one-patient-out evaluation only. Not a clinical model and not evidence of independent external validation."
+        }
+      },
+      "clinical_use_allowed": false,
+      "metadata_in_repository": false,
+      "expression_data_in_repository": false
     },
     {
       "accession": "GSE269379",
@@ -1003,7 +1295,47 @@
       ],
       "role": "icans_mechanistic_cohort",
       "status": "public_metadata_ingested_patient_mapping_pending_mechanistic_only",
-      "study_title": "CSF and cellular profiles associated with CAR-T-related immune effector cell-associated neurotoxicity syndrome"
+      "study_title": "CSF and cellular profiles associated with CAR-T-related immune effector cell-associated neurotoxicity syndrome",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE269379"
+          ]
+        },
+        "download": {
+          "status": "metadata_only_in_repository",
+          "repository_file_count": 8,
+          "repository_files": [
+            "data/real/GSE269379/GSE269379_metadata.csv.gz",
+            "data/real/GSE269379/GSE269379_metadata.csv",
+            "data/real/GSE269379/GSE269379_IIH_pool1_sample_ID.csv",
+            "data/real/GSE269379/GSE269379_IIH_pool2_sample_ID.csv",
+            "data/real/GSE269379/metadata_intake_report.json"
+          ],
+          "supporting_documents": [],
+          "note": "Sample metadata and pool-to-cell mapping extracts plus intake report are tracked; the full raw single-cell expression matrix is not."
+        },
+        "processing": {
+          "status": "metadata_and_sample_mapping_parsed",
+          "evidence_files": [
+            "data/real/GSE269379/metadata_intake_report.json"
+          ],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "mechanistic_only",
+          "blockers": [
+            "Five CAR-T-associated ICANS cases and neurological comparators do not provide an adequate CAR-T-treated no-ICANS control group.",
+            "Patient-to-sample clinical endpoint mapping remains incomplete.",
+            "Use for mechanistic analysis only, not event prediction."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Mechanistic analysis only."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "GSE273170",
@@ -1054,7 +1386,39 @@
         "Keep response definition, sample timepoint, product, patient groupings, missingness and outcome mapping under source-specific review before external evaluation.",
         "No model training or clinical prediction is performed by the metadata/archive intake.",
         "Current Series Matrix contains 81 GSM records but only 10 unique public CAR aliases, versus 50 patients in the publication. The 40-patient discrepancy is unresolved; sample records and aliases are not interchangeable with patient counts."
-      ]
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE273170",
+            "https://pubmed.ncbi.nlm.nih.gov/39241199/"
+          ]
+        },
+        "download": {
+          "status": "blocked_source_reconciliation",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "No source expression files are staged. Intake is blocked by GEO alias/sample-count mismatch."
+        },
+        "processing": {
+          "status": "quarantined_source_count_mismatch",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "blocked",
+          "blockers": [
+            "The published cohort reports 50 patients while only 10 public subject aliases were identified in the checked GEO metadata.",
+            "Do not infer or fabricate the missing patient mapping; re-audit source supplements and access conditions before intake."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Public GEO metadata/archive audit only. This is PBMC cellular profiling, not plasma cfRNA; it cannot directly validate GSE325315. Current GEO sample titles expose 10 unique aliases versus 50 published patients, an unresolved discrepancy that blocks patient-level external validation, model fitting and clinical use."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "GSE283351",
@@ -1069,7 +1433,37 @@
       ],
       "role": "small_car_t_product_exploratory_cohort",
       "status": "exploratory_small_sample_only",
-      "study_title": "Single-cell CAR-T infusion-product profiles associated with clinical response"
+      "study_title": "Single-cell CAR-T infusion-product profiles associated with clinical response",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE283351"
+          ]
+        },
+        "download": {
+          "status": "not_downloaded_public_source",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Source identified; no dataset files are tracked in this branch."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "mechanistic_only",
+          "blockers": [
+            "The reported exploratory cohort has only eight patients; not suitable for a standalone predictive model or independent validation."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Exploratory biological analysis only."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "GSE290722",
@@ -1152,7 +1546,42 @@
       ],
       "data_in_ci_artifact": true,
       "processed_baseline_expression_in_ci_artifact": true,
-      "ci_artifact_retention_days": 90
+      "ci_artifact_retention_days": 90,
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290722",
+            "https://www.nature.com/articles/s41467-025-59904-x"
+          ]
+        },
+        "download": {
+          "status": "ci_artifact_only_not_persisted",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [
+            "data/real/README.md"
+          ],
+          "note": "README records a CI-artifact intake with 32 baseline processed RNA matrices, 156,548 baseline cell IDs and 32/32 alias mapping; the files are not tracked in the Git tree."
+        },
+        "processing": {
+          "status": "baseline_crosswalk_processed_in_ci_artifact",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_cross_study_harmonisation_pending",
+          "blockers": [
+            "Raw FASTQ remains controlled-access; processed baseline matrices are retained in a CI artifact rather than the repository.",
+            "Cross-study identity overlap and feature/cell-type harmonisation remain pending.",
+            "This is PBMC single-cell data, not plasma cfRNA."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Baseline/leukapheresis PBMC response-signature research only after cross-study patient-overlap review and feature/cell-type harmonisation. The CI artifact retains the 32 processed baseline single-cell RNA CSV.gz matrices and the author per-cell metadata. R means Relapsed, not Responder. This is not plasma cfRNA; no model training, external validation or clinical prediction is authorised by this intake."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "GSE307356",
@@ -1168,7 +1597,38 @@
       ],
       "role": "crs_icans_mechanistic_support",
       "status": "in_vitro_mechanistic_only",
-      "study_title": "Monocyte transcriptomic perturbation related to WRS signaling"
+      "study_title": "Monocyte transcriptomic perturbation related to WRS signaling",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307356",
+            "https://www.jci.org/articles/view/188817"
+          ]
+        },
+        "download": {
+          "status": "not_applicable_patient_level",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "In-vitro human monocyte perturbation samples; not a patient-level CAR-T outcome cohort."
+        },
+        "processing": {
+          "status": "not_applicable_patient_level",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "mechanistic_only",
+          "blockers": [
+            "Must not be used as a patient-level CRS or ICANS training cohort."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Mechanistic hypothesis generation only."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "GSE325315",
@@ -1489,7 +1949,52 @@
       "publication_date": "2026-03-18",
       "publication_date_source": "Final journal article publication date: 18 March 2026; DOI 10.1016/j.xcrm.2026.103176.",
       "patient_count": 91,
-      "sample_count": 91
+      "sample_count": 91,
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE325315",
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13015665/"
+          ]
+        },
+        "download": {
+          "status": "complete_in_repository",
+          "repository_file_count": 13,
+          "repository_files": [
+            "data/real/GSE325315/GSE325315_counts_raw_cart_paper.csv.gz",
+            "data/real/GSE325315/GSE325315_official_normalized_counts.tsv.gz",
+            "data/real/GSE325315/GSE325315_patient_manifest.csv",
+            "data/real/GSE325315/GSE325315_patient_reconciliation_report.json",
+            "data/real/GSE325315/GSE325315_cfRNA_baseline_report.json"
+          ],
+          "supporting_documents": [],
+          "note": "Raw GEO counts, author-normalized matrix, GEO/author metadata, sample and patient mappings, patient manifest and baseline report are tracked for 91 participants."
+        },
+        "processing": {
+          "status": "patient_manifest_and_research_baseline_complete",
+          "evidence_files": [
+            "data/real/GSE325315/GSE325315_patient_manifest.csv",
+            "data/real/GSE325315/GSE325315_patient_reconciliation_report.json",
+            "data/real/GSE325315/GSE325315_cfRNA_baseline_report.json"
+          ],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_weak_same_institution_holdout",
+          "blockers": [
+            "Cohort 3 is a locked 35-patient same-institution holdout, not multicenter external validation.",
+            "The CellForge holdout result is weak/non-promotable: ROC-AUC 0.616, 95% CI 0.404–0.808, specificity 0.20.",
+            "The holdout must remain locked; do not retune against it or claim clinical utility."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Research analysis only after download, integrity checks, and endpoint reconciliation."
+        }
+      },
+      "clinical_use_allowed": false,
+      "metadata_in_repository": true,
+      "expression_data_in_repository": true
     },
     {
       "accession": "Haematologica-2026-miRNA-53",
@@ -1554,7 +2059,44 @@
         "https://haematologica.org/article/download/14141/81017",
         "https://haematologica.org/article/view/14141/81018"
       ],
-      "timepoint": "Pre-lymphodepletion plasma; small-RNA sequencing"
+      "timepoint": "Pre-lymphodepletion plasma; small-RNA sequencing",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://haematologica.org/article/view/14143"
+          ]
+        },
+        "download": {
+          "status": "metadata_only_in_repository",
+          "repository_file_count": 2,
+          "repository_files": [
+            "data/real/Haematologica2026_miRNA/biosample_manifest.tsv",
+            "data/real/Haematologica2026_miRNA/biosample_audit.json"
+          ],
+          "supporting_documents": [],
+          "note": "A privacy-minimized 61-code BioSample manifest and audit are tracked; no patient-level expression matrix is staged."
+        },
+        "processing": {
+          "status": "biosample_metadata_audit_complete",
+          "evidence_files": [
+            "data/real/Haematologica2026_miRNA/biosample_manifest.tsv"
+          ],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "blocked_patient_crosswalk",
+          "blockers": [
+            "61 SRA/BioSample codes do not directly reconcile to the 53 published clinical patients.",
+            "Patient-level expression values and endpoint crosswalk have not been verified.",
+            "Plasma miRNA is not mRNA cfRNA; do not pool with GSE325315."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Metadata-only source reconciliation is staged. A separate exploratory plasma-miRNA module may be considered only after resolving the 61-SRA-code versus 53-published-patient discrepancy, recovering patient-level outcome labels, and processing raw small-RNA reads. Not mRNA cfRNA and not direct validation of GSE325315."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "JCI207142-WRS",
@@ -1676,7 +2218,44 @@
         "source_file_sha256": "104c9c84700a74faabf4f7900c7c91d431d955f4c10997de9e220472c9349295",
         "analysis_script": "scripts/analyze_jci207142_wrs.py",
         "analysis_report_path": "data/real/JCI207142_WRS/exploratory_analysis.json"
-      }
+      },
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
+            "https://www.jci.org/articles/view/207142",
+            "https://www.jci.org/articles/view/207142/sd/3"
+          ]
+        },
+        "download": {
+          "status": "ci_artifact_only_not_persisted",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [
+            "data/real/README.md",
+            "data/real/JCI207142_WRS/README.md"
+          ],
+          "note": "The repository README records a reproducible 41-row anonymous WRS analysis in a CI artifact; source values are not persisted as patient-level files in Git."
+        },
+        "processing": {
+          "status": "exploratory_summary_processed_in_ci_artifact",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_post_infusion_non_independent",
+          "blockers": [
+            "The source signal is serial post-infusion WRS, not a pre-infusion risk marker.",
+            "No patient ID, site or product crosswalk is available; only seven ICANS-positive observations are reported.",
+            "Same-source exploratory apparent AUCs are not independent validation and must not be used for model promotion."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Research-only reproduction of post-infusion WRS associations in the source publication's own 41-row supporting-values workbook. No model training, clinical alert, patient-level decision or promotion. This is not an independent validation cohort."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "GSE241783",
@@ -1700,7 +2279,39 @@
         "Do not download the approximately 6 GB raw archive until a metadata-only intake confirms sample count, source files, privacy constraints and access terms.",
         "This is infusion-product cellular RNA, not pre-infusion plasma cfRNA; it is not a direct validation set for GSE325315.",
         "Do not train or score a model until patient-level endpoint labels, timepoints, product and cross-study overlap are reconciled."
-      ]
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE241783",
+            "https://pubmed.ncbi.nlm.nih.gov/"
+          ]
+        },
+        "download": {
+          "status": "not_downloaded_public_source",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Public infusion-product single-cell candidate identified; no files are tracked."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "not_assessed",
+          "blockers": [
+            "Outcome and patient mapping have not been reconciled.",
+            "Infusion-product single-cell data are not a substitute for pretreatment plasma cfRNA."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Metadata and source audit only until per-sample patient aliases, outcome labels, access rights and cross-study overlap are verified. This is not plasma cfRNA and cannot directly validate GSE325315."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "CIBMTR-927-CD19-CRS-ICANS-2026",
@@ -1743,7 +2354,37 @@
         "https://pubmed.ncbi.nlm.nih.gov/42537846/",
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC13692771/"
       ],
-      "data_availability_statement": "The publication explicitly states that access to individual patient-level data is not available for this study."
+      "data_availability_statement": "The publication explicitly states that access to individual patient-level data is not available for this study.",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://pubmed.ncbi.nlm.nih.gov/42537846/"
+          ]
+        },
+        "download": {
+          "status": "aggregate_only_no_patient_level_data",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Published multicenter registry evidence is available at aggregate level; individual patient-level data are reported unavailable."
+        },
+        "processing": {
+          "status": "not_applicable_patient_level",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "not_applicable_for_patient_level_model",
+          "blockers": [
+            "No patient-level source file is available for CellForge intake or external validation."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Aggregate published reference only (927 patients across 87 US centers; ASTCT-graded CRS/ICANS incidence and management). The article's data availability statement says individual patient-level data are not available; do not treat this publication as a requestable patient-level dataset or use its aggregates for row-level model training/validation."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "BCMA-ICAHT-245-2026",
@@ -1793,7 +2434,37 @@
       "references": [
         "https://pubmed.ncbi.nlm.nih.gov/43052243/",
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC13781861/"
-      ]
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://pubmed.ncbi.nlm.nih.gov/43052243/"
+          ]
+        },
+        "download": {
+          "status": "access_required_not_acquired",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Published multi-institutional cohort; individual-level values are protected and require approved data access."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "not_assessed",
+          "blockers": [
+            "No de-identified patient-level file or permission has been received."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "High-priority ICAHT external clinical cohort candidate. No patient-level dataset is publicly downloadable; request de-identified data from the corresponding author and obtain IRB/DUA/institutional approvals before transfer or analysis. It is not a CRS or ICANS dataset."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "ImmunoCAR-Atlas-43-Studies-2026",
@@ -1823,7 +2494,7 @@
       "population": "43 public CAR-T studies across DLBCL, multiple myeloma, ALL and other B-cell malignancies; integrated portal reports approximately 5.7 million cells.",
       "role": "multi_study_single_cell_response_signature_discovery_and_transfer",
       "data_in_repository": false,
-      "metadata_in_repository": true,
+      "metadata_in_repository": false,
       "metadata_sample_mapping_review": "PORTAL_METADATA_ONLY_DOWNLOAD_PENDING",
       "status": "interactive_portal_available; bulk_h5ad_download_banner_pending",
       "permitted_use": "The live Atlas portal and Help documentation support interactive study browsing, filtering, online analysis and export of selected tables/signature scores. The dedicated .h5ad download page lists 43 individual and 16 integrated files (59 total) with sizes/MD5 labels but still displays 'Downloads will be available soon'. No .h5ad binary download or checksum verification has been completed by CellForge; use interactive exploration for discovery only.",
@@ -1838,7 +2509,41 @@
         "https://car-t-atlas.igib.res.in/",
         "https://car-t-atlas.igib.res.in/help",
         "https://car-t-atlas.igib.res.in/download"
-      ]
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://car-t-atlas.igib.res.in/"
+          ]
+        },
+        "download": {
+          "status": "portal_only_bulk_download_pending",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [
+            "data/real/README.md"
+          ],
+          "note": "Public-facing interactive single-cell discovery portal is catalogued; no bulk h5ad or archived metadata file is tracked in this repository snapshot."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "mechanistic_discovery_only",
+          "blockers": [
+            "The portal's bulk-download page was previously recorded as pending; re-check current access and license before attempting ingestion.",
+            "Multi-study cellular single-cell data are not pretreatment plasma cfRNA and cannot directly satisfy the cfRNA external-validation gate."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "The live Atlas portal and Help documentation support interactive study browsing, filtering, online analysis and export of selected tables/signature scores. The dedicated .h5ad download page lists 43 individual and 16 integrated files (59 total) with sizes/MD5 labels but still displays 'Downloads will be available soon'. No .h5ad binary download or checksum verification has been completed by CellForge; use interactive exploration for discovery only."
+        }
+      },
+      "clinical_use_allowed": false,
+      "expression_data_in_repository": false
     },
     {
       "accession": "GSE307358",
@@ -1878,7 +2583,38 @@
       "references": [
         "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
         "https://www.jci.org/articles/view/207142"
-      ]
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE307358",
+            "https://www.jci.org/articles/view/207142"
+          ]
+        },
+        "download": {
+          "status": "not_downloaded_public_source",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Linked mechanistic PBMC RNA-seq series from the same JCI207142 publication; no files are tracked."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "mechanistic_only",
+          "blockers": [
+            "Four samples from two patients are mechanistic context, not an independent clinical cohort."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Exploratory biological context only. This series comes from the same JCI207142 article as the 41-observation plasma WRS supporting-values cohort; it is not an independent clinical cohort, not plasma cfRNA, and cannot validate a response/toxicity predictor."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "DEBOER_NETHERLANDS_245_CD19_ICAHT_2025",
@@ -1904,7 +2640,38 @@
       ],
       "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12848356/",
       "doi": "10.1182/bloodadvances.2025016689",
-      "geo_url": "https://pubmed.ncbi.nlm.nih.gov/40668622/"
+      "geo_url": "https://pubmed.ncbi.nlm.nih.gov/40668622/",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://pubmed.ncbi.nlm.nih.gov/40668622/",
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC12848356/"
+          ]
+        },
+        "download": {
+          "status": "access_required_not_acquired",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "245-patient seven-center clinical cohort identified as an external CD19-LBCL hematotoxicity candidate."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "not_assessed",
+          "blockers": [
+            "Row-level access and daily platelet time series have not been verified or received."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Candidate for a separate CD19/LBCL clinical hematotoxicity research-validation track only after lawful access, source reconciliation and locked endpoint review. Not a current CellForge validation cohort."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "CELL_THERAPY_CONSORTIUM_LATE_CYTOPENIA_444_2026",
@@ -1932,7 +2699,37 @@
       ],
       "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13584100/",
       "publication_doi": "10.1182/bloodadvances.2026019953",
-      "data_access": "Individual-level data access terms were not established from the publication review; request through the Cell Therapy Consortium via an authorized PI and institutional approvals."
+      "data_access": "Individual-level data access terms were not established from the publication review; request through the Cell Therapy Consortium via an authorized PI and institutional approvals.",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13584100/"
+          ]
+        },
+        "download": {
+          "status": "publication_only_not_acquired",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Published 444-patient/eight-center cohort; no patient-level files are tracked."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "blocked_for_t_icaht",
+          "blockers": [
+            "The source reports insufficient granular platelet data for thrombocytopenic ICAHT/T-ICAHT; do not treat as a T-ICAHT validation set."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Candidate for a separate late neutropenia/overall cytopenia research track only after approved patient-level access. Not a T-ICAHT validation cohort: the article explicitly states granular platelet counts were insufficient to assess thrombocytopenic ICAHT."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "IRAJIZAD_PREINFUSION_PROTEOMICS_CRS_ICANS_98_2026",
@@ -1964,7 +2761,37 @@
       ],
       "publication_url": "https://www.medrxiv.org/content/10.64898/2026.03.29.26349664v2.full",
       "publication_doi": "10.64898/2026.03.29.26349664",
-      "data_access": "Preprint states raw proteomics data are available from the corresponding author on reasonable request and planned for PRIDE deposition at publication. CellForge has not obtained the files."
+      "data_access": "Preprint states raw proteomics data are available from the corresponding author on reasonable request and planned for PRIDE deposition at publication. CellForge has not obtained the files.",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.medrxiv.org/content/10.64898/2026.03.29.26349664v2.full"
+          ]
+        },
+        "download": {
+          "status": "access_required_not_acquired",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Two-center 98-patient preprint cohort; patient-level proteomic data are described as available on reasonable request."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "not_assessed",
+          "blockers": [
+            "Raw patient-level mass-spectrometry data have not been received; publication-level metrics are not CellForge validation."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Separate proteomics-methodology and toxicity-transfer candidate only after author-approved access, assay/matrix harmonization and independent replication. This preprint is not CellForge evidence and is not a cfRNA or ICAHT validation cohort."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "REJESKI_T_ICAHT_744_AND_599_2025",
@@ -2019,7 +2846,38 @@
       ],
       "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12783514/",
       "publication_doi": "10.1182/blood.2025028833",
-      "source_code_url": "https://github.com/Shouval-Lab/T-ICAHT-Grading"
+      "source_code_url": "https://github.com/Shouval-Lab/T-ICAHT-Grading",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC12783514/"
+          ]
+        },
+        "download": {
+          "status": "access_required_not_acquired",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Priority T-ICAHT source: 744-patient four-center development cohort and three external cohorts totalling 599 patients."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "not_assessed",
+          "blockers": [
+            "Supporting data require a reasonable request, ethics review and institutional approval; no request has been sent and no patient-level file received.",
+            "The article/R-code rule differences must be adjudicated before any scoring."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Priority candidate for source-code concordance and external T-ICAHT validation only after author-approved, de-identified patient-level data access and ethics/institutional approvals. Keep the 744-patient development cohort separate from the three independent external cohorts (n=599). No CellForge validation result is claimed."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "CHU_RENNES_ICAHT_169_2026",
@@ -2045,7 +2903,37 @@
         "CRS and ICANS were ASTCT graded; obtain time origin, grading records, product, disease, infection, transfusion and progression/death censoring data.",
         "Single center and request-only; no individual-level data or approvals are held by CellForge."
       ],
-      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13570221/"
+      "publication_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13570221/",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13570221/"
+          ]
+        },
+        "download": {
+          "status": "access_required_not_acquired",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "169-patient longitudinal ICAHT cohort; author/institutional request is required."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "not_assessed",
+          "blockers": [
+            "Availability of granular platelet values and exact infusion-relative timing is unconfirmed."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Candidate for an independent single-center longitudinal ICAHT/CRS/ICANS research track. Not yet a T-ICAHT validation cohort because platelet-series availability is unconfirmed and the publication's grading focuses on ANC."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "RADE_BCMA_SINGLE_CELL_ATLAS_61_2026",
@@ -2132,7 +3020,38 @@
         "Table_multiplexing_info.xlsx",
         "featurer_reference_ADT_10x.tar"
       ],
-      "metadata_sample_mapping_review": "PENDING"
+      "metadata_sample_mapping_review": "PENDING",
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://pubmed.ncbi.nlm.nih.gov/41349540/"
+          ]
+        },
+        "download": {
+          "status": "public_download_not_started",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Open Zenodo BCMA single-cell package is catalogued but no source package or processed matrix is tracked in this branch."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "mechanistic_only",
+          "blockers": [
+            "The linked package and related GEO subset must be deduplicated at patient level before cohort counts are combined.",
+            "BCMA single-cell data are a separate modality/disease context, not pretreatment plasma cfRNA."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Separate mechanistic and longitudinal single-cell BCMA response/toxicity research only after download, integrity/QC review and sample-to-patient/timepoint reconciliation. This is not pretreatment plasma cfRNA and cannot directly validate the GSE325315 LBCL cfRNA classifier."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "MAURA_BCMA_IDENTITY_ESCAPE_102_2026",
@@ -2171,7 +3090,37 @@
         "EGAS50000000546",
         "phs004878",
         "pcm_msk_2026"
-      ]
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.nature.com/articles/s41588-026-02869-4"
+          ]
+        },
+        "download": {
+          "status": "access_required_not_acquired",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Controlled-access BCMA resistance multi-omics candidate."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "not_assessed",
+          "blockers": [
+            "WGS/WES and scRNA-seq access has not been granted; overlapping treatment groups must be de-duplicated."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Mechanistic research on BCMA resistance and plasma-cell identity only after qualified institutional approvals and access. This is multiple-myeloma bone-marrow tumor genomics/scRNA-seq, not LBCL plasma cfRNA and not direct validation of CellForge's cfRNA model."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "HOSOYA_BCMA_CTDNA_CAR_CFDNA_64_2025",
@@ -2201,7 +3150,37 @@
         "Processed source data/genotyping tables are available through the publication and Figshare, but raw genomic data are restricted due to patient confidentiality and consent.",
         "The cohort is single-center and small; it is an orthogonal DNA liquid-biopsy candidate, not an external validation cohort for GSE325315 cfRNA or CD19 CAR-T LBCL.",
         "A patient-level timepoint manifest, sample-to-patient mapping, CAR product and event/censoring definitions are required before any reanalysis."
-      ]
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.nature.com/articles/s41467-025-56486-6"
+          ]
+        },
+        "download": {
+          "status": "public_processed_data_not_downloaded",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Public processed source data are identified; raw genomic data are protected; no files are tracked in this branch."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "orthogonal_dna_only",
+          "blockers": [
+            "ctDNA/CAR-cfDNA is DNA, not RNA; do not merge with plasma cfRNA expression matrices."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Separate cfDNA/ctDNA and CAR-cfDNA longitudinal mechanistic research only after source-data review and patient/timepoint mapping. The assay is DNA, not cfRNA; disease is myeloma, not LBCL; most endpoints are post-infusion monitoring, not pretreatment cfRNA prediction."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "ATANACKOVIC_BCMA_CAR_T_BIOMONITORING_39_2025",
@@ -2237,7 +3216,37 @@
       ],
       "related_accessions": [
         "PRJNA1261997"
-      ]
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC12229333/"
+          ]
+        },
+        "download": {
+          "status": "linked_geo_subset_not_downloaded",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Linked GEO/SRA subset identified; full clinical/molecular data remain request-only; no files are tracked."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_clinical_data_request_pending",
+          "blockers": [
+            "Only selected public sample records are linked; full patient-level clinical data are not acquired."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Mechanistic research on BCMA product-specific CAR-T expansion, T-cell states and post-treatment toxicity only after sample-level reconciliation. GEO has five selected sample records, not full transcriptomic coverage of all 39 patients. Not pretreatment plasma cfRNA and not direct GSE325315 validation."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "GSE290061",
@@ -2263,7 +3272,37 @@
       ],
       "related_accessions": [
         "PRJNA1226131"
-      ]
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290061"
+          ]
+        },
+        "download": {
+          "status": "not_downloaded_public_source",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Three-patient/22-record single-cell multi-omics source identified; no files are tracked."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "mechanistic_only",
+          "blockers": [
+            "Small-n mechanistic dataset only; do not use as a predictive validation cohort."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Exploratory mechanistic single-cell/TCR analysis only. Three biological patients are far too few for independent model validation; GEO sample records and cells must not be treated as independent patients. This is not plasma cfRNA and cannot be used as a direct external validation cohort for GSE325315."
+        }
+      },
+      "clinical_use_allowed": false
     },
     {
       "accession": "EGA_CD19_CAR_T_INFUSION_PRODUCT_59_LBCL",
@@ -2313,11 +3352,205 @@
           "dac": "EGAC00001001685",
           "role": "related_dataset_overlap_unresolved"
         }
-      ]
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": []
+        },
+        "download": {
+          "status": "access_required_not_acquired",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Controlled-access EGA infusion-product single-cell dataset identified."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "not_assessed",
+          "blockers": [
+            "DAC access has not been obtained; sample-record counts must not be interpreted as unique patients."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Product-mechanism and infusion-cell composition research after EGA approval and sample mapping. It is not a pretreatment plasma assay, not patient tumour expression, and not a direct cfRNA response validation cohort. This is not plasma cfRNA."
+        }
+      },
+      "clinical_use_allowed": false
+    },
+    {
+      "accession": "GSE153670",
+      "source_type": "Public GEO bulk RNA-seq series; pre-treatment bone marrow samples from ENSIGN/ELIANA CART19 cohorts",
+      "assay": "Pre-infusion bone-marrow bulk RNA-seq; submitter-provided normalized read-count matrix",
+      "data_in_repository": false,
+      "geo_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153670",
+      "bio_project_url": "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA643584",
+      "population": "27 relapsed/refractory B-ALL patients receiving CD19 CAR-T; samples collected before infusion",
+      "cohort_design": {
+        "total_samples": 27,
+        "complete_response": 19,
+        "no_response": 8,
+        "treatment_setting": "ENSIGN and ELIANA clinical trials",
+        "sample_type": "pre-treatment bone marrow",
+        "raw_reads_available": false,
+        "normalized_expression_matrix_available": true,
+        "sample_ids": [
+          "GSM4649064",
+          "GSM4649065",
+          "GSM4649066",
+          "GSM4649067",
+          "GSM4649068",
+          "GSM4649069",
+          "GSM4649070",
+          "GSM4649071",
+          "GSM4649072",
+          "GSM4649073",
+          "GSM4649074",
+          "GSM4649075",
+          "GSM4649076",
+          "GSM4649077",
+          "GSM4649078",
+          "GSM4649079",
+          "GSM4649080",
+          "GSM4649081",
+          "GSM4649082",
+          "GSM4649083",
+          "GSM4649084",
+          "GSM4649085",
+          "GSM4649086",
+          "GSM4649087",
+          "GSM4649088",
+          "GSM4649089",
+          "GSM4649090"
+        ],
+        "label_counts_source": "GEO sample titles: 19 CR and 8 NR among 27 GSM samples"
+      },
+      "endpoint": "Complete response (CR) versus no response (NR) as submitted in GEO sample names",
+      "timepoint": "Pre-infusion bone marrow",
+      "role": "independent_tumor_transcriptome_response_validation_candidate",
+      "status": "public_processed_matrix_identified_download_and_gene_sample_audit_pending",
+      "permitted_use": "Exploratory external validation of a separately specified pre-treatment tumor transcriptome response baseline. Not direct validation of CellForge v2 because the product model's engineered HLA/antigen feature schema does not match normalized bulk RNA-seq counts; no clinical-use or treatment decision claim.",
+      "quality_gates": [
+        "GEO reports 27 samples, pre-infusion bone-marrow bulk RNA-seq, and CR/NR labels; raw sequencing reads are not publicly supplied by the submitter because of privacy constraints.",
+        "A normalized read-count matrix is available; confirm its exact sheet structure, gene identifiers, normalization and sample ordering before analysis.",
+        "The 27 records are from a B-ALL population receiving CD19 CAR-T and are not directly poolable with DLBCL PBMC or tumor-biopsy cohorts.",
+        "Inspect repeated patient identifiers, trial/site differences, prior therapy, missing clinical covariates, and label definitions before modeling.",
+        "Use patient-level nested validation or leave-one-patient-out evaluation; with n=27, confidence intervals will be wide and the result must remain exploratory.",
+        "No explicit permission to redistribute source data into this product repository has been established; download at runtime and retain source URL and SHA-256 only.",
+        "A 2026 independent paper reports external AUC 0.592 (95% CI 0.356-0.828) on GSE153670 using a separate seven-gene transcriptomic score; treat this as contextual benchmark only, not a result of this product."
+      ],
+      "publication_doi": "10.1038/s41598-022-06830-3",
+      "independent_published_benchmark": {
+        "publication": "Wang et al., Cancer Medicine 2026;15(10):e72395",
+        "doi": "10.1002/cam4.72395",
+        "discovery_cohort_patients": 15,
+        "discovery_response_groups": {
+          "good": 8,
+          "poor": 7
+        },
+        "external_cohort": "GSE153670",
+        "reported_external_auc": 0.592,
+        "reported_external_auc_95pct_ci": [
+          0.356,
+          0.828
+        ],
+        "interpretation": "Published benchmark for a separate seven-gene transcriptomic score; not CellForge v2 validation."
+      },
+      "lifecycle": {
+        "identification": {
+          "status": "identified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE153670",
+            "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA643584"
+          ]
+        },
+        "download": {
+          "status": "not_downloaded_public_source",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Public 27-sample pre-infusion B-ALL bone-marrow bulk RNA-seq candidate; normalized matrix identified but not staged."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "partial_disease_and_assay_shift",
+          "blockers": [
+            "B-ALL bone marrow bulk RNA-seq is not directly poolable with DLBCL PBMC or tumor-biopsy cohorts.",
+            "Its feature schema does not match CellForge v2 engineered HLA/antigen inputs.",
+            "With n=27, any analysis must remain exploratory and patient-level."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Exploratory external validation of a separately specified pre-treatment tumor transcriptome response baseline. Not direct validation of CellForge v2 because the product model's engineered HLA/antigen feature schema does not match normalized bulk RNA-seq counts; no clinical-use or treatment decision claim."
+        }
+      },
+      "clinical_use_allowed": false
+    },
+    {
+      "accession": "ZENODO-22903018",
+      "source_type": "User-supplied Zenodo record described as the Open CAR-T single-cell atlas; record metadata has not yet been independently inspected",
+      "source_url": "https://zenodo.org/records/22903018",
+      "assay": "Single-cell atlas; exact assay modalities, sample composition and files pending source-metadata verification",
+      "population": "Not established from the repository evidence currently reviewed",
+      "role": "open_car_t_single_cell_discovery_candidate",
+      "status": "user_supplied_source_link_metadata_verification_pending",
+      "data_in_repository": false,
+      "metadata_in_repository": false,
+      "expression_data_in_repository": false,
+      "permitted_use": "Discovery and metadata screening only after verifying the Zenodo record title, authors, license, dataset contents, donor/sample counts, modalities, timepoints and patient-level outcome availability. Do not treat as a response or toxicity validation cohort before those gates pass.",
+      "quality_gates": [
+        "The record URL was supplied in the project conversation; the record metadata and downloadable objects have not been independently inspected in this task.",
+        "Do not infer that the package is distinct from Rade BCMA single-cell atlas assets or ImmunoCAR Atlas resources until DOI, authorship, sample identifiers and source links are compared.",
+        "Do not download or retain patient-level data until license, access terms, file size, PHI risk and permitted research use are reviewed.",
+        "Do not treat single-cell measurements as pretreatment plasma cfRNA or as direct validation of CellForge v2."
+      ],
+      "lifecycle": {
+        "identification": {
+          "status": "user_supplied_source_unverified",
+          "reviewed_on": "2026-12-18",
+          "source_references": [
+            "https://zenodo.org/records/22903018"
+          ]
+        },
+        "download": {
+          "status": "user_supplied_link_unverified",
+          "repository_file_count": 0,
+          "repository_files": [],
+          "supporting_documents": [],
+          "note": "Zenodo record URL was supplied in the conversation as the Open CAR-T single-cell atlas; metadata has not yet been independently inspected."
+        },
+        "processing": {
+          "status": "not_started",
+          "evidence_files": [],
+          "note": "Processing status is limited to the exact artifacts described here; a downloaded matrix is not assumed to be analytically harmonised."
+        },
+        "quality": {
+          "status": "not_assessed",
+          "blockers": [
+            "Verify record title, version, authors, license, file list, modality, donor/sample counts, timepoints and patient outcomes before download.",
+            "Check whether the package overlaps with ImmunoCAR Atlas or Rade BCMA resources before counting it as a distinct cohort."
+          ],
+          "clinical_use_allowed": false,
+          "permitted_use_boundary": "Discovery and metadata screening only after verifying the Zenodo record title, authors, license, dataset contents, donor/sample counts, modalities, timepoints and patient-level outcome availability. Do not treat as a response or toxicity validation cohort before those gates pass."
+        }
+      },
+      "clinical_use_allowed": false
     }
   ],
   "policy": "Registry of public or discoverable research cohorts. Inclusion here is not approval for model training. Dataset-specific endpoint, sample, license, privacy, and provenance gates must pass first.",
   "product": "CellForge",
   "reviewed_on": "2026-12-17",
-  "schema_version": 1
+  "schema_version": 2,
+  "lifecycle_reviewed_on": "2026-12-18",
+  "lifecycle_policy": "Four-stage tracking is evidence-based and branch-specific. A file is counted as present only when its path exists in the Git tree of data/real-cohort-ingestion at the reviewed commit. CI artifacts, portal metadata and user-supplied links are kept distinct from files persisted in Git. All datasets remain research-only; no clinical use is permitted.",
+  "reviewed_git_commit": "497a75224e4b33ba3b910e411a55c66ee3e8e954",
+  "reviewed_branch": "data/real-cohort-ingestion"
 }
