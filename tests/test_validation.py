@@ -4,7 +4,7 @@ import numpy as np
 
 from barekat_cell_therapy.validation.criteria import MODEL_CRITERIA, SYSTEM_CRITERIA
 from barekat_cell_therapy.validation.model_validation import _ece
-from barekat_cell_therapy.validation.runner import evaluate
+from barekat_cell_therapy.validation.runner import evaluate, runtime_versions
 
 
 def test_ece_perfect_and_worst():
@@ -36,3 +36,10 @@ def test_evaluate_flags_a_failing_system():
     assert evaluate(model, system)["all_passed"]
     system["rbac_pass_fraction"] = 0.9
     assert not evaluate(model, system)["all_passed"]
+
+
+def test_runtime_versions_records_reproducibility_fingerprint():
+    runtime = runtime_versions()
+    assert runtime["python"]
+    for package in ("numpy", "pandas", "scipy", "scikit-learn", "joblib"):
+        assert runtime[package] != "not-installed"
