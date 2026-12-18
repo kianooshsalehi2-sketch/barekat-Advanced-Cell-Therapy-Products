@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """Build a SHA-pinned release evidence index from actual GitHub Actions artifacts."""
 from __future__ import annotations
-import hashlib, io, json, os, sys, time, urllib.request, zipfile
+import hashlib
+import io
+import json
+import os
+import sys
+import time
+import urllib.request
+import zipfile
 from pathlib import Path
 
 API = "https://api.github.com"
@@ -167,7 +174,7 @@ def main():
     (OUT / "model-checksum.txt").write_text(f"{model_sha}  {Path(model_name).name}\n", encoding="utf-8")
     lines = [
         "# Consolidated Release Evidence Index", "",
-        f"Repository: {REPO}", f"Branch: security/stage-9-hardening",
+        f"Repository: {REPO}", "Branch: security/stage-9-hardening",
         f"Commit SHA: {TARGET_SHA}", f"Generated UTC: {index['generated_at_utc']}", "",
         "## Four SHA-specific workflow runs", "",
         "| Workflow | Event | Run ID | Result |", "|---|---|---:|---|",
