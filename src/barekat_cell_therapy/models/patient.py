@@ -96,6 +96,8 @@ class BatchJob(Base):
     total_items: Mapped[int] = mapped_column(Integer, default=0)
     completed_items: Mapped[int] = mapped_column(Integer, default=0)
     results_json: Mapped[str | None] = mapped_column(EncryptedText("batch_jobs.results_json"), nullable=True)
+    patient_ids_json: Mapped[str | None] = mapped_column(EncryptedText("batch_jobs.patient_ids_json"), nullable=True)
+    owner_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
