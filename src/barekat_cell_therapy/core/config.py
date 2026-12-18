@@ -83,6 +83,7 @@ class Settings(BaseSettings):
     phi_encryption_keys_json: str = ""
     # Decryption-only keyring for legacy cfenc:v1 values during KMS migration.
     phi_encryption_legacy_keys_json: str = ""
+    phi_encryption_migration_complete: bool = False
     phi_kms_key_id: str = ""
     phi_kms_region: str = ""
     audit_log_enabled: bool = True
@@ -147,7 +148,14 @@ class Settings(BaseSettings):
                     raise ValueError(
                         "PHI_ENCRYPTION_KEYS_JSON must be empty when PHI_ENCRYPTION_PROVIDER=aws_kms"
                     )
-                if self.phi_encryption_legacy_keys_json.strip():
+                legacy_keyring_configured = bool(self.phi_encryption_legacy_keys_json.strip())
+                if legacy_keyring_configured == self.phi_encryption_migration_complete:
+                    raise ValueError(
+                        "Configure PHI_ENCRYPTION_LEGACY_KEYS_JSON while migration is incomplete, "
+                        "or set PHI_ENCRYPTION_MIGRATION_COMPLETE=true only after all legacy "
+                        "cfenc:v1 records have been rewrapped and verified."
+                    )
+                if legacy_keyring_configured:
                     try:
                         legacy_keys = json.loads(self.phi_encryption_legacy_keys_json)
                     except (TypeError, ValueError) as exc:
