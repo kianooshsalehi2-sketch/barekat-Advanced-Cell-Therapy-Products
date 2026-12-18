@@ -298,6 +298,79 @@ def test_staging_rejects_development_security_defaults():
     )
     assert valid.app_env == "staging"
 
+def test_disabled_registration_does_not_disclose_existing_emails(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "registration_enabled", False)
+    email = f"existing-{uuid.uuid4().hex[:12]}@test.invalid"
+    user_id = f"USR_{uuid.uuid4().hex[:10].upper()}"
+    with SessionLocal() as db:
+        db.add(
+            User(
+                user_id=user_id,
+                email=email,
+                full_name="Existing test account",
+                hashed_password=hash_password("Strong-Test-Password-123"),
+                role="viewer",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+    unknown_email = f"unknown-{uuid.uuid4().hex[:12]}@test.invalid"
+    payload = {"password": "Strong-Test-Password-123", "role": "admin"}
+    try:
+        known = api_client.post(f"{P}/auth/register", json={"email": email, **payload})
+        unknown = api_client.post(
+            f"{P}/auth/register", json={"email": unknown_email, **payload}
+        )
+        assert known.status_code == unknown.status_code == 403
+        assert known.json() == unknown.json()
+        assert known.json() == {"detail": "Public registration is disabled"}
+    finally:
+        with SessionLocal() as db:
+            db.query(User).filter(User.email.in_([email, unknown_email])).delete(
+                synchronize_session=False
+            )
+            db.commit()
+
+
+def test_explicit_development_registration_only_creates_viewers(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "development")
+    monkeypatch.setattr(settings, "registration_enabled", True)
+    seed_email = f"seed-{uuid.uuid4().hex[:12]}@test.invalid"
+    created_email = f"new-{uuid.uuid4().hex[:12]}@test.invalid"
+    with SessionLocal() as db:
+        db.add(
+            User(
+                user_id=f"USR_{uuid.uuid4().hex[:10].upper()}",
+                email=seed_email,
+                full_name="Seed account",
+                hashed_password=hash_password("Strong-Test-Password-123"),
+                role="admin",
+                is_active=True,
+            )
+        )
+        db.commit()
+    try:
+        response = api_client.post(
+            f"{P}/auth/register",
+            json={
+                "email": created_email,
+                "password": "Strong-Test-Password-123",
+                "role": "admin",
+            },
+        )
+        assert response.status_code == 201
+        assert response.json()["role"] == "viewer"
+    finally:
+        with SessionLocal() as db:
+            db.query(User).filter(User.email.in_([seed_email, created_email])).delete(
+                synchronize_session=False
+            )
+            db.commit()
+
+
 def test_staging_first_admin_requires_bootstrap_header(api_client, monkeypatch):
     settings = get_settings()
     monkeypatch.setattr(settings, "app_env", "staging")
