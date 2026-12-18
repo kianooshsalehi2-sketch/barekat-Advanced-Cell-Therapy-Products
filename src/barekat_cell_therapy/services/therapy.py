@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.storage import get_storage
 from barekat_cell_therapy.models.patient import CarDesign, Patient, ProductionProtocol, Simulation
+from barekat_cell_therapy.models.patient_access import PatientAccess
 from barekat_cell_therapy.pipeline.car_design import design_car
 from barekat_cell_therapy.pipeline.protocol import generate_protocol
 from barekat_cell_therapy.pipeline.simulation import simulate_therapy
@@ -83,7 +84,31 @@ def create_patient(
         profile_object_key=object_key,
     )
     db.add(patient)
-    db.commit()
+    if actor_id:
+        db.add(PatientAccess(
+            patient_id=payload.patient_id,
+            user_id=actor_id,
+            permission="manage",
+            granted_by=actor_id,
+        ))
+    write_audit(
+        db,
+        action="patient.create",
+        resource_type="patient",
+        resource_id=payload.patient_id,
+        actor_id=actor_id,
+        detail={"best_target": best},
+        commit=False,
+    )
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        try:
+            storage.delete_object(object_key)
+        except Exception as cleanup_exc:
+            logger.error("patient_profile_cleanup_failed", error_type=type(cleanup_exc).__name__)
+        raise
     db.refresh(patient)
     try:
         from barekat_cell_therapy.core.metrics import PATIENT_COUNTER
@@ -93,14 +118,6 @@ def create_patient(
         # Metrics are non-critical, but instrumentation failures must remain observable.
         logger.warning("patient_counter_update_failed", error_type=type(exc).__name__)
 
-    write_audit(
-        db,
-        action="patient.create",
-        resource_type="patient",
-        resource_id=payload.patient_id,
-        actor_id=actor_id,
-        detail={"best_target": best},
-    )
     return patient_to_response(patient)
 
 
@@ -121,7 +138,12 @@ def patient_to_response(patient: Patient) -> PatientResponse:
 
 
 def create_car_design(
-    db: Session, payload: CarDesignRequest, actor_id: str | None = None
+    db: Session,
+    payload: CarDesignRequest,
+    actor_id: str | None = None,
+    *,
+    commit: bool = True,
+    storage_keys: list[str] | None = None,
 ) -> CarDesignResponse:
     patient = get_patient(db, payload.patient_id)
     if patient is None:
@@ -141,6 +163,8 @@ def create_car_design(
     storage = get_storage()
     object_key = storage.car_design_key(design["design_id"])
     storage.upload_json(design, object_key)
+    if storage_keys is not None:
+        storage_keys.append(object_key)
 
     row = CarDesign(
         design_id=design["design_id"],
@@ -153,8 +177,6 @@ def create_car_design(
         design_object_key=object_key,
     )
     db.add(row)
-    db.commit()
-    db.refresh(row)
     write_audit(
         db,
         "design.create",
@@ -162,7 +184,13 @@ def create_car_design(
         row.design_id,
         actor_id=actor_id,
         detail={"patient_id": row.patient_id, "target": row.target_antigen},
+        commit=False,
     )
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+    db.refresh(row)
     return design_to_response(row, design)
 
 
@@ -186,7 +214,12 @@ def design_to_response(row: CarDesign, design: dict | None = None) -> CarDesignR
 
 
 def run_simulation(
-    db: Session, payload: SimulationRequest, actor_id: str | None = None
+    db: Session,
+    payload: SimulationRequest,
+    actor_id: str | None = None,
+    *,
+    commit: bool = True,
+    storage_keys: list[str] | None = None,
 ) -> SimulationResponse:
     patient = get_patient(db, payload.patient_id)
     if patient is None:
@@ -214,6 +247,8 @@ def run_simulation(
     storage = get_storage()
     object_key = storage.simulation_key(result["simulation_id"])
     storage.upload_json(result, object_key)
+    if storage_keys is not None:
+        storage_keys.append(object_key)
 
     row = Simulation(
         simulation_id=result["simulation_id"],
@@ -238,16 +273,6 @@ def run_simulation(
         completed_at=datetime.now(timezone.utc),
     )
     db.add(row)
-    db.commit()
-    db.refresh(row)
-    try:
-        from barekat_cell_therapy.core.metrics import SIMULATION_COUNTER
-
-        outcome = "responder" if result.get("predicted_response") else "non_responder"
-        SIMULATION_COUNTER.labels(outcome=outcome).inc()
-    except Exception as exc:
-        # Keep the clinical research workflow available while exposing telemetry failures.
-        logger.warning("simulation_counter_update_failed", error_type=type(exc).__name__)
     write_audit(
         db,
         "simulation.run",
@@ -260,7 +285,21 @@ def run_simulation(
             "inference_source": result.get("inference_source"),
             "model_version": result["explanation"].get("model_version"),
         },
+        commit=False,
     )
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+    db.refresh(row)
+    if commit:
+        try:
+            from barekat_cell_therapy.core.metrics import SIMULATION_COUNTER
+
+            outcome = "responder" if result.get("predicted_response") else "non_responder"
+            SIMULATION_COUNTER.labels(outcome=outcome).inc()
+        except Exception as exc:
+            logger.warning("simulation_counter_update_failed", error_type=type(exc).__name__)
     return simulation_to_response(row, result)
 
 
@@ -351,7 +390,12 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
 
 
 def create_protocol(
-    db: Session, payload: ProtocolRequest, actor_id: str | None = None
+    db: Session,
+    payload: ProtocolRequest,
+    actor_id: str | None = None,
+    *,
+    commit: bool = True,
+    storage_keys: list[str] | None = None,
 ) -> ProtocolResponse:
     design_row = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id).first()
     if design_row is None:
@@ -373,6 +417,8 @@ def create_protocol(
     storage = get_storage()
     object_key = storage.protocol_key(payload.patient_id, payload.design_id)
     storage.upload_json(protocol, object_key)
+    if storage_keys is not None:
+        storage_keys.append(object_key)
 
     row = ProductionProtocol(
         protocol_id=protocol["protocol_id"],
@@ -385,8 +431,6 @@ def create_protocol(
         protocol_object_key=object_key,
     )
     db.add(row)
-    db.commit()
-    db.refresh(row)
     write_audit(
         db,
         "protocol.create",
@@ -394,7 +438,13 @@ def create_protocol(
         row.protocol_id,
         actor_id=actor_id,
         detail={"patient_id": row.patient_id, "design_id": row.design_id},
+        commit=False,
     )
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+    db.refresh(row)
     return ProtocolResponse(
         protocol_id=row.protocol_id,
         patient_id=row.patient_id,
@@ -410,36 +460,69 @@ def create_protocol(
 def create_therapy_plan(
     db: Session, payload: TherapyPlanRequest, actor_id: str | None = None
 ) -> TherapyPlanResponse:
-    design = create_car_design(
-        db,
-        CarDesignRequest(
+    """Create design, simulation, protocol and audit records in one SQL transaction.
+
+    Object-storage writes are compensated with deletes if a later stage or SQL commit fails.
+    """
+    storage_keys: list[str] = []
+    try:
+        design = create_car_design(
+            db,
+            CarDesignRequest(
+                patient_id=payload.patient_id,
+                target_antigen=payload.target_antigen,
+                car_version=payload.car_version,
+            ),
+            actor_id=actor_id,
+            commit=False,
+            storage_keys=storage_keys,
+        )
+        simulation = run_simulation(
+            db,
+            SimulationRequest(
+                patient_id=payload.patient_id,
+                design_id=design.design_id,
+                dose_cells=payload.dose_cells,
+            ),
+            actor_id=actor_id,
+            commit=False,
+            storage_keys=storage_keys,
+        )
+        protocol = create_protocol(
+            db,
+            ProtocolRequest(
+                patient_id=payload.patient_id,
+                design_id=design.design_id,
+                target_cell_dose=payload.dose_cells,
+            ),
+            actor_id=actor_id,
+            commit=False,
+            storage_keys=storage_keys,
+        )
+        db.commit()
+        try:
+            from barekat_cell_therapy.core.metrics import SIMULATION_COUNTER
+
+            outcome = "responder" if simulation.predicted_response else "non_responder"
+            SIMULATION_COUNTER.labels(outcome=outcome).inc()
+        except Exception as exc:
+            logger.warning("simulation_counter_update_failed", error_type=type(exc).__name__)
+        return TherapyPlanResponse(
             patient_id=payload.patient_id,
-            target_antigen=payload.target_antigen,
-            car_version=payload.car_version,
-        ),
-        actor_id=actor_id,
-    )
-    simulation = run_simulation(
-        db,
-        SimulationRequest(
-            patient_id=payload.patient_id,
-            design_id=design.design_id,
-            dose_cells=payload.dose_cells,
-        ),
-        actor_id=actor_id,
-    )
-    protocol = create_protocol(
-        db,
-        ProtocolRequest(
-            patient_id=payload.patient_id,
-            design_id=design.design_id,
-            target_cell_dose=payload.dose_cells,
-        ),
-        actor_id=actor_id,
-    )
-    return TherapyPlanResponse(
-        patient_id=payload.patient_id,
-        design=design,
-        simulation=simulation,
-        protocol=protocol,
-    )
+            design=design,
+            simulation=simulation,
+            protocol=protocol,
+        )
+    except Exception:
+        db.rollback()
+        storage = get_storage()
+        for key in reversed(storage_keys):
+            try:
+                storage.delete_object(key)
+            except Exception as cleanup_exc:
+                logger.error(
+                    "therapy_plan_object_cleanup_failed",
+                    object_namespace=key.split("/", 1)[0],
+                    error_type=type(cleanup_exc).__name__,
+                )
+        raise

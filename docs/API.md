@@ -75,3 +75,10 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 - JWTs include a `ver` claim. Each authenticated request resolves the database user and checks that the token version equals the current account version. Tokens from before logout are rejected with HTTP 401.
 - Revocation is account-wide: logging out invalidates all access tokens issued earlier for that account, not only the current browser tab. The browser console also clears its in-memory token.
 - Apply Alembic migration `004_auth_token_version` before deploying this change. Tokens issued before the migration are treated as version 0 for compatibility.
+
+
+## Patient pseudonymous identifier
+
+Every new patient request must use a pseudonymous reference with the exact form `CFP_<32 lowercase hexadecimal characters>`. Generate 16 random bytes with a cryptographically secure random number generator (CSPRNG); do not use names, phone numbers, medical-record numbers, dates of birth or other identifying values. The researcher dashboard uses the browser Web Crypto API. API clients must generate the same format using a CSPRNG.
+
+The reference is pseudonymous, not anonymous. Keep any re-identification mapping outside CellForge under separate access controls. Audit resource identifiers for patient resources are stored as domain-separated HMAC-SHA-256 pseudonyms keyed by the high-entropy application secret.

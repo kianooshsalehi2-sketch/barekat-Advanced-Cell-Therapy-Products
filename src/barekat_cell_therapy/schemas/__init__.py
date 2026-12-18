@@ -1,9 +1,13 @@
 """Pydantic schemas for the API."""
 
 from datetime import datetime
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+PSEUDONYMOUS_PATIENT_ID_PATTERN = r"^CFP_[0-9a-f]{32}$"
 
 
 class APIInputModel(BaseModel):
@@ -34,7 +38,7 @@ class HlaAllele(APIInputModel):
 
 
 class PatientCreate(APIInputModel):
-    patient_id: str = Field(..., min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+    patient_id: str = Field(..., min_length=1, max_length=64, pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN)
     hla_profile: list[HlaAllele] = Field(default_factory=list, max_length=2)
     antigen_expression: list[AntigenExpression] = Field(default_factory=list, max_length=8)
 
@@ -60,7 +64,7 @@ class PatientResponse(BaseModel):
 
 
 class CarDesignRequest(APIInputModel):
-    patient_id: str = Field(..., min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+    patient_id: str = Field(..., min_length=1, max_length=64, pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN)
     target_antigen: Literal["HER2", "EGFR", "PD-L1", "CD19", "CD20", "BCMA", "MUC1", "CEA"] | None = None
     car_version: Literal["CARv1", "CARv2", "CARv3"] | None = None
     costimulatory_domains: list[Literal["CD28", "4-1BB"]] = Field(
@@ -106,7 +110,7 @@ class ModelExplanation(BaseModel):
 
 
 class SimulationRequest(APIInputModel):
-    patient_id: str = Field(..., min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+    patient_id: str = Field(..., min_length=1, max_length=64, pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN)
     design_id: str = Field(..., min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
     dose_cells: float = Field(default=1e8, gt=0, le=1e12)
     horizon_days: int | None = Field(default=None, ge=1, le=90)
@@ -142,7 +146,7 @@ class SimulationResponse(BaseModel):
 
 
 class ProtocolRequest(APIInputModel):
-    patient_id: str = Field(..., min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+    patient_id: str = Field(..., min_length=1, max_length=64, pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN)
     design_id: str = Field(..., min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
     vector_type: Literal["lentiviral", "retroviral", "transposon"] = "lentiviral"
     target_cell_dose: float = Field(default=1e8, gt=0, le=1e12)
@@ -167,7 +171,7 @@ class ProtocolResponse(BaseModel):
 class TherapyPlanRequest(APIInputModel):
     """End-to-end: design CAR + simulate + produce protocol."""
 
-    patient_id: str = Field(..., min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+    patient_id: str = Field(..., min_length=1, max_length=64, pattern=PSEUDONYMOUS_PATIENT_ID_PATTERN)
     target_antigen: Literal["HER2", "EGFR", "PD-L1", "CD19", "CD20", "BCMA", "MUC1", "CEA"] | None = None
     car_version: Literal["CARv1", "CARv2", "CARv3"] | None = None
     dose_cells: float = Field(default=1e8, gt=0, le=1e12)
@@ -193,10 +197,12 @@ class BatchSimulateRequest(APIInputModel):
     @model_validator(mode="after")
     def validate_patient_ids(self):
         for patient_id in self.patient_ids:
-            if not patient_id or len(patient_id) > 64 or not patient_id[0].isalnum():
-                raise ValueError("patient_ids must contain valid patient identifiers")
-            if not all(char.isalnum() or char in "_-" for char in patient_id):
-                raise ValueError("patient_ids must contain valid patient identifiers")
+            if not isinstance(patient_id, str) or re.fullmatch(
+                PSEUDONYMOUS_PATIENT_ID_PATTERN, patient_id
+            ) is None:
+                raise ValueError(
+                    "patient_ids must contain CSPRNG-generated CFP_ pseudonymous references"
+                )
         if len(self.patient_ids) != len(set(self.patient_ids)):
             raise ValueError("patient_ids must not contain duplicates")
         return self

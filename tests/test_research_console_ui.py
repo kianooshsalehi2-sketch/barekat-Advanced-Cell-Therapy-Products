@@ -81,9 +81,10 @@ def test_patient_identifiers_are_constrained_and_non_identifying():
     for field_id in ("patientId", "planPatient"):
         field = _element(parser, field_id)
         assert field is not None
-        assert field.get("maxlength") == "64"
-        assert field.get("pattern") == "[A-Za-z0-9_-]{1,64}"
+        assert field.get("maxlength") == "36"
+        assert field.get("pattern") == "CFP_[0-9a-f]{32}"
         assert field.get("autocomplete") == "off"
+        assert "readonly" in field
         assert "required" in field
     assert "شماره پرونده" in CONSOLE.read_text(encoding="utf-8")
 
@@ -166,3 +167,18 @@ def test_simulation_parameter_requires_a_positive_integer():
     assert dose is not None
     assert dose.get("step") == "1"
     assert "Number.isInteger(dose_cells)" in _script()
+
+
+
+def test_patient_reference_is_generated_with_browser_cryptographic_randomness():
+    parser = _console()
+    patient_id = _element(parser, "patientId")
+    plan_patient = _element(parser, "planPatient")
+    assert patient_id.get("pattern") == "CFP_[0-9a-f]{32}"
+    assert plan_patient.get("pattern") == "CFP_[0-9a-f]{32}"
+    assert "readonly" in patient_id
+    assert "readonly" in plan_patient
+    assert _element(parser, "generatePatientIdButton") is not None
+    script = _script()
+    assert "window.crypto.getRandomValues" in script
+    assert 'const SAFE_ID=/^CFP_[0-9a-f]{32}$/' in script

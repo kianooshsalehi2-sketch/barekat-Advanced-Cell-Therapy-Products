@@ -157,6 +157,24 @@ class StorageService:
             )
         return json.loads(raw)
 
+    def delete_object(self, object_key: str) -> None:
+        """Delete a previously written CellForge object during transaction compensation."""
+        object_key = _validate_object_key(object_key)
+        if self.local_only:
+            path = self._local_path(object_key)
+            if path.exists():
+                path.unlink()
+            return
+        try:
+            self.client.delete_object(Bucket=self.bucket, Key=object_key)
+        except Exception:
+            if self.strict_storage:
+                raise
+            # Development may have persisted the object through the local fallback.
+        local_path = self._local_path(object_key)
+        if local_path.exists():
+            local_path.unlink()
+
     def profile_key(self, patient_id: str) -> str:
         return f"profiles/{patient_id}.json"
 

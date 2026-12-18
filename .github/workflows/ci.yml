@@ -165,6 +165,7 @@ jobs:
 
       - name: Run full staging Compose smoke test (PostgreSQL, Redis, MinIO, API, worker)
         run: |
+          set -o pipefail
           mkdir -p artifacts/staging
           bash scripts/staging_smoke_test.sh 2>&1 | tee artifacts/staging/docker-compose-staging-recovery.log
 

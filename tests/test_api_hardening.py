@@ -48,14 +48,14 @@ def test_patient_endpoint_rejects_path_traversal_and_unknown_hla(api_client):
     assert api_client.post(
         f"{P}/patients/",
         json={
-            "patient_id": f"API_HLA_{uuid.uuid4().hex[:8]}",
+            "patient_id": f"CFP_{uuid.uuid4().hex}",
             "hla_profile": [{"allele": "HLA-B*07:02", "copies": 1}],
         },
     ).status_code == 422
 
 
 def test_patient_endpoint_rejects_duplicate_features_and_unknown_fields(api_client):
-    patient_id = f"API_DUP_{uuid.uuid4().hex[:8]}"
+    patient_id = f"CFP_{uuid.uuid4().hex}"
     duplicate = {
         "patient_id": patient_id,
         "antigen_expression": [
@@ -65,7 +65,7 @@ def test_patient_endpoint_rejects_duplicate_features_and_unknown_fields(api_clie
     }
     assert api_client.post(f"{P}/patients/", json=duplicate).status_code == 422
 
-    invalid = _patient_payload(f"API_EXTRA_{uuid.uuid4().hex[:8]}")
+    invalid = _patient_payload(f"CFP_{uuid.uuid4().hex}")
     invalid["secret_note"] = "must-not-be-reflected"
     response = api_client.post(f"{P}/patients/", json=invalid)
     assert response.status_code == 422
@@ -73,8 +73,8 @@ def test_patient_endpoint_rejects_duplicate_features_and_unknown_fields(api_clie
 
 
 def test_cross_patient_design_reuse_is_rejected(api_client):
-    patient_a = f"API_A_{uuid.uuid4().hex[:8]}"
-    patient_b = f"API_B_{uuid.uuid4().hex[:8]}"
+    patient_a = f"CFP_{uuid.uuid4().hex}"
+    patient_b = f"CFP_{uuid.uuid4().hex}"
     assert api_client.post(f"{P}/patients/", json=_patient_payload(patient_a)).status_code == 201
     assert api_client.post(f"{P}/patients/", json=_patient_payload(patient_b)).status_code == 201
 
@@ -213,7 +213,7 @@ def test_ml_evaluation_accepts_default_and_filename_paths_inside_data_raw(
 def test_api_query_bounds_and_batch_identifier_uniqueness(api_client):
     assert api_client.get(f"{P}/audit/", params={"limit": 0}).status_code == 422
     assert api_client.get(f"{P}/audit/", params={"limit": 201}).status_code == 422
-    duplicate_ids = ["API_BATCH_1", "API_BATCH_1"]
+    duplicate_ids = ["CFP_11111111111111111111111111111111", "CFP_11111111111111111111111111111111"]
     assert api_client.post(
         f"{P}/simulations/batch",
         json={"patient_ids": duplicate_ids},
@@ -439,15 +439,15 @@ def test_endpoint_authentication_matrix_for_public_and_restricted_routes(api_cli
 
     restricted = [
         ("GET", "/auth/me", None),
-        ("POST", "/patients/", {"patient_id": f"AUTH_{uuid.uuid4().hex[:8]}"}),
-        ("GET", f"/patients/AUTH_{uuid.uuid4().hex[:8]}", None),
-        ("POST", "/designs/", {"patient_id": "AUTH_PATIENT"}),
+        ("POST", "/patients/", {"patient_id": f"CFP_{uuid.uuid4().hex}"}),
+        ("GET", f"/patients/CFP_{uuid.uuid4().hex}", None),
+        ("POST", "/designs/", {"patient_id": "CFP_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}),
         ("GET", "/designs/NO_SUCH_DESIGN", None),
-        ("POST", "/simulations/", {"patient_id": "AUTH_PATIENT", "design_id": "AUTH_DESIGN"}),
+        ("POST", "/simulations/", {"patient_id": "CFP_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "design_id": "AUTH_DESIGN"}),
         ("GET", "/simulations/NO_SUCH_SIMULATION", None),
-        ("POST", "/protocols/", {"patient_id": "AUTH_PATIENT", "design_id": "AUTH_DESIGN"}),
-        ("POST", "/therapy/plan", {"patient_id": "AUTH_PATIENT"}),
-        ("POST", "/simulations/batch", {"patient_ids": ["AUTH_PATIENT"]}),
+        ("POST", "/protocols/", {"patient_id": "CFP_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "design_id": "AUTH_DESIGN"}),
+        ("POST", "/therapy/plan", {"patient_id": "CFP_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}),
+        ("POST", "/simulations/batch", {"patient_ids": ["CFP_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}),
         ("GET", "/jobs/NO_SUCH_JOB", None),
         ("GET", "/ml/registry", None),
         ("POST", "/ml/evaluate", None),
@@ -487,14 +487,14 @@ def test_viewer_role_cannot_call_scientist_or_clinician_endpoints(api_client, mo
     headers = {"Authorization": f"Bearer {token}"}
     try:
         cases = [
-            ("POST", "/patients/", {"patient_id": f"VIEWER_{uuid.uuid4().hex[:8]}"}),
-            ("POST", "/designs/", {"patient_id": "VIEWER_PATIENT"}),
+            ("POST", "/patients/", {"patient_id": f"CFP_{uuid.uuid4().hex}"}),
+            ("POST", "/designs/", {"patient_id": "CFP_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}),
             ("GET", "/designs/NO_SUCH_DESIGN", None),
-            ("POST", "/simulations/", {"patient_id": "VIEWER_PATIENT", "design_id": "VIEWER_DESIGN"}),
+            ("POST", "/simulations/", {"patient_id": "CFP_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "design_id": "VIEWER_DESIGN"}),
             ("GET", "/simulations/NO_SUCH_SIMULATION", None),
-            ("POST", "/protocols/", {"patient_id": "VIEWER_PATIENT", "design_id": "VIEWER_DESIGN"}),
-            ("POST", "/therapy/plan", {"patient_id": "VIEWER_PATIENT"}),
-            ("POST", "/simulations/batch", {"patient_ids": ["VIEWER_PATIENT"]}),
+            ("POST", "/protocols/", {"patient_id": "CFP_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "design_id": "VIEWER_DESIGN"}),
+            ("POST", "/therapy/plan", {"patient_id": "CFP_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}),
+            ("POST", "/simulations/batch", {"patient_ids": ["CFP_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]}),
             ("GET", "/jobs/NO_SUCH_JOB", None),
             ("GET", "/ml/registry", None),
             ("POST", "/ml/evaluate", None),
@@ -511,8 +511,9 @@ def test_viewer_role_cannot_call_scientist_or_clinician_endpoints(api_client, mo
 
         # Patient reads return HLA and antigen-expression data; viewers must not
         # learn whether a patient identifier exists or retrieve the profile.
-        patient_profile = api_client.get(f"{P}/patients/VIEWER_NONEXISTENT", headers=headers)
-        assert patient_profile.status_code == 403
+        patient_profile = api_client.get(f"{P}/patients/CFP_cccccccccccccccccccccccccccccccc", headers=headers)
+        # Per-patient ACL conceals missing/unassigned patient records with the same 404.
+        assert patient_profile.status_code == 404
     finally:
         with SessionLocal() as db:
             db.query(User).filter(User.user_id == user_id).delete(synchronize_session=False)
@@ -537,7 +538,7 @@ def test_domain_not_found_errors_do_not_echo_patient_or_design_identifiers(api_c
     settings = get_settings()
     monkeypatch.setattr(settings, "auth_required", False)
 
-    patient_secret = f"PRIVATE_PATIENT_{uuid.uuid4().hex[:12]}"
+    patient_secret = f"CFP_{uuid.uuid4().hex}"
     design_secret = f"PRIVATE_DESIGN_{uuid.uuid4().hex[:12]}"
 
     def fail_design(*args, **kwargs):

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import uuid
 import urllib.error
 import urllib.request
 
@@ -129,7 +130,7 @@ def verify_phi_at_rest() -> None:
     encryption_module.get_settings = lambda: phi_settings
     decrypt_text = encryption_module.decrypt_text
 
-    patient_id = f"PHI_{RUN_ID.replace('-', '_')}"
+    patient_id = f"CFP_{uuid.uuid4().hex}"
     status, _, body = request(
         "/api/v1/patients/",
         method="POST",
