@@ -217,10 +217,12 @@ def test_production_refuses_dev_security_defaults():
         celery_broker_url=f"rediss://:{redis_password}@redis:6379/1",
         celery_result_backend=f"rediss://:{redis_password}@redis:6379/2",
         phi_encryption_enabled=True,
-        phi_encryption_active_key_id="test-1",
-        phi_encryption_keys_json=json.dumps({
-            "test-1": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
-        }),
+        phi_encryption_provider="aws_kms",
+        phi_encryption_active_key_id="",
+        phi_encryption_keys_json="",
+        phi_encryption_legacy_keys_json="",
+        phi_kms_key_id="arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab",
+        phi_kms_region="eu-central-1",
     )
     assert valid.app_env == "production"
 
