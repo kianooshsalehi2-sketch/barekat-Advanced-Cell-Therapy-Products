@@ -76,6 +76,14 @@ class HttpRangeFile(io.RawIOBase):
         if start >= self.size_bytes:
             return b""
         end = min(start + self.block_size - 1, self.size_bytes - 1)
+        expected = end - start + 1
+        # Enforce the cumulative transfer budget before issuing the HTTP request.
+        # This prevents the final block from overshooting the configured limit.
+        if self.bytes_transferred + expected > self.max_transferred_bytes:
+            raise RuntimeError(
+                f"Metadata byte-range budget exceeded ({self.max_transferred_bytes} bytes); "
+                "no additional range request was sent."
+            )
         request = urllib.request.Request(
             self.url,
             headers={
@@ -98,9 +106,7 @@ class HttpRangeFile(io.RawIOBase):
                 raise RuntimeError(f"Invalid HTTP Content-Range: {content_range!r}")
             if match.group(3) != "*" and int(match.group(3)) != self.size_bytes:
                 raise RuntimeError("HTTP Range response did not match the Zenodo file size.")
-            payload = response.read((end - start + 1) + 1)
-
-        expected = end - start + 1
+            payload = response.read(expected)
         if len(payload) != expected:
             raise RuntimeError(f"Incomplete HTTP range block: expected {expected}, got {len(payload)}")
         if self.bytes_transferred + len(payload) > self.max_transferred_bytes:
