@@ -184,6 +184,35 @@ def test_hla_context_accepts_multiple_field_examples() -> None:
     assert table["hla"]["fields"] == ["HLA_genotype", "HLA_typing_method"]
 
 
+def test_relapse_phenotype_is_qualitative_not_quantitative_antigen_measurement() -> None:
+    table = classify_table({
+        "table_name": "study_clinical_features.csv",
+        "source_url": "https://example.invalid/study_clinical_features.csv",
+        "columns": [
+            "Patient ID", "Sample ID", "Relapse Phenotype",
+            "Relapse Assessment", "CAR Type",
+        ],
+        "rows": [
+            {
+                "Patient ID": "P1", "Sample ID": "S1",
+                "Relapse Phenotype": "CD19 +ve", "Relapse Assessment": "IHC",
+                "CAR Type": "CD19",
+            },
+            {
+                "Patient ID": "P2", "Sample ID": "S2",
+                "Relapse Phenotype": "CD19 weak/patchy", "Relapse Assessment": "IHC",
+                "CAR Type": "CD19",
+            },
+        ],
+    })
+    assert table["antigen_measurements"] == []
+    qualitative = table["qualitative_tumor_antigen_assessment"]
+    assert qualitative["fields"] == ["Relapse Phenotype"]
+    assert qualitative["assessment_method_or_context_fields"] == ["Relapse Assessment"]
+    assert {item["antigen"] for item in qualitative["antigen_labels_observed_in_qualitative_fields"]} == {"CD19"}
+    assert "not direct quantitative" in qualitative["interpretation"]
+
+
 def test_crs_icans_fields_are_not_misclassified_as_response_fields() -> None:
     table = classify_table({
         "table_name": "clinical_metadata.csv",
