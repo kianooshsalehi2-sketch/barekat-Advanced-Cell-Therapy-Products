@@ -202,8 +202,8 @@ class Settings(BaseSettings):
                     raise ValueError(f"{setting_name} must use rediss:// TLS in production")
 
             if self.app_env == "production":
-                if database_url.query.get("sslmode") not in {"require", "verify-ca", "verify-full"}:
-                    raise ValueError("DATABASE_URL must require TLS with sslmode in production")
+                if database_url.query.get("sslmode") != "verify-full":
+                    raise ValueError("DATABASE_URL must use sslmode=verify-full in production")
                 try:
                     parsed_s3_endpoint = urlsplit(self.s3_endpoint)
                 except ValueError as exc:
