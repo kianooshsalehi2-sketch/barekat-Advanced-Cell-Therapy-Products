@@ -7,11 +7,12 @@ def _complete_log() -> str:
     return "\n".join(
         [
             *markers,
-            "patients=2:0123456789abcdef0123456789abcdef",
-            "car_designs=2:1123456789abcdef0123456789abcdef",
-            "simulations=2:2123456789abcdef0123456789abcdef",
-            "production_protocols=2:3123456789abcdef0123456789abcdef",
-            "batch_jobs=1:4123456789abcdef0123456789abcdef",
+            "POSTGRES BACKUP ARTIFACT: size_bytes=12345 sha256=" + "f" * 64,
+            "patients=2:" + "0" * 64,
+            "car_designs=2:" + "1" * 64,
+            "simulations=2:" + "2" * 64,
+            "production_protocols=2:" + "3" * 64,
+            "batch_jobs=1:" + "4" * 64,
         ]
     )
 
@@ -29,7 +30,10 @@ def test_complete_ephemeral_recovery_log_is_reported_as_passed():
         for group in report["evidence_groups"].values()
     )
     assert report["postgres_restore_fingerprints"]["patients"]["row_count"] == 2
+    assert len(report["postgres_restore_fingerprints"]["patients"]["sha256_fingerprint"]) == 64
     assert report["postgres_restore_fingerprints"]["batch_jobs"]["row_count"] == 1
+    assert report["postgres_backup_artifact"]["size_bytes"] == 12345
+    assert len(report["postgres_backup_artifact"]["sha256"]) == 64
     assert len(report["source_log_sha256"]) == 64
 
 
@@ -59,9 +63,8 @@ def test_ephemeral_ci_pass_never_claims_rpo_rto_or_offsite_restore():
     assert report["scope"] == "ephemeral_ci_staging_only"
 
 
-
 def test_backup_restore_requires_fingerprints_for_all_core_tables():
-    log_text = _complete_log().replace("batch_jobs=1:4123456789abcdef0123456789abcdef", "")
+    log_text = _complete_log().replace("batch_jobs=1:" + "4" * 64, "")
     report = build_report(log_text, commit_sha="e" * 40)
 
     assert report["overall_status"] == "incomplete"
@@ -75,3 +78,14 @@ def test_missing_source_log_is_never_reported_as_passed():
     assert report["overall_status"] == "incomplete"
     assert report["source_log_present"] is False
     assert report["source_log_sha256"] is None
+
+
+def test_backup_restore_requires_postgres_backup_sha256_metadata():
+    log_text = _complete_log().replace(
+        "POSTGRES BACKUP ARTIFACT: size_bytes=12345 sha256=" + "f" * 64,
+        "",
+    )
+    report = build_report(log_text, commit_sha="1" * 40)
+
+    assert report["overall_status"] == "incomplete"
+    assert "postgres_backup_sha256_and_size" in report["evidence_groups"]["backup_restore"]["missing_checks"]
