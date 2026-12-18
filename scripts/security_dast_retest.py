@@ -219,6 +219,9 @@ def main() -> int:
             with Session(engine) as db:
                 check("fresh_dast_database", db.query(User).count() == 2, db.query(User).count())
 
+            r = client.get("/api/v1/auth/me")
+            check("anonymous_auth_me_denied", r.status_code == 401, r.status_code)
+
             r = client.get("/api/v1/auth/me", headers={"Authorization": "Bearer malformed.token"})
             check("malformed_bearer_denied", r.status_code == 401, r.status_code)
 
