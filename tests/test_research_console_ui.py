@@ -295,3 +295,29 @@ def test_dashboard_uses_text_rendering_not_html_injection():
     assert "innerHTML" not in script
     assert "localStorage" not in script
     assert "sessionStorage" not in script
+
+
+
+def test_console_technical_section_headings_are_english_with_persian_explanations():
+    content = CONSOLE.read_text(encoding="utf-8")
+    for heading in (
+        "Researcher Login",
+        "Authorized Profile View",
+        "Environment &amp; Model Status",
+        "Research Profile Intake",
+        "User &amp; Profile Access Management",
+        "Research Workflow (Non-clinical)",
+        "Research Output — No Clinical Interpretation",
+    ):
+        assert heading in content
+    assert "ورود امن با حساب پژوهشی اختصاص‌یافته" in content
+    assert "شناسه مستعار" in content
+
+
+def test_console_css_has_formal_persian_font_fallback_and_accessible_responsive_focus():
+    css = (CONSOLE.parent / "research-console.css").read_text(encoding="utf-8")
+    assert '"Vazirmatn"' in css
+    assert '"Noto Sans Arabic"' in css
+    assert "prefers-reduced-motion:reduce" in css
+    assert "--focus-ring" in css
+    assert "min-height:44px" in css
