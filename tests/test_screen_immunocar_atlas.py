@@ -501,6 +501,8 @@ icans_categories = {"0", "1-2", "3-4"}
 SAMPLE, PATIENT, STUDY = "Product_norm", "Norm_Patient_Name", "orig_ident"
 SEX, AGE, RESPONSE = "Sex", "Age_Range", "Max_Response"
 FILTERS = {"Time_Point_Ranges": "Infusion_Product", "STATUS": "DISEASE"}
+categories = ["NR", "CR"]
+costimulation = ["CD28", "4-1BB"]
 obs.groupby(patient_id)
 '''
     schema = extract_workflow_script_schema(source, "fixture.py")
