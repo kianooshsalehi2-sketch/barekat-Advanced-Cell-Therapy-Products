@@ -12,6 +12,7 @@ export CONTAINER_UID="$(id -u)"
 export CONTAINER_GID="$(id -g)"
 STAGING_RUN_ID="${BASHPID}-$(date +%s)"
 export STAGING_PATIENT_ID="CFP_$(openssl rand -hex 16)"
+export CELLFORGE_PATIENT_ID="$STAGING_PATIENT_ID"
 # A unique Compose project ensures "down -v" can only remove this disposable run.
 COMPOSE=(docker compose --project-name "cellforge-smoke-${STAGING_RUN_ID}" -f docker-compose.yml -f docker-compose.staging.yml)
 STAGING_DATA_DIR="data/staging-smoke-test-${STAGING_RUN_ID}"
