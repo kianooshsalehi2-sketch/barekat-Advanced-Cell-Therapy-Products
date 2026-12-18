@@ -432,13 +432,15 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
         "MUC1": {"muc1"},
         "CEA": {"cea", "ceacam5"},
     }
+    field_names = list(obs.keys())
     hla_fields = [
-        field for field in selected
+        field for field in field_names
         if "hla" in normalize(field) and (
-            "genotype" in normalize(field) or "allele" in normalize(field) or "dosage" in normalize(field)
+            "genotype" in normalize(field)
+            or "allele" in normalize(field)
+            or "dosage" in normalize(field)
         )
     ]
-    field_names = list(obs.keys())
     direct_antigen_field_names = {
         antigen: [field for field in field_names if normalize(field) in aliases]
         for antigen, aliases in antigen_aliases.items()
@@ -455,7 +457,11 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
     ]
     consistency_ok = base_conflict_patients == 0
     result = {
-        "status": "PASS" if base_patients and not base_missing_ids else "REVIEW",
+        "status": (
+            "PASS"
+            if base_patients and not base_missing_ids and base_conflict_patients == 0
+            else "REVIEW"
+        ),
         "data_grain": {
             "h5ad_obs_rows": total_rows,
             "base_filter": "Time_Point_Ranges=Infusion_Product AND STATUS=DISEASE",
