@@ -481,6 +481,11 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
         ))
         or norm in {"cartarget", "cartargets", "targetantigen"}
     ]
+    target_fields = [
+        column for column, norm in normalized_columns.items()
+        if norm in {"target", "targetantigen", "cartarget", "cartargets"}
+        or norm.endswith("targetantigen")
+    ]
     endpoint_terms = (
         "response", "bestresponse", "overallresponse", "responsecategory",
         "responder", "nonresponder", "remission", "progressionfree",
@@ -599,6 +604,10 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
         "car_product": {
             "fields": product_fields,
             "value_examples": {field: examples_for(rows, field, 8) for field in product_fields},
+            "catalogue_target_fields": target_fields,
+            "catalogue_target_value_examples": {
+                field: examples_for(rows, field, 12) for field in target_fields
+            },
             "product_or_construct_field_present": bool(product_fields),
             "legacy_class_mapping_values_present": any(
                 any(f"carv{version}" in value.lower().replace(" ", "") for version in (1, 2, 3))
@@ -1681,6 +1690,16 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
                 if table.get("hla", {}).get("interpretation")
             })),
             "- CAR product/construct fields: " + format_list(assessment["car_product_fields"]),
+            "- CAR catalogue target fields: " + format_list(sorted({
+                field for table in source["table_summaries"]
+                for field in table.get("car_product", {}).get("catalogue_target_fields", [])
+            })),
+            "- CAR catalogue target labels (not measured patient antigen levels): " + format_list(sorted({
+                str(value)
+                for table in source["table_summaries"]
+                for field_values in table.get("car_product", {}).get("catalogue_target_value_examples", {}).values()
+                for value in field_values
+            })),
             "- CAR product value examples: " + format_list(sorted({
                 str(value)
                 for table in source["table_summaries"]
@@ -1733,6 +1752,45 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
                 )
         else:
             lines.append("No canonical v2 antigen-named measurement columns were observed.")
+    range_result = source.get("patient_level_metadata_extraction", {})
+    cell_categories = range_result.get("cell_level_category_counts", {})
+    if cell_categories:
+        lines.extend([
+            "",
+            "**Directly range-read cell-level categories from uncompressed scVI-Hub H5AD obs (not patient-level)**",
+            "",
+            f"- Cell metadata rows represented: {range_result.get('cell_metadata_row_count', 'not available')}",
+            "- Product values: " + format_list([
+                f"{item['value']} (n={item['count']})"
+                for item in cell_categories.get("Product", [])
+            ]),
+            "- Timepoint values: " + format_list([
+                f"{item['value']} (n={item['count']})"
+                for item in cell_categories.get("timepoint", [])
+            ]),
+            "- Study/origin values: " + format_list([
+                f"{item['value']} (n={item['count']})"
+                for item in cell_categories.get("orig_ident", [])
+            ]),
+        ])
+    if source.get("documented_api_endpoints"):
+        lines.extend([
+            "",
+            "**API endpoints explicitly documented by the Atlas**",
+            "",
+            "| Method | Endpoint | Attempted | HTTP status |",
+            "|---|---|---|---|",
+        ])
+        for endpoint in source["documented_api_endpoints"]:
+            lines.append(
+                f"| {endpoint.get('method')} | {endpoint.get('url')} | "
+                f"{endpoint.get('attempted')} | {endpoint.get('http_status', 'not called')} |"
+            )
+    else:
+        lines.extend([
+            "",
+            "- Explicit HTTP method/path endpoint pairs were not extractable from the accessible API documentation page.",
+        ])
     if source.get("errors"):
         lines.extend(["", "**Retrieval/parsing notes**", ""])
         for error in source["errors"][:12]:
@@ -1954,7 +2012,7 @@ def run_screening() -> dict[str, Any]:
         }
     return {
         "schema_version": 1,
-        "script_version": "1.0.0",
+        "script_version": "1.1.0",
         "assessment_date_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "sources": sources,
         "assessments": assessments,

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import re
+from collections import Counter
 import urllib.request
 from typing import Any
 
@@ -244,8 +245,29 @@ def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
                 None,
             )
             if patient_field is None:
-                result["status"] = "patient_identifier_field_missing"
-                result["obs_field_names"] = obs_fields
+                cell_level_fields = [
+                    field for field, norm in normalized.items()
+                    if norm in {"product", "timepoint", "origident"}
+                ]
+                category_counts = {}
+                cell_count = None
+                for field in cell_level_fields:
+                    values = _read_obs_column(obs, field, h5py)
+                    if cell_count is None:
+                        cell_count = len(values)
+                    counts = Counter(value for value in values if value)
+                    category_counts[field] = [
+                        {"value": value, "count": count}
+                        for value, count in counts.most_common(30)
+                    ]
+                result.update({
+                    "status": "patient_identifier_field_missing",
+                    "obs_field_names": obs_fields,
+                    "cell_level_metadata_fields": cell_level_fields,
+                    "cell_metadata_row_count": cell_count,
+                    "cell_level_category_counts": category_counts,
+                    "patient_level_rows_available": False,
+                })
                 return result
 
             tokens = (
