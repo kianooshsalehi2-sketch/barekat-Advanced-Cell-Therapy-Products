@@ -39,6 +39,10 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 | POST | `/simulations/batch` | Research-only batch simulation (scientist+) |
 | GET | `/jobs/{id}` | Research-only job/results (scientist+) |
 
+## Patient-level access control
+
+Patient access grants are separate from account roles. An active grant is required even for an administrator; the administrator account does not bypass patient isolation. The read permission permits profile reads to any active role. The manage permission is limited to scientist and admin accounts because model-dependent research routes also require the scientist role. Admins can use POST /patients/{id}/access to grant access and DELETE /patients/{id}/access/{user_id} to revoke it. GET /auth/users supplies the admin-only active/inactive account directory for these workflows and returns no credential hashes.
+
 ## ML
 
 | Method | Path | Description |
