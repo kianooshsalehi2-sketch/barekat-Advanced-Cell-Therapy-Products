@@ -555,6 +555,20 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
             or "icaht" in norm
         )
     ]
+    generic_toxicity_fields = [
+        column for column, norm in normalized_columns.items()
+        if (
+            norm in {"toxicity", "adverseevent", "adverseevents", "ae", "aes"}
+            or any(term in norm for term in (
+                "toxicitystatus", "toxicityevent", "toxicitytype",
+                "adverseeventstatus", "adverseeventtype",
+            ))
+        )
+        and column not in toxicity_fields
+    ]
+    generic_toxicity_values = {
+        field: examples_for(rows, field, 12) for field in generic_toxicity_fields
+    }
     grade_fields = [
         column for column, norm in normalized_columns.items()
         if "grade" in norm or "severity" in norm or "astct" in norm
@@ -666,6 +680,8 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
         "endpoints": {
             "response_fields": response_fields,
             "toxicity_fields": toxicity_fields,
+            "generic_unclassified_toxicity_fields": generic_toxicity_fields,
+            "generic_unclassified_toxicity_value_examples": generic_toxicity_values,
             "grade_or_severity_fields": grade_fields,
             "timing_fields": timing_fields,
             "timepoint_fields": timepoint_fields,
@@ -1947,16 +1963,24 @@ def toxicity_assessment(source: dict[str, Any]) -> dict[str, Any]:
     tables = aggregate_tables(source)
     table_checks = []
     all_tox_fields: list[str] = []
+    all_generic_toxicity_fields: list[str] = []
+    all_generic_toxicity_values: dict[str, dict[str, list[str]]] = {}
     all_grade_fields: list[str] = []
     all_timing_fields: list[str] = []
     all_product_fields: list[str] = []
     for table in tables:
         endpoints = table.get("endpoints", {})
         tox_fields = endpoints.get("toxicity_fields", [])
+        generic_toxicity_fields = endpoints.get("generic_unclassified_toxicity_fields", [])
         grade_fields = endpoints.get("grade_or_severity_fields", [])
         timing_fields = endpoints.get("timing_fields", [])
         product_fields = table.get("car_product", {}).get("fields", [])
         all_tox_fields.extend(tox_fields)
+        all_generic_toxicity_fields.extend(generic_toxicity_fields)
+        if generic_toxicity_fields:
+            all_generic_toxicity_values[table["table_name"]] = endpoints.get(
+                "generic_unclassified_toxicity_value_examples", {}
+            )
         all_grade_fields.extend(grade_fields)
         all_timing_fields.extend(timing_fields)
         all_product_fields.extend(product_fields)
@@ -1967,6 +1991,8 @@ def toxicity_assessment(source: dict[str, Any]) -> dict[str, Any]:
             "patient_level_records": is_patient_level(table),
             "CRS_endpoint_field": has_crs,
             "ICANS_endpoint_field": has_icans,
+            "generic_unclassified_toxicity_fields": generic_toxicity_fields,
+            "generic_toxicity_is_not_CRS_or_ICANS_evidence": bool(generic_toxicity_fields),
             "grade_or_severity_field": bool(grade_fields),
             "onset_or_followup_time_field": bool(timing_fields),
             "CAR_product_or_construct_field": bool(product_fields),
@@ -2006,6 +2032,8 @@ def toxicity_assessment(source: dict[str, Any]) -> dict[str, Any]:
     ))
     return {
         "observed_toxicity_fields": list(dict.fromkeys(all_tox_fields)),
+        "observed_generic_unclassified_toxicity_fields": list(dict.fromkeys(all_generic_toxicity_fields)),
+        "generic_unclassified_toxicity_value_examples": all_generic_toxicity_values,
         "observed_grade_fields": list(dict.fromkeys(all_grade_fields)),
         "observed_timing_fields": list(dict.fromkeys(all_timing_fields)),
         "observed_car_product_fields": list(dict.fromkeys(all_product_fields)),
@@ -2191,8 +2219,18 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
                 for field_values in table.get("endpoints", {}).get("response_value_examples", {}).values()
                 for value in field_values
             })),
-            "- CRS/ICANS/toxicity fields: " + format_list(assessment["observed_toxicity_fields"]),
-            "- CRS/ICANS/toxicity values: " + format_list(sorted({
+            "- CRS/ICANS-specific fields: " + format_list(assessment["observed_toxicity_fields"]),
+            "- Generic, unclassified toxicity fields (not proof of CRS/ICANS or a grade): " + format_list(sorted({
+                field for table in source["table_summaries"]
+                for field in table.get("endpoints", {}).get("generic_unclassified_toxicity_fields", [])
+            })),
+            "- Generic toxicity value examples: " + format_list(sorted({
+                str(value)
+                for table in source["table_summaries"]
+                for field_values in table.get("endpoints", {}).get("generic_unclassified_toxicity_value_examples", {}).values()
+                for value in field_values
+            })),
+            "- CRS/ICANS-specific values: " + format_list(sorted({
                 str(value)
                 for table in source["table_summaries"]
                 for field_values in table.get("endpoints", {}).get("toxicity_value_examples", {}).values()
@@ -2409,7 +2447,7 @@ def render_report(result: dict[str, Any]) -> str:
         f"- ImmunoCAR Atlas v2 metadata result: **{assessments['immunocar']['v2']['v2_status']}**.",
         f"- Open CAR-T single-cell atlas v2 metadata result: **{assessments['zenodo']['v2']['v2_status']}**.",
         f"- CRS/ICANS field-level screening: ImmunoCAR **{assessments['immunocar']['toxicity']['field_level_screening']}**; Zenodo **{assessments['zenodo']['toxicity']['field_level_screening']}**.",
-        "- Standalone CRS/ICANS toxicity-pathway sufficiency: **NO**; the linked field schema is not direct patient-row evidence, CRS missingness is noted, and onset/follow-up timing and grading-standard details are not established.",
+        "- Standalone CRS/ICANS toxicity-pathway sufficiency: **NO**; generic Toxicity/Adverse Event fields are not reclassified as CRS or ICANS, the linked field schema is not direct patient-row evidence, and onset/follow-up timing and grading-standard details are not established.",
         "- Clinical or biological validity is not inferred from the presence of metadata field names.",
         "",
         "The decision above is calculated from tables actually retrieved during this screening run. "
