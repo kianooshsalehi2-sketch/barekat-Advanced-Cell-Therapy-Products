@@ -907,3 +907,59 @@ def test_metrics_endpoint_has_independent_request_limit():
     limited = client.get("/metrics")
     assert limited.status_code == 429
     assert limited.headers["Retry-After"] == "60"
+
+def test_ml_evaluation_route_has_a_dedicated_rate_limit():
+    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+
+    app = FastAPI()
+    app.add_middleware(AuthRateLimitMiddleware)
+
+    @app.post("/api/v1/ml/evaluate")
+    def evaluate():
+        return {"ok": True}
+
+    client = TestClient(app)
+    for _ in range(3):
+        assert client.post("/api/v1/ml/evaluate").status_code == 200
+    limited = client.post("/api/v1/ml/evaluate")
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"] == "60"
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        [(b"content-length", b"4"), (b"content-length", b"4")],
+        [(b"content-length", b"4"), (b"transfer-encoding", b"chunked")],
+        [(b"content-length", b"+4")],
+    ],
+)
+def test_request_body_middleware_rejects_ambiguous_or_invalid_framing(headers):
+    import asyncio
+    from barekat_cell_therapy.api.middleware import RequestBodyLimitMiddleware
+
+    sent = []
+    app_called = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"data", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    async def app(scope, inner_receive, inner_send):
+        app_called.append(True)
+
+    middleware_app = RequestBodyLimitMiddleware(app, max_body_bytes=32)
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/v1/upload",
+        "headers": headers,
+    }
+    asyncio.run(middleware_app(scope, receive, send))
+
+    assert app_called == []
+    assert sent[0]["type"] == "http.response.start"
+    assert sent[0]["status"] == 400
+    assert sent[-1]["body"] == b'{"detail":"Invalid request framing"}' or sent[-1]["body"] == b'{"detail":"Invalid Content-Length"}'
