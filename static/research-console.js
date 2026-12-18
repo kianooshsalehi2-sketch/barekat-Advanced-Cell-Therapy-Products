@@ -1,6 +1,6 @@
 "use strict";
     const API="/api/v1";
-    const SAFE_ID=/^[A-Za-z0-9_-]{1,64}$/;
+    const SAFE_ID=/^CFP_[0-9a-f]{32}$/;
     const ANTIGENS=["CD19","CD20","BCMA","HER2","EGFR","PD-L1","MUC1","CEA"];
     let authToken=null;
     let currentUser=null;
@@ -10,11 +10,21 @@
       if(out) out.textContent=typeof value==="string"?value:JSON.stringify(value,null,2);
     }
     function validId(value){return SAFE_ID.test(value)}
+    function createPseudonymousPatientId(){
+      if(!window.crypto||typeof window.crypto.getRandomValues!=="function"){
+        throw new Error("مرورگر مولد تصادفی امن را پشتیبانی نمی‌کند؛ ثبت بیمار متوقف شد.");
+      }
+      const bytes=new Uint8Array(16);
+      window.crypto.getRandomValues(bytes);
+      return "CFP_"+Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("");
+    }
     function setVisible(id,visible){document.getElementById(id).hidden=!visible}
     function clearSession(){
       authToken=null;
       currentUser=null;
       document.getElementById("loginPassword").value="";
+      document.getElementById("patientId").value="";
+      document.getElementById("planPatient").value="";
       document.getElementById("authMessage").textContent="";
       document.getElementById("sessionSummary").textContent="ورود انجام نشده است.";
       document.getElementById("sessionName").textContent="—";
@@ -136,11 +146,22 @@
       withBusy(document.getElementById("refreshStatusButton"),loadEnvironmentSummary);
     });
 
+    document.getElementById("generatePatientIdButton").addEventListener("click",()=>{
+      try{
+        const patientId=createPseudonymousPatientId();
+        document.getElementById("patientId").value=patientId;
+        document.getElementById("planPatient").value=patientId;
+        show("شناسه مستعار تصادفی تولید شد. این شناسه به‌تنهایی هیچ مشخصه هویتی را در بر ندارد.");
+      }catch(error){
+        show(error instanceof Error?error.message:"تولید شناسه امن ممکن نشد.");
+      }
+    });
+
     document.getElementById("registerForm").addEventListener("submit",event=>{
       event.preventDefault();
       const button=document.getElementById("registerButton");
       const patient_id=document.getElementById("patientId").value.trim();
-      if(!validId(patient_id)){show("شناسه نامعتبر است؛ فقط حروف انگلیسی، عدد، _ و - و حداکثر ۶۴ کاراکتر.");return}
+      if(!validId(patient_id)){show("شناسه نامعتبر است؛ ابتدا یک شناسه مستعار CFP_ با دکمه تولید شناسه امن بسازید.");return}
 
       let antigen_expression;
       let hlaValues;
@@ -181,7 +202,7 @@
       const target_antigen=document.getElementById("targetAntigen").value;
       const car_version=document.getElementById("carVersion").value;
       const dose_cells=Number(document.getElementById("doseCells").value);
-      if(!validId(patient_id)){show("شناسه نامعتبر است؛ فقط حروف انگلیسی، عدد، _ و - و حداکثر ۶۴ کاراکتر.");return}
+      if(!validId(patient_id)){show("شناسه نامعتبر است؛ ابتدا یک شناسه مستعار CFP_ با دکمه تولید شناسه امن بسازید.");return}
       if(!Number.isInteger(dose_cells)||dose_cells<=0||dose_cells>1e12){show("پارامتر شبیه‌سازی باید عددی مثبت و در محدوده مجاز باشد.");return}
       withBusy(button,async()=>{
         const data=await requestJson("/therapy/plan",{method:"POST",body:JSON.stringify({patient_id,target_antigen,car_version,dose_cells})});
