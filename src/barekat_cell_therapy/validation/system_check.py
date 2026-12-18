@@ -93,7 +93,7 @@ def main() -> None:
         "viewer_cannot_read_patient_profile": client.get(
             f"{P}/patients/RBAC_1", headers=hv
         ).status_code
-        == 403,
+        == 404,
         "clinician_can_read_patient_profile": client.get(
             f"{P}/patients/RBAC_1", headers=hc
         ).status_code
@@ -141,15 +141,32 @@ def main() -> None:
         == 422,
     }
 
+    # Patient ownership is not implied by a platform role. The admin explicitly
+    # grants the scientist manage access before model-dependent research tasks.
+    rbac_grant = client.post(
+        f"{P}/patients/RBAC_1/access",
+        json={"user_id": sci["user_id"], "permission": "manage"},
+        headers=ha,
+    )
+    checks["admin_can_grant_scientist_patient_access"] = rbac_grant.status_code == 201
+
     n = 30
     lat, ok, ml = [], 0, 0
     for i in range(n):
         pid = f"VAL_{i:03d}"
-        client.post(f"{P}/patients/", json=_patient_payload(rng, pid), headers=hc)
+        created = client.post(f"{P}/patients/", json=_patient_payload(rng, pid), headers=hc)
+        granted = client.post(
+            f"{P}/patients/{pid}/access",
+            json={"user_id": sci["user_id"], "permission": "manage"},
+            headers=ha,
+        )
         t = time.perf_counter()
-        r = client.post(f"{P}/therapy/plan", json={"patient_id": pid}, headers=hs)
+        if created.status_code != 201 or granted.status_code != 201:
+            r = None
+        else:
+            r = client.post(f"{P}/therapy/plan", json={"patient_id": pid}, headers=hs)
         lat.append(time.perf_counter() - t)
-        if r.status_code == 201:
+        if r is not None and r.status_code == 201:
             sim = r.json()["simulation"]
             got = client.get(f"{P}/simulations/{sim['simulation_id']}", headers=hs)
             if got.status_code == 200:
