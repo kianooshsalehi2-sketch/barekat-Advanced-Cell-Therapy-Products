@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "CellForge",
   "purpose": "Reproducible, source-traceable intake of public CAR-T research cohorts",
-  "reviewed_on": "2026-12-17",
+  "reviewed_on": "2026-12-18",
   "policy": {
     "raw_patient_sequencing_data": "Do not represent processed count matrices as FASTQ/raw sequencing reads.",
     "licensing": "No dataset-specific redistribution license has been independently verified in the GEO Series records. Retain source attribution and do not assign a permissive license to the data.",
@@ -103,6 +103,40 @@
       "endpoint": "Published CAR-T treatment outcomes; exact patient-label crosswalk must be reconciled against the paper supplement and per-patient mapping before use.",
       "mapping_status": "Cell/patient and sample/outcome mapping require explicit validation; metadata presence alone is not validation.",
       "license_status": "No dataset-specific license field identified in the retrieved GEO Series record; retain citation and verify reuse/redistribution terms before public redistribution."
+    },
+    {
+      "accession": "GSE248835",
+      "role": "candidate_pretreatment_tumor_nanoString_response_cohort",
+      "population": "256 pretreatment tumor biopsies in ZUMA-7: 134 axi-cel arm and 122 standard-of-care arm",
+      "assay": "NanoString Human PanCancer IO360 and Lymphoma Subtyping Test; normalized expression matrix",
+      "source_record": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE248835",
+      "publication": "https://www.mdpi.com/2076-3271/14/6/671",
+      "public_files": [
+        {
+          "name": "GSE248835_Normalized_data.csv.gz",
+          "role": "author-normalized expression matrix",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/suppl/GSE248835_Normalized_data.csv.gz",
+          "expected_listing_size": "1.1M",
+          "include_by_default": true
+        },
+        {
+          "name": "GSE248835_series_matrix.txt.gz",
+          "role": "GEO sample metadata",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/matrix/GSE248835_series_matrix.txt.gz",
+          "include_by_default": true
+        },
+        {
+          "name": "GSE248835_family.soft.gz",
+          "role": "GEO sample records",
+          "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/soft/GSE248835_family.soft.gz",
+          "include_by_default": true
+        }
+      ],
+      "raw_data_note": "The normalized CSV is not raw sequencing data. The GEO series also lists a small RCC TAR file. No FASTQ claim is made.",
+      "endpoint": "A secondary published reanalysis defines sustained response versus treatment failure in the axi-cel arm; reported counts are 58 sustained response, 70 treatment failure, and 6 unclassified. Labels must be mapped to exact GSM/sample IDs and independently reconciled before use.",
+      "mapping_status": "PENDING_INTAKE_AND_SAMPLE_LEVEL_ENDPOINT_RECONCILIATION",
+      "compatibility_note": "Pretreatment tumor NanoString is a separate assay/task from plasma cfRNA and PBMC scRNA-seq. It may support a separate tumor-expression response model; it does not directly validate the existing HLA/CAR/antigen feature model. Use axi-cel arm only for CAR-T response analyses; keep SOC as a separately defined comparator.",
+      "license_status": "GEO record provides public files; verify specific reuse/redistribution terms and study provenance before training or redistribution."
     }
   ]
 }
