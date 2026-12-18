@@ -178,6 +178,9 @@ Zenodo therefore remains INCOMPLETE_ON_AVAILABLE_METADATA for CellForge v2, and 
 ## 6. Reproducibility and evidence
 
 - Screening script version: 1.3.2.
+- Assessment timestamp: 2026-12-18T10:53:33Z.
+- GitHub Actions screening run: 50279881188 (run 86), successful.
+- Evidence artifact ID: 17219485965; archive SHA-256: 20e28da01e089c5dbf75176c7f55b49cbfb077cc01e156f2f5a183bf35c8c885.
 - Candidate detail pages attempted: 43.
 - ImmunoCAR clinical-features HTML pages parsed: 32.
 - ImmunoCAR source-page transfer: 3,088,808 bytes.
