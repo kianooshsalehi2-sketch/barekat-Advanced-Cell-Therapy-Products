@@ -146,15 +146,28 @@ def test_ml_evaluation_rejects_excessive_row_count(api_client, monkeypatch, tmp_
     assert response.json()["detail"] == "Dataset exceeds the 50000-row evaluation limit"
 
 
-def test_ml_evaluation_maps_malformed_csv_to_client_error(api_client, monkeypatch, tmp_path):
+def test_ml_evaluation_maps_parser_errors_to_sanitized_client_error(
+    api_client, monkeypatch, tmp_path
+):
+    import pandas as pd
+    import barekat_cell_therapy.api.routes.ml as ml_routes
+
     monkeypatch.chdir(tmp_path)
     raw_dir = tmp_path / "data" / "raw"
     raw_dir.mkdir(parents=True)
-    (raw_dir / "invalid.csv").write_bytes(b"\\xff\\xff\\xff")
+    (raw_dir / "invalid.csv").write_text("value\\n1\\n", encoding="utf-8")
+    monkeypatch.setattr(
+        ml_routes.pd,
+        "read_csv",
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            pd.errors.ParserError("sensitive parser diagnostic")
+        ),
+    )
 
     response = api_client.post(f"{P}/ml/evaluate", params={"csv_path": "invalid.csv"})
     assert response.status_code == 422
     assert response.json()["detail"] == "Dataset is not a readable CSV file"
+    assert "sensitive parser diagnostic" not in response.text
 
 
 def test_ml_evaluation_accepts_default_and_filename_paths_inside_data_raw(
