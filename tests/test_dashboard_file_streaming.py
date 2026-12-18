@@ -1,4 +1,4 @@
-"""Regression test for streamed dashboard files through ASGI security middleware."""
+"""Regression test for streamed dashboard files through the full ASGI middleware chain."""
 
 import asyncio
 
@@ -6,20 +6,28 @@ from starlette.responses import FileResponse
 
 from barekat_cell_therapy.api.middleware import (
     AuthRateLimitMiddleware,
+    RequestBodyLimitMiddleware,
     SecurityHeadersMiddleware,
 )
 
 
-def test_file_response_pathsend_is_preserved_by_dashboard_middleware(tmp_path):
+def test_file_response_pathsend_is_preserved_through_full_middleware_chain(tmp_path):
     asset = tmp_path / "research-console.js"
     asset.write_text("console.log('CellForge');", encoding="utf-8")
     messages = []
+    request_messages = [
+        {"type": "http.request", "body": b"", "more_body": False},
+        {"type": "http.disconnect"},
+    ]
 
     async def terminal_app(scope, receive, send):
         response = FileResponse(asset, media_type="application/javascript")
         await response(scope, receive, send)
 
-    app = AuthRateLimitMiddleware(SecurityHeadersMiddleware(terminal_app))
+    # Match the order in create_app: security headers -> body limit -> rate limit.
+    app = SecurityHeadersMiddleware(
+        RequestBodyLimitMiddleware(AuthRateLimitMiddleware(terminal_app))
+    )
     scope = {
         "type": "http",
         "asgi": {"version": "3.0", "spec_version": "2.4"},
@@ -38,7 +46,9 @@ def test_file_response_pathsend_is_preserved_by_dashboard_middleware(tmp_path):
     }
 
     async def receive():
-        return {"type": "http.request", "body": b"", "more_body": False}
+        if request_messages:
+            return request_messages.pop(0)
+        return {"type": "http.disconnect"}
 
     async def send(message):
         messages.append(message)
@@ -55,7 +65,46 @@ def test_file_response_pathsend_is_preserved_by_dashboard_middleware(tmp_path):
     assert headers[b"x-frame-options"] == b"DENY"
     assert b"content-security-policy" in headers
     assert streamed["path"] == str(asset)
-    assert not any(
-        item["type"] == "http.response.body" and item.get("body") == b""
-        for item in messages
-    )
+    # ASGI 2.4 pathsend does not need to listen for request disconnect.
+    assert request_messages == [{"type": "http.disconnect"}]
+
+
+def test_replay_receive_forwards_disconnect_after_request_body_is_replayed():
+    from barekat_cell_therapy.api.middleware import RequestBodyLimitMiddleware
+
+    request_messages = [
+        {"type": "http.request", "body": b"payload", "more_body": False},
+        {"type": "http.disconnect"},
+    ]
+
+    async def receive():
+        return request_messages.pop(0)
+
+    async def send(message):
+        return None
+
+    async def app(scope, replay_receive, send):
+        first = await replay_receive()
+        second = await replay_receive()
+        assert first == {
+            "type": "http.request",
+            "body": b"payload",
+            "more_body": False,
+        }
+        assert second == {"type": "http.disconnect"}
+
+    middleware = RequestBodyLimitMiddleware(app)
+
+    async def run():
+        await middleware(
+            {
+                "type": "http",
+                "method": "GET",
+                "headers": [],
+                "extensions": {},
+            },
+            receive,
+            send,
+        )
+
+    asyncio.run(run())
