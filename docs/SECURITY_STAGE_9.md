@@ -66,3 +66,14 @@ These results establish **automated repository and ephemeral staging controls fo
 ## Release decision
 
 Stage 9 automated repository controls can be considered passed only for a specific commit after all Security workflow jobs and the full CI/staging smoke tests complete successfully. Production use involving PHI remains blocked until the explicit limitations above are addressed and independently evidenced.
+
+
+## Follow-up hardening — authenticated dashboard and session revocation
+
+The researcher console now serves its CSS and JavaScript as same-origin static assets rather than inline blocks. Dashboard responses receive a strict Content-Security-Policy with same-origin script/style/connect defaults, no objects, no framing and no inline allowances. The API does not receive this dashboard-only policy.
+
+Bearer access tokens carry an account token-version claim. The active database user has a matching `token_version` field (migration `004_auth_token_version`). Authenticated `POST /auth/logout` increments the account version and writes a logout audit event; subsequent requests using any previously issued token for that account are rejected with HTTP 401. This is account-wide revocation: other sessions for the same account are also invalidated.
+
+Regression coverage was added for CSP headers, revoked/current token versions, logout version increments and external dashboard assets. CI checks the external JavaScript syntax.
+
+**Verification caveat:** the above code has been committed to the hardening branch, but the CI and Security workflows for the branch's latest commit must pass before this follow-up is considered verified. This is not a third-party penetration test or a production security certification.
