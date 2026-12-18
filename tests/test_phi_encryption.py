@@ -568,6 +568,7 @@ def _kms_settings(key_arn: str, **overrides):
         "phi_encryption_active_key_id": "",
         "phi_encryption_keys_json": "",
         "phi_encryption_legacy_keys_json": "",
+        "phi_encryption_migration_complete": True,
         "phi_kms_key_id": key_arn,
         "phi_kms_region": "eu-central-1",
     }
@@ -639,6 +640,29 @@ def test_kms_startup_validation_checks_customer_key_rotation_and_permissions(mon
     assert fake_kms.decrypt_calls == 1
 
 
+def test_kms_startup_validation_requires_consistent_legacy_migration_state(monkeypatch):
+    key_arn = "arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab"
+
+    incomplete_without_legacy_key = _kms_settings(
+        key_arn,
+        phi_encryption_migration_complete=False,
+    )
+    monkeypatch.setattr(encryption, "get_settings", lambda: incomplete_without_legacy_key)
+    with pytest.raises(encryption.EncryptionConfigurationError, match="Legacy PHI keyring"):
+        encryption.validate_kms_configuration()
+
+    completed_with_legacy_key = _kms_settings(
+        key_arn,
+        phi_encryption_legacy_keys_json=json.dumps({
+            "legacy-key": base64.b64encode(bytes(range(32))).decode("ascii")
+        }),
+        phi_encryption_migration_complete=True,
+    )
+    monkeypatch.setattr(encryption, "get_settings", lambda: completed_with_legacy_key)
+    with pytest.raises(encryption.EncryptionConfigurationError, match="Legacy PHI keyring"):
+        encryption.validate_kms_configuration()
+
+
 def test_kms_startup_validation_fails_closed_when_rotation_is_disabled(monkeypatch):
     key_arn = "arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab"
     cfg = _kms_settings(key_arn)
@@ -663,6 +687,7 @@ def test_kms_mode_can_read_legacy_static_envelopes_but_writes_kms(monkeypatch):
         phi_encryption_legacy_keys_json=json.dumps({
             "legacy-key": base64.b64encode(legacy_key).decode("ascii")
         }),
+        phi_encryption_migration_complete=False,
     )
     fake_kms = _fake_kms_client(key_arn)
     monkeypatch.setattr(encryption, "get_settings", lambda: kms_cfg)
