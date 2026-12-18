@@ -4,6 +4,19 @@ set -euo pipefail
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
 BASE_URL="${CELLFORGE_BASE_URL:-http://127.0.0.1:8000}"
 
+# Refuse to restart anything unless the API explicitly identifies itself as
+# the disposable staging stack with S3-compatible storage configured.
+"${COMPOSE[@]}" exec -T api python - <<'PY'
+from barekat_cell_therapy.core.config import get_settings
+
+settings = get_settings()
+if settings.app_env != "staging":
+    raise SystemExit("Operational recovery check is restricted to APP_ENV=staging")
+if settings.storage_backend != "s3":
+    raise SystemExit("Operational recovery check requires the staging S3-compatible backend")
+print("OPERATIONAL RECOVERY ENVIRONMENT GUARD PASS")
+PY
+
 wait_ready() {
   local label="$1"
   for _ in $(seq 1 60); do
