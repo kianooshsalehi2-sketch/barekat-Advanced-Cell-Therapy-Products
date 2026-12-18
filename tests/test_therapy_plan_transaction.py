@@ -26,7 +26,7 @@ def setup(monkeypatch):
     Base.metadata.create_all(engine)
     session = sessionmaker(bind=engine)()
     session.add(Patient(
-        patient_id="TX_PATIENT_1", status="profiled",
+        patient_id="CFP_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", status="profiled",
         hla_profile_json=json.dumps([
             {"allele":"HLA-A*02:01","copies":1},
             {"allele":"HLA-DRB1*01:01","copies":1},
@@ -63,7 +63,7 @@ def test_failed_final_stage_rolls_back_rows_and_deletes_uploaded_objects(setup, 
     monkeypatch.setattr(therapy, "simulate_therapy", simulation_stub)
     monkeypatch.setattr(therapy, "generate_protocol", lambda **kwargs: (_ for _ in ()).throw(RuntimeError("protocol builder failed")))
     with pytest.raises(RuntimeError, match="protocol builder failed"):
-        therapy.create_therapy_plan(session, TherapyPlanRequest(patient_id="TX_PATIENT_1"))
+        therapy.create_therapy_plan(session, TherapyPlanRequest(patient_id="CFP_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))
     assert session.query(CarDesign).count() == 0
     assert session.query(Simulation).count() == 0
     assert session.query(ProductionProtocol).count() == 0
@@ -72,7 +72,7 @@ def test_failed_final_stage_rolls_back_rows_and_deletes_uploaded_objects(setup, 
 def test_successful_plan_commits_all_rows_and_objects(setup, monkeypatch):
     session, storage = setup
     monkeypatch.setattr(therapy, "simulate_therapy", simulation_stub)
-    response = therapy.create_therapy_plan(session, TherapyPlanRequest(patient_id="TX_PATIENT_1"))
+    response = therapy.create_therapy_plan(session, TherapyPlanRequest(patient_id="CFP_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))
     assert session.query(CarDesign).count() == 1
     assert session.query(Simulation).count() == 1
     assert session.query(ProductionProtocol).count() == 1
