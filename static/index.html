@@ -1,167 +1,128 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <title>CellForge — Research Console</title>
   <style>
-    :root {
-      --bg: #0f1c24;
-      --panel: #162a35;
-      --text: #e8f1f5;
-      --muted: #8aa3b0;
-      --accent: #2bb0a6;
-      --warn: #e0a45c;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Segoe UI", Tahoma, sans-serif;
-      background: radial-gradient(circle at top right, #1d3a48, var(--bg));
-      color: var(--text);
-      min-height: 100vh;
-    }
-    header {
-      padding: 1.5rem 2rem;
-      border-bottom: 1px solid #243d4a;
-    }
-    h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.02em; }
-    header p { margin: 0.4rem 0 0; color: var(--muted); }
-    main {
-      display: grid;
-      gap: 1rem;
-      padding: 1.5rem 2rem 3rem;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    }
-    section {
-      background: var(--panel);
-      border: 1px solid #2a4555;
-      border-radius: 12px;
-      padding: 1.1rem 1.2rem;
-    }
-    h2 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--accent); }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
-    input, textarea, select, button {
-      width: 100%;
-      margin-top: 0.35rem;
-      padding: 0.55rem 0.7rem;
-      border-radius: 8px;
-      border: 1px solid #355666;
-      background: #0f2029;
-      color: var(--text);
-    }
-    button {
-      background: linear-gradient(135deg, #2bb0a6, #1f8f9a);
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-      margin-top: 0.9rem;
-    }
-    pre {
-      white-space: pre-wrap;
-      word-break: break-word;
-      background: #0b171e;
-      border-radius: 8px;
-      padding: 0.8rem;
-      font-size: 0.8rem;
-      max-height: 320px;
-      overflow: auto;
-      color: #c9e2ea;
-    }
-    .notice {
-      margin: 1rem 2rem 0;
-      padding: 1rem 1.2rem;
-      border: 1px solid #a56d38;
-      border-right: 5px solid var(--warn);
-      border-radius: 10px;
-      background: #332719;
-      color: #ffe2bd;
-      line-height: 1.7;
-      font-weight: 600;
-    }
-    .badge {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      background: #214652;
-      color: var(--warn);
-      font-size: 0.75rem;
-    }
+    :root{color-scheme:dark;--bg:#0f1c24;--panel:#162a35;--text:#e8f1f5;--muted:#8aa3b0;--accent:#2bb0a6;--warn:#e0a45c;--line:#2a4555}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Segoe UI",Tahoma,sans-serif;background:radial-gradient(circle at top right,#1d3a48,var(--bg));color:var(--text);min-height:100vh}
+    header{padding:1.5rem 2rem;border-bottom:1px solid #243d4a}
+    h1{margin:0;font-size:1.4rem;letter-spacing:.02em}header p{margin:.4rem 0 0;color:var(--muted)}
+    main{display:grid;gap:1rem;padding:1.5rem 2rem 3rem;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+    section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.2rem}
+    h2{margin:0 0 .8rem;font-size:1rem;color:var(--accent)}
+    label{display:block;font-size:.85rem;color:var(--muted);margin-top:.6rem}
+    input,select,button{width:100%;margin-top:.35rem;padding:.65rem .7rem;border-radius:8px;border:1px solid #355666;background:#0f2029;color:var(--text);font:inherit}
+    input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    button{background:linear-gradient(135deg,#2bb0a6,#1f8f9a);border:none;cursor:pointer;font-weight:600;margin-top:.9rem}
+    button:disabled{opacity:.6;cursor:wait}
+    pre{white-space:pre-wrap;word-break:break-word;background:#0b171e;border-radius:8px;padding:.8rem;font-size:.8rem;max-height:320px;overflow:auto;color:#c9e2ea}
+    .notice{margin:1rem 2rem 0;padding:1rem 1.2rem;border:1px solid #a56d38;border-right:5px solid var(--warn);border-radius:10px;background:#332719;color:#ffe2bd;line-height:1.7;font-weight:600}
+    .badge{display:inline-block;padding:.15rem .5rem;border-radius:999px;background:#214652;color:var(--warn);font-size:.75rem}
+    .hint{color:var(--muted);font-size:.78rem;line-height:1.6}
+    @media(max-width:600px){header,main{padding:1rem}.notice{margin:1rem}}
   </style>
 </head>
 <body>
   <header>
     <h1>CellForge — Research Platform</h1>
-    <p>CAR-T design sandbox, exploratory model evaluation and reproducible research <span class="badge">v0.3</span></p>
+    <p>CAR-T design sandbox, exploratory model evaluation and reproducible research <span class="badge">v0.4 UI hardening</span></p>
   </header>
-  <aside class="notice" id="governanceNotice" role="alert">
+  <aside class="notice" id="governanceNotice" role="status" aria-live="polite">
     وضعیت مدل: فقط پژوهشی (Research Only). اعتبار زیستی و بالینی مدل v2 اثبات نشده است. خروجی‌ها برای تشخیص، انتخاب درمان، تعیین دوز CAR-T یا مدیریت عوارض CRS/ICANS/ICAHT مجاز نیستند.
   </aside>
   <main>
     <section>
-      <h2>Register Patient</h2>
-      <label>Patient ID</label>
-      <input id="patientId" value="CT_DEMO_001" />
-      <label>Target antigen (expression %)</label>
-      <input id="antigen" value="CD19" />
-      <input id="expr" type="number" value="78" />
-      <button onclick="registerPatient()">Register profile</button>
+      <h2>ثبت پروفایل پژوهشی آزمایشی</h2>
+      <form id="registerForm">
+        <label for="patientId">شناسه آزمایشی (بدون اطلاعات هویتی)</label>
+        <input id="patientId" name="patientId" value="CT_DEMO_001" maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" required aria-describedby="patientHint">
+        <p id="patientHint" class="hint">فقط حروف انگلیسی، اعداد، خط تیره و زیرخط. نام، ایمیل، شماره پرونده یا شناسه ملی وارد نکنید.</p>
+        <label for="antigen">آنتی‌ژن هدف</label>
+        <select id="antigen" name="antigen" required>
+          <option>CD19</option><option>CD20</option><option>BCMA</option><option>HER2</option><option>EGFR</option><option>PD-L1</option><option>MUC1</option><option>CEA</option>
+        </select>
+        <label for="expr">میزان بیان آنتی‌ژن (درصد، ۰ تا ۱۰۰)</label>
+        <input id="expr" name="expr" type="number" min="0" max="100" step="0.1" value="78" required>
+        <button id="registerButton" type="submit">ثبت پروفایل پژوهشی</button>
+      </form>
     </section>
     <section>
-      <h2>Research Workflow (Non-clinical)</h2>
-      <label>Patient ID</label>
-      <input id="planPatient" value="CT_DEMO_001" />
-      <button onclick="runPlan()">Run Research Simulation</button>
+      <h2>گردش کار پژوهشی (غیر بالینی)</h2>
+      <form id="planForm">
+        <label for="planPatient">شناسه آزمایشی پروفایل</label>
+        <input id="planPatient" name="planPatient" value="CT_DEMO_001" maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" required aria-describedby="planHint">
+        <p id="planHint" class="hint">این ابزار فقط برای آزمون فنی گردش کار است؛ خروجی توصیه درمانی نیست.</p>
+        <button id="planButton" type="submit">اجرای شبیه‌سازی پژوهشی</button>
+      </form>
     </section>
-    <section style="grid-column: 1 / -1;">
-      <h2>Research Output — Not a Clinical Narrative</h2>
-      <pre id="out">Ready.</pre>
+    <section style="grid-column:1/-1">
+      <h2>خروجی پژوهشی — بدون تفسیر بالینی</h2>
+      <pre id="out" role="status" aria-live="polite">آماده.</pre>
     </section>
   </main>
   <script>
-    const API = "/api/v1";
-    async function loadGovernance() {
-      try {
-        const res = await fetch(API + "/ml/governance");
-        const data = await res.json();
-        document.getElementById("governanceNotice").textContent = data.notice || "RESEARCH ONLY: clinical validity is not established.";
-      } catch (_) {
-        document.getElementById("governanceNotice").textContent = "RESEARCH ONLY: governance status could not be refreshed; do not use outputs for treatment decisions.";
+    "use strict";
+    const API="/api/v1";
+    const SAFE_ID=/^[A-Za-z0-9_-]{1,64}$/;
+    const out=document.getElementById("out");
+    function show(value){out.textContent=typeof value==="string"?value:JSON.stringify(value,null,2)}
+    async function requestJson(path,options){
+      const response=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","Accept":"application/json",...(options?.headers||{})},cache:"no-store",credentials:"same-origin"});
+      const raw=await response.text();
+      let payload;
+      try{payload=raw?JSON.parse(raw):null}catch{payload={detail:"پاسخ سرور JSON معتبر نبود."}}
+      if(!response.ok){
+        const detail=typeof payload?.detail==="string"?payload.detail:"درخواست انجام نشد.";
+        throw new Error("HTTP "+response.status+" — "+detail);
+      }
+      return payload;
+    }
+    function validId(value){return SAFE_ID.test(value)}
+    async function withBusy(button,operation){
+      button.disabled=true;
+      const previous=button.textContent;
+      button.textContent="در حال اجرا…";
+      try{await operation()}catch(error){show("خطا: "+(error instanceof Error?error.message:"خطای نامشخص"))}
+      finally{button.disabled=false;button.textContent=previous}
+    }
+    async function loadGovernance(){
+      try{
+        const data=await requestJson("/ml/governance",{method:"GET",headers:{}});
+        document.getElementById("governanceNotice").textContent=data.notice||"فقط پژوهشی: اعتبار بالینی اثبات نشده است.";
+      }catch{
+        document.getElementById("governanceNotice").textContent="فقط پژوهشی: وضعیت حاکمیت مدل از سرور دریافت نشد؛ خروجی برای تصمیم درمانی استفاده نشود.";
       }
     }
-    function show(data) {
-      document.getElementById("out").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
-    }
+    document.getElementById("registerForm").addEventListener("submit",event=>{
+      event.preventDefault();
+      const button=document.getElementById("registerButton");
+      const patient_id=document.getElementById("patientId").value.trim();
+      const antigen=document.getElementById("antigen").value;
+      const expression_pct=Number(document.getElementById("expr").value);
+      if(!validId(patient_id)){show("شناسه نامعتبر است؛ فقط حروف انگلیسی، عدد، _ و - و حداکثر ۶۴ کاراکتر.");return}
+      if(!Number.isFinite(expression_pct)||expression_pct<0||expression_pct>100){show("میزان بیان باید عددی بین ۰ تا ۱۰۰ باشد.");return}
+      withBusy(button,async()=>{
+        const result=await requestJson("/patients/",{method:"POST",body:JSON.stringify({patient_id,hla_profile:[{allele:"HLA-A*02:01",copies:1}],antigen_expression:[{antigen,expression_pct}]})});
+        show(result);
+        document.getElementById("planPatient").value=patient_id;
+      });
+    });
+    document.getElementById("planForm").addEventListener("submit",event=>{
+      event.preventDefault();
+      const button=document.getElementById("planButton");
+      const patient_id=document.getElementById("planPatient").value.trim();
+      if(!validId(patient_id)){show("شناسه نامعتبر است؛ فقط حروف انگلیسی، عدد، _ و - و حداکثر ۶۴ کاراکتر.");return}
+      withBusy(button,async()=>{
+        const data=await requestJson("/therapy/plan",{method:"POST",body:JSON.stringify({patient_id,dose_cells:1e8})});
+        if(data?.simulation?.clinical_narrative){show("خروجی متنی شبیه‌سازی: "+data.simulation.clinical_narrative+"\n\n"+JSON.stringify(data,null,2))}
+        else{show(data)}
+      });
+    });
     loadGovernance();
-    async function registerPatient() {
-      const patient_id = document.getElementById("patientId").value;
-      const antigen = document.getElementById("antigen").value;
-      const expression_pct = Number(document.getElementById("expr").value);
-      const res = await fetch(API + "/patients/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patient_id,
-          hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
-          antigen_expression: [{ antigen, expression_pct }]
-        })
-      });
-      show(await res.json());
-    }
-    async function runPlan() {
-      const patient_id = document.getElementById("planPatient").value;
-      const res = await fetch(API + "/therapy/plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient_id, dose_cells: 1e8 })
-      });
-      const data = await res.json();
-      if (data.simulation && data.simulation.clinical_narrative) {
-        show(data.simulation.clinical_narrative + "\n\n" + JSON.stringify(data, null, 2));
-      } else {
-        show(data);
-      }
-    }
   </script>
 </body>
 </html>
