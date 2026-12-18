@@ -40,16 +40,17 @@ os.environ.update(
         "METRICS_ENABLED": "true",
     }
 )
-from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
+# Import the application only after setting the isolated test environment above.
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
 
-from barekat_cell_therapy.api.main import app
-from barekat_cell_therapy.core.config import Settings, get_settings
-from barekat_cell_therapy.core.database import Base, engine
-from barekat_cell_therapy.core.security import ALGORITHM, hash_password
-from barekat_cell_therapy.core.storage import StorageService
-from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
-from barekat_cell_therapy.models.user import User
+from barekat_cell_therapy.api.main import app  # noqa: E402
+from barekat_cell_therapy.core.config import Settings, get_settings  # noqa: E402
+from barekat_cell_therapy.core.database import Base, engine  # noqa: E402
+from barekat_cell_therapy.core.security import ALGORITHM, hash_password  # noqa: E402
+from barekat_cell_therapy.core.storage import StorageService  # noqa: E402
+from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data  # noqa: E402
+from barekat_cell_therapy.models.user import User  # noqa: E402
 
 RESULTS: dict[str, dict] = {}
 
