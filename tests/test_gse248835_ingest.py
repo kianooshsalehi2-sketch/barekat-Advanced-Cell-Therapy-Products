@@ -1,6 +1,7 @@
 """Schema and fail-closed tests for the GSE248835 public tumor-expression intake."""
 import gzip
 import hashlib
+import io
 from pathlib import Path
 import pytest
 from scripts.ingest_gse248835_tumor_nano import audit_cohort, parse_series_matrix, run
@@ -94,3 +95,29 @@ def test_run_uses_single_series_matrix_and_writes_provenance(tmp_path, monkeypat
     assert (data_dir / "processed" / "feature_annotation.csv").is_file()
     assert (out_dir / "gse248835_manifest.json").is_file()
     assert (out_dir / "GSE248835_INTAKE_REPORT.md").is_file()
+
+
+def test_geo_download_retries_transient_http_404_and_fingerprints_bytes(tmp_path, monkeypatch):
+    from urllib.error import HTTPError
+    from scripts import ingest_gse248835_tumor_nano as intake
+
+    url = "https://geo.example.test/public-series-matrix.txt.gz"
+    destination = tmp_path / "source.gz"
+    payload = b"verified-public-test-payload"
+    attempts = []
+
+    def fake_urlopen(request, timeout):
+        attempts.append(request.full_url)
+        if len(attempts) == 1:
+            raise HTTPError(request.full_url, 404, "Not Found", hdrs=None, fp=None)
+        return io.BytesIO(payload)
+
+    monkeypatch.setattr(intake.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(intake.time, "sleep", lambda _seconds: None)
+
+    result = intake._download(url, destination)
+
+    assert attempts == [url, url]
+    assert destination.read_bytes() == payload
+    assert result["bytes"] == len(payload)
+    assert result["sha256"] == hashlib.sha256(payload).hexdigest()

@@ -8,6 +8,8 @@ import io
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Iterable
@@ -24,9 +26,22 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 def _download(url: str, destination: Path, max_bytes: int = 50_000_000) -> dict:
+    """Download a public GEO source with bounded retries for transient FTP/HTTP failures."""
     request = urllib.request.Request(url, headers={"User-Agent": "CellForge-research-data-intake/1.0"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        payload = response.read(max_bytes + 1)
+    payload = b""
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                payload = response.read(max_bytes + 1)
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code not in {404, 429, 500, 502, 503, 504} or attempt == 3:
+                raise RuntimeError(f"GEO download failed for {url}: HTTP {exc.code}") from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if attempt == 3:
+                reason = getattr(exc, "reason", str(exc))
+                raise RuntimeError(f"GEO download failed for {url}: {reason}") from exc
+        time.sleep(min(2 ** attempt, 8))
     if not payload or len(payload) > max_bytes:
         raise ValueError(f"Unexpected download size for {url}: {len(payload)} bytes")
     destination.parent.mkdir(parents=True, exist_ok=True)
