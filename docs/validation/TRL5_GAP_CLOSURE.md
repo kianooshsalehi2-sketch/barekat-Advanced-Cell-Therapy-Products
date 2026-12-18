@@ -1,7 +1,7 @@
 # CellForge TRL-5 Gap Closure Register
 
 **Baseline date:** 2026-12-18  
-**Baseline commit:** `69ced5010d4cf52331c8c806d7d4455430c27419`  
+**Evidence update:** 2026-12-18; dataset pipeline run `50234520396`; crosswalk run `50233903447`.  
 **Status:** Open — no TRL-5 claim until every required gate has source-backed evidence.
 
 This register separates work that can be performed inside the repository from evidence that requires external data custodians, research users, partner sites, or independent assessors.
@@ -40,6 +40,20 @@ Control added in this branch:
 - Keep M6 at ≥ 0.58. A passing result in a different environment will not override a failing result in the pinned environment; the frozen environment is for reproducibility, not threshold manipulation.
 
 Next experiment: rerun on this pinned environment, inspect subgroup membership/sample counts and per-class score distributions, and investigate sensitivity to random seeds only as a pre-registered stability analysis. Do not choose a seed or dependency version solely because it produces a pass.
+
+
+
+### Updated real-cohort intake and preprocessing evidence — 2026-12-18
+
+Verified GitHub Actions evidence:
+- Intake/reconciliation: [run 50233903447](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50233903447); 10 default files downloaded, 0 download failures; reconciled sample mappings for GSE325315 (91/91), GSE267097 (57/57), and GSE248835 (256/256).
+- Assay-specific preprocessing: [run 50234520396](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50234520396); overall status **PARTIAL**.
+- GSE325315: 60,708 features, 91 patients; patient-level assignments 39 train / 17 internal validation / 35 study-reported Cohort 3 holdout. The held-out cohort is within the same study and is not multicenter proof.
+- GSE248835: 817 normalized NanoString features; 128 labeled axi-cel patients; 89 train / 20 internal validation / 19 held-out test. The 122 SOC samples and 6 unclassified axi-cel samples are excluded from the axi-cel response target. Values are retained in author-normalized form. All splits are within one trial and exploratory only; no model was fitted.
+- GSE267097: 57 patient outcome mappings are reconciled, but its approximately 2.3 GiB 10x RAW archive was not included in the lightweight PR run. Pseudobulk preprocessing therefore remains skipped; do not claim this assay is fully preprocessed.
+- Source/processed hashes are recorded in `data/real/cohort_intake_manifest.json` and the run artifact. The GSE248835 crosswalk SHA-256 is `eb2d79aecb83b18cbd5f2387442eb9dc63939d8f40154bd0afac17aa867fd9e3`; its 128-patient normalized expression matrix SHA-256 is `3e68475904f8e8a9fcd69da094efdb2f6cc1f2a31ef2f09585ad7f703100d5f8`.
+
+Interpretation: the ZUMA-7 cohort is now sample-reconciled and separately preprocessed, but it does not share the production predictor's HLA/CAR/antigen feature schema. It is a candidate for a separate, assay-specific model only; the 19-patient holdout is not an independent multicenter validation set.
 
 ## Gate 2 — Demonstration in a relevant research environment
 
