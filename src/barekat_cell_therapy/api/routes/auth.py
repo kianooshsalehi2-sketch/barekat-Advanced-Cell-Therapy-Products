@@ -3,7 +3,7 @@
 import secrets
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -117,7 +117,7 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
         user.hashed_password = hash_password(payload.password)
         db.add(user)
         db.commit()
-    token = create_access_token(user.user_id, user.role, user.email)
+    token = create_access_token(user.user_id, user.role, user.email, user.token_version)
     write_audit(db, "user.login", "user", user.user_id, actor_id=user.user_id)
     return TokenResponse(access_token=token, role=user.role, user_id=user.user_id)
 
@@ -133,3 +133,18 @@ def me(user: User | None = Depends(get_current_user)) -> UserResponse:
         role=user.role,
         is_active=user.is_active,
     )
+
+
+@router.post("/auth/logout", status_code=204)
+def logout(
+    user: User | None = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Revoke every previously issued access token for this account."""
+    if user is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    user.token_version = int(user.token_version or 0) + 1
+    db.add(user)
+    db.commit()
+    write_audit(db, "user.logout", "user", user.user_id, actor_id=user.user_id)
+    return Response(status_code=204)
