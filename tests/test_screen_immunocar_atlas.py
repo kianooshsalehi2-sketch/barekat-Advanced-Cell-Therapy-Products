@@ -198,6 +198,57 @@ def test_http_range_reader_rejects_full_file_response(monkeypatch) -> None:
         reader.close()
 
 
+def test_http_range_reader_enforces_cumulative_budget_before_next_request(monkeypatch) -> None:
+    from scripts.zenodo_h5ad_obs_reader import HttpRangeFile
+
+    calls = []
+
+    class FakeHeaders(dict):
+        pass
+
+    class FakeResponse:
+        status = 206
+
+        def __init__(self, start: int, end: int):
+            self.headers = FakeHeaders({"Content-Range": f"bytes {start}-{end}/8"})
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, size=-1):
+            return b"ABCD"
+
+    def fake_urlopen(request, **kwargs):
+        calls.append(request.headers.get("Range"))
+        return FakeResponse(0, 3)
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    reader = HttpRangeFile(
+        "https://example.invalid/large.h5ad",
+        size_bytes=8,
+        block_size=4,
+        max_transferred_bytes=4,
+    )
+    try:
+        assert reader.read(4) == b"ABCD"
+        assert reader.bytes_transferred == 4
+        assert calls == ["bytes=0-3"]
+        reader.seek(4)
+        try:
+            reader.read(4)
+        except RuntimeError as exc:
+            assert "no additional range request was sent" in str(exc)
+        else:
+            raise AssertionError("Cumulative byte budget must stop before another request")
+        assert reader.bytes_transferred == 4
+        assert calls == ["bytes=0-3"]
+    finally:
+        reader.close()
+
+
 def test_http_range_reader_accepts_only_requested_partial_bytes(monkeypatch) -> None:
     from scripts.zenodo_h5ad_obs_reader import HttpRangeFile
 
