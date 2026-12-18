@@ -233,7 +233,7 @@ def test_admin_user_directory_populates_access_selectors_from_server():
     script = _script()
     assert 'requestJson("/auth/users"' in script
     assert 'user.is_active === true' in script
-    assert 'addOption(grantSelect, user.user_id, label)' in script
+    assert 'addOption(grantSelect, user.user_id, label, user.role)' in script
     assert 'addOption(revokeSelect, user.user_id, label)' in script
     assert 'if (caps.canAdminister) await loadAdminUsers()' in script
 
