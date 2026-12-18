@@ -84,10 +84,14 @@ def test_production_settings_reject_public_registration():
 def test_settings_ignore_compose_only_dotenv_variables(tmp_path):
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "APP_ENV=development\\n"
-        "POSTGRES_USER=compose_only_user\\n"
-        "POSTGRES_PASSWORD=compose_only_password\\n"
-        "MINIO_ROOT_USER=compose_only_minio\\n",
+        chr(10).join(
+            [
+                "APP_ENV=development",
+                "POSTGRES_USER=compose_only_user",
+                "POSTGRES_PASSWORD=compose_only_password",
+                "MINIO_ROOT_USER=compose_only_minio",
+            ]
+        ),
         encoding="utf-8",
     )
 
