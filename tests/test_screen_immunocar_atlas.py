@@ -5,7 +5,7 @@ from scripts.screen_immunocar_atlas import (
     classify_table,
     discover_immunocar_detail_candidates,
     row_grain,
-    screen_immunocar_dataset_exports,
+    screen_immunocar_dataset_pages,
     source_v2_assessment,
     toxicity_assessment,
 )
@@ -105,32 +105,45 @@ def test_dataset_detail_candidates_use_product_suffix_only_for_duplicate_studies
     candidates = discover_immunocar_detail_candidates([catalogue])
     slugs = {item["slug"] for item in candidates}
     assert slugs == {"GSE197268_Axi-cel", "GSE197268_Tisa-cel", "GSE217245"}
-    assert all(item["csv_url"].endswith("/download/csv") for item in candidates)
+    assert all(
+        item["detail_url"] == f"https://car-t-atlas.igib.res.in/dataset/{item['slug']}"
+        for item in candidates
+    )
+    assert all(item["clinical_table_selector"] == "#clinical-table" for item in candidates)
 
 
-def test_immunocar_metadata_screen_downloads_only_bounded_patient_csv(monkeypatch) -> None:
+def test_immunocar_metadata_screen_parses_bounded_server_rendered_clinical_html(monkeypatch) -> None:
     import hashlib
 
     from scripts import screen_immunocar_atlas as screening
 
-    csv_payload = (
-        "Patient ID,Sample ID,Timepoint,Therapy,Broad Response,Granular Response\n"
-        "P1,S1,pre-treatment,Axi-cel,R,CR\n"
-        "P1,S2,post-treatment,Axi-cel,R,CR\n"
-        "P2,S3,pre-treatment,Axi-cel,NR,PD\n"
-    ).encode()
+    html_payload = b"""
+    <html><body>
+      <table id="summary"><thead><tr><th>Dataset</th><th>Patients</th></tr></thead>
+        <tbody><tr><td>GSE197268</td><td>13</td></tr></tbody>
+      </table>
+      <table id="clinical-table"><thead><tr>
+        <th>Patient ID</th><th>Sample ID</th><th>Timepoint</th><th>Therapy</th>
+        <th>Broad Response</th><th>Granular Response</th>
+      </tr></thead><tbody>
+        <tr><td>P1</td><td>S1</td><td>pre-treatment</td><td>Axi-cel</td><td>R</td><td>CR</td></tr>
+        <tr><td>P1</td><td>S2</td><td>post-treatment</td><td>Axi-cel</td><td>R</td><td>CR</td></tr>
+        <tr><td>P2</td><td>S3</td><td>pre-treatment</td><td>Axi-cel</td><td>NR</td><td>PD</td></tr>
+      </tbody></table>
+    </body></html>
+    """
     calls = []
 
     def fake_request(url: str, max_bytes: int):
         calls.append((url, max_bytes))
-        return csv_payload, {
+        return html_payload, {
             "requested_url": url,
             "final_url": url,
             "http_status": 200,
-            "content_type": "text/csv",
-            "content_length_header": str(len(csv_payload)),
-            "downloaded_bytes": len(csv_payload),
-            "sha256": hashlib.sha256(csv_payload).hexdigest(),
+            "content_type": "text/html; charset=utf-8",
+            "content_length_header": str(len(html_payload)),
+            "downloaded_bytes": len(html_payload),
+            "sha256": hashlib.sha256(html_payload).hexdigest(),
             "elapsed_seconds": 0.001,
         }
 
@@ -146,18 +159,20 @@ def test_immunocar_metadata_screen_downloads_only_bounded_patient_csv(monkeypatc
         "errors": [],
     }
 
-    screen_immunocar_dataset_exports(source)
+    screen_immunocar_dataset_pages(source)
 
     assert len(calls) == 1
-    assert calls[0][0] == "https://car-t-atlas.igib.res.in/GSE197268/download/csv"
-    assert calls[0][1] <= screening.MAX_METADATA_BYTES
-    assert source["metadata_downloads"][0]["download_type"] == "per-study clinical-features CSV"
-    assert source["immunocar_clinical_metadata_download_bytes"] == len(csv_payload)
-    sample_summary = next(
+    assert calls[0][0] == "https://car-t-atlas.igib.res.in/dataset/GSE197268_Axi-cel"
+    assert calls[0][1] <= screening.MAX_PAGE_BYTES
+    assert source["metadata_downloads"][0]["download_type"] == "per-study clinical-features HTML"
+    assert source["immunocar_clinical_metadata_download_bytes"] == len(html_payload)
+    sample_table = next(
         item for item in source["tables"]
         if item.get("table_kind", "").startswith("downloaded per-study")
     )
-    sample_classification = classify_table(sample_summary)
+    assert sample_table["table_id"] == "clinical-table"
+    sample_classification = classify_table(sample_table)
+    assert sample_classification["row_count"] == 3
     assert sample_classification["row_grain"] == "sample-level rows with patient linkage"
     patient_aggregate = next(
         item for item in source["tables"]
