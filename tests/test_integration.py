@@ -1,6 +1,7 @@
 """Integrated-system tests: API + DB + storage + trained model + RBAC + audit (hermetic)."""
 
 import json
+import secrets
 from pathlib import Path
 
 import pytest
@@ -31,10 +32,19 @@ def client():
 def _patient(pid):
     return {
         "patient_id": pid,
-        "hla_profile": [{"allele": "HLA-A*02:01", "copies": 1}],
+        "hla_profile": [
+            {"allele": "HLA-A*02:01", "copies": 1},
+            {"allele": "HLA-DRB1*01:01", "copies": 1},
+        ],
         "antigen_expression": [
-            {"antigen": "CD19", "expression_pct": 78.5},
             {"antigen": "HER2", "expression_pct": 12.0},
+            {"antigen": "EGFR", "expression_pct": 18.0},
+            {"antigen": "PD-L1", "expression_pct": 8.0},
+            {"antigen": "CD19", "expression_pct": 78.5},
+            {"antigen": "CD20", "expression_pct": 15.0},
+            {"antigen": "BCMA", "expression_pct": 4.0},
+            {"antigen": "MUC1", "expression_pct": 21.0},
+            {"antigen": "CEA", "expression_pct": 6.0},
         ],
     }
 
@@ -74,22 +84,55 @@ def test_training_never_touches_repo_registry():
 
 
 def test_rbac_and_audit(client, monkeypatch):
-    monkeypatch.setattr(get_settings(), "auth_required", True)
+    from uuid import uuid4
+
+    from barekat_cell_therapy.core.security import hash_password
+    from barekat_cell_therapy.models.user import User
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "auth_required", True)
+    monkeypatch.setattr(settings, "registration_enabled", False)
     assert client.post(f"{P}/patients/", json=_patient("RB_0")).status_code == 401
 
-    def login(email, role, admin_tok=None):
-        h = {"Authorization": f"Bearer {admin_tok}"} if admin_tok else None
-        client.post(
+    admin_email = f"admin-{uuid4().hex[:12]}@test.invalid"
+    admin_password = "pw-123456"
+    with SessionLocal() as db:
+        db.add(
+            User(
+                user_id=f"USR_{uuid4().hex[:10].upper()}",
+                email=admin_email,
+                full_name="RBAC test administrator",
+                hashed_password=hash_password(admin_password),
+                role="admin",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+    first = client.post(
+        f"{P}/auth/login", json={"email": admin_email, "password": admin_password}
+    ).json()
+    admin_tok = first["access_token"]
+
+    # Public registration is disabled; admin-mediated creation remains available.
+    public_attempt = client.post(
+        f"{P}/auth/register",
+        json={"email": "evil-public@t.test", "password": "pw-123456", "role": "admin"},
+    )
+    assert public_attempt.status_code == 403
+
+    def login(email, role, admin_token):
+        response = client.post(
             f"{P}/auth/register",
             json={"email": email, "password": "pw-123456", "role": role},
-            headers=h,
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
-        return client.post(f"{P}/auth/login", json={"email": email, "password": "pw-123456"}).json()
+        assert response.status_code in {201, 409}
+        return client.post(
+            f"{P}/auth/login", json={"email": email, "password": "pw-123456"}
+        ).json()
 
-    first = login("first@t.test", "admin")  # bootstrap; may already exist from earlier runs
-    admin_tok = first["access_token"]
-    # self-registration can never grant a privileged role
-    evil = login("evil@t.test", "admin")
+    evil = login(f"evil-{uuid4().hex[:8]}@t.test", "viewer", admin_tok)
     assert evil["role"] == "viewer"
     viewer = {"Authorization": f"Bearer {evil['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("RB_1"), headers=viewer).status_code == 403
@@ -115,7 +158,11 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.get(f"{P}/jobs/NO_SUCH_JOB", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hs).status_code == 200
-    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 200
+    # Viewer accounts cannot read sensitive HLA and antigen profile fields.
+    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 403
+    # Clinicians retain traceable read access to research patient profiles.
+    assert client.get(f"{P}/patients/RB_2", headers=hc).status_code == 200
+    assert client.get(f"{P}/audit/", headers=hs).status_code == 403
     assert client.get(f"{P}/audit/", headers=hc).status_code == 403
     rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
     actions = {r["action"] for r in rows}
@@ -148,9 +195,39 @@ def test_production_refuses_dev_security_defaults():
     with pytest.raises(ValueError):
         Settings(app_env="production")
     with pytest.raises(ValueError):
-        Settings(app_env="production", secret_key="x" * 40, auth_required=False)
-    assert Settings(app_env="production", secret_key="x" * 40, auth_required=True, bootstrap_admin_token="b" * 40)
+        Settings(
+            app_env="production",
+            secret_key=secrets.token_urlsafe(48),
+            auth_required=False,
+        )
 
+    redis_password = secrets.token_urlsafe(40)
+    valid = Settings(
+        app_env="production",
+        secret_key=secrets.token_urlsafe(48),
+        auth_required=True,
+        bootstrap_admin_token=secrets.token_urlsafe(48),
+        storage_backend="s3",
+        s3_access_key="cellforge-test",
+        s3_secret_key=secrets.token_urlsafe(48),
+        s3_endpoint="https://s3.cellforge.test",
+        database_url=(
+            "postgresql+psycopg2://cellforge:"
+            f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge?sslmode=verify-full"
+        ),
+        redis_url=f"rediss://:{redis_password}@redis:6379/0",
+        celery_broker_url=f"rediss://:{redis_password}@redis:6379/1",
+        celery_result_backend=f"rediss://:{redis_password}@redis:6379/2",
+        phi_encryption_enabled=True,
+        phi_encryption_provider="aws_kms",
+        phi_encryption_active_key_id="",
+        phi_encryption_keys_json="",
+        phi_encryption_legacy_keys_json="",
+        phi_encryption_migration_complete=True,
+        phi_kms_key_id="arn:aws:kms:eu-central-1:123456789012:key/12345678-1234-1234-1234-1234567890ab",
+        phi_kms_region="eu-central-1",
+    )
+    assert valid.app_env == "production"
 
 def test_production_startup_blocks_unvalidated_v2(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "app_env", "production")

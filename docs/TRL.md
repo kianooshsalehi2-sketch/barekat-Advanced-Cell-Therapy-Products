@@ -4,7 +4,7 @@
 **Assessment date:** 2026-12-17  
 **Scope:** software decision-support platform only. This is not a TRL assessment of a CAR-T therapeutic product, nor clinical validation of response, CRS, ICANS or ICAHT models.
 
-**Current assessment:** software-level automated integration and simulated Compose evidence passed CI run 50010021155. This is engineering evidence only. CellForge v2 is explicitly locked to research_only; no production model is registered, and biological validity, clinical validity and clinical utility remain unestablished. The platform must not be used to select or modify treatment.
+**Current assessment:** automated software verification and simulated staging provide supporting engineering evidence only. **Overall software TRL 5 is NOT VERIFIED** because the relevant-environment demonstration with real research users, intended long-lived deployment evidence, independent security assessment, and target-environment operational/key-custody evidence remain open. CellForge v2 is explicitly locked to research_only; no production model is registered, and biological validity, clinical validity and clinical utility remain unestablished. The platform must not be used to select or modify treatment.
 
 
 
@@ -15,7 +15,7 @@
 | 1-2 | Concept and application formulated | Done |
 | 3 | Proof of concept: pipeline and model work in isolation | Done |
 | 4 | Components validated in a controlled environment: API, model, auth, audit and tests | Demonstrated |
-| 5 | Integrated system validated in a relevant or simulated operational environment | **Software-level criteria met in CI simulated staging** |
+| 5 | Integrated system validated in a relevant or simulated operational environment | Supporting software checks passed in CI; **overall TRL 5 NOT VERIFIED** pending real-user/relevant-environment and independent assurance evidence |
 | 6 | Prototype demonstrated in a relevant real operational setting with representative data and users | Not demonstrated |
 | 7-9 | Operational/clinical validation and relevant regulatory or deployment evidence | Not demonstrated |
 

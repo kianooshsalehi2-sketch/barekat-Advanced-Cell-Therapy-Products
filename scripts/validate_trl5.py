@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run TRL-5 validation; exit 1 if any pre-specified criterion fails."""
+"""Run supporting software verification; exit 1 if a pre-specified criterion fails."""
 
 import argparse
 import sys
@@ -32,7 +32,11 @@ def main() -> None:
         print(f"  calibration ECE={cohort['ece']} Brier-minus-baseline={cohort['brier_minus_baseline']}")
 
     ok = report["evaluation"]["all_passed"]
-    print("\nTRL-5 criteria:", "ALL MET" if ok else "NOT MET")
+    assessment = report["maturity_assessment"]
+    print("\nSupporting software verification criteria:", "ALL MET" if ok else "NOT MET")
+    print("Overall software TRL-5 status:", assessment["overall_software_trl5_status"])
+    print("Predictive validity status:", assessment["predictive_validity_status"])
+    print("External evidence gates remain open; see TRL5_REPORT.md and docs/TRL5_EXECUTION_MASTER_PLAN.md.")
     sys.exit(0 if ok else 1)
 
 

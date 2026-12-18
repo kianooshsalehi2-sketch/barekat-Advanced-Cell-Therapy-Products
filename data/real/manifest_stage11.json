@@ -1,0 +1,219 @@
+{
+  "schema_version": 2,
+  "product": "CellForge",
+  "stage": "release_data_provenance",
+  "generated_at_utc": "2026-12-18",
+  "source_evidence_snapshot": {
+    "branch": "security/stage-9-hardening",
+    "commit_sha": "4eac64d17c820d233c153e66b229a5005cbf4d35",
+    "ci_push_run_id": 50246286561,
+    "ci_pr_run_id": 50246293813,
+    "ci_artifact_ids": {
+      "real_cohort_evidence": 17203934833,
+      "gse325315_cfrna_evidence": 17204665715,
+      "gse248835_tumor_intake_evidence": 17204356665,
+      "data_integrity_evidence": 17203917146
+    },
+    "note": "Fingerprints were taken from the actual workflow artifact payloads for this commit. This is provenance evidence, not a license grant or clinical validation."
+  },
+  "policy": {
+    "redistribution": "Do not redistribute any downloaded source or author-derived records unless the source license and all applicable terms are verified. Raw and derived study files remain transient and are not committed.",
+    "clinical_use": false,
+    "current_v2_direct_validation": false,
+    "identity_linkage": "Only source-local pseudonymous aliases/sample accessions are available in these public artifacts. A shared, steward-verified cross-study patient crosswalk is not available; zero string collisions must not be interpreted as proof of biological independence.",
+    "controlled_access": "Do not access dbGaP/EGA or other controlled-access data without the required approvals and access grants."
+  },
+  "datasets": [
+    {
+      "accession": "GSE267097",
+      "role": "primary PBMC immune-cell-composition response research baseline; not CellForge v2 validation",
+      "source": "AmitLab/CAR_T author-derived patient feature table",
+      "source_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/250126_Features_for_model.csv",
+      "publication_doi": "10.1158/0008-5472.CAN-25-3596",
+      "data_file": "250126_Features_for_model.csv",
+      "bytes": 26607,
+      "sha256": "0b2bb43a5b1435850b3453b0751622bad922e5b9ef9a987f32ff60f9a2e5efcd",
+      "license_and_access": "No explicit redistribution license for this author-derived CSV was identified in the reviewed source repository. Use is limited to transient research evaluation pending written license clarification; do not redistribute the CSV. Public GEO accession does not itself grant rights to the author-derived CSV.",
+      "cohort_audit": {
+        "source_rows_after_quality_exclusions": 52,
+        "analysis_patients": 51,
+        "responders": 37,
+        "non_responders": 14,
+        "unique_patient_aliases": 51,
+        "dropped_for_missing_or_invalid": 1
+      },
+      "v2_compatibility": "incompatible: PBMC immune-cell abundance features do not supply the v2 eight-antigen surface-expression panel or HLA genotype/dosage inputs",
+      "model_use": "separate research baseline only"
+    },
+    {
+      "accession": "GSE197268",
+      "role": "Haradhvala PBMC external research candidate; independent validation not established",
+      "source": "AmitLab/CAR_T author-derived feature tables associated with Haradhvala et al.",
+      "publication_doi": "10.1038/s41591-022-01959-0",
+      "files": [
+        {
+          "name": "haradvala_cell_type_abundance_by_response_complete_renamed.csv",
+          "source_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data_old/haradvala_cell_type_abundance_by_response_complete_renamed.csv",
+          "bytes": 4168,
+          "sha256": "d0466874a6b6714856492a4a20511a7816bb481125b06bbf75915de066154439"
+        },
+        {
+          "name": "Harvdhala_cell_group_abundance_by_response.csv",
+          "source_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data_old/Harvdhala_cell_group_abundance_by_response.csv",
+          "bytes": 5726,
+          "sha256": "7396ac5a098b52d71faab470745acc1521c5200fe9f453dce0589ba6ef0630ac"
+        },
+        {
+          "name": "Myeloid_Modulescore_all_pathways5genes.csv",
+          "source_url": "https://raw.githubusercontent.com/AmitLab/CAR_T/main/data_old/Myeloid_Modulescore_all_pathways5genes.csv",
+          "bytes": 45577,
+          "sha256": "00c1c82ef4ce91961e7767edc080b0ffe56f9057ae2fbb2646d7aaa123ecc493"
+        }
+      ],
+      "license_and_access": "No explicit redistribution license for these author-derived CSVs was identified in the reviewed source repository; transient research evaluation only, no redistribution. The related GEO raw sequencing is controlled access through dbGaP and was not downloaded or used. The HCA project page reports CC BY 4.0 for its own HCA exports; that does not automatically license these AmitLab-derived CSVs.",
+      "cohort_audit": {
+        "analysis_patients": 20,
+        "responders": 10,
+        "non_responders": 10,
+        "unique_patient_aliases": 20
+      },
+      "v2_compatibility": "incompatible: immune-cell composition/pathway features do not match the v2 tumor-antigen/HLA input contract",
+      "model_use": "external exploratory evaluation only; not accepted as a clinically independent or directly v2-compatible validation cohort"
+    },
+    {
+      "accession": "GSE325315",
+      "role": "separate pre-infusion plasma cfRNA research baseline; not used to fit or validate current v2 predictor",
+      "source_repository": "https://github.com/conorloy/cfRNA_CAR_T",
+      "source_commit": "d77d13bd58171b93383536d457bae50777a0755e",
+      "publication_doi": "10.1016/j.xcrm.2026.103176",
+      "files": [
+        {
+          "name": "counts_raw_cart_paper.tsv.gz",
+          "source_url": "https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/d77d13bd58171b93383536d457bae50777a0755e/data/counts/counts_raw_cart_paper.tsv.gz",
+          "bytes": 2655928,
+          "sha256": "7e2e0f336dbdb6cc4571444d179e6e67a6ff2b1880b73e7a4b4233a0e1b9b26a"
+        },
+        {
+          "name": "sample_metadata.tsv",
+          "source_url": "https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/d77d13bd58171b93383536d457bae50777a0755e/data/metadata/sample_metadata.tsv",
+          "bytes": 15340,
+          "sha256": "e93660230d96e2004389cc4bfd8f3dbb8e2f7f04a85ae8ea842597b521b6e7d1"
+        },
+        {
+          "name": "genesets.yaml",
+          "source_url": "https://raw.githubusercontent.com/conorloy/cfRNA_CAR_T/d77d13bd58171b93383536d457bae50777a0755e/utils/genesets.yaml",
+          "bytes": 2272,
+          "sha256": "7659786bc9abe25d1aa1b830087cec8a7a916bade49860d4deb1180673fdff5e"
+        }
+      ],
+      "license_and_access": "The evidence artifact pins the upstream repository commit and records a research reuse note, but does not record a verified data redistribution license. Review upstream LICENSE, GEO data terms, publication conditions and any third-party restrictions before reuse or redistribution beyond this research evaluation. Raw files are not committed.",
+      "cohort_audit": {
+        "samples": 91,
+        "cohorts": {
+          "cohort_1": 28,
+          "cohort_2": 28,
+          "cohort_3": 35
+        },
+        "unique_source_sample_aliases": true,
+        "patient_identity_scope": "public pseudonymous subject/sample aliases only",
+        "role": "Cohorts 1+2 discovery; Cohort 3 same-study holdout, not multicentre external validation"
+      },
+      "v2_compatibility": "not established; distinct cfRNA modality and feature schema",
+      "model_use": "separate research-only cfRNA baseline"
+    },
+    {
+      "accession": "GSE248835",
+      "role": "pretreatment tumor NanoString orthogonal research intake; no model training performed",
+      "source_url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE248835",
+      "platform": "GPL33963",
+      "publication_doi": "10.1038/s41591-023-02754-1",
+      "files": [
+        {
+          "name": "GSE248835_series_matrix.txt.gz",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/matrix/GSE248835_series_matrix.txt.gz",
+          "bytes": 1201104,
+          "sha256": "930fc77b761d7275dd94f494a9e053c0c2b0adbcd12e6c1511bf3c3bc47a7b7f"
+        },
+        {
+          "name": "GPL33963_family.soft.gz",
+          "source_url": "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPL33nnn/GPL33963/soft/GPL33963_family.soft.gz",
+          "bytes": 1429271,
+          "sha256": "27ed82e7961caa6178423834189b6068b7488afafe6a6e4a63442264aeacaad5f"
+        },
+        {
+          "name": "normalized_expression.csv",
+          "bytes": 2492220,
+          "sha256": "b8e7494af1468c596538e5ee68e91b797cae58933d7ad2af3876c751f80882d7"
+        },
+        {
+          "name": "sample_metadata.csv",
+          "bytes": 357049,
+          "sha256": "02d77e7ecd8fc468f3cad8bed4e7f77f5ad323c6c545f5e3d52f7a5f947c5e7c"
+        },
+        {
+          "name": "feature_annotation.csv",
+          "bytes": 43227,
+          "sha256": "4e1d92e8b594df4b049fdb5fc85e84f7d29ec6330139e358e49bc323f1ea3d27"
+        }
+      ],
+      "license_and_access": "GEO accession is public; the GEO platform record identifies GPL33963 distribution as custom-commercial. No clear redistribution grant for the platform annotation or combined processed package was verified in this artifact. Raw files are not committed; use is restricted to research intake pending review of NCBI and platform terms.",
+      "cohort_audit": {
+        "samples": 256,
+        "unique_geo_samples": 256,
+        "axi_cel": 134,
+        "standard_of_care": 122,
+        "features": 817,
+        "model_training_performed": false
+      },
+      "v2_compatibility": "incompatible: normalized tumor RNA counts are not surface-protein percentages or HLA genotype/dosage",
+      "model_use": "orthogonal transcriptomic intake only; axi-cel arm must be analysed separately and EFS retained as time-to-event"
+    },
+    {
+      "dataset_id": "synthetic_patients_v2_training",
+      "role": "training input for v2 engineering artifact in CI; synthetic, not a public dataset",
+      "source": "generate_cell_therapy_data; generated within CI; random seed 42",
+      "bytes": 111317,
+      "sha256": "4a667138223664eb1a113425d03f8857761b8c03b406a8525b34926e0ec7fe45",
+      "license_and_access": "Internally generated synthetic test data; contains no real patient cohort; repository-internal engineering use.",
+      "cohort_audit": {
+        "rows": 1000,
+        "unique_patients": 1000,
+        "train_patients": 750,
+        "test_patients": 250,
+        "train_test_patient_overlap": 0,
+        "provenance": "synthetic_simulator"
+      },
+      "v2_compatibility": "matches current v2 feature contract by synthetic generation, but does not establish biological or clinical validity",
+      "model_use": "v2 artifact remains research_only; production_version remains null"
+    }
+  ],
+  "identity_overlap_assessment": {
+    "primary_pbmc_gse267097_vs_haradhvala_gse197268": {
+      "exact_alias_collisions_reported": 0,
+      "canonical_patient_overlap": "NOT_VERIFIED",
+      "reason": "Source-specific aliases do not share a steward-verified canonical patient key; zero exact string collisions are not proof of no overlap."
+    },
+    "gse325315_vs_other_public_cohorts": {
+      "within_source_sample_aliases": "unique",
+      "cross_dataset_identity_overlap": "NOT_VERIFIED",
+      "reason": "Public pseudonymous subject/sample aliases are available only within GSE325315; no shared identity crosswalk is present in the artifacts."
+    },
+    "gse248835_vs_other_public_cohorts": {
+      "unique_geo_samples_within_accession": 256,
+      "cross_dataset_identity_overlap": "NOT_VERIFIED",
+      "reason": "GEO sample accessions are source-local; the downloaded metadata does not provide a shared canonical patient identifier across the other sources."
+    },
+    "synthetic_training_vs_real_datasets": {
+      "train_test_patient_overlap": 0,
+      "real_patient_identity_overlap": "NOT_APPLICABLE",
+      "reason": "v2 training input is generated synthetic data, not a real cohort."
+    }
+  },
+  "release_gates": {
+    "license_review": "OPEN for author-derived and custom-commercial data where explicit rights are not verified",
+    "canonical_patient_identity_crosswalk": "OPEN",
+    "current_v2_direct_real_data_validation": "NOT_ESTABLISHED",
+    "clinical_use": "PROHIBITED",
+    "data_files_committed": false
+  }
+}

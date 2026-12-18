@@ -1,10 +1,10 @@
-"""Run the full TRL-5 validation and render JSON + Markdown evidence."""
+"""Run synthetic supporting software verification and render evidence reports."""
 
 from __future__ import annotations
 
 import json
 import os
-import subprocess
+import subprocess  # nosec B404 - isolated validation harness invokes a fixed Python module only.
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -28,11 +28,14 @@ def run_system_check(model_dir: str, workdir: str) -> dict:
         "LOCAL_STORAGE_DIR": f"{Path(workdir).as_posix()}/uploads",
         "MODEL_PATH": model_dir,
         "AUTH_REQUIRED": "true",
+        # Only the isolated development harness enables self-registration to
+        # verify that a requested admin role is downgraded to viewer.
+        "REGISTRATION_ENABLED": "true",
         "AUDIT_LOG_ENABLED": "true",
         "METRICS_ENABLED": "true",
         "LOG_LEVEL": "WARNING",
     }
-    proc = subprocess.run(
+    proc = subprocess.run(  # nosec B603 - fixed argv, no shell, no request-derived arguments.
         [sys.executable, "-m", "barekat_cell_therapy.validation.system_check"],
         env=env,
         capture_output=True,
@@ -96,16 +99,43 @@ def evaluate(model: dict, system: dict) -> dict:
     return {"criteria": rows, "all_passed": all(x["pass"] for x in rows)}
 
 
+def build_maturity_assessment(evaluation: dict) -> dict:
+    """Keep simulated engineering checks separate from the overall TRL-5 claim."""
+    return {
+        "supporting_software_verification": "PASS" if evaluation["all_passed"] else "FAIL",
+        "overall_software_trl5_status": "NOT_VERIFIED",
+        "overall_software_trl5_open_gates": [
+            "Demonstration with real research users in a relevant CAR-T research environment.",
+            "Evidence from the intended long-lived deployment environment, not only ephemeral CI.",
+            "Independent third-party security assessment and retest evidence.",
+            "Target-environment key custody, backup/restore and operational recovery evidence.",
+        ],
+        "predictive_validity_status": "NOT_ESTABLISHED",
+        "predictive_validity_open_gates": [
+            "No fully compatible, authorized patient-level cohort has been established for legacy v2 inputs.",
+            "Independent multicentre validation of the v2 response predictor has not been completed.",
+            "Independent endpoint-specific validation for CRS, ICANS and ICAHT remains insufficient.",
+        ],
+        "scope_note": (
+            "Synthetic model metrics and hermetic software checks are supporting engineering evidence only; "
+            "they cannot close external TRL gates or establish biological/clinical validity."
+        ),
+    }
+
+
 def render_markdown(report: dict) -> str:
     ev = report["evaluation"]
-    verdict = "ALL CRITERIA MET" if ev["all_passed"] else "CRITERIA NOT MET"
+    verdict = "ALL SUPPORTING SOFTWARE CRITERIA MET" if ev["all_passed"] else "SUPPORTING SOFTWARE CRITERIA NOT MET"
     out = [
-        f"# TRL-5 Validation Evidence - v{report['version']}",
+        f"# CellForge Supporting Software Verification Evidence - v{report['version']}",
         f"\nGenerated: {report['generated_at']}  ",
-        f"**Verdict: {verdict}**\n",
-        "> Scope: in-silico validation of an integrated decision-support system in a simulated "
-        "operational environment, on *synthetic* cohorts. It is evidence for TRL 5 of the "
-        "software system; it is NOT clinical validation. See docs/TRL.md for the limits.\n",
+        f"**Supporting software verification: {verdict}**\n",
+        "**Overall software TRL-5 status: NOT VERIFIED.** Passing this automated harness does not close external evidence gates.\n",
+        "**Predictive validity: NOT ESTABLISHED.** The synthetic cohorts are not independent biological or clinical validation data.\n",
+        "> Scope: in-silico verification of an integrated software workflow in a simulated "
+        "operational environment, on *synthetic* cohorts. These measurements are supporting "
+        "engineering evidence only; they do NOT determine overall TRL 5 or clinical validity. "
+        "See docs/TRL.md for the limits.\n",
         "| Scope | ID | Criterion | Rule | Measured | Result |",
         "|---|---|---|---|---|---|",
     ]
@@ -115,8 +145,15 @@ def render_markdown(report: dict) -> str:
             f"| {c['scope']} | {c['id']} | {c['description']} | {c['rule']} | "
             f"{c['measured']} | {res} |"
         )
-    raw = {k: report[k] for k in ("model", "system")}
-    out.append("\n## Raw measurements\n")
+    assessment = report["maturity_assessment"]
+    out.append("\n## Open external evidence gates\n")
+    for gate in assessment["overall_software_trl5_open_gates"]:
+        out.append(f"- {gate}")
+    out.append("\n## Open predictive-validity gates\n")
+    for gate in assessment["predictive_validity_open_gates"]:
+        out.append(f"- {gate}")
+    raw = {k: report[k] for k in ("model", "system", "maturity_assessment")}
+    out.append("\n## Raw measurements and assessment status\n")
     out.append("```json\n" + json.dumps(raw, indent=2, ensure_ascii=False) + "\n```\n")
     return "\n".join(out)
 
@@ -133,6 +170,7 @@ def run_all(out_dir: str = "docs/validation") -> dict:
         "system": system,
     }
     report["evaluation"] = evaluate(model, system)
+    report["maturity_assessment"] = build_maturity_assessment(report["evaluation"])
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "trl5_report.json").write_text(

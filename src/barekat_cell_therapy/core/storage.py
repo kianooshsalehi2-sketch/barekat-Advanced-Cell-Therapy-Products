@@ -2,12 +2,39 @@
 
 import io
 import json
-from pathlib import Path
+import re
+from pathlib import Path, PurePosixPath
 
 import boto3
 from botocore.client import Config
 
 from barekat_cell_therapy.core.config import get_settings
+from barekat_cell_therapy.core.encryption import decrypt_text, encrypt_text, is_encrypted
+
+
+_OBJECT_KEY_PATTERNS = (
+    re.compile(r"^profiles/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.json$"),
+    re.compile(r"^car-designs/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.json$"),
+    re.compile(r"^simulations/[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.json$"),
+    re.compile(
+        r"^protocols/[A-Za-z0-9][A-Za-z0-9_-]{0,63}/"
+        r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.json$"
+    ),
+)
+
+
+def _validate_object_key(object_key: str) -> str:
+    """Restrict object paths to known CellForge namespaces and opaque identifiers."""
+    if not isinstance(object_key, str) or not object_key or len(object_key) > 512:
+        raise ValueError("Invalid CellForge storage object key")
+    if "\\" in object_key or "\x00" in object_key:
+        raise ValueError("Invalid CellForge storage object key")
+    path = PurePosixPath(object_key)
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        raise ValueError("Invalid CellForge storage object key")
+    if not any(pattern.fullmatch(object_key) for pattern in _OBJECT_KEY_PATTERNS):
+        raise ValueError("Storage object key is outside approved CellForge namespaces")
+    return object_key
 
 
 class StorageService:
@@ -25,7 +52,12 @@ class StorageService:
             aws_access_key_id=settings.s3_access_key,
             aws_secret_access_key=settings.s3_secret_key,
             region_name=settings.s3_region,
-            config=Config(signature_version="s3v4"),
+            config=Config(
+                signature_version="s3v4",
+                connect_timeout=3,
+                read_timeout=10,
+                retries={"max_attempts": 3, "mode": "standard"},
+            ),
         )
 
     def ensure_bucket(self) -> None:
@@ -34,11 +66,15 @@ class StorageService:
         try:
             self.client.head_bucket(Bucket=self.bucket)
         except Exception:
+            # Staging/production identities must not need s3:CreateBucket. Buckets
+            # are provisioned by infrastructure automation; missing/inaccessible
+            # buckets fail closed instead of silently broadening IAM permissions.
+            if self.strict_storage:
+                raise
             try:
                 self.client.create_bucket(Bucket=self.bucket)
             except Exception:
-                if self.strict_storage:
-                    raise
+                raise
 
     def upload_bytes(
         self,
@@ -46,6 +82,7 @@ class StorageService:
         object_key: str,
         content_type: str = "application/octet-stream",
     ) -> str:
+        object_key = _validate_object_key(object_key)
         if self.local_only:
             return self._write_local(data, object_key)
         try:
@@ -62,22 +99,44 @@ class StorageService:
                 raise
             return self._write_local(data, object_key)
 
+    def _local_path(self, object_key: str) -> Path:
+        """Resolve local objects without following symlinks outside the storage root."""
+        root = self.local_dir.resolve()
+        candidate = root / object_key
+        resolved_parent = candidate.parent.resolve()
+        try:
+            resolved_parent.relative_to(root)
+        except ValueError as exc:
+            raise ValueError("Local storage object path escapes the configured root") from exc
+        if candidate.is_symlink():
+            raise ValueError("Local storage object path must not be a symlink")
+        return resolved_parent / candidate.name
+
     def _write_local(self, data: bytes, object_key: str) -> str:
-        local_path = self.local_dir / object_key
+        local_path = self._local_path(object_key)
         local_path.parent.mkdir(parents=True, exist_ok=True)
+        # Re-check after directory creation in case an existing path component is replaced.
+        local_path = self._local_path(object_key)
         local_path.write_bytes(data)
         return str(local_path.resolve())
 
     def upload_json(self, payload: dict | list, object_key: str) -> str:
+        settings = get_settings()
+        serialized = json.dumps(payload, ensure_ascii=False)
+        if settings.phi_encryption_enabled:
+            serialized = encrypt_text(
+                serialized, f"s3-json:{self.bucket}:{object_key}"
+            )
         return self.upload_bytes(
-            json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            serialized.encode("utf-8"),
             object_key,
-            content_type="application/json",
+            content_type="application/octet-stream" if settings.phi_encryption_enabled else "application/json",
         )
 
     def download_bytes(self, object_key: str) -> bytes:
+        object_key = _validate_object_key(object_key)
         if self.local_only:
-            return (self.local_dir / object_key).read_bytes()
+            return self._local_path(object_key).read_bytes()
         try:
             buffer = io.BytesIO()
             self.client.download_fileobj(self.bucket, object_key, buffer)
@@ -85,10 +144,18 @@ class StorageService:
         except Exception:
             if self.strict_storage:
                 raise
-            return (self.local_dir / object_key).read_bytes()
+            return self._local_path(object_key).read_bytes()
 
     def download_json(self, object_key: str) -> dict | list:
-        return json.loads(self.download_bytes(object_key).decode("utf-8"))
+        raw = self.download_bytes(object_key).decode("utf-8")
+        if is_encrypted(raw):
+            raw = decrypt_text(raw, f"s3-json:{self.bucket}:{object_key}")
+        elif get_settings().phi_encryption_enabled:
+            raise ValueError(
+                "Plaintext object found while PHI encryption is enabled; "
+                "migrate stored objects before enabling protected access."
+            )
+        return json.loads(raw)
 
     def profile_key(self, patient_id: str) -> str:
         return f"profiles/{patient_id}.json"

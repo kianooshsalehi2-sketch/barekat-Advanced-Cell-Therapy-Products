@@ -1,7 +1,8 @@
-"""Pre-specified TRL-5 acceptance criteria (revision 2, see docs/TRL.md section 4).
+"""Pre-specified synthetic software-verification criteria (revision 2).
 
-Thresholds are fixed here, in version control, BEFORE results are produced; the runner only
-compares measured values against them. Changing a threshold is a reviewable code change.
+These M/R/S metrics are supporting engineering checks, not an overall TRL-5 acceptance
+decision or clinical performance thresholds. They are fixed in version control before
+results are produced; changing a threshold is a reviewable code change.
 """
 
 from __future__ import annotations

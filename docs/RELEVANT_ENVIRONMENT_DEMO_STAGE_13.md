@@ -1,0 +1,80 @@
+# Stage 13 — Relevant-Environment Demonstration Evidence (CellForge)
+
+**Purpose:** define a reproducible, auditable demonstration workflow for CellForge in a relevant research environment. This demonstration is research-only and does not authorize clinical use, treatment selection, or patient-facing recommendations.
+
+## 1. Demo scenario and boundary
+
+Scenario: a trained research user in a controlled staging environment creates a synthetic test patient record, submits a CAR design request, receives the research-only model output and protocol draft, and verifies that the application explicitly blocks clinical decision-support claims.
+
+**Data boundary**
+- Use synthetic records only for this scripted demonstration.
+- Never enter real PHI, patient identifiers, or clinical records into this demo.
+- Do not use PBMC exploratory baseline outputs as validation of CellForge v2 HLA/antigen feature schema.
+- Expected output must retain `research_only=true`, `clinical_use_allowed=false`, and `treatment_decision_support_allowed=false`.
+
+## 2. End-to-End user workflow
+
+1. Confirm staging stack is deployed with authentication enabled, debug disabled, encrypted PHI storage controls enabled, and ephemeral demo credentials.
+2. Confirm readiness endpoint reports healthy dependencies and identifies response model as research-only.
+3. Register a staging-only admin account through bootstrap-token protected registration; authenticate and retain no credentials in evidence files.
+4. Create synthetic patient `STAGING_E2E_1` with example HLA-A*02:01 and synthetic antigen expression inputs (CD19 80%, HER2 20%).
+5. Request the CARv2 research therapy-plan endpoint.
+6. Verify model output is in range [0,1], model version is v2, protocol steps are present, and clinical-use guardrails are all asserted.
+7. Verify S3-backed object round-trip for synthetic profile/design/simulation/protocol artifacts.
+8. Verify Celery worker responds to ping and execute operational recovery check.
+9. Record run ID, commit SHA, workflow run links, UTC timestamps, service versions, pass/fail for each assertion, and sanitized logs/artifact digests.
+10. Tear down the ephemeral compose stack and remove the run-scoped synthetic data directory. Confirm cleanup; do not retain credentials or tokens.
+
+## 3. Executable path in repository
+
+The repository's staging end-to-end harness is:
+- `scripts/staging_smoke_test.sh` — builds API/worker images, creates run-scoped synthetic data and ephemeral secrets, provisions PostgreSQL/Redis/MinIO, migrates DB, checks readiness, authenticates, runs security E2E checks, exercises patient and therapy-plan APIs, validates research-only guardrails, verifies object-storage round-trip, checks Celery, runs operational recovery, then tears down and cleans up.
+- `scripts/security_e2e_check.py` — additional API security regressions.
+- `scripts/operational_recovery_check.sh` — worker recovery validation.
+
+Run from repository root in an isolated Docker-capable staging runner:
+```bash
+bash scripts/staging_smoke_test.sh
+```
+
+The script exits non-zero on failed assertions and prints compose logs on failure. A successful exit and matching CI job conclusion are required to mark the automated E2E execution as PASS.
+
+## 4. Evidence checklist and capture template
+
+| Evidence item | Required proof | Status rule |
+|---|---|---|
+| Demo scenario | Synthetic-data-only scenario and user role documented | Defined |
+| Workflow | API calls and assertions exercised by staging smoke script | Automated test evidence required |
+| Environment | Commit SHA, Docker/Compose versions, service readiness | Record in run evidence |
+| E2E execution | CI job/run URL, timestamps, exit status | PASS only on completed success |
+| Guardrails | Research-only flags checked on readiness, simulation, design and protocol | All assertions must pass |
+| Persistence | Synthetic object-store round-trip assertions | PASS only on complete expected prefixes |
+| Recovery | Celery ping and operational recovery script | PASS only if both complete |
+| Traceability | Sanitized logs, evidence artifact names and SHA-256 digests | No secrets/PHI in artifacts |
+| Cleanup | Stack teardown and run-scoped data removal | Verify success |
+| Human research-user demo | Participant role, consent/approval, task observations, feedback, and signed record | OPEN until real research users perform and document the session |
+
+## 5. Evidence record template
+
+- Demo run ID:
+- Repository branch and commit SHA:
+- CI workflow run URL / job:
+- Environment and service versions:
+- Start/end timestamps (UTC):
+- Scenario operator role (no personal identifiers):
+- Readiness check:
+- Authenticated API flow:
+- Research-only safety assertions:
+- S3 object round-trip:
+- Worker ping / recovery:
+- Sanitized log artifact + SHA-256:
+- Cleanup result:
+- Deviations / corrective actions:
+- Research-user feedback artifact (if applicable):
+- Reviewer sign-off:
+
+## 6. Acceptance and limitations
+
+Automated staging E2E acceptance requires the entire staging smoke test to pass, evidence to be traceable to a commit/run, artifacts to be sanitized, and teardown/cleanup to succeed.
+
+**Important distinction:** a scripted staging demonstration is evidence of software workflow execution, not proof of a real-user relevant-environment demonstration. Human research-user execution, recorded feedback, institutional/environment approval, independent review, and clinical/biological validation remain separate evidence requirements. This document does not assert those items have occurred.

@@ -1,13 +1,40 @@
-"""Audit event logging service."""
-
+"""Audit event logging with conservative structured-detail redaction."""
 from __future__ import annotations
 
 import json
+import re
 
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.models.user import AuditLog
+
+_ALLOWED_REASONS = {
+    "invalid_credentials",
+    "bootstrap_authorization_failed",
+    "bootstrap_role_invalid",
+}
+_MODEL_VERSION = re.compile(r"^[A-Za-z0-9._-]{1,48}$")
+
+
+def _safe_detail(detail: dict | None) -> dict:
+    """Allow only non-user-controlled security metadata; drop arbitrary payload values."""
+    if not isinstance(detail, dict):
+        return {}
+    safe: dict[str, str | int | float | bool] = {}
+    reason = detail.get("reason")
+    if isinstance(reason, str) and reason in _ALLOWED_REASONS:
+        safe["reason"] = reason
+    model_version = detail.get("model_version")
+    if isinstance(model_version, str) and _MODEL_VERSION.fullmatch(model_version):
+        safe["model_version"] = model_version
+    count = detail.get("count")
+    if isinstance(count, int) and 0 <= count <= 1_000_000:
+        safe["count"] = count
+    status = detail.get("status")
+    if isinstance(status, int) and 100 <= status <= 599:
+        safe["status"] = status
+    return safe
 
 
 def write_audit(
@@ -26,7 +53,7 @@ def write_audit(
         action=action,
         resource_type=resource_type,
         resource_id=resource_id,
-        detail_json=json.dumps(detail or {}, ensure_ascii=False),
+        detail_json=json.dumps(_safe_detail(detail), ensure_ascii=False),
     )
     db.add(row)
     db.commit()
