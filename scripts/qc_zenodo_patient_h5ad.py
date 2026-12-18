@@ -136,65 +136,79 @@ def fetch_record() -> tuple[dict[str, Any], dict[str, Any]]:
     }
     return record_summary, {"url": url, "size": size, "md5": checksum.split(":", 1)[1]}
 
-def download_and_verify(url: str, expected_size: int, expected_md5: str, destination: Path) -> dict[str, Any]:
-    md5 = hashlib.md5()
-    sha256 = hashlib.sha256()
-    downloaded = 0
-    with http_open(url, timeout=180) as response, destination.open("wb") as target:
+class _HashingReader:
+    """Hash compressed bytes as gzip reads the HTTP response incrementally."""
+
+    def __init__(self, response: Any) -> None:
+        self.response = response
+        self.md5 = hashlib.md5()
+        self.sha256 = hashlib.sha256()
+        self.bytes_read = 0
+
+    def read(self, size: int = -1) -> bytes:
+        chunk = self.response.read(size if size >= 0 else CHUNK_BYTES)
+        if chunk:
+            self.bytes_read += len(chunk)
+            self.md5.update(chunk)
+            self.sha256.update(chunk)
+            if self.bytes_read and self.bytes_read % (256 * 1024 * 1024) < CHUNK_BYTES:
+                print(f"Downloaded {self.bytes_read:,} compressed bytes.")
+        return chunk
+
+
+def download_decompress_and_verify(
+    url: str,
+    expected_size: int,
+    expected_md5: str,
+    h5ad_path: Path,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Stream Zenodo gzip to disk, hashing the compressed bytes without staging the archive."""
+    compressed_bytes = 0
+    uncompressed_bytes = 0
+    uncompressed_sha256 = hashlib.sha256()
+    with http_open(url, timeout=180) as response:
         status = getattr(response, "status", 200)
         if status not in (200, 206):
             raise RuntimeError(f"Zenodo download returned HTTP status {status}.")
-        while True:
-            chunk = response.read(CHUNK_BYTES)
-            if not chunk:
-                break
-            downloaded += len(chunk)
-            if downloaded > expected_size:
-                raise RuntimeError("Downloaded archive exceeded Zenodo's declared byte size.")
-            md5.update(chunk)
-            sha256.update(chunk)
-            target.write(chunk)
-            if downloaded and downloaded % (256 * 1024 * 1024) < CHUNK_BYTES:
-                print(f"Downloaded {downloaded:,} bytes of the Zenodo archive.")
-    if downloaded != expected_size:
+        hashed_source = _HashingReader(response)
+        with gzip.GzipFile(fileobj=hashed_source, mode="rb") as source, h5ad_path.open("wb") as target:
+            while True:
+                chunk = source.read(CHUNK_BYTES)
+                if not chunk:
+                    break
+                uncompressed_bytes += len(chunk)
+                if uncompressed_bytes > MAX_UNCOMPRESSED_BYTES:
+                    raise RuntimeError(
+                        f"Uncompressed H5AD exceeded the {MAX_UNCOMPRESSED_BYTES:,}-byte safety limit."
+                    )
+                if shutil.disk_usage(h5ad_path.parent).free < MIN_FREE_DISK_BYTES:
+                    raise RuntimeError(
+                        "Free disk space fell below the 2 GiB safety reserve during decompression."
+                    )
+                uncompressed_sha256.update(chunk)
+                target.write(chunk)
+        compressed_bytes = hashed_source.bytes_read
+
+    actual_md5 = hashed_source.md5.hexdigest()
+    if compressed_bytes != expected_size:
         raise RuntimeError(
-            f"Zenodo archive size mismatch: downloaded {downloaded}, expected {expected_size}."
+            f"Zenodo archive size mismatch: downloaded {compressed_bytes}, expected {expected_size}."
         )
-    actual_md5 = md5.hexdigest()
     if actual_md5.lower() != expected_md5.lower():
         raise RuntimeError(
             f"Zenodo MD5 mismatch: downloaded {actual_md5}, expected {expected_md5}."
         )
-    return {
-        "downloaded_bytes": downloaded,
+    compressed_verification = {
+        "downloaded_bytes": compressed_bytes,
         "md5": actual_md5,
-        "sha256": sha256.hexdigest(),
+        "sha256": hashed_source.sha256.hexdigest(),
         "md5_matches_zenodo": True,
     }
-
-def decompress_and_hash(archive_path: Path, h5ad_path: Path) -> dict[str, Any]:
-    sha256 = hashlib.sha256()
-    uncompressed = 0
-    with gzip.open(archive_path, "rb") as source, h5ad_path.open("wb") as target:
-        while True:
-            chunk = source.read(CHUNK_BYTES)
-            if not chunk:
-                break
-            uncompressed += len(chunk)
-            if uncompressed > MAX_UNCOMPRESSED_BYTES:
-                raise RuntimeError(
-                    f"Uncompressed H5AD exceeded the {MAX_UNCOMPRESSED_BYTES:,}-byte safety limit."
-                )
-            if shutil.disk_usage(h5ad_path.parent).free < MIN_FREE_DISK_BYTES:
-                raise RuntimeError(
-                    "Free disk space fell below the 2 GiB safety reserve during decompression."
-                )
-            sha256.update(chunk)
-            target.write(chunk)
-    return {
-        "uncompressed_bytes": uncompressed,
-        "uncompressed_sha256": sha256.hexdigest(),
+    decompressed_verification = {
+        "uncompressed_bytes": uncompressed_bytes,
+        "uncompressed_sha256": uncompressed_sha256.hexdigest(),
     }
+    return compressed_verification, decompressed_verification
 
 def _decode_h5_column(
     obs: Any,
@@ -521,7 +535,7 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     record, file_info = fetch_record()
     free_before = shutil.disk_usage(args.out_dir).free
-    required_space = file_info["size"] * 3 + MIN_FREE_DISK_BYTES
+    required_space = file_info["size"] + MIN_FREE_DISK_BYTES
     if free_before < required_space:
         raise RuntimeError(
             f"Insufficient free space before download: {free_before:,}; "
@@ -529,17 +543,15 @@ def main() -> None:
         )
     temp_root = Path(tempfile.mkdtemp(prefix="cart-atlas-patient-qc-"))
     try:
-        archive_path = temp_root / TARGET_FILENAME
         h5ad_path = temp_root / TARGET_FILENAME.removesuffix(".gz")
         print(
             "Zenodo source verified: "
             f"record={record.get('record_id')} size={file_info['size']:,} "
             f"license={record.get('license_id') or 'not declared'}"
         )
-        archive_hashes = download_and_verify(
-            file_info["url"], file_info["size"], file_info["md5"], archive_path
+        archive_hashes, decompress_hashes = download_decompress_and_verify(
+            file_info["url"], file_info["size"], file_info["md5"], h5ad_path
         )
-        decompress_hashes = decompress_and_hash(archive_path, h5ad_path)
         qc = summarize_h5ad(h5ad_path)
         qc["zenodo_record"] = record
         qc["compressed_archive_verification"] = archive_hashes
