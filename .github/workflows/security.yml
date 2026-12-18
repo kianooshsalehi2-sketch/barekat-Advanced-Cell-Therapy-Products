@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
   push:
-    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
+    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening, stage2/deployment-recovery-evidence-2026-12-18]
   workflow_dispatch:
 
 permissions:

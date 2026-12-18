@@ -30,21 +30,34 @@ PY
 echo "Creating PostgreSQL custom-format backup..."
 "${COMPOSE[@]}" exec -T postgres pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom > "$BACKUP_FILE"
 test -s "$BACKUP_FILE"
+BACKUP_BYTES="$(wc -c < "$BACKUP_FILE" | tr -d ' ')"
+BACKUP_SHA256="$(sha256sum "$BACKUP_FILE" | awk '{print $1}')"
+echo "POSTGRES BACKUP ARTIFACT: size_bytes=$BACKUP_BYTES sha256=$BACKUP_SHA256"
 
 echo "Restoring PostgreSQL backup into an isolated temporary database..."
 "${COMPOSE[@]}" exec -T postgres createdb -U "$POSTGRES_USER" "$RESTORE_DB"
 cat "$BACKUP_FILE" | "${COMPOSE[@]}" exec -T postgres pg_restore \
   -U "$POSTGRES_USER" --dbname="$RESTORE_DB" --no-owner --no-acl --exit-on-error
 
+fingerprint_table() {
+  local database="$1"
+  local table="$2"
+  local order_column="$3"
+  local row_count
+  local checksum
+
+  row_count="$("${COMPOSE[@]}" exec -T postgres psql -U "$POSTGRES_USER" -d "$database" -Atqc "SELECT count(*) FROM ${table}")"
+  checksum="$("${COMPOSE[@]}" exec -T postgres psql -U "$POSTGRES_USER" -d "$database" -Atqc "SELECT row_to_json(t)::text FROM ${table} t ORDER BY ${order_column}" | sha256sum | awk '{print $1}')"
+  printf '%s=%s:%s\n' "$table" "$row_count" "$checksum"
+}
+
 count_core_rows() {
   local database="$1"
-  "${COMPOSE[@]}" exec -T postgres psql -U "$POSTGRES_USER" -d "$database" -Atqc \
-    "SELECT 'patients=' || count(*) || ':' || md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY t.patient_id), '')) FROM patients t
-     UNION ALL SELECT 'car_designs=' || count(*) || ':' || md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY t.design_id), '')) FROM car_designs t
-     UNION ALL SELECT 'simulations=' || count(*) || ':' || md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY t.simulation_id), '')) FROM simulations t
-     UNION ALL SELECT 'production_protocols=' || count(*) || ':' || md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY t.protocol_id), '')) FROM production_protocols t
-     UNION ALL SELECT 'batch_jobs=' || count(*) || ':' || md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' ORDER BY t.job_id), '')) FROM batch_jobs t
-     ORDER BY 1"
+  fingerprint_table "$database" patients patient_id
+  fingerprint_table "$database" car_designs design_id
+  fingerprint_table "$database" simulations simulation_id
+  fingerprint_table "$database" production_protocols protocol_id
+  fingerprint_table "$database" batch_jobs job_id
 }
 
 SOURCE_COUNTS="$(count_core_rows "$POSTGRES_DB")"
