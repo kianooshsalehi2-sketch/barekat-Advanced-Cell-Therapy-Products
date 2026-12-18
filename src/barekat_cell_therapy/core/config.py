@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     phi_encryption_provider: Literal["static", "aws_kms"] = "static"
     phi_encryption_active_key_id: str = ""
     phi_encryption_keys_json: str = ""
+    # Decryption-only keyring for legacy cfenc:v1 values during KMS migration.
+    phi_encryption_legacy_keys_json: str = ""
     phi_kms_key_id: str = ""
     phi_kms_region: str = ""
     audit_log_enabled: bool = True
@@ -145,6 +147,29 @@ class Settings(BaseSettings):
                     raise ValueError(
                         "PHI_ENCRYPTION_KEYS_JSON must be empty when PHI_ENCRYPTION_PROVIDER=aws_kms"
                     )
+                if self.phi_encryption_legacy_keys_json.strip():
+                    try:
+                        legacy_keys = json.loads(self.phi_encryption_legacy_keys_json)
+                    except (TypeError, ValueError) as exc:
+                        raise ValueError(
+                            "PHI_ENCRYPTION_LEGACY_KEYS_JSON must be valid JSON"
+                        ) from exc
+                    if not isinstance(legacy_keys, dict) or not legacy_keys:
+                        raise ValueError(
+                            "PHI_ENCRYPTION_LEGACY_KEYS_JSON must contain a key map"
+                        )
+                    for legacy_key_id, encoded_key in legacy_keys.items():
+                        if (
+                            not isinstance(legacy_key_id, str)
+                            or not re.fullmatch("[A-Za-z0-9._-]{1,32}", legacy_key_id)
+                        ):
+                            raise ValueError("Legacy PHI key IDs must be 1-32 safe characters")
+                        try:
+                            legacy_key = base64.b64decode(encoded_key, validate=True)
+                        except (TypeError, ValueError) as exc:
+                            raise ValueError("Legacy PHI keys must be valid Base64") from exc
+                        if len(legacy_key) != 32:
+                            raise ValueError("Every legacy PHI key must decode to exactly 32 bytes")
             else:
                 if self.app_env == "production":
                     raise ValueError(
