@@ -175,13 +175,14 @@ def test_production_refuses_dev_security_defaults():
         storage_backend="s3",
         s3_access_key="cellforge-test",
         s3_secret_key=secrets.token_urlsafe(48),
+        s3_endpoint="https://s3.cellforge.test",
         database_url=(
             "postgresql+psycopg2://cellforge:"
-            f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge"
+            f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge?sslmode=require"
         ),
-        redis_url=f"redis://:{redis_password}@redis:6379/0",
-        celery_broker_url=f"redis://:{redis_password}@redis:6379/1",
-        celery_result_backend=f"redis://:{redis_password}@redis:6379/2",
+        redis_url=f"rediss://:{redis_password}@redis:6379/0",
+        celery_broker_url=f"rediss://:{redis_password}@redis:6379/1",
+        celery_result_backend=f"rediss://:{redis_password}@redis:6379/2",
         phi_encryption_enabled=True,
         phi_encryption_active_key_id="test-1",
         phi_encryption_keys_json=json.dumps({
