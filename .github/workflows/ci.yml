@@ -156,6 +156,7 @@ jobs:
         run: mkdir -p artifacts/security
 
       - name: Scan built API image for OS/library vulnerabilities and secrets
+        if: always()
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: barekat-cell-therapy:ci
@@ -169,6 +170,7 @@ jobs:
           scanners: vuln,secret
 
       - name: Scan repository Docker/Compose configuration for misconfigurations and secrets
+        if: always()
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
