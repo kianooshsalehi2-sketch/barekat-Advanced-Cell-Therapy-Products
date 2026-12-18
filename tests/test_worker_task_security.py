@@ -87,7 +87,7 @@ def test_batch_task_requires_a_registered_job(monkeypatch):
 
     monkeypatch.setattr(tasks, "SessionLocal", FakeDB)
     with pytest.raises(RuntimeError, match="^Batch simulation failed$"):
-        tasks.batch_simulate_task.run(str(uuid.uuid4()), ["PATIENT_1"])
+        tasks.batch_simulate_task.run(str(uuid.uuid4()), ["CFP_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"])
 
 
 def test_batch_task_does_not_persist_raw_exception_text(monkeypatch):
@@ -133,7 +133,7 @@ def test_batch_task_does_not_persist_raw_exception_text(monkeypatch):
         ),
     )
     with pytest.raises(RuntimeError, match="^Batch simulation failed$") as exc:
-        tasks.batch_simulate_task.run(job.job_id, ["PATIENT_1"])
+        tasks.batch_simulate_task.run(job.job_id, ["CFP_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"])
 
     assert exc.value.__cause__ is None
     assert job.status == "failed"
