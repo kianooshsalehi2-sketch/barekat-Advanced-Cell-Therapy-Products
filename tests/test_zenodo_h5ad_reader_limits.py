@@ -110,6 +110,22 @@ def test_cell_level_counts_are_chunked_and_category_cardinality_is_bounded(monke
     ]
 
 
+def test_patient_identifier_is_retained_when_metadata_column_budget_is_full():
+    from scripts.zenodo_h5ad_obs_reader import (
+        MAX_METADATA_COLUMNS,
+        select_patient_metadata_fields,
+    )
+
+    fields = [f"Response_{index}" for index in range(MAX_METADATA_COLUMNS + 5)]
+    fields.append("Norm_Patient_Name")
+
+    selected = select_patient_metadata_fields(fields, "Norm_Patient_Name")
+    assert len(selected) == MAX_METADATA_COLUMNS
+    assert selected[0] == "Norm_Patient_Name"
+    assert "Response_0" in selected
+    assert "Response_40" not in selected
+
+
 def test_h5ad_obs_row_limit_rejects_oversized_columns_before_value_reads():
     import pytest
 
