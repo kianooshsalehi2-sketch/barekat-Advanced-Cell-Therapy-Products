@@ -938,10 +938,31 @@ def test_metrics_endpoint_has_independent_request_limit():
     assert limited.status_code == 429
     assert limited.headers["Retry-After"] == "60"
 
-def test_ml_evaluation_route_has_a_dedicated_rate_limit():
-    from barekat_cell_therapy.api.middleware import AuthRateLimitMiddleware
+def test_ml_evaluation_route_has_a_dedicated_rate_limit(monkeypatch):
+    from types import SimpleNamespace
+    from barekat_cell_therapy.api import middleware
+
+    monkeypatch.setattr(
+        middleware,
+        "get_settings",
+        lambda: SimpleNamespace(
+            app_env="staging",
+            api_prefix="/api/v1",
+            secret_key=secrets.token_urlsafe(48),
+            trusted_proxy_ips="",
+        ),
+    )
+
+    class SharedRedis:
+        def __init__(self):
+            self.counts = {}
+
+        async def eval(self, script, key_count, key, window):
+            self.counts[key] = self.counts.get(key, 0) + 1
+            return [self.counts[key], window]
 
     app = FastAPI()
+    app.state.auth_rate_limit_redis = SharedRedis()
     app.add_middleware(AuthRateLimitMiddleware)
 
     @app.post("/api/v1/ml/evaluate")
