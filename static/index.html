@@ -64,8 +64,11 @@
       <h2>ثبت پروفایل پژوهشی آزمایشی</h2>
       <form id="registerForm">
         <label for="patientId">شناسه آزمایشی (بدون اطلاعات هویتی)</label>
-        <input id="patientId" name="patientId" value="CT_DEMO_001" maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" required aria-describedby="patientHint">
-        <p id="patientHint" class="hint">فقط شناسه ساختگی یا مستعار. نام، ایمیل، شماره پرونده، تاریخ تولد یا شناسه ملی وارد نکنید.</p>
+        <div class="row">
+          <input id="patientId" name="patientId" value="" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" readonly required aria-describedby="patientHint">
+          <button id="generatePatientIdButton" class="secondary" type="button">تولید شناسه مستعار امن</button>
+        </div>
+        <p id="patientHint" class="hint">شناسه با مولد تصادفی امن مرورگر ساخته می‌شود. از نام، ایمیل، شماره پرونده، تاریخ تولد یا شناسه ملی استفاده نکنید. جدول تطبیق هویت را خارج از CellForge و با کنترل دسترسی مستقل نگهداری کنید.</p>
         <h3 class="muted">پنل کامل اندازه‌گیری آنتی‌ژن</h3>
         <p class="hint">برای هر هشت ویژگی مقدار اندازه‌گیری‌شده وارد شود. مقدار صفر فقط در صورت اندازه‌گیری واقعی و نتیجه صفر ثبت شود؛ داده گمشده را با صفر جایگزین نکنید.</p>
         <div class="grid4" id="antigenPanel">
@@ -91,7 +94,7 @@
       <h2>گردش کار پژوهشی (غیر بالینی)</h2>
       <form id="planForm">
         <label for="planPatient">شناسه آزمایشی پروفایل ثبت‌شده</label>
-        <input id="planPatient" name="planPatient" value="CT_DEMO_001" maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" required aria-describedby="planHint">
+        <input id="planPatient" name="planPatient" value="" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" readonly required aria-describedby="planHint">
         <label for="targetAntigen">آنتی‌ژن هدف در سناریوی شبیه‌سازی</label>
         <select id="targetAntigen" required>
           <option value="CD19">CD19</option><option value="CD20">CD20</option><option value="BCMA">BCMA</option><option value="HER2">HER2</option><option value="EGFR">EGFR</option><option value="PD-L1">PD-L1</option><option value="MUC1">MUC1</option><option value="CEA">CEA</option>
