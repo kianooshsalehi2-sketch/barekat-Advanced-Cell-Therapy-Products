@@ -509,9 +509,10 @@ def test_viewer_role_cannot_call_scientist_or_clinician_endpoints(api_client, mo
                 response.text,
             )
 
-        # Viewer is allowed to perform the read-only patient lookup; absence is 404, not 403.
-        missing_patient = api_client.get(f"{P}/patients/VIEWER_NONEXISTENT", headers=headers)
-        assert missing_patient.status_code == 404
+        # Patient reads return HLA and antigen-expression data; viewers must not
+        # learn whether a patient identifier exists or retrieve the profile.
+        patient_profile = api_client.get(f"{P}/patients/VIEWER_NONEXISTENT", headers=headers)
+        assert patient_profile.status_code == 403
     finally:
         with SessionLocal() as db:
             db.query(User).filter(User.user_id == user_id).delete(synchronize_session=False)
