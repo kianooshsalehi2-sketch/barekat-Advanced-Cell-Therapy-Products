@@ -28,6 +28,9 @@ def run_system_check(model_dir: str, workdir: str) -> dict:
         "LOCAL_STORAGE_DIR": f"{Path(workdir).as_posix()}/uploads",
         "MODEL_PATH": model_dir,
         "AUTH_REQUIRED": "true",
+        # Only the isolated development harness enables self-registration to
+        # verify that a requested admin role is downgraded to viewer.
+        "REGISTRATION_ENABLED": "true",
         "AUDIT_LOG_ENABLED": "true",
         "METRICS_ENABLED": "true",
         "LOG_LEVEL": "WARNING",

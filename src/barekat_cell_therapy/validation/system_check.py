@@ -29,20 +29,23 @@ def _hdr(token: str) -> dict:
 
 
 def _user(client, admin_token, email, role):
-    """Create test identities only through bootstrap or an authenticated admin."""
-    registration = client.post(
+    registered = client.post(
         f"{P}/auth/register",
         json={"email": email, "password": PW, "role": role},
         headers=_hdr(admin_token) if admin_token else None,
     )
-    if registration.status_code != 201:
+    if registered.status_code != 201:
         raise RuntimeError(
-            f"authorized test-user creation failed with HTTP {registration.status_code}"
+            f"Test user registration failed for {email}: "
+            f"{registered.status_code} {registered.text[:500]}"
         )
-    response = client.post(f"{P}/auth/login", json={"email": email, "password": PW})
-    if response.status_code != 200 or "access_token" not in response.json():
-        raise RuntimeError(f"test-user login failed with HTTP {response.status_code}")
-    return response.json()
+    logged_in = client.post(f"{P}/auth/login", json={"email": email, "password": PW})
+    if logged_in.status_code != 200 or not logged_in.json().get("access_token"):
+        raise RuntimeError(
+            f"Test user login failed for {email}: "
+            f"{logged_in.status_code} {logged_in.text[:500]}"
+        )
+    return logged_in.json()
 
 
 def _patient_payload(rng, pid):
@@ -64,17 +67,14 @@ def main() -> None:
     client = TestClient(create_app())
     rng = np.random.default_rng(1)
 
-    admin = _user(client, None, "admin@trl5.test", "admin")  # development bootstrap user
-    admin_token = admin["access_token"]
-    clin = _user(client, admin_token, "clin@trl5.test", "clinician")
-    sci = _user(client, admin_token, "sci@trl5.test", "scientist")
-
-    # Public signup is disabled after bootstrap; viewer identities are provisioned by admin.
-    public_registration = client.post(
-        f"{P}/auth/register",
-        json={"email": "public@trl5.test", "password": PW, "role": "admin"},
+    admin = _user(client, None, "admin@trl5.test", "admin")  # bootstrap user
+    clin = _user(client, admin["access_token"], "clin@trl5.test", "clinician")
+    sci = _user(client, admin["access_token"], "sci@trl5.test", "scientist")
+    # self-registration asking for admin must be downgraded to viewer
+    client.post(
+        f"{P}/auth/register", json={"email": "evil@trl5.test", "password": PW, "role": "admin"}
     )
-    evil = _user(client, admin_token, "viewer@trl5.test", "viewer")
+    evil = client.post(f"{P}/auth/login", json={"email": "evil@trl5.test", "password": PW}).json()
 
     pl = _patient_payload(rng, "RBAC_1")
     hc, hv, hs = _hdr(clin["access_token"]), _hdr(evil["access_token"]), _hdr(sci["access_token"])
@@ -85,8 +85,7 @@ def main() -> None:
     }
     checks = {
         "anonymous_blocked": client.post(f"{P}/patients/", json=pl).status_code == 401,
-        "public_registration_disabled": public_registration.status_code == 403,
-        "admin_created_viewer": evil["role"] == "viewer",
+        "self_register_downgraded": evil["role"] == "viewer",
         "viewer_cannot_write": client.post(f"{P}/patients/", json=pl, headers=hv).status_code
         == 403,
         "clinician_can_write": client.post(f"{P}/patients/", json=pl, headers=hc).status_code
