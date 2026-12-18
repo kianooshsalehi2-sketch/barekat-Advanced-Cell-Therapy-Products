@@ -33,6 +33,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
+        extra="ignore",  # Compose .env files also contain POSTGRES_* / MINIO_ROOT_* variables.
         protected_namespaces=("settings_",),
     )
 
@@ -84,6 +85,7 @@ class Settings(BaseSettings):
     # Auth
     secret_key: str = "barekat-cell-therapy-dev-secret-change-me"
     bootstrap_admin_token: str = ""
+    registration_enabled: bool = False
     access_token_expire_minutes: int = 60
     auth_required: bool = False
     trusted_proxy_ips: str = ""
@@ -107,6 +109,10 @@ class Settings(BaseSettings):
                 )
             if not self.auth_required:
                 raise ValueError("AUTH_REQUIRED must be true in staging and production")
+            if self.registration_enabled:
+                raise ValueError(
+                    "REGISTRATION_ENABLED must be false in staging/production until verified email registration is implemented"
+                )
             try:
                 for network in self.trusted_proxy_ips.split(","):
                     if network.strip():
