@@ -318,7 +318,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         api_prefix = settings.api_prefix.rstrip("/")
         api_root = "/" + api_prefix.strip("/").split("/", 1)[0]
         api_namespace = request.url.path == api_root or request.url.path.startswith(api_root + "/")
-        protected_path = request.url.path == api_prefix or request.url.path.startswith(api_prefix + "/")
         metrics_path = request.url.path == "/metrics"
         # Include API namespace roots and all error responses. ZAP found that the
         # bare /, /api and /api/v1 404s were otherwise cacheable even though the
