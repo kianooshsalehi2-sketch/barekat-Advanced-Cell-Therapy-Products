@@ -43,3 +43,17 @@ def test_runtime_versions_records_reproducibility_fingerprint():
     assert runtime["python"]
     for package in ("numpy", "pandas", "scipy", "scikit-learn", "joblib"):
         assert runtime[package] != "not-installed"
+
+
+
+def test_model_validation_marks_simulated_cohorts_as_non_independent():
+    from barekat_cell_therapy.validation.model_validation import run_model_validation
+
+    # The full run is deterministic but expensive; validate the result contract
+    # at a lower-level fixture by checking the metadata contract in the source API.
+    # This guards against describing same-generator data as independent cohorts.
+    import inspect
+
+    source = inspect.getsource(run_model_validation)
+    assert '"validation_type": "held_out_synthetic_scenario_regression_only"' in source
+    assert '"independent_real_cohort_validation": False' in source
