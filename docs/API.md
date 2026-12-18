@@ -16,9 +16,10 @@ Base: `/api/v1` — Interactive docs: `/docs` (only when `DEBUG=true`) — Dashb
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/auth/register` | Register user |
+| POST | `/auth/register` | Register user; authenticated admins may provision viewer/clinician/scientist accounts |
 | POST | `/auth/login` | Obtain JWT |
 | GET | `/auth/me` | Current profile |
+| GET | `/auth/users` | Minimal account directory (admin only); excludes credential hashes |
 
 Roles: `viewer` < `clinician` < `scientist` < `admin`  
 `AUTH_REQUIRED=false` allows access without a token only in development. Staging and production reject startup unless `AUTH_REQUIRED=true`, `DEBUG=false`, `SECRET_KEY` is a non-default secret of at least 32 characters, and `BOOTSTRAP_ADMIN_TOKEN` is configured with at least 32 characters. The first staging/production administrator must present the `X-Bootstrap-Token` header during registration; subsequent self-registration is forced to the `viewer` role unless an authenticated admin creates the account. Inactive users cannot log in, and invalid supplied bearer tokens are rejected.
