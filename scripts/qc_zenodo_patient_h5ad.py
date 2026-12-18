@@ -25,10 +25,14 @@ USER_AGENT = "CellForge-Patient-H5AD-QC/1.0 (metadata-only research validation)"
 CHUNK_BYTES = 8 * 1024 * 1024
 OBS_CHUNK_ROWS = 4096
 MAX_OBS_ROWS = 5_000_000
-MAX_PATIENTS = 100_000
+MAX_PATIENTS = 10_000
+MAX_SAMPLES_PER_PATIENT = 100
 MAX_CATEGORIES = 200
 MAX_VALUE_CHARS = 512
+MAX_PATIENT_ID_CHARS = 256
 MIN_FREE_DISK_BYTES = 2 * 1024**3
+MIN_START_FREE_DISK_BYTES = 12 * 1024**3
+MAX_COMPRESSED_BYTES = 5 * 1024**3
 MAX_UNCOMPRESSED_BYTES = 40 * 1024**3
 
 REQUIRED_FIELDS = {
@@ -77,7 +81,7 @@ def normalize(value: Any) -> str:
     import re
     return re.sub(r"[^a-z0-9]", "", str(value).lower())
 
-def clean_text(value: Any, *, limit: bool = True) -> str:
+def clean_text(value: Any, *, max_chars: int = MAX_VALUE_CHARS) -> str:
     if isinstance(value, bytes):
         value = value.decode("utf-8", errors="replace")
     if hasattr(value, "item"):
@@ -90,17 +94,43 @@ def clean_text(value: Any, *, limit: bool = True) -> str:
     text = str(value).strip()
     if text.lower() in {"", "nan", "none", "<na>", "null"}:
         return ""
-    return text[:MAX_VALUE_CHARS] if limit else text
+    if len(text) > max_chars:
+        raise RuntimeError(
+            f"Metadata value exceeds the configured {max_chars}-character limit."
+        )
+    return text
+
+
+def _validate_zenodo_https_url(url: str) -> str:
+    parsed = urllib.parse.urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    if (
+        parsed.scheme != "https"
+        or not host
+        or not (host == "zenodo.org" or host.endswith(".zenodo.org"))
+        or parsed.username
+        or parsed.password
+    ):
+        raise RuntimeError("Zenodo source URL must be HTTPS on the zenodo.org domain.")
+    return url
+
 
 def http_open(url: str, timeout: int = 120):
+    _validate_zenodo_https_url(url)
     request = urllib.request.Request(
         url,
         headers={
             "User-Agent": USER_AGENT,
             "Accept": "application/json,application/octet-stream,*/*;q=0.5",
+            "Accept-Encoding": "identity",
         },
     )
-    return urllib.request.urlopen(request, timeout=timeout)
+    response = urllib.request.urlopen(request, timeout=timeout)
+    final_url = _validate_zenodo_https_url(response.geturl())
+    if not final_url:
+        response.close()
+        raise RuntimeError("Zenodo response URL validation failed.")
+    return response
 
 def fetch_record() -> tuple[dict[str, Any], dict[str, Any]]:
     with http_open(RECORD_API, timeout=60) as response:
@@ -126,6 +156,11 @@ def fetch_record() -> tuple[dict[str, Any], dict[str, Any]]:
     checksum = str(item.get("checksum") or "")
     if size <= 0 or not checksum.startswith("md5:"):
         raise RuntimeError("Zenodo file inventory omitted a valid size or MD5 checksum.")
+    if size > MAX_COMPRESSED_BYTES:
+        raise RuntimeError(
+            f"Zenodo archive exceeds the {MAX_COMPRESSED_BYTES:,}-byte compressed-file limit."
+        )
+    _validate_zenodo_https_url(url)
     license_info = metadata.get("license") or {}
     record_summary = {
         "record_id": record.get("id"),
@@ -143,17 +178,29 @@ def fetch_record() -> tuple[dict[str, Any], dict[str, Any]]:
     return record_summary, {"url": url, "size": size, "md5": checksum.split(":", 1)[1]}
 
 class _HashingReader:
-    """Hash compressed bytes as gzip reads the HTTP response incrementally."""
+    """Hash and byte-limit compressed bytes while gzip reads the HTTP response."""
 
-    def __init__(self, response: Any) -> None:
+    def __init__(self, response: Any, expected_size: int) -> None:
         self.response = response
+        self.expected_size = expected_size
         self.md5 = hashlib.md5()
         self.sha256 = hashlib.sha256()
         self.bytes_read = 0
 
     def read(self, size: int = -1) -> bytes:
-        chunk = self.response.read(size if size >= 0 else CHUNK_BYTES)
+        if self.bytes_read >= self.expected_size:
+            extra = self.response.read(1)
+            if extra:
+                raise RuntimeError("Zenodo response exceeded its declared compressed byte size.")
+            return b""
+        requested = CHUNK_BYTES if size is None or size < 0 else min(size, CHUNK_BYTES)
+        # Read at most one byte beyond the declared size to detect a lying server
+        # without allowing an unbounded response body into memory.
+        requested = min(requested, self.expected_size - self.bytes_read + 1)
+        chunk = self.response.read(requested)
         if chunk:
+            if self.bytes_read + len(chunk) > self.expected_size:
+                raise RuntimeError("Zenodo response exceeded its declared compressed byte size.")
             self.bytes_read += len(chunk)
             self.md5.update(chunk)
             self.sha256.update(chunk)
@@ -174,9 +221,9 @@ def download_decompress_and_verify(
     uncompressed_sha256 = hashlib.sha256()
     with http_open(url, timeout=180) as response:
         status = getattr(response, "status", 200)
-        if status not in (200, 206):
-            raise RuntimeError(f"Zenodo download returned HTTP status {status}.")
-        hashed_source = _HashingReader(response)
+        if status != 200:
+            raise RuntimeError(f"Zenodo full-file download expected HTTP 200, got {status}.")
+        hashed_source = _HashingReader(response, expected_size)
         with gzip.GzipFile(fileobj=hashed_source, mode="rb") as source, h5ad_path.open("wb") as target:
             while True:
                 chunk = source.read(CHUNK_BYTES)
@@ -225,22 +272,21 @@ def _decode_h5_column(
     categories_cache: dict[str, list[str]],
 ) -> list[str]:
     node = obs[field]
-    limit_text = normalize(field) not in {"normpatientname", "patientid", "subjectid"}
+    is_patient_id = normalize(field) in {"normpatientname", "patientid", "subjectid"}
+    max_chars = MAX_PATIENT_ID_CHARS if is_patient_id else MAX_VALUE_CHARS
     if isinstance(node, h5py.Group) and "codes" in node and "categories" in node:
         codes = node["codes"][start:stop]
         if field not in categories_cache:
             category_node = node["categories"]
+            category_count = int(category_node.shape[0])
+            if category_count > MAX_CATEGORIES:
+                raise RuntimeError(f"Category cardinality for {field} exceeded the safety limit.")
             if h5py.check_string_dtype(category_node.dtype) is not None:
                 categories = category_node.asstr()[:]
             else:
                 categories = category_node[:]
-            if len(categories) > MAX_CATEGORIES:
-                raise RuntimeError(f"Category cardinality for {field} exceeded the safety limit.")
-            limit_text = normalize(field) not in {
-                "normpatientname", "patientid", "subjectid"
-            }
             categories_cache[field] = [
-                clean_text(value, limit=limit_text) for value in categories
+                clean_text(value, max_chars=max_chars) for value in categories
             ]
         categories = categories_cache[field]
         return [
@@ -253,7 +299,7 @@ def _decode_h5_column(
             if h5py.check_string_dtype(node.dtype) is not None
             else node[start:stop]
         )
-        return [clean_text(value, limit=limit_text) for value in values]
+        return [clean_text(value, max_chars=max_chars) for value in values]
     raise RuntimeError(f"Unsupported AnnData obs encoding for metadata field {field}.")
 
 def resolve_fields(obs: Any) -> dict[str, str | None]:
@@ -263,6 +309,14 @@ def resolve_fields(obs: Any) -> dict[str, str | None]:
     for logical, aliases in {**REQUIRED_FIELDS, **OPTIONAL_FIELDS}.items():
         result[logical] = next((normalized[a] for a in aliases if a in normalized), None)
     return result
+
+def _add_distinct_value(values: set[str], value: str, *, maximum: int = 2) -> None:
+    """Retain only enough distinct values to detect inconsistency, not attacker cardinality."""
+    if value in values:
+        return
+    if len(values) < maximum:
+        values.add(value)
+
 
 def _empty_patient() -> dict[str, Any]:
     return {
@@ -336,11 +390,11 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
                     for logical in PATIENT_CONSISTENCY_FIELDS:
                         current = value.get(logical, "")
                         if current:
-                            patient["consistent"][logical].add(current)
+                            _add_distinct_value(patient["consistent"][logical], current)
                     for logical in ("icans", "crs", "response", "sex", "age_range", "study"):
                         current = value.get(logical, "")
                         if current:
-                            patient[logical].add(current)
+                            _add_distinct_value(patient[logical], current)
                     if value.get("cell_type", "").strip().lower() == "monocyte-like t cells":
                         patient["iac_present"] = True
                 composition_filter = (
@@ -556,11 +610,11 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     record, file_info = fetch_record()
     free_before = shutil.disk_usage(args.out_dir).free
-    required_space = file_info["size"] + MIN_FREE_DISK_BYTES
+    required_space = MIN_START_FREE_DISK_BYTES
     if free_before < required_space:
         raise RuntimeError(
-            f"Insufficient free space before download: {free_before:,}; "
-            f"at least {required_space:,} bytes required for safe download/decompression."
+            f"Insufficient free space before QC: {free_before:,}; "
+            f"at least {required_space:,} bytes required to preserve the staging reserve."
         )
     temp_root = Path(tempfile.mkdtemp(prefix="cart-atlas-patient-qc-"))
     try:
