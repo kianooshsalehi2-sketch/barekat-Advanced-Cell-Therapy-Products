@@ -1,6 +1,7 @@
 """Audit event logging with conservative structured-detail redaction."""
 from __future__ import annotations
 import hashlib
+import hmac
 import json
 import re
 from sqlalchemy.orm import Session
@@ -41,11 +42,13 @@ def _safe_detail(detail: dict | None) -> dict:
     return safe
 
 def _safe_resource_id(resource_type: str, resource_id: str | None) -> str | None:
-    """Hash patient references so audit rows never retain the raw patient token."""
+    """Key patient audit references to prevent dictionary attacks on legacy identifiers."""
     if resource_id is None:
         return None
     if resource_type == "patient":
-        return hashlib.sha256(resource_id.encode("utf-8")).hexdigest()
+        key = get_settings().secret_key.encode("utf-8")
+        message = b"cellforge:audit:patient:v1:" + resource_id.encode("utf-8")
+        return hmac.new(key, message, hashlib.sha256).hexdigest()
     return resource_id
 
 
