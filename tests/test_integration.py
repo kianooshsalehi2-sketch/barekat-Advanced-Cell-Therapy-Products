@@ -227,9 +227,16 @@ def test_production_refuses_dev_security_defaults():
         auth_required=True,
         bootstrap_admin_token=secrets.token_urlsafe(48),
         storage_backend="s3",
-        s3_access_key="cellforge-test",
-        s3_secret_key=secrets.token_urlsafe(48),
+        s3_use_iam_role=True,
+        s3_access_key="",
+        s3_secret_key="",
         s3_endpoint="https://s3.cellforge.test",
+        audit_worm_enabled=True,
+        audit_worm_bucket="cellforge-audit-worm",
+        audit_worm_region="eu-central-1",
+        audit_worm_kms_key_id="arn:aws:kms:eu-central-1:123456789012:key/87654321-4321-4321-4321-ba0987654321",
+        audit_worm_hmac_key=secrets.token_urlsafe(48),
+        audit_worm_retention_days=3650,
         database_url=(
             "postgresql+psycopg2://cellforge:"
             f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge?sslmode=verify-full"

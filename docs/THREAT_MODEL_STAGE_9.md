@@ -13,10 +13,10 @@
 | Production protocol parameters and batch results | Confidentiality and integrity | AES-256-GCM encrypted columns and JSON objects |
 | User credentials and sessions | Prevent account compromise | PBKDF2-HMAC-SHA256 password hashes, JWT HS256 signature/expiry checks, bootstrap token |
 | User roles and permissions | Prevent privilege escalation and IDOR | Database-backed role authorization, active-account check, patient/design ownership validation |
-| Audit events | Accountability and privacy | Allowlisted audit details, privileged reads, no submitted passwords/email/IP in failed-login events |
+| Audit events | Accountability, privacy and tamper resistance | Database audit details are allowlisted; production exporter HMAC-pseudonymizes actor/resource references and writes JSONL batches to a separate S3 Object Lock COMPLIANCE bucket using SSE-KMS. Live bucket provisioning and scheduled export remain external gates |
 | Model artifacts and training evidence | Prevent unsupported clinical promotion and provenance loss | Versioned artifacts, manifests, provenance checks, hard research-only release governance |
 | API availability | Limit brute force and resource exhaustion | Redis atomic request limits, 1 MiB request body cap, batch/metrics limits, fail-closed Redis behavior |
-| Deployment secrets and keys | Prevent credential/key exposure | High-entropy setting validation, secret scanning, versioned keyring from deployment injection |
+| Deployment secrets and keys | Prevent credential/key exposure | Production per-value AWS KMS DEKs, startup rotation/permission checks, AWS SDK workload identity for S3, no static AWS keys, high-entropy secret validation and secret scanning |
 
 ## 2. Trust boundaries and data flow
 
@@ -45,6 +45,7 @@
 | Plaintext legacy object migration damages unrelated data | Re-encrypt non-CellForge files or overwrite without recovery | Prefix allowlist, dry-run, skipped-object count, explicit backup confirmation before apply | Scoped/idempotent local migration test |
 | Database/object storage outage | Data loss or silent fallback | Staging/production storage and Redis fail closed | Storage and Redis outage tests; Docker Compose smoke |
 | Secret or dependency compromise | Introduce malicious/known-vulnerable package or leaked credentials | Gitleaks history scan; pip-audit of resolved runtime/dev environment; Bandit SAST | Security workflow artifacts |
+| Audit database tampering or privileged deletion | Remove or rewrite accountability records | Separate exporter produces redacted, HMAC-pseudonymized batches in an S3 versioned Object Lock bucket with COMPLIANCE retention, SSE-KMS and read-back SHA-256; exporter fails closed if bucket controls are absent | Fake-S3 Object Lock/retention/read-back regression suite; live AWS proof remains outstanding |
 | Synthetic/model governance bypass | Expose simulator-trained model as clinical | Registry/release gates lock v2 as research-only; no clinical narrative | Data-integrity and TRL validation tests |
 
 ## 4. Security validation layers
@@ -61,11 +62,11 @@ The repository uses multiple complementary automated methods; none alone constit
 ## 5. Residual risk and production release gates
 
 1. Independent penetration testing remains outstanding. No external tester has performed an authenticated, scoped penetration test. Automated SAST/SCA and internal adversarial tests do not prove the absence of exploitable vulnerabilities.
-2. KMS/HSM integration remains outstanding. The application consumes a versioned keyring injected by the deployment platform; key issuance, access policy, revocation, hardware protection and automated custody are not implemented here.
+2. AWS KMS application integration is implemented: production uses per-value DEKs, checks customer-managed key state, automatic rotation and GenerateDataKey/Decrypt permissions at startup. Production S3 can use the SDK workload-identity chain and rejects static AWS credentials. Live key custody, workload-role identity, IAM/key policies, HSM controls and cloud-account evidence remain outstanding; CI only uses mocked cloud clients.
 3. User account PII is not application-encrypted. User email and full name are stored as ordinary account fields for authentication/display. They are not patient clinical PHI, but remain personal data; production privacy review and database-access controls are required, or an encrypted-field plus keyed-lookup design must be implemented.
 4. Patient/account IDs must be opaque pseudonymous tokens. Never use a person's name, email, national ID, date of birth or hospital MRN in patient_id, resource_id or object paths.
-5. Audit storage is not immutable. Database audit rows can be modified by a sufficiently privileged database operator. Regulated deployment needs a separately administered immutable/WORM sink and tested retention.
-6. TLS and infrastructure controls are deployment-specific. TLS termination, strict host allowlists, trusted proxy CIDRs, network segmentation, host hardening, WAF policy and cloud IAM need verification in the actual deployment.
+5. Database audit rows remain mutable. A production-only S3 Object Lock COMPLIANCE exporter is now implemented. It HMAC-pseudonymizes actor/resource identifiers, applies an allowlist to detail fields, writes SSE-KMS encrypted JSONL versions and verifies retention and SHA-256 on read-back. The exporter is not automatically scheduled; the owner must provision a separate Object Lock bucket, workload IAM role, KMS key, secure checkpoint and monitored scheduler. No live WORM export has been verified yet.
+6. Production configuration enforces PostgreSQL `sslmode=verify-full`, `rediss://` for Redis/Celery and HTTPS for S3; the application is intended to sit behind a TLS-terminating reverse proxy/firewall. Actual ingress certificates, proxy trust list, host allowlists, network segmentation, host hardening, WAF policy and workload IAM still require verification in the target deployment.
 7. Backups and exports need independent encryption/recovery evidence. Preserve historical keys until encrypted backups, exports and restored copies are successfully verified.
 8. Operational demonstration with representative users is not evidenced by CI. Research-site use, usability, prospective workflows and clinical validation remain external evidence requirements.
 9. Clinical response, CRS, ICANS and ICAHT validity is not established by this security work. v2 remains research-only; do not use it for treatment or patient management.
@@ -73,3 +74,10 @@ The repository uses multiple complementary automated methods; none alone constit
 ## 6. Acceptance rule
 
 Treat automated Stage 9 controls as passed only when the latest branch commit has successful Lint, all Unit Tests, all Security workflow jobs, data/provenance checks, real-cohort research evaluation, TRL harness and full Docker Compose staging smoke. A separate independent security and deployment assessment is required before storing identifiable PHI or using the system operationally.
+
+## Stage 16 security engineering additions
+
+- Production S3 access omits static access-key parameters and uses the AWS SDK default workload-identity chain. Startup configuration rejects static AWS access-key/secret/session-token environment variables.
+- Production requires the audit WORM destination, region, customer-managed KMS key ARN, high-entropy HMAC key and an approved retention period.
+- The WORM exporter checks versioning and Object Lock before writing, uses per-object COMPLIANCE retention and SSE-KMS, and verifies the object version, KMS key identity, retention and SHA-256 after upload.
+- Export batches contain no raw actor/resource references. The source database remains mutable and the exporter is an external scheduled process; live bucket/role/key provisioning and schedule evidence remain release gates.

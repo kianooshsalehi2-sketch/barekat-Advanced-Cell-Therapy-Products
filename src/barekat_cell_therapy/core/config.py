@@ -4,6 +4,7 @@ import base64
 import ipaddress
 import json
 import math
+import os
 import re
 from functools import lru_cache
 from typing import Literal
@@ -54,8 +55,10 @@ class Settings(BaseSettings):
 
     # Object Storage
     s3_endpoint: str = "http://localhost:9000"
-    s3_access_key: str = "barekat"
-    s3_secret_key: str = "barekatsecret"
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
+    # Production must use the workload's short-lived cloud identity, never static S3 keys.
+    s3_use_iam_role: bool = False
     s3_bucket: str = "barekat-cell-therapy"
     s3_region: str = "us-east-1"
     # Development may fall back to local disk when S3 is unavailable; staging/production fail closed. "local" never touches the network.
@@ -87,6 +90,13 @@ class Settings(BaseSettings):
     phi_kms_key_id: str = ""
     phi_kms_region: str = ""
     audit_log_enabled: bool = True
+    # Production audit exports are written to a separately administered S3 Object Lock bucket.
+    audit_worm_enabled: bool = False
+    audit_worm_bucket: str = ""
+    audit_worm_region: str = ""
+    audit_worm_kms_key_id: str = ""
+    audit_worm_hmac_key: str = ""
+    audit_worm_retention_days: int = 3650
 
     # Auth
     secret_key: str = "barekat-cell-therapy-dev-secret-change-me"
@@ -208,7 +218,16 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "STORAGE_BACKEND must use managed S3-compatible storage in staging/production"
                 )
-            if (
+            if self.app_env == "production":
+                if not self.s3_use_iam_role:
+                    raise ValueError("S3_USE_IAM_ROLE must be true in production; static S3 credentials are prohibited")
+                if self.s3_access_key or self.s3_secret_key:
+                    raise ValueError("S3_ACCESS_KEY and S3_SECRET_KEY must be empty when workload identity is enabled")
+                if any(os.environ.get(name) for name in (
+                    "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"
+                )):
+                    raise ValueError("Static AWS credential environment variables are prohibited; use workload identity")
+            elif (
                 not self.s3_access_key
                 or self.s3_access_key.strip().lower() in {"barekat", "minioadmin"}
                 or not _has_secret_entropy(self.s3_secret_key)
@@ -216,7 +235,7 @@ class Settings(BaseSettings):
             ):
                 raise ValueError(
                     "S3_ACCESS_KEY and S3_SECRET_KEY must be non-default credentials "
-                    "in staging and production"
+                    "in staging"
                 )
             try:
                 database_url = make_url(self.database_url)
@@ -262,6 +281,22 @@ class Settings(BaseSettings):
                     raise ValueError(f"{setting_name} must use rediss:// TLS in production")
 
             if self.app_env == "production":
+                if not self.audit_worm_enabled:
+                    raise ValueError("AUDIT_WORM_ENABLED must be true in production")
+                if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", self.audit_worm_bucket):
+                    raise ValueError("AUDIT_WORM_BUCKET must be a valid lowercase S3 bucket name")
+                if not re.fullmatch(r"[a-z]{2}(?:-gov)?-[a-z]+-\d", self.audit_worm_region):
+                    raise ValueError("AUDIT_WORM_REGION must be a valid AWS region")
+                audit_kms_match = re.fullmatch(
+                    r"arn:[A-Za-z0-9-]+:kms:([a-z0-9-]+):[0-9]{12}:key/[A-Za-z0-9-]+",
+                    self.audit_worm_kms_key_id,
+                )
+                if not audit_kms_match or audit_kms_match.group(1) != self.audit_worm_region:
+                    raise ValueError("AUDIT_WORM_KMS_KEY_ID must be a full key ARN matching AUDIT_WORM_REGION")
+                if not _has_secret_entropy(self.audit_worm_hmac_key):
+                    raise ValueError("AUDIT_WORM_HMAC_KEY must be a high-entropy secret of at least 32 characters")
+                if not 365 <= self.audit_worm_retention_days <= 36500:
+                    raise ValueError("AUDIT_WORM_RETENTION_DAYS must be between 365 and 36500")
                 if database_url.query.get("sslmode") != "verify-full":
                     raise ValueError("DATABASE_URL must use sslmode=verify-full in production")
                 try:
