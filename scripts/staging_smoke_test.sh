@@ -8,10 +8,11 @@ if [[ -f .env ]]; then
   cp .env "$ENV_BACKUP"
   HAD_ENV=1
 fi
-COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
 export CONTAINER_UID="$(id -u)"
 export CONTAINER_GID="$(id -g)"
 STAGING_RUN_ID="${BASHPID}-$(date +%s)"
+# A unique Compose project ensures "down -v" can only remove this disposable run.
+COMPOSE=(docker compose --project-name "cellforge-smoke-${STAGING_RUN_ID}" -f docker-compose.yml -f docker-compose.staging.yml)
 STAGING_DATA_DIR="data/staging-smoke-test-${STAGING_RUN_ID}"
 export STAGING_MODEL_PATH="/data/${STAGING_DATA_DIR#data/}/models"
 restore_env() {
