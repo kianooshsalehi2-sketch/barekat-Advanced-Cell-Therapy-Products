@@ -188,7 +188,7 @@ def test_production_rejects_loopback_redis_even_with_strong_password():
 
     base = {
         "app_env": "staging",
-        "secret_key": "CellForgeAppKey2026_7qM9xT4pR2vA",
+        "secret_key": secrets.token_urlsafe(48),
         "auth_required": True,
         "debug": False,
         "bootstrap_admin_token": "CellForgeBootstrap2026_8nQ4zY7pK3",

@@ -33,7 +33,7 @@ def test_series_matrix_parser_rejects_misaligned_sample_columns(tmp_path):
         stream.write("!Sample_geo_accession\tGSM000001\tGSM000002\n")
         stream.write("!series_matrix_table_begin\n")
         stream.write("ID_REF\tGSM000001\n1\t1.0\n!series_matrix_table_end\n")
-    with pytest.raises(ValueError, match="metadata has"):
+    with pytest.raises(ValueError, match="do not align with sample metadata"):
         parse_series_matrix(matrix, expected_features=1)
 
 
