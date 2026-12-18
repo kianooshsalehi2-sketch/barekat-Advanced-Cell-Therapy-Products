@@ -94,3 +94,6 @@ Model-use restriction: v2 is locked to research_only; its outputs are not availa
 ## Model testing suite
 
 `tests/test_model_testing.py` covers inference input validation (finite values, antigen-expression bounds, supported CAR versions and HLA dosage), zero-filled incomplete feature maps, prediction output/governance flags, Expected Calibration Error behavior, CAR-type subgroup metric coverage, and deterministic training/predictions on seeded simulator cohorts. Simulator-derived checks are engineering regression tests only; they do not establish biological independence, clinical calibration, or clinical validity.
+
+
+See the [six-area engineering readiness matrix](docs/RELEASE_READINESS_MATRIX.md), [staging operations runbook](docs/STAGING_OPERATIONS_RUNBOOK.md), [research-user acceptance protocol](docs/RESEARCH_USER_ACCEPTANCE_PROTOCOL.md), [research-user session record](docs/RESEARCH_USER_SESSION_RECORD.md), [independent penetration-test scope](docs/INDEPENDENT_PENETRATION_TEST_SCOPE.md), [penetration-test provider checklist](docs/PENETRATION_TEST_PROVIDER_CHECKLIST.md), and [backup/restore smoke test](scripts/backup_restore_smoke_test.sh).
