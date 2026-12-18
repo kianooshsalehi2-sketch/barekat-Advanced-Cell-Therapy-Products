@@ -8,6 +8,7 @@ const ROLE_LEVEL = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };
 
 let authToken = null;
 let currentUser = null;
+let adminUsers = [];
 
 const byId = (id) => document.getElementById(id);
 const out = byId("out");
@@ -64,6 +65,9 @@ function createPseudonymousPatientId() {
 function clearSession() {
   authToken = null;
   currentUser = null;
+  adminUsers = [];
+  if (byId("grantUserId")) byId("grantUserId").textContent = "";
+  if (byId("revokeUserId")) byId("revokeUserId").textContent = "";
   setText("loginPassword", "");
   if (byId("loginPassword")) byId("loginPassword").value = "";
   if (byId("newUserPassword")) byId("newUserPassword").value = "";
@@ -250,24 +254,26 @@ async function loadAdminUsers() {
       throw new Error("ساختار فهرست حساب‌ها معتبر نیست.");
     }
 
+    adminUsers = users;
     const grantSelect = byId("grantUserId");
     const revokeSelect = byId("revokeUserId");
     grantSelect.textContent = "";
     revokeSelect.textContent = "";
 
-    const addOption = (select, value, label) => {
+    const addOption = (select, value, label, role) => {
       const option = document.createElement("option");
       option.value = value;
       option.textContent = label;
+      if (role) option.dataset.role = role;
       select.appendChild(option);
     };
     addOption(grantSelect, "", "انتخاب حساب فعال...");
     addOption(revokeSelect, "", "انتخاب حساب...");
 
-    const activeUsers = users.filter((user) => user.is_active === true);
+    const activeUsers = users.filter((user) => user.is_active === true && user.user_id !== currentUser?.user_id);
     for (const user of activeUsers) {
       const label = (user.full_name || user.email) + " · " + user.role + " · " + user.user_id;
-      addOption(grantSelect, user.user_id, label);
+      addOption(grantSelect, user.user_id, label, user.role);
     }
     for (const user of users) {
       const status = user.is_active ? "فعال" : "غیرفعال";
@@ -515,6 +521,15 @@ byId("grantAccessForm").addEventListener("submit", (event) => {
   const permission = byId("grantPermission").value;
   if (!validPatientId(patientId) || !validUserId(userId)) {
     showMessage("شناسه پروفایل یا حساب کاربری معتبر نیست.");
+    return;
+  }
+  const targetUser = adminUsers.find((user) => user.user_id === userId && user.is_active === true);
+  if (!targetUser) {
+    showMessage("حساب انتخاب‌شده فعال نیست یا فهرست حساب‌ها به‌روز نیست.");
+    return;
+  }
+  if (permission === "manage" && !["scientist", "admin"].includes(targetUser.role)) {
+    showMessage("مجوز manage فقط برای حساب‌های scientist یا admin قابل اعطا است؛ برای نقش‌های دیگر از read استفاده کنید.");
     return;
   }
   withBusy(button, async () => {
