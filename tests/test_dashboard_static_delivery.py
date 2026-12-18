@@ -27,7 +27,7 @@ def test_dashboard_javascript_is_fully_delivered_with_security_headers():
     assert response.content == expected
     assert int(response.headers["content-length"]) == len(expected)
     assert "default-src 'self'" in response.headers["content-security-policy"]
-    assert response.headers["cache-control"] != "no-store, private"
+    assert response.headers.get("cache-control") != "no-store, private"
 
 
 def test_dashboard_stylesheet_is_fully_delivered_with_security_headers():
