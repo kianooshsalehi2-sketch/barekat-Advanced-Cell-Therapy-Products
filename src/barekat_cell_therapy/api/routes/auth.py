@@ -16,6 +16,9 @@ from barekat_cell_therapy.services.audit import write_audit
 
 router = APIRouter()
 
+# Equalize PBKDF2 work for unknown and known account names.
+_DUMMY_PASSWORD_HASH = hash_password("cellforge-invalid-user-password-check")
+
 
 @router.post("/auth/register", response_model=UserResponse, status_code=201)
 def register(
@@ -24,8 +27,6 @@ def register(
     caller: User | None = Depends(get_optional_user),
     bootstrap_token: str | None = Header(default=None, alias="X-Bootstrap-Token"),
 ) -> UserResponse:
-    if db.query(User).filter(User.email == payload.email).first():
-        raise HTTPException(status_code=409, detail="Email already registered")
     settings = get_settings()
     user_count = db.query(User).count()
     caller_is_admin = caller is not None and caller.role == "admin"
@@ -42,7 +43,13 @@ def register(
     elif settings.registration_enabled:
         role = "viewer"
     else:
+        # Do not query or disclose whether the submitted email exists while
+        # public registration is disabled.
         raise HTTPException(status_code=403, detail="Public registration is disabled")
+
+    if db.query(User).filter(User.email == payload.email).first():
+        raise HTTPException(status_code=409, detail="Email already registered")
+
     user = User(
         user_id=f"USR_{uuid.uuid4().hex[:10].upper()}",
         email=payload.email,
@@ -66,7 +73,9 @@ def register(
 @router.post("/auth/login", response_model=TokenResponse)
 def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
     user = db.query(User).filter(User.email == payload.email).first()
-    if user is None or not verify_password(payload.password, user.hashed_password):
+    password_hash = user.hashed_password if user is not None else _DUMMY_PASSWORD_HASH
+    valid_password = verify_password(payload.password, password_hash)
+    if user is None or not user.is_active or not valid_password:
         raise HTTPException(status_code=401, detail="Incorrect email or password")
     token = create_access_token(user.user_id, user.role, user.email)
     write_audit(db, "user.login", "user", user.user_id, actor_id=user.user_id)
