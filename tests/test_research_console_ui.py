@@ -235,6 +235,8 @@ def test_admin_patient_access_grant_and_revoke_use_server_endpoints():
     assert 'method: "DELETE"' in script
     assert "window.confirm(" in script
     assert 'canAdminister: user?.role === "admin"' in script
+    assert "adminUsers = users;" in script
+    assert "currentUser?.user_id" in script
 
 
 def test_dashboard_surfaces_operation_status_and_structured_health_failures():
