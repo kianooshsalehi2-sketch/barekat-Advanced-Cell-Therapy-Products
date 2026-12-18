@@ -49,6 +49,7 @@ OPTIONAL_FIELDS = {
     "study": ("origident",),
     "sex": ("sex",),
     "age_range": ("agerange",),
+    "age": ("age",),
     "person_source_general": ("personsourcegeneral",),
     "person_source_specific": ("personsourcespecific",),
     "scfv": ("scfv",),
@@ -57,12 +58,12 @@ OPTIONAL_FIELDS = {
     "cell_type": ("manualcelltypeannotationhigh",),
 }
 PATIENT_CONSISTENCY_FIELDS = (
-    "study", "sex", "age_range", "person_source_general",
+    "study", "sex", "age_range", "age", "response", "person_source_general",
     "person_source_specific", "scfv", "car_construct", "icans", "crs",
 )
 SOURCE_WORKFLOW_REQUIRED_FIELDS = (
     "patient_id", "timepoint", "status", "antigen_source", "stimulated",
-    "response", "icans", "crs", "study", "sex", "age_range",
+    "response", "icans", "crs", "study", "sex", "age_range", "age",
     "person_source_general", "person_source_specific", "scfv",
     "car_construct", "product_norm", "cell_type",
 )
@@ -452,7 +453,8 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
                 counter["<conflict>"] += 1
     comp_valid = {
         pid: p for pid, p in composition_patients.items()
-        if all(len(p[field]) == 1 for field in ("sex", "age_range", "response", "study"))
+        if all(len(p[field]) == 1 for field in ("sex", "age_range", "age", "response", "study"))
+        and p["samples"]
     }
     study_support: dict[str, dict[str, set[str]]] = {}
     for patient in comp_valid.values():
