@@ -199,7 +199,7 @@ def build_report(results: list[dict[str, Any]]) -> str:
         f"- GEO SOFT records successfully retrieved: **{len(successes)}/{len(results)}**.",
         "- Only public sample-level annotations and source fingerprints were retained.",
         "- No expression matrix, FASTQ/BAM payload, or raw patient outcome rows were downloaded or committed.",
-        "- Parent/child GEO records are deduplicated by sample accession; the GSE274187 parent overlaps GSE246342 and GSE274185.",
+        "- The GSE274187 parent overlaps child records GSE246342 and GSE274185; do not add parent and child sample counts.",
         "",
         "## Record-level results",
         "",
@@ -249,7 +249,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", type=Path, default=Path("atlas-geo-fallback-evidence"))
     parser.add_argument("--report-path", type=Path, default=Path("docs/P0_02_GEO_FALLBACK_AUDIT.md"))
-    parser.add_argument("--min-success", type=int, default=3)
+    parser.add_argument("--min-success", type=int, default=5)
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     results = [audit_record(record) for record in GEO_RECORDS]
