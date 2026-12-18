@@ -242,6 +242,50 @@ function roleCapabilities(user) {
   };
 }
 
+async function loadAdminUsers() {
+  setText("adminUsersStatus", "در حال دریافت فهرست حساب‌ها...");
+  try {
+    const users = await requestJson("/auth/users", { method: "GET" });
+    if (!Array.isArray(users)) {
+      throw new Error("ساختار فهرست حساب‌ها معتبر نیست.");
+    }
+
+    const grantSelect = byId("grantUserId");
+    const revokeSelect = byId("revokeUserId");
+    grantSelect.textContent = "";
+    revokeSelect.textContent = "";
+
+    const addOption = (select, value, label) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      select.appendChild(option);
+    };
+    addOption(grantSelect, "", "انتخاب حساب فعال...");
+    addOption(revokeSelect, "", "انتخاب حساب...");
+
+    const activeUsers = users.filter((user) => user.is_active === true);
+    for (const user of activeUsers) {
+      const label = (user.full_name || user.email) + " · " + user.role + " · " + user.user_id;
+      addOption(grantSelect, user.user_id, label);
+    }
+    for (const user of users) {
+      const status = user.is_active ? "فعال" : "غیرفعال";
+      const label = (user.full_name || user.email) + " · " + user.role + " · " +
+        user.user_id + " · " + status;
+      addOption(revokeSelect, user.user_id, label);
+    }
+
+    setText(
+      "adminUsersStatus",
+      "تعداد حساب‌ها: " + users.length + " · فعال: " + activeUsers.length +
+      " · حساب‌های غیرفعال فقط در فهرست لغو دسترسی نشان داده می‌شوند."
+    );
+  } catch (error) {
+    setText("adminUsersStatus", "فهرست حساب‌ها دریافت نشد: " + error.message);
+  }
+}
+
 async function establishSession(token) {
   if (typeof token !== "string" || token.length < 20) {
     throw new Error("پاسخ ورود فاقد access token معتبر است.");
@@ -283,6 +327,7 @@ async function establishSession(token) {
   }
   setText("accessNotice", accessMessage);
   await loadEnvironmentSummary(caps.canUseResearch);
+  if (caps.canAdminister) await loadAdminUsers();
 }
 
 byId("loginForm").addEventListener("submit", (event) => {
@@ -324,6 +369,10 @@ byId("refreshStatusButton").addEventListener("click", () => {
     await loadEnvironmentSummary(caps.canUseResearch);
     showMessage("وضعیت محیط و مدل به‌روزرسانی شد.");
   });
+});
+
+byId("refreshUsersButton").addEventListener("click", () => {
+  withBusy(byId("refreshUsersButton"), loadAdminUsers);
 });
 
 byId("generatePatientIdButton").addEventListener("click", () => {
@@ -441,16 +490,20 @@ byId("provisionUserForm").addEventListener("submit", (event) => {
     return;
   }
   withBusy(button, async () => {
-    const user = await requestJson("/auth/register", {
-      method: "POST",
-      body: JSON.stringify(payload)
-    });
-    byId("newUserPassword").value = "";
-    show(
-      user,
-      "حساب ایجاد شد: " + user.user_id + " · نقش: " + user.role +
-      " · ایمیل: " + user.email
-    );
+    try {
+      const user = await requestJson("/auth/register", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      await loadAdminUsers();
+      show(
+        user,
+        "حساب ایجاد شد: " + user.user_id + " · نقش: " + user.role +
+        " · ایمیل: " + user.email
+      );
+    } finally {
+      byId("newUserPassword").value = "";
+    }
   });
 });
 
