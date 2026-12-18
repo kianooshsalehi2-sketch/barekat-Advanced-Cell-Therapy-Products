@@ -200,6 +200,15 @@ def test_read_only_profile_panel_is_available_after_login_for_all_roles():
     assert 'method: "GET"' in script
 
 
+def test_session_requires_active_server_identity_and_known_role():
+    script = _script()
+    assert 'const user = await requestJson("/auth/me", { method: "GET" })' in script
+    assert "user.is_active !== true" in script
+    assert "!ROLE_LEVEL[user.role]" in script
+    assert "validUserId(user.user_id)" in script
+    assert "currentUser = user;" in script
+
+
 def test_role_capabilities_match_backend_role_hierarchy():
     script = _script()
     assert "const ROLE_LEVEL = { viewer: 1, clinician: 2, scientist: 3, admin: 4 };" in script
