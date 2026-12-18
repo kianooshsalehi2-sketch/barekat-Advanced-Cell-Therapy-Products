@@ -3,6 +3,7 @@
 import secrets
 import uuid
 
+import anyio
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -93,7 +94,7 @@ async def create_human_challenge(request: Request) -> HumanChallengeResponse:
 
 
 @router.post("/auth/register", response_model=UserResponse, status_code=201)
-async def register(
+def register(
     payload: UserRegister,
     request: Request,
     db: Session = Depends(get_db),
@@ -129,7 +130,7 @@ async def register(
         raise HTTPException(status_code=403, detail="Public registration is disabled")
 
     if not caller_is_admin:
-        await _verify_human_challenge(request, human_challenge_id, human_challenge_answer)
+        anyio.from_thread.run(_verify_human_challenge, request, human_challenge_id, human_challenge_answer)
 
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=409, detail="Email or user identifier already registered")
@@ -182,14 +183,14 @@ def list_users(
 
 
 @router.post("/auth/login", response_model=TokenResponse)
-async def login(
+def login(
     payload: UserLogin,
     request: Request,
     db: Session = Depends(get_db),
     human_challenge_id: str | None = Header(default=None, alias="X-Human-Challenge-ID"),
     human_challenge_answer: str | None = Header(default=None, alias="X-Human-Challenge-Answer"),
 ) -> TokenResponse:
-    await _verify_human_challenge(request, human_challenge_id, human_challenge_answer)
+    anyio.from_thread.run(_verify_human_challenge, request, human_challenge_id, human_challenge_answer)
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
     candidate_hash = user.hashed_password if user is not None else _DUMMY_PASSWORD_HASH

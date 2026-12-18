@@ -148,6 +148,7 @@ async function requestJson(path, options = {}) {
 
   if (response.status === 401 && authToken && !publicRequest) {
     clearSession();
+    refreshHumanChallenge();
   }
 
   if (!response.ok) {
@@ -458,6 +459,7 @@ byId("logoutButton").addEventListener("click", () => {
       message = "توکن از صفحه پاک شد، اما ابطال سمت سرور تأیید نشد: " + error.message;
     } finally {
       clearSession();
+      refreshHumanChallenge();
     }
     setText("authMessage", message);
   });
