@@ -320,7 +320,7 @@ def test_fields_from_separate_tables_are_not_pooled_into_compatibility() -> None
     outcome_table = classify_table({
         "table_name": "patient_outcomes.csv",
         "source_url": "https://example.invalid/patient_outcomes.csv",
-        "columns": ["patient_id", "CAR_product", "best_response", "CRS_grade", "ICANS_grade", "onset_day"],
+        "columns": ["patient_id", "CAR_product", "best_response", "CRS_grade", "ICANS_grade", "CRS_onset_day"],
         "rows": [
             {
                 "patient_id": "P1",
@@ -328,7 +328,7 @@ def test_fields_from_separate_tables_are_not_pooled_into_compatibility() -> None
                 "best_response": "CR",
                 "CRS_grade": "2",
                 "ICANS_grade": "0",
-                "onset_day": "5",
+                "CRS_onset_day": "5",
             }
         ],
     })
