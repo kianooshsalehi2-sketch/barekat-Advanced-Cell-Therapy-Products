@@ -315,17 +315,24 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             )
 
         settings = get_settings()
-        protected_path = request.url.path.startswith(settings.api_prefix.rstrip("/") + "/")
-        if protected_path or request.url.path == "/metrics":
-            # Never allow browsers or intermediary caches to retain patient/research API payloads.
+        api_prefix = settings.api_prefix.rstrip("/")
+        api_root = "/" + api_prefix.strip("/").split("/", 1)[0]
+        api_namespace = request.url.path == api_root or request.url.path.startswith(api_root + "/")
+        protected_path = request.url.path == api_prefix or request.url.path.startswith(api_prefix + "/")
+        metrics_path = request.url.path == "/metrics"
+        # Include API namespace roots and all error responses. ZAP found that the
+        # bare /, /api and /api/v1 404s were otherwise cacheable even though the
+        # versioned API payloads already carried no-store.
+        if api_namespace or metrics_path or response.status_code >= 400:
             response.headers["Cache-Control"] = "no-store, private"
             response.headers["Pragma"] = "no-cache"
-            vary_values = [
-                value.strip()
-                for value in response.headers.get("Vary", "").split(",")
-                if value.strip()
-            ]
-            if not any(value.lower() == "authorization" for value in vary_values):
-                vary_values.append("Authorization")
-            response.headers["Vary"] = ", ".join(vary_values)
+            if api_namespace or metrics_path:
+                vary_values = [
+                    value.strip()
+                    for value in response.headers.get("Vary", "").split(",")
+                    if value.strip()
+                ]
+                if not any(value.lower() == "authorization" for value in vary_values):
+                    vary_values.append("Authorization")
+                response.headers["Vary"] = ", ".join(vary_values)
         return response
