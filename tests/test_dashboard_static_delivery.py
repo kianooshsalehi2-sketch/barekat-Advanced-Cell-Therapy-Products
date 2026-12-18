@@ -37,3 +37,12 @@ def test_dashboard_stylesheet_is_fully_delivered_with_security_headers():
     assert response.content == expected
     assert int(response.headers["content-length"]) == len(expected)
     assert "default-src 'self'" in response.headers["content-security-policy"]
+
+
+def test_dashboard_favicon_is_fully_delivered_without_external_dependencies():
+    response = TestClient(create_app()).get("/dashboard/favicon.svg")
+    expected = (STATIC / "favicon.svg").read_bytes()
+    assert response.status_code == 200
+    assert response.content == expected
+    assert int(response.headers["content-length"]) == len(expected)
+    assert response.headers["content-type"].startswith("image/svg+xml")
