@@ -58,6 +58,19 @@
       <p id="operationStatus" role="status" aria-live="polite" class="hint">—</p>
     </section>
 
+    <section id="profileReadPanel" class="wide" hidden>
+      <h2>مشاهده پروفایل دارای مجوز</h2>
+      <p class="hint">شناسه CFP_ پروفایل را وارد کنید. فقط اگر حساب شما مجوز فعال read یا manage داشته باشد، سرور اطلاعات آن پروفایل را بازمی‌گرداند. خطای 404 می‌تواند به معنی شناسه ناموجود یا نداشتن مجوز باشد.</p>
+      <form id="readProfileForm">
+        <label for="readProfileId">شناسه پروفایل (CFP_…)</label>
+        <div class="row">
+          <input id="readProfileId" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" required>
+          <button id="readProfileButton" type="submit">مشاهده پروفایل مجاز</button>
+        </div>
+      </form>
+      <pre id="profileReadOutput" role="status" aria-live="polite">پروفایلی بارگذاری نشده است.</pre>
+    </section>
+
     <section id="environmentPanel" hidden>
       <h2>وضعیت محیط و مدل</h2>
       <p id="apiStatus">وضعیت API هنوز بررسی نشده است.</p>
