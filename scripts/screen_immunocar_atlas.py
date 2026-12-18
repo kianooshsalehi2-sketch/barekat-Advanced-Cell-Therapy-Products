@@ -428,7 +428,6 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
                     "field": field,
                     "method_fields": method_fields,
                     "unit_fields": unit_fields,
-                    "unit_values": {key: examples_for(rows, key, 5) for key in unit_fields},
                     "method_values": {
                         key: examples_for(rows, key, 5) for key in method_fields
                     },
