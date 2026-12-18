@@ -83,7 +83,7 @@ def test_batch_task_requires_a_registered_job(monkeypatch):
             pass
 
     monkeypatch.setattr(tasks, "SessionLocal", FakeDB)
-    with pytest.raises(ValueError, match="Batch job was not found"):
+    with pytest.raises(RuntimeError, match="^Batch simulation failed$"):
         tasks.batch_simulate_task.run(str(uuid.uuid4()), ["PATIENT_1"])
 
 
