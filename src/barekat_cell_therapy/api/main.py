@@ -32,6 +32,12 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     logger.info("starting_app", env=settings.app_env, version=__version__)
 
+    if settings.app_env in {"staging", "production"}:
+        from barekat_cell_therapy.core.encryption import validate_encryption_configuration
+
+        validate_encryption_configuration()
+        logger.info("phi_encryption_provider_validated", provider=settings.phi_encryption_provider)
+
     # Validate release governance before infrastructure checks so a clinically
     # blocked model cannot be hidden behind unrelated dependency failures.
     if settings.app_env in {"staging", "production"}:
