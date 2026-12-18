@@ -32,7 +32,7 @@ USER_AGENT = "CellForge-Research-Data-Intake/1.0"
 FILES: dict[str, list[dict[str, Any]]] = {
     "GSE325315": [
         {"name": "GSE325315_counts_raw_cart_paper.csv.gz", "url": f"{GEO}/GSE325nnn/GSE325315/suppl/GSE325315_counts_raw_cart_paper.csv.gz", "role": "author_provided_count_matrix", "kind": "table", "delimiter": ",", "include": True},
-        {"name": "GSE325315_series_matrix.txt.gz", "url": f"{GEO}/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz", "role": "series_matrix_metadata", "kind": "geo_text", "include": True},
+        {"name": "GSE325315_series_matrix.txt.gz", "url": f"{GEO}/GSE325nnn/GSE325315/matrix/GSE325315_series_matrix.txt.gz", "role": "optional_series_matrix_metadata", "kind": "geo_text", "include": False, "skip_reason": "Repeated HTTP 404 on 2026-12-18; the author-provided count matrix and Family SOFT file remain the default data sources."},
         {"name": "GSE325315_family.soft.gz", "url": f"{GEO}/GSE325nnn/GSE325315/soft/GSE325315_family.soft.gz", "role": "family_soft_metadata", "kind": "geo_soft", "include": True},
     ],
     "GSE267097": [
