@@ -35,6 +35,7 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
     }
     API_DEFAULT_LIMIT = (120, 60)
     BATCH_LIMIT = (10, 60)
+    EVALUATION_LIMIT = (3, 60)
 
     def __init__(self, app):
         super().__init__(app)
@@ -95,6 +96,9 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
         if path.endswith("/simulations/batch"):
             limit, window = AuthRateLimitMiddleware.BATCH_LIMIT
             return "simulation-batch", limit, window
+        if path.endswith("/ml/evaluate"):
+            limit, window = AuthRateLimitMiddleware.EVALUATION_LIMIT
+            return "model-evaluation", limit, window
         if path == "/metrics":
             return "metrics", 60, 60
         prefix = get_settings().api_prefix.rstrip("/")
@@ -200,12 +204,16 @@ class RequestBodyLimitMiddleware:
         self.app = app
         self.max_body_bytes = max_body_bytes
 
-    async def _reject(self, send) -> None:
-        body = b'{"detail":"Request body too large"}'
+    async def _reject(
+        self, send, status_code: int = 413, detail: str = "Request body too large"
+    ) -> None:
+        import json
+
+        body = json.dumps({"detail": detail}, separators=(",", ":")).encode("utf-8")
         await send(
             {
                 "type": "http.response.start",
-                "status": 413,
+                "status": status_code,
                 "headers": [
                     (b"content-type", b"application/json"),
                     (b"content-length", str(len(body)).encode("ascii")),
@@ -220,18 +228,28 @@ class RequestBodyLimitMiddleware:
             await self.app(scope, receive, send)
             return
 
+        content_lengths = [
+            value for name, value in scope.get("headers", [])
+            if name.lower() == b"content-length"
+        ]
+        has_transfer_encoding = any(
+            name.lower() == b"transfer-encoding"
+            for name, _ in scope.get("headers", [])
+        )
+        # Ambiguous framing can enable request-smuggling differences between proxies
+        # and the ASGI server. Reject duplicate Content-Length and CL+TE combinations.
+        if len(content_lengths) > 1 or (content_lengths and has_transfer_encoding):
+            await self._reject(send, status_code=400, detail="Invalid request framing")
+            return
+
         content_length = None
-        for name, value in scope.get("headers", []):
-            if name.lower() == b"content-length":
-                try:
-                    content_length = int(value)
-                except (TypeError, ValueError):
-                    await self._reject(send)
-                    return
-                break
-        if content_length is not None and (
-            content_length < 0 or content_length > self.max_body_bytes
-        ):
+        if content_lengths:
+            raw_length = content_lengths[0]
+            if not raw_length or not raw_length.isdigit():
+                await self._reject(send, status_code=400, detail="Invalid Content-Length")
+                return
+            content_length = int(raw_length)
+        if content_length is not None and content_length > self.max_body_bytes:
             await self._reject(send)
             return
 
