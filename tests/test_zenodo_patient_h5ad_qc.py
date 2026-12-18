@@ -21,6 +21,10 @@ def test_patient_level_h5ad_qc_uses_obs_only_and_redacts_patient_ids(tmp_path) -
         "Max_Response": ["CR", "CR", "NR", "NR"],
         "Age_Range": ["40-60", "40-60", ">60", "40-60"],
         "Sex": ["F", "F", "M", "M"],
+        "Person_source_General": ["Lymphoma"] * 4,
+        "Person_source_Specific": ["DLBCL"] * 4,
+        "ScFv": ["FMC63"] * 4,
+        "CAR_Construct": ["CD28-CD3z"] * 4,
         "orig_ident": ["Study-A", "Study-A", "Study-A", "Study-B"],
         "Product_norm": ["IP-1", "IP-1", "IP-2", "IP-3"],
         "ICANS_Grade_Range": ["0", "0", "1-2", "0"],
@@ -39,6 +43,7 @@ def test_patient_level_h5ad_qc_uses_obs_only_and_redacts_patient_ids(tmp_path) -
     qc = summarize_h5ad(h5ad_path)
 
     assert qc["status"] == "PASS"
+    assert qc["source_workflow_contract"]["all_required_fields_present"] is True
     assert qc["data_grain"]["h5ad_obs_rows"] == 4
     assert qc["data_grain"]["base_filter_cell_rows"] == 4
     assert qc["data_grain"]["base_filter_unique_patients"] == 3
