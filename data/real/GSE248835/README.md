@@ -9,7 +9,7 @@ This is the highest-overlap currently public cohort identified for an orthogonal
 - Matrix: 817 normalized linear-count features
 - Download and audit: python scripts/ingest_gse248835_tumor_nano.py --data-dir data/real/GSE248835 --out-dir gse248835-evidence
 
-The intake script downloads the GEO series matrix and GPL33963 platform annotation, stores the source bytes under raw/, and creates normalized expression, sample metadata and platform annotation under processed/, together with SHA-256 provenance.
+The intake script downloads the GEO Series Matrix (`GSE248835_series_matrix.txt.gz`) and GPL33963 platform annotation, stores the source bytes under raw/, and creates normalized expression, sample metadata and platform annotation under processed/, together with SHA-256 provenance. The Series Matrix is NCBI's analysis-ready format for a GSE: sample metadata is followed by one expression matrix with features as rows and samples as columns.
 
 ## Compatibility boundary
 

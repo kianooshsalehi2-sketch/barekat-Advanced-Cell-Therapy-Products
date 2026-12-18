@@ -16,6 +16,7 @@ SERIES = "GSE248835"
 PLATFORM = "GPL33963"
 SERIES_SOFT_URL = "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/soft/GSE248835_family.soft.gz"
 PLATFORM_SOFT_URL = "https://ftp.ncbi.nlm.nih.gov/geo/platforms/GPL33nnn/GPL33963/soft/GPL33963_family.soft.gz"
+SERIES_MATRIX_URL = "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE248nnn/GSE248835/matrix/GSE248835_series_matrix.txt.gz"
 EXPECTED_SAMPLES, EXPECTED_FEATURES = 256, 817
 EXPECTED_AXI_CEL, EXPECTED_SOC = 134, 122
 
@@ -135,6 +136,9 @@ def parse_series_matrix(path: Path, expected_features: int | None = EXPECTED_FEA
     if not accessions:
         raise ValueError("Series matrix missing sample accessions")
     samples = [{"geo_accession": accession.strip().strip('"')} for accession in accessions]
+    sample_ids = [sample["geo_accession"] for sample in samples]
+    if any(not accession for accession in sample_ids) or len(set(sample_ids)) != len(sample_ids):
+        raise ValueError("Series matrix contains blank or duplicate sample accessions")
     for key, rows in metadata_rows.items():
         normalized_key = key[len("!Sample_"):]
         values_list = rows
@@ -155,16 +159,21 @@ def parse_series_matrix(path: Path, expected_features: int | None = EXPECTED_FEA
     if header[0].strip('"') not in {"ID_REF", "ID"} or len(header) != len(samples) + 1:
         raise ValueError("Expression table columns do not align with sample metadata")
     features = []
+    feature_ids = set()
     for row in table[1:]:
         if len(row) != len(header):
             raise ValueError("Malformed expression table row")
-        features.append((row[0].strip('"'), [value.strip('"') for value in row[1:]]))
+        feature_id = row[0].strip('"')
+        if not feature_id or feature_id in feature_ids:
+            raise ValueError("Series matrix contains blank or duplicate feature IDs")
+        feature_ids.add(feature_id)
+        features.append((feature_id, [value.strip('"') for value in row[1:]]))
     if expected_features is not None and len(features) != expected_features:
         raise ValueError(f"Expected {expected_features} features, observed {len(features)}")
     return samples, features
 
 
-def parse_platform_soft(path: Path) -> list[dict[str, str]]:
+def parse_platform_soft(path: Path, expected_features: int | None = EXPECTED_FEATURES) -> list[dict[str, str]]:
     with gzip.open(path, "rt", encoding="utf-8", errors="replace") as stream:
         text = stream.read()
     if "!platform_table_begin" not in text or "!platform_table_end" not in text:
@@ -186,8 +195,8 @@ def parse_platform_soft(path: Path) -> list[dict[str, str]]:
     identifiers = [row.get("ID", "").strip() for row in result]
     if len(set(identifiers)) != len(identifiers) or any(not value for value in identifiers):
         raise ValueError("GPL33963 annotation contains duplicate or blank feature IDs")
-    if len(result) != EXPECTED_FEATURES:
-        raise ValueError(f"Expected {EXPECTED_FEATURES} platform annotations, observed {len(result)}")
+    if expected_features is not None and len(result) != expected_features:
+        raise ValueError(f"Expected {expected_features} platform annotations, observed {len(result)}")
     return result
 
 def _numeric_or_missing(value: str) -> float | None:
@@ -199,7 +208,8 @@ def _numeric_or_missing(value: str) -> float | None:
         return None
     return number
 
-def audit_cohort(samples, features, expected_samples=EXPECTED_SAMPLES, expected_features=EXPECTED_FEATURES):
+def audit_cohort(samples, features, expected_samples=EXPECTED_SAMPLES, expected_features=EXPECTED_FEATURES,
+                 expected_axi_cel=EXPECTED_AXI_CEL, expected_soc=EXPECTED_SOC):
     if len(samples) != expected_samples:
         raise ValueError(f"Expected {expected_samples} samples, observed {len(samples)}")
     if len(features) != expected_features:
@@ -215,7 +225,7 @@ def audit_cohort(samples, features, expected_samples=EXPECTED_SAMPLES, expected_
         raise ValueError(f"Missing treatment-arm or visit metadata for {len(missing_core)} samples")
     axi = sum(1 for s in samples if s.get("treatmentarm", "").lower() == "axicabtagene ciloleucel")
     soc = sum(1 for s in samples if s.get("treatmentarm", "").lower() == "standard of care chemotherapy")
-    if axi != EXPECTED_AXI_CEL or soc != EXPECTED_SOC:
+    if axi != expected_axi_cel or soc != expected_soc:
         raise ValueError(f"Unexpected treatment-arm counts: axi-cel={axi}, SOC={soc}")
     numeric_cells = missing_cells = 0
     for _feature_id, values in features:
@@ -264,18 +274,25 @@ def _write_csv(path: Path, header: list[str], rows: Iterable[list[str]]) -> None
         writer.writerow(header)
         writer.writerows(rows)
 
-def run(data_dir: Path, out_dir: Path) -> dict:
+def run(data_dir: Path, out_dir: Path, expected_samples: int = EXPECTED_SAMPLES,
+        expected_features: int = EXPECTED_FEATURES, expected_axi_cel: int = EXPECTED_AXI_CEL,
+        expected_soc: int = EXPECTED_SOC) -> dict:
+    """Download and audit the GEO Series Matrix, with a single shared matrix for all samples."""
     raw_dir = data_dir / "raw"
-    matrix_path = raw_dir / "GSE248835_family.soft.gz"
+    matrix_path = raw_dir / "GSE248835_series_matrix.txt.gz"
     platform_path = raw_dir / "GPL33963_family.soft.gz"
-    downloads = [_download(SERIES_SOFT_URL, matrix_path), _download(PLATFORM_SOFT_URL, platform_path)]
-    samples, features = parse_series_soft(matrix_path)
-    platform_rows = parse_platform_soft(platform_path)
+    downloads = [_download(SERIES_MATRIX_URL, matrix_path), _download(PLATFORM_SOFT_URL, platform_path)]
+    samples, features = parse_series_matrix(matrix_path, expected_features=expected_features)
+    platform_rows = parse_platform_soft(platform_path, expected_features=expected_features)
     matrix_ids = [feature_id for feature_id, _ in features]
+    if len(set(matrix_ids)) != len(matrix_ids):
+        raise ValueError("Expression matrix contains duplicate feature IDs")
     platform_by_id = {row.get("ID", ""): row for row in platform_rows}
     if set(matrix_ids) != set(platform_by_id):
         raise ValueError("Expression feature IDs and GPL33963 annotation IDs do not match")
-    audit = audit_cohort(samples, features)
+    audit = audit_cohort(samples, features, expected_samples=expected_samples,
+                         expected_features=expected_features, expected_axi_cel=expected_axi_cel,
+                         expected_soc=expected_soc)
     expression_path = data_dir / "processed" / "normalized_expression.csv"
     _write_csv(expression_path, ["feature_id", *[s["geo_accession"] for s in samples]],
                ([feature_id, *values] for feature_id, values in features))
