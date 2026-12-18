@@ -1,0 +1,47 @@
+name: Consolidated Release Evidence Index
+
+on:
+  workflow_run:
+    workflows: ["CI", "Security"]
+    types: [completed]
+    branches: [security/stage-9-hardening]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: consolidated-release-evidence-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  build-index:
+    name: Index four SHA-specific workflow runs and verified artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build consolidated release index from GitHub Actions artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          EVIDENCE_WAIT_SECONDS: "1500"
+        run: python scripts/build_release_evidence_index.py
+
+      - name: Upload consolidated index and verified model checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: consolidated-release-evidence-index
+          path: release-evidence/
+          if-no-files-found: error
+          retention-days: 90

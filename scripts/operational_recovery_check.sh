@@ -22,8 +22,53 @@ PY
     sleep 2
   done
   echo "Readiness did not recover after: $label" >&2
-  "${COMPOSE[@]}" ps >&2 || true
-  "${COMPOSE[@]}" logs --no-color api postgres worker >&2 || true
+  "${COMPOSE[@]}" ps --all >&2 || true
+  "${COMPOSE[@]}" logs --no-color api postgres redis worker minio >&2 || true
+  return 1
+}
+
+wait_redis() {
+  local label="$1"
+  for _ in $(seq 1 30); do
+    if "${COMPOSE[@]}" exec -T redis sh -lc 'redis-cli -a "$REDIS_PASSWORD" ping 2>/dev/null | grep -q PONG'; then
+      echo "OPERATIONAL RECOVERY PASS: $label"
+      return 0
+    fi
+    sleep 2
+  done
+  echo "Redis did not recover after: $label" >&2
+  "${COMPOSE[@]}" logs --no-color redis >&2 || true
+  return 1
+}
+
+wait_celery() {
+  local label="$1"
+  local output=""
+  for _ in $(seq 1 30); do
+    output="$("${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=5 2>&1 || true)"
+    if grep -qiE 'pong|: OK' <<< "$output"; then
+      echo "OPERATIONAL RECOVERY PASS: $label"
+      return 0
+    fi
+    sleep 2
+  done
+  printf '%s\\n' "$output" >&2
+  "${COMPOSE[@]}" logs --no-color worker >&2 || true
+  echo "Celery did not recover after: $label" >&2
+  return 1
+}
+
+wait_s3_health() {
+  local label="$1"
+  for _ in $(seq 1 60); do
+    if curl --fail --silent "http://127.0.0.1:9000/minio/health/live" >/dev/null; then
+      echo "OPERATIONAL RECOVERY PASS: $label"
+      return 0
+    fi
+    sleep 2
+  done
+  echo "S3-compatible storage did not recover after: $label" >&2
+  "${COMPOSE[@]}" logs --no-color minio storage-init >&2 || true
   return 1
 }
 
@@ -35,19 +80,20 @@ echo "Testing PostgreSQL restart and API dependency recovery..."
 "${COMPOSE[@]}" restart postgres
 wait_ready "PostgreSQL restart"
 
+echo "Testing Redis restart and Celery broker/backend recovery..."
+"${COMPOSE[@]}" restart redis
+wait_redis "Redis restart"
+wait_ready "API after Redis restart"
+wait_celery "Celery after Redis restart"
+
+echo "Testing S3-compatible storage restart and health recovery..."
+"${COMPOSE[@]}" restart minio
+wait_s3_health "MinIO restart"
+wait_ready "API after MinIO restart"
+
 echo "Testing worker restart and Celery control-plane recovery..."
 "${COMPOSE[@]}" restart worker
-last_ping_output=""
-for _ in $(seq 1 20); do
-  last_ping_output="$("${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=5 2>&1 || true)"
-  if grep -qiE 'pong|: OK' <<< "$last_ping_output"; then
-    echo "OPERATIONAL RECOVERY PASS: worker restart"
-    exit 0
-  fi
-  sleep 2
-done
-echo "Last Celery inspect response:" >&2
-printf '%s\n' "$last_ping_output" >&2
-"${COMPOSE[@]}" logs --no-color worker >&2 || true
-echo "Celery worker did not recover after restart" >&2
-exit 1
+wait_celery "worker restart"
+
+"${COMPOSE[@]}" ps --all
+echo "OPERATIONAL RECOVERY PASS: API, PostgreSQL, Redis, MinIO and Celery worker lifecycle"
