@@ -29,6 +29,18 @@ Required work:
 **Closure evidence:** reproducible run ID, source manifest and hashes, frozen model hash, patient-level split manifest, endpoint mapping audit, full metrics and confidence intervals, independent review, and a documented go/no-go decision.  
 **External dependency:** sufficiently sized independent real patient cohorts and scientific/statistical review.
 
+
+### Reproducibility investigation — M6
+
+The last CI run used an unconstrained dependency resolver. Its log records Python 3.12.16, NumPy 2.5.5, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0 and joblib 1.6.0. A separate local reproduction with a different stack (including scikit-learn 1.8.0) reproduced the historical synthetic shifted-site M6 value of 0.5802, whereas the CI stack produced 0.5596. Because multiple numerical packages differ and the historical run's complete environment is not yet verified, this is a **dependency-drift hypothesis**, not proof that scikit-learn alone caused the difference.
+
+Control added in this branch:
+- Pin the TRL harness to the exact CI toolchain already observed (Python 3.12.16 and the five numerical/ML packages).
+- Emit exact runtime package versions into each TRL evidence report.
+- Keep M6 at ≥ 0.58. A passing result in a different environment will not override a failing result in the pinned environment; the frozen environment is for reproducibility, not threshold manipulation.
+
+Next experiment: rerun on this pinned environment, inspect subgroup membership/sample counts and per-class score distributions, and investigate sensitivity to random seeds only as a pre-registered stability analysis. Do not choose a seed or dependency version solely because it produces a pass.
+
 ## Gate 2 — Demonstration in a relevant research environment
 
 **Status: NOT DEMONSTRATED**
@@ -70,6 +82,13 @@ The following public cohorts have been identified, but they are not yet a qualif
 - GSE267097: pretreatment PBMC scRNA-seq, 57 treated patients; a distinct assay and study, requiring patient-level processing and endpoint checks.
 - GSE273170: axi-cel LBCL study with 50 patients in the GEO summary and 58 consented subjects in dbGaP; raw data access is controlled. Baseline PBMC, post-infusion PBMC, and infusion product samples must not be mixed.
 - GSE290722: longitudinal CAR-T dataset. Potential overlap with ZUMA-1-derived populations in other sources must be resolved before independence can be claimed.
+
+
+Candidate pathways identified on 2026-12-18:
+- **GSE248835 / ZUMA-7:** 256 baseline tumor biopsies (134 axi-cel, 122 standard-of-care) with a normalized NanoString PanCancer IO360/lymphoma-panel matrix. This is a strong public pretreatment tumor-expression candidate for a separate, axi-cel-specific response task, after GSM-to-outcome crosswalk and endpoint audit. The published reanalysis counts 58 sustained responses, 70 treatment failures and 6 unclassified cases in the axi-cel arm. This does not share the production model's exact feature space and must not be presented as validation of HLA/CAR/antigen predictions.
+- **UC Health multicenter axi-cel cohort:** 416 real-world DLBCL patients across six UC academic health centers; the published early-relapse model analyzed 387 patients and reported OOS AUROC 0.82. Data are held in the institutional EHR warehouse, not publicly downloadable. Some UCLA patients may overlap another study. The model includes post-infusion labs, so it is relevant to a post-infusion relapse/safety module rather than pretreatment CAR design. The ICANS outcome is a structured-data proxy, not a fully ASTCT-adjudicated reference standard.
+
+These are prioritized access and assay-specific validation routes; neither has yet been obtained or run by CellForge.
 
 Required work:
 1. Build a patient/sample-level overlap graph across source accessions, trial IDs, GSM/SRR accessions, patient pseudonyms, products, sites, and publication supplements.
