@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: consolidated-release-evidence-${{ github.event.workflow_run.head_sha }}
+  group: consolidated-release-evidence-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
