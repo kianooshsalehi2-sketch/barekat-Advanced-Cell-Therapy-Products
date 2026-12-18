@@ -52,7 +52,11 @@ def test_model_validation_marks_simulated_cohorts_as_non_independent(tmp_path):
     report = run_model_validation(str(tmp_path))
     assert report["validation_type"] == "held_out_synthetic_scenario_regression_only"
     assert report["independent_real_cohort_validation"] is False
-    assert report["candidate_model_comparison"]["status"] == "DIAGNOSTIC_ONLY_NOT_PROMOTED"
+    candidate = report["candidate_model_comparison"]
+    assert candidate["status"] == "DIAGNOSTIC_ONLY_NOT_PROMOTED"
+    assert candidate["promotion_decision"] == "NOT_PROMOTED_PENDING_REAL_DATA_AND_OPERATING_POINT_REVIEW"
+    assert candidate["robustness"]["invalid_predictions"] == 0
+    assert candidate["reproducibility"]["prediction_mismatches"] == 0
     shifted = report["cohorts"]["shifted_site"]
     assert set(shifted["subgroup_counts"]) == {"CARv1", "CARv2", "CARv3"}
     assert shifted["subgroup_counts"]["CARv2"]["n"] > 0
