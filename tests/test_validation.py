@@ -46,14 +46,14 @@ def test_runtime_versions_records_reproducibility_fingerprint():
 
 
 
-def test_model_validation_marks_simulated_cohorts_as_non_independent():
+def test_model_validation_marks_simulated_cohorts_as_non_independent(tmp_path):
     from barekat_cell_therapy.validation.model_validation import run_model_validation
 
-    # The full run is deterministic but expensive; validate the result contract
-    # at a lower-level fixture by checking the metadata contract in the source API.
-    # This guards against describing same-generator data as independent cohorts.
-    import inspect
-
-    source = inspect.getsource(run_model_validation)
-    assert '"validation_type": "held_out_synthetic_scenario_regression_only"' in source
-    assert '"independent_real_cohort_validation": False' in source
+    report = run_model_validation(str(tmp_path))
+    assert report["validation_type"] == "held_out_synthetic_scenario_regression_only"
+    assert report["independent_real_cohort_validation"] is False
+    assert report["candidate_model_comparison"]["status"] == "DIAGNOSTIC_ONLY_NOT_PROMOTED"
+    shifted = report["cohorts"]["shifted_site"]
+    assert set(shifted["subgroup_counts"]) == {"CARv1", "CARv2", "CARv3"}
+    assert shifted["subgroup_counts"]["CARv2"]["n"] > 0
+    assert shifted["subgroup_counts"]["CARv2"]["responders"] > 0
