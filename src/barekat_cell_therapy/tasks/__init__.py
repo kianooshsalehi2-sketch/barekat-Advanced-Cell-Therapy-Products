@@ -39,7 +39,7 @@ def _training_csv_path(csv_path: str) -> Path:
     if requested.is_absolute():
         path = requested.resolve()
     elif requested.parts[:2] == ("data", "raw"):
-        path = (data_root.parent / requested).resolve()
+        path = (raw_root / Path(*requested.parts[2:])).resolve()
     else:
         path = (raw_root / requested).resolve()
     try:
@@ -139,6 +139,8 @@ def batch_simulate_task(job_id: str, patient_ids: list[str]) -> dict:
                 db.commit()
             except Exception:
                 db.rollback()
-        raise
+        # Avoid storing the original exception text in Celery result records
+        # or worker failure logs; details stay out of externally visible task errors.
+        raise RuntimeError("Batch simulation failed") from None
     finally:
         db.close()
