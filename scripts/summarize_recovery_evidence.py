@@ -64,10 +64,10 @@ def _group_result(text: str, markers: tuple[str, ...]) -> dict[str, Any]:
     checks = {marker: marker in text for marker in markers}
     missing = [marker for marker, passed in checks.items() if not passed]
     explicit_failure = any(marker in text for marker in FAILURE_MARKERS)
-    if not missing:
-        status = "passed"
-    elif explicit_failure:
+    if explicit_failure:
         status = "failed"
+    elif not missing:
+        status = "passed"
     else:
         status = "incomplete"
     return {
