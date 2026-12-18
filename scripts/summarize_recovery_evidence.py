@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Create a redacted, machine-readable summary of ephemeral staging recovery evidence.
+
+This report deliberately distinguishes CI smoke evidence from owner-controlled
+off-site disaster-recovery evidence. It never copies raw log content into JSON.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+from typing import Any
+
+CHECK_GROUPS: dict[str, tuple[str, ...]] = {
+    "staging": (
+        "STAGING SETTINGS PREFLIGHT PASS",
+        "STAGING SECURITY E2E PASS",
+        "PHI AT-REST E2E PASS",
+        "STAGING E2E PASS:",
+        "S3 OBJECT ROUND-TRIP PASS:",
+    ),
+    "operational_recovery": (
+        "OPERATIONAL RECOVERY ENVIRONMENT GUARD PASS",
+        "OPERATIONAL RECOVERY PASS: API restart",
+        "OPERATIONAL RECOVERY PASS: PostgreSQL restart",
+        "OPERATIONAL RECOVERY PASS: Redis restart",
+        "OPERATIONAL RECOVERY PASS: API after Redis restart",
+        "OPERATIONAL RECOVERY PASS: Celery after Redis restart",
+        "OPERATIONAL RECOVERY PASS: MinIO restart",
+        "OPERATIONAL RECOVERY PASS: API after MinIO restart",
+        "OPERATIONAL RECOVERY PASS: worker restart",
+        "OPERATIONAL RECOVERY PASS: API, PostgreSQL, Redis, MinIO and Celery worker lifecycle",
+    ),
+    "backup_restore": (
+        "BACKUP/RESTORE ENVIRONMENT GUARD PASS",
+        "POSTGRES BACKUP/RESTORE PASS",
+        "S3-COMPATIBLE SYNTHETIC OBJECT ROUND-TRIP PASS",
+        "BACKUP/RESTORE SMOKE PASS:",
+    ),
+    "local_security_probe": (
+        "LOCAL DAST + TCP SURFACE CHECK PASS",
+    ),
+}
+
+FAILURE_MARKERS = (
+    "POSTGRES BACKUP/RESTORE FAILED",
+    "POSTGRES BACKUP/RESTORE FAILED:",
+    "S3 recovery probe payload did not round-trip exactly",
+    "OPERATIONAL RECOVERY FAILED",
+    "Readiness did not recover after:",
+    "Redis did not recover after:",
+    "Celery did not recover after:",
+    "S3-compatible storage did not recover after:",
+    "Traceback (most recent call last):",
+    "KeyError:",
+)
+
+
+def _group_result(text: str, markers: tuple[str, ...]) -> dict[str, Any]:
+    checks = {marker: marker in text for marker in markers}
+    missing = [marker for marker, passed in checks.items() if not passed]
+    explicit_failure = any(marker in text for marker in FAILURE_MARKERS)
+    if not missing:
+        status = "passed"
+    elif explicit_failure:
+        status = "failed"
+    else:
+        status = "incomplete"
+    return {
+        "status": status,
+        "checks": checks,
+        "missing_checks": missing,
+    }
+
+
+def _table_fingerprints(text: str) -> dict[str, dict[str, Any]]:
+    fingerprints: dict[str, dict[str, Any]] = {}
+    pattern = re.compile(
+        r"^(patients|car_designs|simulations|production_protocols|batch_jobs)=(\d+):([0-9a-f]{32})$",
+        re.MULTILINE,
+    )
+    for match in pattern.finditer(text):
+        fingerprints[match.group(1)] = {
+            "row_count": int(match.group(2)),
+            "md5_fingerprint": match.group(3),
+        }
+    return fingerprints
+
+
+def build_report(
+    log_text: str,
+    *,
+    commit_sha: str,
+    generated_at: str | None = None,
+    log_exists: bool = True,
+) -> dict[str, Any]:
+    groups = {
+        name: _group_result(log_text, markers)
+        for name, markers in CHECK_GROUPS.items()
+    }
+    overall_pass = all(group["status"] == "passed" for group in groups.values())
+    overall_failed = any(group["status"] == "failed" for group in groups.values())
+    overall_status = "passed" if overall_pass else "failed" if overall_failed else "incomplete"
+
+    fingerprints = _table_fingerprints(log_text)
+    return {
+        "schema_version": 1,
+        "generated_at_utc": generated_at or dt.datetime.now(dt.timezone.utc).isoformat(),
+        "commit_sha": commit_sha,
+        "scope": "ephemeral_ci_staging_only",
+        "overall_status": overall_status,
+        "source_log_present": log_exists,
+        "evidence_groups": groups,
+        "postgres_restore_fingerprints": fingerprints,
+        "release_gates": {
+            "owner_controlled_staging_restore": "not_performed",
+            "offsite_database_backup_restore": "not_evidenced",
+            "offsite_object_store_snapshot_restore": "not_evidenced",
+            "approved_rpo": "not_measured",
+            "approved_rto": "not_measured",
+            "live_kms_key_custody": "not_verified",
+        },
+        "interpretation": (
+            "Passing this report verifies only the ephemeral CI staging workflow. "
+            "It does not establish off-site disaster recovery, business-continuity RPO/RTO, "
+            "production key custody, or readiness for clinical use."
+        ),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--log", required=True, help="staging smoke log")
+    parser.add_argument("--output", required=True, help="JSON evidence output path")
+    parser.add_argument(
+        "--commit-sha",
+        default=os.environ.get("GITHUB_SHA", "unknown"),
+        help="exact source commit SHA",
+    )
+    args = parser.parse_args()
+
+    log_path = Path(args.log)
+    if log_path.is_file():
+        log_text = log_path.read_text(encoding="utf-8", errors="replace")
+        log_exists = True
+    else:
+        log_text = ""
+        log_exists = False
+
+    report = build_report(log_text, commit_sha=args.commit_sha, log_exists=log_exists)
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = output_path.with_suffix(output_path.suffix + ".tmp")
+    temporary_path.write_text(
+        json.dumps(report, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    temporary_path.replace(output_path)
+
+    print(
+        json.dumps(
+            {
+                "overall_status": report["overall_status"],
+                "source_log_present": report["source_log_present"],
+                "output": str(output_path),
+                "rpo": report["release_gates"]["approved_rpo"],
+                "rto": report["release_gates"]["approved_rto"],
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
