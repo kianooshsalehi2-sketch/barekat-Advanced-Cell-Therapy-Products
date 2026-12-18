@@ -468,8 +468,8 @@ def classify_table(table: dict[str, Any]) -> dict[str, Any]:
     product_fields = [
         column for column, norm in normalized_columns.items()
         if any(term in norm for term in (
-            "carproduct", "product", "construct", "cartype", "treatment",
-            "intervention", "therapy", "treatmentarm",
+            "carproduct", "product", "productnorm", "construct", "cartype",
+            "scfv", "treatment", "intervention", "therapy", "treatmentarm",
         ))
         or norm in {"cartarget", "cartargets", "targetantigen"}
     ]

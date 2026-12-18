@@ -287,8 +287,9 @@ def read_patient_obs_metadata(file_record: dict[str, Any]) -> dict[str, Any]:
             patient_rows = []
             conflicts = {field: 0 for field in selected if field != patient_field}
             nonmissing = {field: 0 for field in selected if field != patient_field}
-            for values in patients.values():
-                row = {"patient_id": "PSEUDONYMOUS_IN_MEMORY_ONLY"}
+            for patient_index, values in enumerate(patients.values(), start=1):
+                # Stable synthetic row key for the in-memory summary only; never emit source IDs.
+                row = {"patient_id": f"SCREEN_ROW_{patient_index:08d}"}
                 for field, observed in values.items():
                     if len(observed) > 1:
                         conflicts[field] += 1
