@@ -287,29 +287,176 @@ def reconcile_gse267097(root: Path) -> dict[str, Any]:
 
 
 def reconcile_gse248835(root: Path) -> dict[str, Any]:
-    """Record the GEO inventory but keep clinical mapping blocked until sample labels are verified."""
+    """Build a reproducible 1:1 GSM/title/matrix/endpoint crosswalk for ZUMA-7."""
     manifest = root / "data/interim/GSE248835/geo_sample_manifest.tsv"
-    if not manifest.exists():
+    matrix = root / "data/raw/GSE248835/GSE248835_Normalized_data.csv.gz"
+    if not manifest.exists() or not matrix.exists():
         return {
-            "status": "PENDING_SOURCE_METADATA",
+            "status": "BLOCKED_MISSING_SOURCE_FILE",
             "sample_records": 0,
             "patient_outcome_mapping_confirmed": False,
-            "errors": ["GSE248835 GEO sample manifest is missing"],
+            "errors": ["GSE248835 sample manifest or normalized matrix is missing"],
         }
+
     rows = read_tsv(manifest)
+    with gzip.open(matrix, "rt", encoding="utf-8-sig", errors="replace", newline="") as handle:
+        reader = csv.reader(handle)
+        try:
+            header = next(reader)
+        except StopIteration:
+            return {
+                "status": "FAIL",
+                "sample_records": len(rows),
+                "patient_outcome_mapping_confirmed": False,
+                "errors": ["GSE248835 normalized matrix is empty"],
+            }
+
+    matrix_columns = [value.strip() for value in header[1:]]
+    metadata_titles = [(row.get("title") or "").strip() for row in rows]
+    gsm_ids = [(row.get("geo_sample_id") or "").strip() for row in rows]
+    errors: list[str] = []
+    if len(set(matrix_columns)) != len(matrix_columns):
+        errors.append("GSE248835 matrix contains duplicate sample columns")
+    if len(set(metadata_titles)) != len(metadata_titles):
+        errors.append("GSE248835 GEO sample titles are not unique")
+    if len(set(gsm_ids)) != len(gsm_ids):
+        errors.append("GSE248835 GEO sample accessions are not unique")
+    missing_from_matrix = sorted(set(metadata_titles) - set(matrix_columns))
+    missing_from_metadata = sorted(set(matrix_columns) - set(metadata_titles))
+    if missing_from_matrix:
+        errors.append(f"{len(missing_from_matrix)} GEO sample titles are absent from matrix columns")
+    if missing_from_metadata:
+        errors.append(f"{len(missing_from_metadata)} matrix columns lack GEO sample metadata")
+
+    arm_counts: Counter[str] = Counter()
+    axi_response_counts: Counter[str] = Counter()
+    crosswalk: list[dict[str, Any]] = []
+    patient_keys: set[str] = set()
+    for row in rows:
+        title = (row.get("title") or "").strip()
+        gsm = (row.get("geo_sample_id") or "").strip()
+        char = parse_characteristics(row.get("characteristics", ""))
+        arm = char.get("treatment arm", "")
+        visit = char.get("visit", "")
+        group = char.get("ongoing_2grps", "")
+        detail = char.get("ongoing.response", "")
+        if not title or not gsm or not arm or not visit or not group:
+            errors.append(f"{gsm or title or 'unknown sample'}: missing title/GSM/arm/visit/response group")
+            continue
+        if arm not in {"Axicabtagene Ciloleucel", "Standard of Care Chemotherapy"}:
+            errors.append(f"{gsm}: unrecognized treatment arm {arm!r}")
+        if visit.lower() != "screening":
+            errors.append(f"{gsm}: expected pretreatment Screening sample, found {visit!r}")
+        if arm == "Axicabtagene Ciloleucel" and group not in {"Ongoing", "Others", "Missing"}:
+            errors.append(f"{gsm}: unrecognized axi-cel endpoint group {group!r}")
+
+        patient_key = title.rsplit("_", 1)[0] if "_" in title else title
+        if patient_key in patient_keys:
+            errors.append(f"{gsm}: duplicate patient/sample key derived from matrix title")
+        patient_keys.add(patient_key)
+        arm_counts[arm] += 1
+        if arm == "Axicabtagene Ciloleucel":
+            axi_response_counts[group] += 1
+
+        if arm != "Axicabtagene Ciloleucel":
+            endpoint = "not_applicable_soc_comparator"
+            eligible = False
+        elif group == "Ongoing":
+            endpoint = "sustained_response"
+            eligible = True
+        elif group == "Others":
+            endpoint = "treatment_failure"
+            eligible = True
+        else:
+            endpoint = "unclassified"
+            eligible = False
+
+        crosswalk.append({
+            "patient_id_pseudonym": hashlib.sha256(
+                f"GSE248835|{patient_key}".encode("utf-8")
+            ).hexdigest()[:20],
+            "geo_sample_id": gsm,
+            "matrix_sample_column": title,
+            "treatment_arm": arm,
+            "visit": visit,
+            "response_group_ongoing_2grps": group,
+            "response_detail_ongoing_response": detail,
+            "endpoint_label_axi_cel": endpoint,
+            "eligible_for_axi_cel_response_analysis": str(eligible).lower(),
+            "baseline_tumor_burden_spd": char.get("baseline tumor burden (spd)", ""),
+            "cell_of_origin": char.get("cell of origin", ""),
+            "duration_of_response_months": char.get("duration.of.response.months", ""),
+            "duration_of_response_event": char.get("duration.of.response.event", ""),
+            "event_free_survival_months": char.get("event.free.survival.months", ""),
+            "event_free_survival_event": char.get("event.free.survival.event", ""),
+            "grade3_crs": char.get("grade3_crs", ""),
+            "grade3_ne": char.get("grade3_ne", ""),
+        })
+
+    if len(rows) == 256:
+        expected_arms = Counter({
+            "Axicabtagene Ciloleucel": 134,
+            "Standard of Care Chemotherapy": 122,
+        })
+        expected_axi_groups = Counter({"Ongoing": 58, "Others": 70, "Missing": 6})
+        if arm_counts != expected_arms:
+            errors.append(f"Treatment arm counts differ from GEO study design: {dict(arm_counts)}")
+        if axi_response_counts != expected_axi_groups:
+            errors.append(f"Axi-cel endpoint counts differ from published groups: {dict(axi_response_counts)}")
+
+    out = root / "data/processed/GSE248835/patient_outcome_crosswalk.csv"
+    write_csv(
+        out,
+        crosswalk,
+        [
+            "patient_id_pseudonym", "geo_sample_id", "matrix_sample_column",
+            "treatment_arm", "visit", "response_group_ongoing_2grps",
+            "response_detail_ongoing_response", "endpoint_label_axi_cel",
+            "eligible_for_axi_cel_response_analysis", "baseline_tumor_burden_spd",
+            "cell_of_origin", "duration_of_response_months", "duration_of_response_event",
+            "event_free_survival_months", "event_free_survival_event", "grade3_crs", "grade3_ne",
+        ],
+    )
+    mapping_confirmed = (
+        not errors
+        and len(rows) == len(matrix_columns)
+        and len(crosswalk) == len(rows)
+        and len(patient_keys) == len(rows)
+        and not missing_from_matrix
+        and not missing_from_metadata
+    )
     return {
-        "status": "PENDING_SAMPLE_OUTCOME_CROSSWALK",
-        "sample_records": len(rows),
-        "unique_geo_sample_ids": len({r.get("geo_sample_id", "") for r in rows if r.get("geo_sample_id")}),
-        "patient_outcome_mapping_confirmed": False,
-        "endpoint_candidate": "ZUMA-7 axi-cel sustained response versus treatment failure",
-        "candidate_axi_cel_counts": {"sustained_response": 58, "treatment_failure": 70, "unclassified": 6},
-        "note": (
-            "GEO sample metadata alone does not establish a GSM-to-patient-to-endpoint crosswalk. "
-            "Do not train or validate on this cohort until the published clinical supplement, "
-            "treatment-arm field, sample IDs, and patient-level outcome labels are reconciled."
+        "status": "PASS" if mapping_confirmed else "FAIL",
+        "patient_outcome_mapping_confirmed": mapping_confirmed,
+        "assay": "pretreatment tumor NanoString PanCancer IO360 / lymphoma panel",
+        "matrix_sample_columns": len(matrix_columns),
+        "geo_sample_records": len(rows),
+        "unique_patient_keys": len(patient_keys),
+        "matched_matrix_columns": len(matrix_columns) - len(missing_from_metadata),
+        "unmatched_matrix_columns": missing_from_metadata,
+        "unmatched_geo_titles": missing_from_matrix,
+        "treatment_arm_counts": dict(arm_counts),
+        "axi_cel_response_group_counts": dict(axi_response_counts),
+        "axi_cel_eligible_labeled_patients": sum(
+            value for key, value in axi_response_counts.items() if key in {"Ongoing", "Others"}
         ),
-        "errors": [],
+        "axi_cel_unclassified_patients": axi_response_counts.get("Missing", 0),
+        "primary_endpoint_field": "ongoing_2grps",
+        "endpoint_definition": (
+            "For the axi-cel arm only: Ongoing maps to sustained_response; "
+            "Others maps to treatment_failure; Missing remains unclassified. "
+            "Standard-of-care samples are retained as a separate comparator and are not "
+            "included in the CAR-T response target."
+        ),
+        "patient_crosswalk_file": str(out.relative_to(root)),
+        "patient_crosswalk_sha256": sha256_file(out),
+        "model_ready": False,
+        "model_ready_reason": (
+            "The sample/outcome mapping is reconciled, but assay-specific modeling, "
+            "patient-level statistical analysis, clinical endpoint review, external validation, "
+            "and license/governance approval remain separate gates."
+        ),
+        "errors": errors,
     }
 
 
