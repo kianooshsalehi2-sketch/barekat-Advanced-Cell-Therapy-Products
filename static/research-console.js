@@ -117,7 +117,19 @@
     });
 
     document.getElementById("logoutButton").addEventListener("click",()=>{
-      clearSession();
+      const button=document.getElementById("logoutButton");
+      withBusy(button,async()=>{
+        let message;
+        try{
+          await requestJson("/auth/logout",{method:"POST"});
+          message="خروج امن انجام شد؛ توکن‌های قبلی این حساب در سرور باطل شدند.";
+        }catch(error){
+          message="توکن از این صفحه پاک شد، اما ابطال سمت سرور تأیید نشد: "+(error instanceof Error?error.message:"خطای نامشخص");
+        }finally{
+          clearSession();
+        }
+        document.getElementById("authMessage").textContent=message;
+      });
     });
 
     document.getElementById("refreshStatusButton").addEventListener("click",()=>{
@@ -170,7 +182,7 @@
       const car_version=document.getElementById("carVersion").value;
       const dose_cells=Number(document.getElementById("doseCells").value);
       if(!validId(patient_id)){show("شناسه نامعتبر است؛ فقط حروف انگلیسی، عدد، _ و - و حداکثر ۶۴ کاراکتر.");return}
-      if(!Number.isFinite(dose_cells)||dose_cells<=0||dose_cells>1e12){show("پارامتر شبیه‌سازی باید عددی مثبت و در محدوده مجاز باشد.");return}
+      if(!Number.isInteger(dose_cells)||dose_cells<=0||dose_cells>1e12){show("پارامتر شبیه‌سازی باید عددی مثبت و در محدوده مجاز باشد.");return}
       withBusy(button,async()=>{
         const data=await requestJson("/therapy/plan",{method:"POST",body:JSON.stringify({patient_id,target_antigen,car_version,dose_cells})});
         show(data);
