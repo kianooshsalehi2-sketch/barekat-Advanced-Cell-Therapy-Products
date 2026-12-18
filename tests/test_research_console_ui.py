@@ -208,6 +208,20 @@ def test_admin_console_provisions_non_admin_accounts_only():
     assert 'setVisible("adminPanel", caps.canAdminister)' in script
 
 
+def test_admin_user_directory_populates_access_selectors_from_server():
+    parser = _console()
+    assert _element(parser, "adminUsersStatus") is not None
+    assert _element(parser, "refreshUsersButton") is not None
+    assert _element(parser, "grantUserId") is not None
+    assert _element(parser, "revokeUserId") is not None
+    script = _script()
+    assert 'requestJson("/auth/users"' in script
+    assert 'user.is_active === true' in script
+    assert 'addOption(grantSelect, user.user_id, label)' in script
+    assert 'addOption(revokeSelect, user.user_id, label)' in script
+    assert 'if (caps.canAdminister) await loadAdminUsers()' in script
+
+
 def test_admin_patient_access_grant_and_revoke_use_server_endpoints():
     parser = _console()
     for element_id in (
