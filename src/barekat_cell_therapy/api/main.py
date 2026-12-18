@@ -32,12 +32,6 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     logger.info("starting_app", env=settings.app_env, version=__version__)
 
-    if settings.app_env in {"staging", "production"}:
-        from barekat_cell_therapy.core.encryption import validate_encryption_configuration
-
-        validate_encryption_configuration()
-        logger.info("phi_encryption_provider_validated", provider=settings.phi_encryption_provider)
-
     # Validate release governance before infrastructure checks so a clinically
     # blocked model cannot be hidden behind unrelated dependency failures.
     if settings.app_env in {"staging", "production"}:
@@ -68,6 +62,15 @@ async def lifespan(app: FastAPI):
                 model_version=actual_version,
                 clinical_use_allowed=False,
             )
+
+    # Validate encryption/key custody after the model release gate. In production,
+    # an unvalidated model remains the primary startup blocker and is never masked
+    # by an unrelated KMS configuration error.
+    if settings.app_env in {"staging", "production"}:
+        from barekat_cell_therapy.core.encryption import validate_encryption_configuration
+
+        validate_encryption_configuration()
+        logger.info("phi_encryption_provider_validated", provider=settings.phi_encryption_provider)
 
     rate_limit_redis = None
     if settings.app_env in {"staging", "production"}:
