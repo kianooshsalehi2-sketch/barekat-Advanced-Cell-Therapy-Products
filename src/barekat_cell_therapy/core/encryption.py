@@ -178,6 +178,15 @@ def validate_kms_configuration() -> dict[str, str]:
     key_arn = settings.phi_kms_key_id
     if not key_arn or not key_arn.startswith("arn:"):
         raise EncryptionConfigurationError("PHI_KMS_KEY_ID must be a full KMS key ARN")
+    legacy_keys = _decode_legacy_keyring()
+    migration_complete = bool(
+        getattr(settings, "phi_encryption_migration_complete", False)
+    )
+    if bool(legacy_keys) == migration_complete:
+        raise EncryptionConfigurationError(
+            "Legacy PHI keyring must remain configured until rewrap is complete; "
+            "remove it only with PHI_ENCRYPTION_MIGRATION_COMPLETE=true."
+        )
     client = _kms_client()
     plaintext_key = None
     try:
