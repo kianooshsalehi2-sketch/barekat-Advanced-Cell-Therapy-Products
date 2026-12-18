@@ -162,7 +162,7 @@ def test_immunocar_metadata_screen_parses_bounded_server_rendered_clinical_html(
     screen_immunocar_dataset_pages(source)
 
     assert len(calls) == 1
-    assert calls[0][0] == "https://car-t-atlas.igib.res.in/dataset/GSE197268_Axi-cel"
+    assert calls[0][0] == "https://car-t-atlas.igib.res.in/dataset/GSE197268"
     assert calls[0][1] <= screening.MAX_PAGE_BYTES
     assert source["metadata_downloads"][0]["download_type"] == "per-study clinical-features HTML"
     assert source["immunocar_clinical_metadata_download_bytes"] == len(html_payload)
