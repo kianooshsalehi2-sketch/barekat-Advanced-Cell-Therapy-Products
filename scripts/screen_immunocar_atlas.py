@@ -1982,12 +1982,54 @@ def render_source_section(source: dict[str, Any], assessment: dict[str, Any]) ->
     else:
         lines.append("- No downloadable patient/clinical metadata table was identified and parsed.")
     if source.get("table_summaries"):
-        lines.extend(["", "| Table | Rows | Patient fields | Row grain |", "|---|---:|---|---|"])
+        lines.extend([
+            "",
+            "| Table | Rows | Patient field | Unique patients | Row grain |",
+            "|---|---:|---|---:|---|",
+        ])
         for table in source["table_summaries"]:
             lines.append(
                 f"| {table['table_name']} | {table['row_count']} | "
-                f"{table.get('patient_identifier_field') or 'none'} | {table['row_grain']} |"
+                f"{table.get('patient_identifier_field') or 'none'} | "
+                f"{table.get('unique_patient_count') if table.get('unique_patient_count') is not None else 'not available'} | "
+                f"{table['row_grain']} |"
             )
+        patient_aggregates = [
+            table for table in source["table_summaries"]
+            if isinstance(table.get("patient_level_field_coverage"), dict)
+        ]
+        if patient_aggregates:
+            lines.extend([
+                "",
+                "**Patient-level fields after within-patient aggregation**",
+                "",
+                "Identifiers are replaced with synthetic screen keys. A field is called patient-stable only "
+                "when one non-missing value remains across that patient's sample rows; varying fields are "
+                "left blank in the aggregate and reported separately.",
+                "",
+                "| Study export | Unique patients | Source sample rows | Fields with a consistent patient value (patients with value / total) | Fields varying within at least one patient |",
+                "|---|---:|---:|---|---|",
+            ])
+            for table in patient_aggregates:
+                coverage = table["patient_level_field_coverage"]
+                patient_total = table.get("unique_patient_count") or next(
+                    (item.get("patient_count") for item in coverage.values()), 0
+                )
+                stable = [
+                    f"{field} ({item.get('patients_with_one_consistent_value', 0)}/{patient_total})"
+                    for field, item in coverage.items()
+                    if item.get("patients_with_one_consistent_value", 0) > 0
+                ]
+                varying = [
+                    f"{field} ({item.get('patients_with_conflicting_values', 0)})"
+                    for field, item in coverage.items()
+                    if item.get("patients_with_conflicting_values", 0) > 0
+                ]
+                lines.append(
+                    f"| {table['table_name']} | {patient_total} | "
+                    f"{table.get('patient_aggregation_source_row_count', 'not available')} | "
+                    f"{'; '.join(stable) or 'none'} | {', '.join(varying) or 'none'} |"
+                )
         download_rows = [
             (table["table_name"], row)
             for table in source["table_summaries"]
