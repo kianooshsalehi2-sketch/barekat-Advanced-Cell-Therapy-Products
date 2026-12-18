@@ -268,8 +268,6 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
         raise RuntimeError("Decompressed payload is not a valid HDF5/AnnData file.")
     base_patients: dict[str, dict[str, Any]] = {}
     composition_patients: dict[str, dict[str, Any]] = {}
-    field_cell_counts: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
-    missing_by_field: collections.Counter[str] = collections.Counter()
     total_rows = 0
     base_cells = 0
     base_missing_ids = 0
@@ -289,8 +287,6 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
         total_rows = int(patient_count_node.shape[0])
         if total_rows > MAX_OBS_ROWS:
             raise RuntimeError(f"AnnData obs rows exceed bounded limit ({MAX_OBS_ROWS}).")
-        missing_fields = [name for name, actual in field_map.items() if actual is None]
-        selected = [field for field in field_map.values() if field is not None]
         category_cache: dict[str, list[str]] = {}
         for start in range(0, total_rows, OBS_CHUNK_ROWS):
             stop = min(start + OBS_CHUNK_ROWS, total_rows)
@@ -325,9 +321,6 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
                         current = value.get(logical, "")
                         if current:
                             patient[logical].add(current)
-                            field_cell_counts[logical][current] += 1
-                        else:
-                            missing_by_field[logical] += 1
                     if value.get("cell_type", "").strip().lower() == "monocyte-like t cells":
                         patient["iac_present"] = True
                 composition_filter = (
@@ -580,7 +573,7 @@ def main() -> None:
             f"- Composition subset patients: {qc['composition_source_filter']['valid_patient_metadata_count']:,}",
             f"- Source expected cohort counts reproduced: {qc['composition_source_filter']['all_expected_counts_reproduced']}",
             f"- HLA genotype/allele fields: {', '.join(qc['v2_feature_compatibility']['hla_genotype_or_allele_fields']) or 'none found'}",
-            f"- Direct eight-antigen headers: {', '.join(sorted(qc['v2_feature_compatibility']['eight_antigen_fields_by_header'])) or 'none found'}",
+            f"- Antigen-named obs headers (header presence only): {', '.join(sorted(qc['v2_feature_compatibility']['eight_antigen_fields_by_header'])) or 'none found'}",
             f"- Response/timing date fields: {', '.join(qc['v2_feature_compatibility']['response_timing_fields_by_header']) or 'none found'}",
             "",
             "## Privacy and interpretation",
@@ -589,6 +582,7 @@ def main() -> None:
             "- The expression matrix X is not read. Only selected /obs metadata columns are examined.",
             "- Max_Response is a response category; the linked source workflow does not document an assessment date.",
             "- Time_Point_Ranges=Infusion_Product denotes a sample timepoint, not response assessment timing.",
+            "- Antigen-named headers are not proof of measured tumor surface-antigen percentages; the eight-antigen feature contract requires assay and unit verification.",
             "- This source dataset is not automatically compatible with the v2 eight-antigen + HLA dosage feature contract.",
             "- The dataset is not copied into the repository or redistributed.",
             "",
