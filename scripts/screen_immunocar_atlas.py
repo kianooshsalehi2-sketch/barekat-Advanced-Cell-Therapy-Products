@@ -41,12 +41,15 @@ ZENODO_LINKED_WORKFLOW_FILES = (
 REPORT_TITLE = "Priority P0-02 — ImmunoCAR Atlas and Open CAR-T single-cell atlas screening"
 MAX_PAGE_BYTES = 5 * 1024 * 1024
 MAX_METADATA_BYTES = 25 * 1024 * 1024
-MAX_ATLAS_PAGES = 14
+MAX_IMMUNOCAR_TOTAL_METADATA_BYTES = 128 * 1024 * 1024
+MAX_IMMUNOCAR_DETAIL_PAGES = 60
+MAX_ATLAS_PAGES = 20
 MAX_JS_ASSETS = 8
 MAX_API_ENDPOINTS = 8
 HTTP_TIMEOUT_SECONDS = 30
 MAX_TABLE_ROWS = 100_000
-USER_AGENT = "CellForge-ImmunoCAR-Atlas-Screening/1.0 (+research metadata screening)"
+MAX_PATIENTS_FOR_AGGREGATION = 20_000
+USER_AGENT = "CellForge-ImmunoCAR-Atlas-Screening/1.1 (+research metadata screening)"
 METADATA_EXTENSIONS = (
     ".csv", ".csv.gz", ".tsv", ".tsv.gz", ".txt", ".txt.gz", ".json", ".json.gz",
     ".xlsx",
@@ -376,6 +379,8 @@ def row_grain(columns: list[str], rows: list[dict[str, Any]]) -> tuple[str, str 
         })
     if patient_column and cell_fields:
         grain = "single-cell rows with patient linkage"
+    elif patient_column and sample_fields:
+        grain = "sample-level rows with patient linkage"
     elif cell_fields:
         grain = "single-cell rows"
     elif patient_column:
@@ -702,6 +707,267 @@ def parse_documented_api_routes(document: str, base_url: str) -> list[dict[str, 
     return list(routes.values())
 
 
+
+
+def _dataset_route_key(dataset_name: str) -> str:
+    """Return the dataset route key used by the Atlas detail pages."""
+    value = str(dataset_name).strip()
+    parenthetical = re.search(r"\(([^()]+)\)\s*$", value)
+    if parenthetical and value.lower().startswith(("clinical trial", "clinical dataset")):
+        value = parenthetical.group(1).strip()
+    return value
+
+
+def discover_immunocar_detail_candidates(tables: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Build per-study detail routes from the public Browse-by-Study catalogue."""
+    grouped: dict[str, set[str]] = {}
+    seen_pairs: set[tuple[str, str]] = set()
+    for table in tables:
+        columns = table.get("columns", [])
+        normalized = {column: normalize_name(column) for column in columns}
+        dataset_field = next(
+            (
+                column for column, value in normalized.items()
+                if value in {"dataset", "datasetname", "study", "studyid", "geoaccession"}
+            ),
+            None,
+        )
+        therapy_field = next(
+            (
+                column for column, value in normalized.items()
+                if value in {"therapy", "cartherapy", "carttherapy", "therapytype", "product"}
+            ),
+            None,
+        )
+        if not dataset_field or not therapy_field:
+            continue
+        for row in table.get("rows", []):
+            dataset = _dataset_route_key(str(row.get(dataset_field, "")).strip())
+            therapy = str(row.get(therapy_field, "")).strip()
+            if not dataset or not therapy or dataset.lower() in {"nan", "none", "dataset"}:
+                continue
+            pair = (dataset, therapy)
+            if pair in seen_pairs:
+                continue
+            seen_pairs.add(pair)
+            grouped.setdefault(dataset, set()).add(therapy)
+
+    candidates: list[dict[str, str]] = []
+    for dataset, therapies in grouped.items():
+        for therapy in sorted(therapies):
+            slug = dataset
+            if len(therapies) > 1:
+                product_suffix = re.sub(r"\s+therapy$", "", therapy, flags=re.IGNORECASE).strip()
+                product_suffix = re.sub(r"[^A-Za-z0-9._-]+", "-", product_suffix).strip("-")
+                slug = f"{dataset}_{product_suffix}"
+            if not slug or "/" in slug or "\\" in slug:
+                continue
+            candidates.append({
+                "dataset": dataset,
+                "therapy": therapy,
+                "slug": slug,
+                "detail_url": urllib.parse.urljoin(
+                    IMMUNOCAR_URL, f"dataset/{urllib.parse.quote(slug, safe='._-')}"
+                ),
+                "csv_url": urllib.parse.urljoin(
+                    IMMUNOCAR_URL, f"{urllib.parse.quote(slug, safe='._-')}/download/csv"
+                ),
+            })
+    return candidates[:MAX_IMMUNOCAR_DETAIL_PAGES]
+
+
+def aggregate_patient_table_from_samples(table: dict[str, Any]) -> dict[str, Any] | None:
+    """Create a de-identified patient summary using only within-patient stable fields."""
+    patient_field = table.get("patient_identifier_field")
+    if not patient_field or not str(table.get("row_grain", "")).startswith(
+        ("sample-level rows with patient linkage", "single-cell rows with patient linkage")
+    ):
+        return None
+
+    columns = list(table.get("columns", []))
+    normalized = {column: normalize_name(column) for column in columns}
+    sample_fields = {
+        column for column, value in normalized.items()
+        if value in {"sampleid", "specimenid", "biosampleid", "gsm", "geoaccession"}
+        or value.endswith(("sampleid", "specimenid"))
+    }
+    excluded = {patient_field, *sample_fields}
+    excluded_names = {
+        "sno", "rownumber", "rawdata", "cellsbeforeprocessing",
+        "cellsafterprocessing", "cellnumber", "cellcount",
+    }
+    excluded.update(column for column, value in normalized.items() if value in excluded_names)
+
+    grouped: dict[str, dict[str, set[str]]] = {}
+    for row in table.get("rows", []):
+        patient_key = str(row.get(patient_field, "")).strip()
+        if not patient_key or patient_key.lower() in {"nan", "none", "<na>"}:
+            continue
+        patient_values = grouped.get(patient_key)
+        if patient_values is None:
+            if len(grouped) >= MAX_PATIENTS_FOR_AGGREGATION:
+                return None
+            patient_values = {column: set() for column in columns if column not in excluded}
+            grouped[patient_key] = patient_values
+        for column in patient_values:
+            raw = row.get(column, "")
+            value = "" if raw is None else str(raw).strip()
+            if value.lower() in {"", "nan", "none", "<na>"}:
+                continue
+            observed = patient_values[column]
+            if value in observed or len(observed) < 2:
+                observed.add(value)
+
+    if not grouped:
+        return None
+
+    patient_count = len(grouped)
+    coverage: dict[str, dict[str, int]] = {}
+    stable_fields: list[str] = []
+    for column in columns:
+        if column in excluded:
+            continue
+        consistent = 0
+        conflicts = 0
+        missing = 0
+        for values in grouped.values():
+            observed = values.get(column, set())
+            if len(observed) == 1:
+                consistent += 1
+            elif len(observed) > 1:
+                conflicts += 1
+            else:
+                missing += 1
+        if consistent:
+            stable_fields.append(column)
+        coverage[column] = {
+            "patients_with_one_consistent_value": consistent,
+            "patients_with_conflicting_values": conflicts,
+            "patients_missing": missing,
+            "patient_count": patient_count,
+        }
+
+    patient_rows = []
+    for index, values in enumerate(grouped.values(), start=1):
+        output_row: dict[str, str] = {patient_field: f"SCREEN_PATIENT_{index:08d}"}
+        for column in stable_fields:
+            observed = values.get(column, set())
+            output_row[column] = next(iter(observed)) if len(observed) == 1 else ""
+        patient_rows.append(output_row)
+
+    return {
+        "table_name": f"{table.get('table_name', 'clinical_features')}: patient-level aggregation",
+        "source_url": table.get("source_url", ""),
+        "columns": [patient_field, *stable_fields],
+        "rows": patient_rows,
+        "table_kind": "de-identified patient-level aggregation from per-sample metadata",
+        "patient_level_field_coverage": coverage,
+        "patient_aggregation_source_row_count": len(table.get("rows", [])),
+        "patient_aggregation_method": (
+            "Grouped by source Patient ID in memory; emitted synthetic SCREEN_PATIENT keys only. "
+            "A field is populated for a patient only when exactly one non-missing value occurs "
+            "across that patient's sample rows. Varying sample/timepoint fields are blanked."
+        ),
+    }
+
+
+def screen_immunocar_dataset_exports(source: dict[str, Any]) -> None:
+    """Download only the small per-study Clinical Features CSV exports."""
+    candidates = discover_immunocar_detail_candidates(source.get("tables", []))
+    source["dataset_detail_candidates"] = candidates
+    source["dataset_detail_attempts"] = []
+    transferred = 0
+
+    for candidate in candidates:
+        remaining = MAX_IMMUNOCAR_TOTAL_METADATA_BYTES - transferred
+        if remaining <= 0:
+            source["errors"].append({
+                "url": candidate["csv_url"],
+                "error": (
+                    "Cumulative ImmunoCAR clinical-metadata download budget exhausted; "
+                    "remaining study exports were not requested."
+                ),
+            })
+            break
+        try:
+            payload, info = request_bytes(
+                candidate["csv_url"], min(MAX_METADATA_BYTES, remaining)
+            )
+            transferred += info["downloaded_bytes"]
+            filename = f"{candidate['slug']}_clinical_features.csv"
+            tables = parse_payload(payload, filename)
+            patient_tables = [
+                table for table in tables
+                if any(
+                    normalize_name(column) in {
+                        "patientid", "subjectid", "participantid", "normpatientname"
+                    }
+                    for column in table.get("columns", [])
+                )
+            ]
+            if not patient_tables:
+                source["dataset_detail_attempts"].append({
+                    **candidate,
+                    "status": "downloaded_no_explicit_patient_identifier",
+                    "downloaded_bytes": info["downloaded_bytes"],
+                    "sha256": info["sha256"],
+                    "parsed_table_count": len(tables),
+                })
+            else:
+                for table in patient_tables:
+                    table["source_url"] = candidate["csv_url"]
+                    table["table_name"] = filename
+                    table["table_kind"] = "downloaded per-study Clinical Features CSV (sample-level)"
+                    table["dataset_slug"] = candidate["slug"]
+                    table["catalogue_therapy"] = candidate["therapy"]
+                    source["tables"].append(table)
+                    patient_aggregate = aggregate_patient_table_from_samples(
+                        {**table, **classify_table(table)}
+                    )
+                    if patient_aggregate:
+                        patient_aggregate["dataset_slug"] = candidate["slug"]
+                        patient_aggregate["catalogue_therapy"] = candidate["therapy"]
+                        source["tables"].append(patient_aggregate)
+                source["metadata_downloads"].append({
+                    **info,
+                    "filename": filename,
+                    "download_type": "per-study clinical-features CSV",
+                    "dataset_slug": candidate["slug"],
+                    "catalogue_therapy": candidate["therapy"],
+                    "parsed_table_count": len(patient_tables),
+                    "patient_linked_table_count": len(patient_tables),
+                })
+                source["dataset_detail_attempts"].append({
+                    **candidate,
+                    "status": "clinical_features_csv_downloaded",
+                    "downloaded_bytes": info["downloaded_bytes"],
+                    "sha256": info["sha256"],
+                    "parsed_table_count": len(patient_tables),
+                })
+        except urllib.error.HTTPError as exc:
+            source["dataset_detail_attempts"].append({
+                **candidate,
+                "status": f"http_error_{exc.code}",
+                "error": f"HTTP {exc.code}: {exc.reason}",
+            })
+            source["errors"].append({
+                "url": candidate["csv_url"],
+                "error": f"HTTP {exc.code}: {exc.reason}",
+            })
+        except Exception as exc:
+            source["dataset_detail_attempts"].append({
+                **candidate,
+                "status": "download_or_parse_error",
+                "error": f"{type(exc).__name__}: {exc}",
+            })
+            source["errors"].append({
+                "url": candidate["csv_url"],
+                "error": f"{type(exc).__name__}: {exc}",
+            })
+
+    source["immunocar_clinical_metadata_download_bytes"] = transferred
+    source["immunocar_clinical_metadata_download_budget_bytes"] = MAX_IMMUNOCAR_TOTAL_METADATA_BYTES
+
 def discover_immunocar_resources() -> dict[str, Any]:
     """Inspect first-party Atlas pages and bounded public metadata endpoints."""
     source: dict[str, Any] = {
@@ -710,6 +976,10 @@ def discover_immunocar_resources() -> dict[str, Any]:
         "access_status": "not_attempted",
         "page_evidence": [],
         "metadata_downloads": [],
+        "dataset_detail_candidates": [],
+        "dataset_detail_attempts": [],
+        "immunocar_clinical_metadata_download_bytes": 0,
+        "immunocar_clinical_metadata_download_budget_bytes": MAX_IMMUNOCAR_TOTAL_METADATA_BYTES,
         "discovered_metadata_links": [],
         "discovered_api_references": [],
         "documented_api_endpoints": [],
@@ -717,7 +987,13 @@ def discover_immunocar_resources() -> dict[str, Any]:
         "tables": [],
         "errors": [],
     }
-    queue = [IMMUNOCAR_URL]
+    queue = [
+        IMMUNOCAR_URL,
+        urllib.parse.urljoin(IMMUNOCAR_URL, "browse/by_study"),
+        urllib.parse.urljoin(IMMUNOCAR_URL, "help"),
+        urllib.parse.urljoin(IMMUNOCAR_URL, "api-docs"),
+        urllib.parse.urljoin(IMMUNOCAR_URL, "download"),
+    ]
     visited: set[str] = set()
     candidate_files: dict[str, str] = {}
     api_candidates: set[str] = set()
@@ -974,9 +1250,26 @@ def discover_immunocar_resources() -> dict[str, Any]:
         except Exception as exc:
             source["errors"].append({"url": url, "error": f"{type(exc).__name__}: {exc}"})
 
-    source["table_summaries"] = [classify_table(table) for table in source.pop("tables")]
+    screen_immunocar_dataset_exports(source)
+    source["table_summaries"] = []
+    for table in source.pop("tables"):
+        summary = classify_table(table)
+        for key in (
+            "table_kind", "dataset_slug", "catalogue_therapy",
+            "patient_level_field_coverage", "patient_aggregation_source_row_count",
+            "patient_aggregation_method",
+        ):
+            if key in table:
+                summary[key] = table[key]
+        source["table_summaries"].append(summary)
     if source["access_status"] == "not_attempted":
         source["access_status"] = "landing_page_unavailable"
+    source["patient_linked_sample_metadata_found"] = any(
+        str(table.get("row_grain", "")).startswith(
+            ("sample-level rows with patient linkage", "single-cell rows with patient linkage")
+        )
+        for table in source["table_summaries"]
+    )
     source["patient_level_metadata_found"] = any(
         is_patient_level(table) for table in source["table_summaries"]
     )
@@ -1279,6 +1572,7 @@ def discover_zenodo_linked_workflow_schema(
 
 
 def discover_zenodo_resources() -> dict[str, Any]:
+    files: list[dict[str, Any]] = []
     source: dict[str, Any] = {
         "name": "Open CAR-T single-cell atlas",
         "landing_url": ZENODO_LANDING_URL,
@@ -2022,8 +2316,20 @@ def render_report(result: dict[str, Any]) -> str:
         "",
         "## 6. Data access, license and download boundary",
         "",
-        "- Only small, discoverable metadata/clinical/annotation files were eligible for download; no standalone clinical metadata table was found among the Zenodo record files or ImmunoCAR catalogue downloads.",
-        "- Large expression matrices and sequencing/raw-data formats were excluded by filename and size rules.",
+        (
+            f"- ImmunoCAR per-study Clinical Features CSV exports downloaded and screened: "
+            f"{sum(1 for item in immunocar.get('metadata_downloads', []) if item.get('download_type') == 'per-study clinical-features CSV')}; "
+            f"total transfer {immunocar.get('immunocar_clinical_metadata_download_bytes', 0)} bytes. "
+            "These rows are sample-level and Patient-ID-linked; the separate patient summary retains only fields "
+            "that are internally consistent across a patient's sample rows."
+        ),
+        (
+            f"- Zenodo small standalone metadata files downloaded and parsed: "
+            f"{len(zenodo.get('metadata_downloads', []))}. "
+            "H5AD expression matrices were not downloaded; the uncompressed H5AD metadata path, when available, "
+            "uses bounded HTTP Range reads of selected /obs columns only."
+        ),
+        "- Large expression matrices and sequencing/raw-data formats were excluded by filename, format, and byte-budget rules.",
         "- Zenodo access right and license are reported only when returned by the record API.",
         "- A publicly reachable page or file is not by itself a redistribution license or permission for PHI processing.",
         "- The screening stores file sizes and SHA-256 fingerprints, not patient-level row values or raw clinical files in the report.",
@@ -2067,7 +2373,7 @@ def run_screening() -> dict[str, Any]:
         }
     return {
         "schema_version": 1,
-        "script_version": "1.1.0",
+        "script_version": "1.2.0",
         "assessment_date_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "sources": sources,
         "assessments": assessments,
