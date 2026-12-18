@@ -80,15 +80,25 @@ def _group_result(text: str, markers: tuple[str, ...]) -> dict[str, Any]:
 def _table_fingerprints(text: str) -> dict[str, dict[str, Any]]:
     fingerprints: dict[str, dict[str, Any]] = {}
     pattern = re.compile(
-        r"^(patients|car_designs|simulations|production_protocols|batch_jobs)=(\d+):([0-9a-f]{32})$",
+        r"^(patients|car_designs|simulations|production_protocols|batch_jobs)=(\d+):([0-9a-f]{64})$",
         re.MULTILINE,
     )
     for match in pattern.finditer(text):
         fingerprints[match.group(1)] = {
             "row_count": int(match.group(2)),
-            "md5_fingerprint": match.group(3),
+            "sha256_fingerprint": match.group(3),
         }
     return fingerprints
+
+
+def _postgres_backup_artifact(text: str) -> dict[str, Any] | None:
+    match = re.search(
+        r"POSTGRES BACKUP ARTIFACT: size_bytes=(\d+) sha256=([0-9a-f]{64})",
+        text,
+    )
+    if match is None:
+        return None
+    return {"size_bytes": int(match.group(1)), "sha256": match.group(2)}
 
 
 def build_report(
@@ -105,12 +115,15 @@ def build_report(
     fingerprints = _table_fingerprints(log_text)
     expected_tables = ("patients", "car_designs", "simulations", "production_protocols", "batch_jobs")
     missing_fingerprint_tables = [table for table in expected_tables if table not in fingerprints]
+    backup_artifact = _postgres_backup_artifact(log_text)
     backup_group = groups["backup_restore"]
-    if backup_group["status"] == "passed" and missing_fingerprint_tables:
+    if backup_group["status"] == "passed" and (missing_fingerprint_tables or backup_artifact is None):
         backup_group["status"] = "incomplete"
         backup_group["missing_checks"].extend(
             f"postgres_restore_fingerprint:{table}" for table in missing_fingerprint_tables
         )
+        if backup_artifact is None:
+            backup_group["missing_checks"].append("postgres_backup_sha256_and_size")
     explicit_failures = [marker for marker in FAILURE_MARKERS if marker in log_text]
     overall_pass = all(group["status"] == "passed" for group in groups.values()) and not explicit_failures
     overall_failed = any(group["status"] == "failed" for group in groups.values()) or bool(explicit_failures)
@@ -125,6 +138,7 @@ def build_report(
         "source_log_sha256": hashlib.sha256(log_text.encode("utf-8")).hexdigest() if log_exists else None,
         "explicit_failure_markers": explicit_failures,
         "evidence_groups": groups,
+        "postgres_backup_artifact": backup_artifact,
         "postgres_restore_fingerprints": fingerprints,
         "missing_postgres_fingerprint_tables": missing_fingerprint_tables,
         "release_gates": {
