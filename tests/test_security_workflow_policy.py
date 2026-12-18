@@ -11,7 +11,7 @@ CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 def test_secret_scanner_checks_complete_git_history_and_all_refs():
     workflow = SECURITY_WORKFLOW.read_text(encoding="utf-8")
     assert "fetch-depth: 0" in workflow
-    assert "gitleaks git" in workflow
+    assert "git --redact --exit-code 2" in workflow
     assert '--log-opts="--full-history --all"' in workflow
     assert "gitleaks-full-history.sarif" in workflow
     assert "cellforge-full-history-gitleaks" in workflow
