@@ -97,7 +97,9 @@ def test_production_requires_aws_kms_and_rejects_static_keyrings():
 
     active_static_key = {
         **values,
-        "phi_encryption_keys_json": '{"key-a":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}',
+        "phi_encryption_keys_json": json.dumps({
+            "key-a": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+        }),
     }
     with pytest.raises(ValueError, match="PHI_ENCRYPTION_KEYS_JSON"):
         Settings(**active_static_key)
@@ -107,28 +109,6 @@ def test_production_settings_reject_public_registration():
     values = _valid_production_settings_values()
     values["registration_enabled"] = True
     with pytest.raises(ValueError, match="REGISTRATION_ENABLED"):
-        Settings(**values)
-
-
-def test_production_settings_require_kms_and_reject_active_static_keyrings():
-    values = _valid_production_settings_values()
-    values["phi_encryption_provider"] = "static"
-    with pytest.raises(ValueError, match="PHI_ENCRYPTION_PROVIDER"):
-        Settings(**values)
-
-    values = _valid_production_settings_values()
-    values["phi_kms_key_id"] = ""
-    with pytest.raises(ValueError, match="PHI_KMS_KEY_ID"):
-        Settings(**values)
-
-    values = _valid_production_settings_values()
-    values["phi_kms_region"] = "us-east-1"
-    with pytest.raises(ValueError, match="PHI_KMS_KEY_ID"):
-        Settings(**values)
-
-    values = _valid_production_settings_values()
-    values["phi_encryption_keys_json"] = '{"key-a":"MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="}'
-    with pytest.raises(ValueError, match="PHI_ENCRYPTION_KEYS_JSON"):
         Settings(**values)
 
 
