@@ -42,3 +42,22 @@ def test_explicit_route_corp_policy_is_not_overwritten():
     response = _client().get("/api/v1/custom-policy")
     assert response.status_code == 200
     assert response.headers["Cross-Origin-Resource-Policy"] == "cross-origin"
+
+
+def test_api_namespace_roots_and_error_responses_are_not_cacheable():
+    client = _client()
+    for path in ("/", "/api", "/api/v1"):
+        response = client.get(path)
+        assert response.status_code == 404
+        assert response.headers["Cache-Control"] == "no-store, private"
+        assert response.headers["Pragma"] == "no-cache"
+    for path in ("/api", "/api/v1"):
+        response = client.get(path)
+        assert "authorization" in response.headers.get("Vary", "").lower()
+
+
+def test_versioned_api_payloads_remain_non_storable():
+    response = _client().get("/api/v1/health/live")
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store, private"
+    assert "authorization" in response.headers.get("Vary", "").lower()
