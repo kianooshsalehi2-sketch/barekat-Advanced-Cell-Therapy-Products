@@ -42,6 +42,10 @@ The repository has two separate checks:
 - operational recovery check restarts API, PostgreSQL, Redis, MinIO, and the Celery worker, then waits for service recovery. **Run only on a noncritical staging deployment after confirming that no active test workload depends on it.**
 - backup/restore smoke check creates a temporary PostgreSQL custom-format dump, restores it into a separate temporary database, and compares row counts plus deterministic table fingerprints for core tables. It also writes, reads, and deletes a synthetic S3 object. The temporary dump, restore database and probe object are removed at exit. **Run only on the disposable staging stack.**
 
+The CI workflow also writes a redacted machine-readable report to `artifacts/recovery/recovery-evidence.json` using `scripts/summarize_recovery_evidence.py`. It records the exact commit, source-log SHA-256, pass/fail/incomplete status for the staging, service-recovery, backup/restore and local-security checks, and fingerprints for the five core PostgreSQL tables. Missing markers or missing table fingerprints cannot produce a passing result. Raw logs are kept as a separate CI artifact; the JSON report does not copy their contents.
+
+The report explicitly marks owner-controlled restores, off-site database/object-store restores and approved RPO/RTO as unverified. A passing ephemeral report is not evidence that these external gates have been completed.
+
 Capture the exact commit, command output, timestamps, and container diagnostics. Do not run these commands against a production system or any environment containing live patient data.
 
 ## 4. Backup and restore controls
