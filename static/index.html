@@ -6,72 +6,176 @@
   <meta name="referrer" content="no-referrer">
   <title>CellForge — Research Console</title>
   <style>
-    :root{color-scheme:dark;--bg:#0f1c24;--panel:#162a35;--text:#e8f1f5;--muted:#8aa3b0;--accent:#2bb0a6;--warn:#e0a45c;--line:#2a4555}
+    :root{color-scheme:dark;--bg:#0f1c24;--panel:#162a35;--text:#e8f1f5;--muted:#8aa3b0;--accent:#2bb0a6;--warn:#e0a45c;--line:#2a4555;--danger:#dd7777}
     *{box-sizing:border-box}
     body{margin:0;font-family:"Segoe UI",Tahoma,sans-serif;background:radial-gradient(circle at top right,#1d3a48,var(--bg));color:var(--text);min-height:100vh}
-    header{padding:1.5rem 2rem;border-bottom:1px solid #243d4a}
+    header{padding:1.35rem 2rem;border-bottom:1px solid #243d4a;display:flex;align-items:center;justify-content:space-between;gap:1rem}
     h1{margin:0;font-size:1.4rem;letter-spacing:.02em}header p{margin:.4rem 0 0;color:var(--muted)}
-    main{display:grid;gap:1rem;padding:1.5rem 2rem 3rem;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-    section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.2rem}
+    main{display:grid;gap:1rem;padding:1.5rem 2rem 3rem;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+    section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.2rem;min-width:0}
     h2{margin:0 0 .8rem;font-size:1rem;color:var(--accent)}
     label{display:block;font-size:.85rem;color:var(--muted);margin-top:.6rem}
     input,select,button{width:100%;margin-top:.35rem;padding:.65rem .7rem;border-radius:8px;border:1px solid #355666;background:#0f2029;color:var(--text);font:inherit}
     input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     button{background:linear-gradient(135deg,#2bb0a6,#1f8f9a);border:none;cursor:pointer;font-weight:600;margin-top:.9rem}
+    button.secondary{background:#28414d;border:1px solid #426170}
     button:disabled{opacity:.6;cursor:wait}
-    pre{white-space:pre-wrap;word-break:break-word;background:#0b171e;border-radius:8px;padding:.8rem;font-size:.8rem;max-height:320px;overflow:auto;color:#c9e2ea}
+    pre{white-space:pre-wrap;word-break:break-word;background:#0b171e;border-radius:8px;padding:.8rem;font-size:.8rem;max-height:360px;overflow:auto;color:#c9e2ea}
     .notice{margin:1rem 2rem 0;padding:1rem 1.2rem;border:1px solid #a56d38;border-right:5px solid var(--warn);border-radius:10px;background:#332719;color:#ffe2bd;line-height:1.7;font-weight:600}
     .badge{display:inline-block;padding:.15rem .5rem;border-radius:999px;background:#214652;color:var(--warn);font-size:.75rem}
-    .hint{color:var(--muted);font-size:.78rem;line-height:1.6}
-    @media(max-width:600px){header,main{padding:1rem}.notice{margin:1rem}}
+    .hint{color:var(--muted);font-size:.78rem;line-height:1.65}
+    .muted{color:var(--muted)}
+    .row{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+    .row>*{flex:1}
+    .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .8rem}
+    .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.5rem .8rem}
+    [hidden]{display:none!important}
+    #sessionName{font-weight:600}
+    #apiStatus,#registryStatus{font-size:.82rem;line-height:1.6}
+    .wide{grid-column:1/-1}
+    @media(max-width:600px){header,main{padding:1rem}.notice{margin:1rem}.grid2{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
   <header>
-    <h1>CellForge — Research Platform</h1>
-    <p>CAR-T design sandbox, exploratory model evaluation and reproducible research <span class="badge">v0.4 UI hardening</span></p>
+    <div>
+      <h1>CellForge — Research Platform</h1>
+      <p>CAR-T design sandbox, exploratory model evaluation and reproducible research <span class="badge">v0.5 authenticated research console</span></p>
+    </div>
+    <div id="sessionSummary" class="muted" aria-live="polite">ورود انجام نشده است.</div>
   </header>
+
   <aside class="notice" id="governanceNotice" role="status" aria-live="polite">
     وضعیت مدل: فقط پژوهشی (Research Only). اعتبار زیستی و بالینی مدل v2 اثبات نشده است. خروجی‌ها برای تشخیص، انتخاب درمان، تعیین دوز CAR-T یا مدیریت عوارض CRS/ICANS/ICAHT مجاز نیستند.
   </aside>
+
   <main>
-    <section>
+    <section id="loginPanel" class="wide">
+      <h2>ورود پژوهشگر</h2>
+      <form id="loginForm">
+        <div class="grid2">
+          <div>
+            <label for="loginEmail">ایمیل حساب پژوهشی</label>
+            <input id="loginEmail" name="email" type="email" maxlength="254" autocomplete="username" required>
+          </div>
+          <div>
+            <label for="loginPassword">گذرواژه</label>
+            <input id="loginPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+          </div>
+        </div>
+        <button id="loginButton" type="submit">ورود امن</button>
+        <p class="hint">توکن ورود فقط در حافظه همین صفحه نگهداری می‌شود و در localStorage یا sessionStorage ذخیره نمی‌شود. پس از بستن یا تازه‌سازی صفحه، دوباره وارد شوید.</p>
+      </form>
+    </section>
+
+    <section id="sessionPanel" class="wide" hidden>
+      <div class="row">
+        <div>
+          **کاربر فعال:** <span id="sessionName">—</span>
+          <p id="sessionRole" class="hint">—</p>
+        </div>
+        <div>
+          <button id="logoutButton" class="secondary" type="button">خروج از حساب</button>
+        </div>
+      </div>
+      <p id="accessNotice" class="hint" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="environmentPanel" hidden>
+      <h2>وضعیت محیط و مدل</h2>
+      <p id="apiStatus">وضعیت API هنوز بررسی نشده است.</p>
+      <p id="registryStatus">وضعیت ثبت نسخه مدل هنوز دریافت نشده است.</p>
+      <button id="refreshStatusButton" class="secondary" type="button">به‌روزرسانی وضعیت</button>
+    </section>
+
+    <section id="profilePanel" hidden>
       <h2>ثبت پروفایل پژوهشی آزمایشی</h2>
       <form id="registerForm">
         <label for="patientId">شناسه آزمایشی (بدون اطلاعات هویتی)</label>
         <input id="patientId" name="patientId" value="CT_DEMO_001" maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" required aria-describedby="patientHint">
-        <p id="patientHint" class="hint">فقط حروف انگلیسی، اعداد، خط تیره و زیرخط. نام، ایمیل، شماره پرونده یا شناسه ملی وارد نکنید.</p>
-        <label for="antigen">آنتی‌ژن هدف</label>
-        <select id="antigen" name="antigen" required>
-          <option>CD19</option><option>CD20</option><option>BCMA</option><option>HER2</option><option>EGFR</option><option>PD-L1</option><option>MUC1</option><option>CEA</option>
-        </select>
-        <label for="expr">میزان بیان آنتی‌ژن (درصد، ۰ تا ۱۰۰)</label>
-        <input id="expr" name="expr" type="number" min="0" max="100" step="0.1" value="78" required>
+        <p id="patientHint" class="hint">فقط شناسه ساختگی یا مستعار. نام، ایمیل، شماره پرونده، تاریخ تولد یا شناسه ملی وارد نکنید.</p>
+        <h3 class="muted">پنل کامل اندازه‌گیری آنتی‌ژن</h3>
+        <p class="hint">برای هر هشت ویژگی مقدار اندازه‌گیری‌شده وارد شود. مقدار صفر فقط در صورت اندازه‌گیری واقعی و نتیجه صفر ثبت شود؛ داده گمشده را با صفر جایگزین نکنید.</p>
+        <div class="grid4" id="antigenPanel">
+          <div><label for="expr">CD19 (%)</label><input id="expr" data-antigen="CD19" type="number" min="0" max="100" step="0.1" required></div>
+          <div><label for="expr_cd20">CD20 (%)</label><input id="expr_cd20" data-antigen="CD20" type="number" min="0" max="100" step="0.1" required></div>
+          <div><label for="expr_bcma">BCMA (%)</label><input id="expr_bcma" data-antigen="BCMA" type="number" min="0" max="100" step="0.1" required></div>
+          <div><label for="expr_her2">HER2 (%)</label><input id="expr_her2" data-antigen="HER2" type="number" min="0" max="100" step="0.1" required></div>
+          <div><label for="expr_egfr">EGFR (%)</label><input id="expr_egfr" data-antigen="EGFR" type="number" min="0" max="100" step="0.1" required></div>
+          <div><label for="expr_pdl1">PD-L1 (%)</label><input id="expr_pdl1" data-antigen="PD-L1" type="number" min="0" max="100" step="0.1" required></div>
+          <div><label for="expr_muc1">MUC1 (%)</label><input id="expr_muc1" data-antigen="MUC1" type="number" min="0" max="100" step="0.1" required></div>
+          <div><label for="expr_cea">CEA (%)</label><input id="expr_cea" data-antigen="CEA" type="number" min="0" max="100" step="0.1" required></div>
+        </div>
+        <h3 class="muted">ویژگی‌های HLA</h3>
+        <div class="grid2">
+          <div><label for="hla_a">HLA-A*02:01 (copies: 0–2)</label><input id="hla_a" type="number" min="0" max="2" step="1" required></div>
+          <div><label for="hla_drb">HLA-DRB1*01:01 (copies: 0–2)</label><input id="hla_drb" type="number" min="0" max="2" step="1" required></div>
+        </div>
         <button id="registerButton" type="submit">ثبت پروفایل پژوهشی</button>
       </form>
     </section>
-    <section>
+
+    <section id="planPanel" hidden>
       <h2>گردش کار پژوهشی (غیر بالینی)</h2>
       <form id="planForm">
-        <label for="planPatient">شناسه آزمایشی پروفایل</label>
+        <label for="planPatient">شناسه آزمایشی پروفایل ثبت‌شده</label>
         <input id="planPatient" name="planPatient" value="CT_DEMO_001" maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" required aria-describedby="planHint">
-        <p id="planHint" class="hint">این ابزار فقط برای آزمون فنی گردش کار است؛ خروجی توصیه درمانی نیست.</p>
+        <label for="targetAntigen">آنتی‌ژن هدف در سناریوی شبیه‌سازی</label>
+        <select id="targetAntigen" required>
+          <option value="CD19">CD19</option><option value="CD20">CD20</option><option value="BCMA">BCMA</option><option value="HER2">HER2</option><option value="EGFR">EGFR</option><option value="PD-L1">PD-L1</option><option value="MUC1">MUC1</option><option value="CEA">CEA</option>
+        </select>
+        <label for="carVersion">نسخه CAR برای سناریوی نرم‌افزاری</label>
+        <select id="carVersion" required><option>CARv1</option><option selected>CARv2</option><option>CARv3</option></select>
+        <label for="doseCells">پارامتر شبیه‌سازی سلولی (صرفاً ورودی ساختگی نرم‌افزار)</label>
+        <input id="doseCells" type="number" min="1" max="1000000000000" step="1" value="100000000" required>
+        <p id="planHint" class="hint">این ابزار فقط برای آزمون فنی گردش کار است؛ مقدار واردشده توصیه دوز یا برنامه درمانی نیست.</p>
         <button id="planButton" type="submit">اجرای شبیه‌سازی پژوهشی</button>
       </form>
     </section>
-    <section style="grid-column:1/-1">
+
+    <section class="wide" id="outputPanel" hidden>
       <h2>خروجی پژوهشی — بدون تفسیر بالینی</h2>
       <pre id="out" role="status" aria-live="polite">آماده.</pre>
     </section>
   </main>
+
   <script>
     "use strict";
     const API="/api/v1";
     const SAFE_ID=/^[A-Za-z0-9_-]{1,64}$/;
+    const ANTIGENS=["CD19","CD20","BCMA","HER2","EGFR","PD-L1","MUC1","CEA"];
+    let authToken=null;
+    let currentUser=null;
     const out=document.getElementById("out");
-    function show(value){out.textContent=typeof value==="string"?value:JSON.stringify(value,null,2)}
-    async function requestJson(path,options){
-      const response=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","Accept":"application/json",...(options?.headers||{})},cache:"no-store",credentials:"same-origin"});
+
+    function show(value){
+      if(out) out.textContent=typeof value==="string"?value:JSON.stringify(value,null,2);
+    }
+    function validId(value){return SAFE_ID.test(value)}
+    function setVisible(id,visible){document.getElementById(id).hidden=!visible}
+    function clearSession(){
+      authToken=null;
+      currentUser=null;
+      document.getElementById("loginPassword").value="";
+      document.getElementById("sessionSummary").textContent="ورود انجام نشده است.";
+      document.getElementById("sessionName").textContent="—";
+      document.getElementById("sessionRole").textContent="—";
+      document.getElementById("accessNotice").textContent="";
+      ["sessionPanel","environmentPanel","profilePanel","planPanel","outputPanel"].forEach(id=>setVisible(id,false));
+      setVisible("loginPanel",true);
+      show("برای استفاده از کنسول پژوهشی وارد حساب مجاز شوید.");
+    }
+
+    async function requestJson(path,options={}){
+      const {publicRequest=false,...fetchOptions}=options;
+      const headers={"Content-Type":"application/json","Accept":"application/json",...(fetchOptions.headers||{})};
+      if(authToken&&!publicRequest) headers.Authorization="Bearer "+authToken;
+      const response=await fetch(API+path,{
+        ...fetchOptions,
+        headers,
+        cache:"no-store",
+        credentials:"same-origin"
+      });
       const raw=await response.text();
       let payload;
       try{payload=raw?JSON.parse(raw):null}catch{payload={detail:"پاسخ سرور JSON معتبر نبود."}}
@@ -81,7 +185,7 @@
       }
       return payload;
     }
-    function validId(value){return SAFE_ID.test(value)}
+
     async function withBusy(button,operation){
       button.disabled=true;
       const previous=button.textContent;
@@ -89,39 +193,121 @@
       try{await operation()}catch(error){show("خطا: "+(error instanceof Error?error.message:"خطای نامشخص"))}
       finally{button.disabled=false;button.textContent=previous}
     }
+
     async function loadGovernance(){
       try{
-        const data=await requestJson("/ml/governance",{method:"GET",headers:{}});
+        const data=await requestJson("/ml/governance",{method:"GET",publicRequest:true});
         document.getElementById("governanceNotice").textContent=data.notice||"فقط پژوهشی: اعتبار بالینی اثبات نشده است.";
       }catch{
         document.getElementById("governanceNotice").textContent="فقط پژوهشی: وضعیت حاکمیت مدل از سرور دریافت نشد؛ خروجی برای تصمیم درمانی استفاده نشود.";
       }
     }
+
+    async function loadEnvironmentSummary(){
+      const apiStatus=document.getElementById("apiStatus");
+      const registryStatus=document.getElementById("registryStatus");
+      try{
+        const health=await requestJson("/health/ready",{method:"GET",publicRequest:true});
+        apiStatus.textContent="API: "+(health.status||"نامشخص")+" | پایگاه داده: "+(health.services?.database||"نامشخص")+" | مدل: "+(health.services?.response_model||"نامشخص");
+      }catch(error){apiStatus.textContent="وضعیت API در دسترس نیست: "+error.message}
+      try{
+        const registry=await requestJson("/ml/registry",{method:"GET"});
+        registryStatus.textContent="نسخه تولیدی: "+(registry.production_version||"هیچ نسخه‌ای ثبت نشده است")+" | نسخه‌های پژوهشی: "+(registry.versions||[]).map(v=>v.version||v.name||"نسخه").join(", ");
+      }catch(error){registryStatus.textContent="وضعیت ثبت مدل دریافت نشد: "+error.message}
+    }
+
+    async function establishSession(token){
+      authToken=token;
+      try{
+        currentUser=await requestJson("/auth/me",{method:"GET"});
+      }catch(error){
+        clearSession();
+        throw error;
+      }
+      setVisible("loginPanel",false);
+      setVisible("sessionPanel",true);
+      document.getElementById("sessionName").textContent=currentUser.full_name||currentUser.email;
+      document.getElementById("sessionRole").textContent="نقش: "+currentUser.role+" | شناسه حساب: "+currentUser.user_id;
+      document.getElementById("sessionSummary").textContent=(currentUser.full_name||currentUser.email)+" · "+currentUser.role;
+      const hasResearchAccess=["scientist","admin"].includes(currentUser.role);
+      document.getElementById("accessNotice").textContent=hasResearchAccess
+        ?"دسترسی پژوهشی فعال است. فقط از شناسه‌ها و مقادیر ساختگی یا مجاز استفاده کنید."
+        :"این حساب مجوز گردش کار پژوهشی را ندارد. برای دسترسی، نقش scientist یا admin لازم است.";
+      ["environmentPanel","profilePanel","planPanel","outputPanel"].forEach(id=>setVisible(id,hasResearchAccess));
+      if(hasResearchAccess) await loadEnvironmentSummary();
+    }
+
+    document.getElementById("loginForm").addEventListener("submit",event=>{
+      event.preventDefault();
+      const button=document.getElementById("loginButton");
+      const email=document.getElementById("loginEmail").value.trim();
+      const password=document.getElementById("loginPassword").value;
+      withBusy(button,async()=>{
+        const result=await requestJson("/auth/login",{method:"POST",publicRequest:true,body:JSON.stringify({email,password})});
+        await establishSession(result.access_token);
+        document.getElementById("loginPassword").value="";
+        show("ورود موفق بود. ابتدا وضعیت محیط را بررسی و سپس سناریوی پژوهشی را اجرا کنید.");
+      });
+    });
+
+    document.getElementById("logoutButton").addEventListener("click",()=>{
+      clearSession();
+    });
+
+    document.getElementById("refreshStatusButton").addEventListener("click",()=>{
+      withBusy(document.getElementById("refreshStatusButton"),loadEnvironmentSummary);
+    });
+
     document.getElementById("registerForm").addEventListener("submit",event=>{
       event.preventDefault();
       const button=document.getElementById("registerButton");
       const patient_id=document.getElementById("patientId").value.trim();
-      const antigen=document.getElementById("antigen").value;
-      const expression_pct=Number(document.getElementById("expr").value);
       if(!validId(patient_id)){show("شناسه نامعتبر است؛ فقط حروف انگلیسی، عدد، _ و - و حداکثر ۶۴ کاراکتر.");return}
-      if(!Number.isFinite(expression_pct)||expression_pct<0||expression_pct>100){show("میزان بیان باید عددی بین ۰ تا ۱۰۰ باشد.");return}
+
+      const antigen_expression=ANTIGENS.map(antigen=>{
+        const field=document.querySelector('[data-antigen="'+antigen+'"]');
+        const value=Number(field.value);
+        if(field.value.trim()===""||!Number.isFinite(value)||value<0||value>100) throw new Error("برای هر هشت آنتی‌ژن باید مقدار اندازه‌گیری‌شده بین صفر تا صد وارد شود.");
+        return {antigen,expression_pct:value};
+      });
+      const hlaA=document.getElementById("hla_a");
+      const hlaDrb=document.getElementById("hla_drb");
+      const hlaValues=[hlaA,hlaDrb].map(field=>{
+        const value=Number(field.value);
+        if(field.value.trim()===""||!Number.isInteger(value)||value<0||value>2) throw new Error("هر دو مقدار HLA باید عدد صحیح بین صفر و دو باشند.");
+        return value;
+      });
+      const payload={
+        patient_id,
+        hla_profile:[
+          {allele:"HLA-A*02:01",copies:hlaValues[0]},
+          {allele:"HLA-DRB1*01:01",copies:hlaValues[1]}
+        ],
+        antigen_expression
+      };
       withBusy(button,async()=>{
-        const result=await requestJson("/patients/",{method:"POST",body:JSON.stringify({patient_id,hla_profile:[{allele:"HLA-A*02:01",copies:1}],antigen_expression:[{antigen,expression_pct}]})});
+        const result=await requestJson("/patients/",{method:"POST",body:JSON.stringify(payload)});
         show(result);
         document.getElementById("planPatient").value=patient_id;
       });
     });
+
     document.getElementById("planForm").addEventListener("submit",event=>{
       event.preventDefault();
       const button=document.getElementById("planButton");
       const patient_id=document.getElementById("planPatient").value.trim();
+      const target_antigen=document.getElementById("targetAntigen").value;
+      const car_version=document.getElementById("carVersion").value;
+      const dose_cells=Number(document.getElementById("doseCells").value);
       if(!validId(patient_id)){show("شناسه نامعتبر است؛ فقط حروف انگلیسی، عدد، _ و - و حداکثر ۶۴ کاراکتر.");return}
+      if(!Number.isFinite(dose_cells)||dose_cells<=0||dose_cells>1e12){show("پارامتر شبیه‌سازی باید عددی مثبت و در محدوده مجاز باشد.");return}
       withBusy(button,async()=>{
-        const data=await requestJson("/therapy/plan",{method:"POST",body:JSON.stringify({patient_id,dose_cells:1e8})});
-        if(data?.simulation?.clinical_narrative){show("خروجی متنی شبیه‌سازی: "+data.simulation.clinical_narrative+"\n\n"+JSON.stringify(data,null,2))}
-        else{show(data)}
+        const data=await requestJson("/therapy/plan",{method:"POST",body:JSON.stringify({patient_id,target_antigen,car_version,dose_cells})});
+        show(data);
       });
     });
+
+    clearSession();
     loadGovernance();
   </script>
 </body>
