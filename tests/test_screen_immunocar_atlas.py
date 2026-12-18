@@ -32,6 +32,28 @@ def test_patient_id_and_cell_barcode_are_classified_as_single_cell_linkage() -> 
     assert unique_patients == 2
 
 
+def test_hla_context_accepts_multiple_field_examples() -> None:
+    table = classify_table({
+        "table_name": "hla_metadata.csv",
+        "source_url": "https://example.invalid/hla_metadata.csv",
+        "columns": ["patient_id", "HLA_genotype", "HLA_typing_method"],
+        "rows": [
+            {
+                "patient_id": "P1",
+                "HLA_genotype": "HLA-A*02:01",
+                "HLA_typing_method": "high-resolution allele typing",
+            },
+            {
+                "patient_id": "P2",
+                "HLA_genotype": "HLA-DRB1*01:01",
+                "HLA_typing_method": "high-resolution allele typing",
+            },
+        ],
+    })
+    assert table["hla"]["interpretation"] == "genotype/allele typing fields indicated"
+    assert table["hla"]["fields"] == ["HLA_genotype", "HLA_typing_method"]
+
+
 def test_crs_icans_fields_are_not_misclassified_as_response_fields() -> None:
     table = classify_table({
         "table_name": "clinical_metadata.csv",
