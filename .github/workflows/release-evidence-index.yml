@@ -1,9 +1,7 @@
 name: Consolidated Release Evidence Index
 
 on:
-  workflow_run:
-    workflows: ["CI", "Security"]
-    types: [completed]
+  push:
     branches: [security/stage-9-hardening]
 
 permissions:
@@ -23,7 +21,7 @@ jobs:
       - name: Checkout exact tested commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -33,7 +31,7 @@ jobs:
       - name: Build consolidated release index from GitHub Actions artifacts
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+          TARGET_SHA: ${{ github.sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           EVIDENCE_WAIT_SECONDS: "1500"
         run: python scripts/build_release_evidence_index.py
