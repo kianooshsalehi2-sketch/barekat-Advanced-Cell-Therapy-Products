@@ -412,6 +412,14 @@ byId("refreshLoginChallenge").addEventListener("click", () => {
   refreshHumanChallenge();
 });
 
+byId("toggleLoginPassword").addEventListener("click", () => {
+  const passwordInput = byId("loginPassword");
+  const isVisible = passwordInput.type === "text";
+  passwordInput.type = isVisible ? "password" : "text";
+  byId("toggleLoginPassword").textContent = isVisible ? "نمایش گذرواژه" : "مخفی‌کردن گذرواژه";
+  byId("toggleLoginPassword").setAttribute("aria-pressed", String(!isVisible));
+});
+
 byId("loginForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const button = byId("loginButton");
