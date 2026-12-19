@@ -1,4 +1,5 @@
 """Adversarial regression coverage for authentication and security middleware."""
+import asyncio
 import base64
 import json
 import secrets
@@ -12,6 +13,18 @@ from fastapi.testclient import TestClient
 
 from barekat_cell_therapy.core.config import Settings
 from barekat_cell_therapy.core.security import TokenDecodeError, verify_access_token
+
+
+def _bypass_human_challenge_for_direct_auth_unit_test(monkeypatch, auth):
+    async def allow_challenge(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(auth, "_verify_human_challenge", allow_challenge)
+    monkeypatch.setattr(
+        auth.anyio.from_thread,
+        "run",
+        lambda function, *args: asyncio.run(function(*args)),
+    )
 
 
 def _valid_staging_settings(**overrides):
@@ -528,9 +541,10 @@ def test_unknown_login_uses_dummy_password_verifier(monkeypatch):
     monkeypatch.setattr(auth, "verify_password", verify_spy)
     monkeypatch.setattr(auth, "burn_password_work", lambda password, iterations: padding.append(iterations))
     monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
+    _bypass_human_challenge_for_direct_auth_unit_test(monkeypatch, auth)
 
     with pytest.raises(HTTPException) as exc:
-        auth.login(UserLogin(email="unknown@example.test", password="wrong-password"), FakeDB())
+        auth.login(UserLogin(email="unknown@example.test", password="wrong-password"), None, FakeDB())
 
     assert exc.value.status_code == 401
     assert checked_hashes == [auth._DUMMY_PASSWORD_HASH]
@@ -564,9 +578,10 @@ def test_wrong_password_for_existing_account_is_not_double_hashed(monkeypatch):
                         lambda password, value: checked_hashes.append(value) or False)
     monkeypatch.setattr(auth, "burn_password_work", lambda password, iterations: padding.append(iterations))
     monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
+    _bypass_human_challenge_for_direct_auth_unit_test(monkeypatch, auth)
 
     with pytest.raises(HTTPException) as exc:
-        auth.login(UserLogin(email="existing@example.test", password="wrong-password"), FakeDB())
+        auth.login(UserLogin(email="existing@example.test", password="wrong-password"), None, FakeDB())
 
     assert exc.value.status_code == 401
     assert checked_hashes == [stored_hash]
@@ -599,9 +614,10 @@ def test_malformed_stored_hash_uses_dummy_timing_padding(monkeypatch):
                         lambda password, value: checked_hashes.append(value) or False)
     monkeypatch.setattr(auth, "burn_password_work", lambda password, iterations: padding.append(iterations))
     monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
+    _bypass_human_challenge_for_direct_auth_unit_test(monkeypatch, auth)
 
     with pytest.raises(HTTPException) as exc:
-        auth.login(UserLogin(email="broken@example.test", password="wrong-password"), FakeDB())
+        auth.login(UserLogin(email="broken@example.test", password="wrong-password"), None, FakeDB())
 
     assert exc.value.status_code == 401
     assert checked_hashes == ["corrupted-hash"]
@@ -636,9 +652,10 @@ def test_legacy_password_login_failure_is_padded_to_common_kdf_budget(monkeypatc
     monkeypatch.setattr(auth, "burn_password_work",
                         lambda password, iterations: padding.append(iterations))
     monkeypatch.setattr(auth, "write_audit", lambda *args, **kwargs: None)
+    _bypass_human_challenge_for_direct_auth_unit_test(monkeypatch, auth)
 
     with pytest.raises(HTTPException) as exc:
-        auth.login(UserLogin(email="legacy@example.test", password="wrong-password"), FakeDB())
+        auth.login(UserLogin(email="legacy@example.test", password="wrong-password"), None, FakeDB())
 
     assert exc.value.status_code == 401
     assert checked_hashes == [legacy_hash]

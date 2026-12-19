@@ -52,6 +52,16 @@ def grant_patient_access(db: Session, patient_id: str, user_id: str, granted_by:
         write_audit(db, "patient.access_grant_denied", "patient", patient_id,
                     actor_id=granted_by, detail={"reason": "inactive_target_user", "target_user_id": user_id})
         raise HTTPException(status_code=404, detail="Active user not found")
+    if permission == "manage" and target.role not in {"scientist", "admin"}:
+        write_audit(
+            db, "patient.access_grant_denied", "patient", patient_id,
+            actor_id=granted_by,
+            detail={"reason": "target_role_insufficient_for_manage", "target_user_id": user_id},
+        )
+        raise HTTPException(
+            status_code=422,
+            detail="Manage permission requires a scientist or admin account",
+        )
     grant = db.query(PatientAccess).filter(
         PatientAccess.patient_id == patient_id, PatientAccess.user_id == user_id
     ).first()

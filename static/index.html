@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>CellForge — Research Console</title>
+  <link rel="icon" type="image/svg+xml" href="/dashboard/favicon.svg">
   <link rel="stylesheet" href="/dashboard/research-console.css">
 </head>
 <body>
@@ -22,7 +23,8 @@
 
   <main>
     <section id="loginPanel" class="wide">
-      <h2>ورود پژوهشگر</h2>
+      <h2>Researcher Login</h2>
+      <p class="hint">ورود امن با حساب پژوهشی اختصاص‌یافته.</p>
       <p id="authMessage" class="hint" role="status" aria-live="polite"></p>
       <form id="loginForm">
         <div class="grid2">
@@ -32,12 +34,54 @@
           </div>
           <div>
             <label for="loginPassword">گذرواژه</label>
-            <input id="loginPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+            <div class="password-field">
+              <input id="loginPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+              <button id="toggleLoginPassword" class="secondary" type="button" aria-controls="loginPassword" aria-pressed="false">نمایش گذرواژه</button>
+            </div>
           </div>
+        </div>
+        <div class="human-challenge" role="group" aria-labelledby="loginChallengeQuestion">
+          <label id="loginChallengeQuestion" for="loginChallengeAnswer">آزمون تأیید انسان: در حال دریافت پرسش...</label>
+          <div class="row challenge-row">
+            <input id="loginChallengeAnswer" type="text" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" autocomplete="off" required aria-describedby="loginChallengeStatus">
+            <button id="refreshLoginChallenge" class="secondary" type="button">پرسش تازه</button>
+          </div>
+          <p id="loginChallengeStatus" class="hint" role="status" aria-live="polite">پاسخ عددی را وارد کنید. هر پرسش فقط یک‌بار و تا دو دقیقه معتبر است.</p>
         </div>
         <button id="loginButton" type="submit">ورود امن</button>
         <p class="hint">توکن ورود فقط در حافظه همین صفحه نگهداری می‌شود و در localStorage یا sessionStorage ذخیره نمی‌شود. پس از بستن یا تازه‌سازی صفحه، دوباره وارد شوید.</p>
       </form>
+    </section>
+
+    <section id="firstUseGuide" class="wide" aria-labelledby="firstUseGuideTitle">
+      <h2 id="firstUseGuideTitle">First-time User Guide</h2>
+      <p class="hint">راهنمای شروع کار با CellForge؛ دسترسی به ابزارها پس از ورود و بر اساس نقش و مجوزهای سمت سرور فعال می‌شود.</p>
+      <div class="grid2 guide-grid">
+        <article>
+          <h3>01 — Research Profile</h3>
+          <p class="hint">برای ورود به گردش کار پژوهشی، یک شناسه مستعار امن بسازید و فقط مقادیر اندازه‌گیری‌شده آنتی‌ژن و HLA را وارد کنید. اطلاعات هویتی بیمار را ثبت نکنید.</p>
+        </article>
+        <article>
+          <h3>02 — Authorized Profile View</h3>
+          <p class="hint">شناسه پروفایل دارای مجوز را وارد کنید. مشاهده فقط با مجوز read یا manage فعال در سرور امکان‌پذیر است.</p>
+        </article>
+        <article>
+          <h3>03 — Research Workflow</h3>
+          <p class="hint">اجرای سناریوی محاسباتی صرفاً برای بررسی نرم‌افزاری و پژوهشی است؛ خروجی، توصیه درمانی یا دوز CAR-T نیست.</p>
+        </article>
+        <article>
+          <h3>04 — Environment &amp; Model Status</h3>
+          <p class="hint">وضعیت API و نسخه‌های ثبت‌شده مدل را تازه‌سازی کنید. وضعیت عملیاتی سرویس به‌تنهایی اثبات اعتبار زیستی یا بالینی مدل نیست.</p>
+        </article>
+        <article>
+          <h3>05 — User &amp; Profile Access Management</h3>
+          <p class="hint">این بخش فقط برای مدیر سامانه است. مدیر می‌تواند حساب‌های غیرمدیر ایجاد و دسترسی پروفایل را اعطا یا لغو کند؛ مجوزها همچنان در Backend بررسی می‌شوند.</p>
+        </article>
+        <article>
+          <h3>Research-only boundary</h3>
+          <p class="hint">CellForge در وضعیت پژوهشی است. استفاده برای تشخیص، انتخاب درمان یا مدیریت CRS/ICANS/ICAHT مجاز نیست؛ داده مصنوعی نیز نباید به‌عنوان شواهد زیستی واقعی معرفی شود.</p>
+        </article>
+      </div>
     </section>
 
     <section id="sessionPanel" class="wide" hidden>
@@ -53,15 +97,35 @@
       <p id="accessNotice" class="hint" role="status" aria-live="polite"></p>
     </section>
 
+    <section id="operationStatusPanel" class="wide" hidden>
+      <h2>وضعیت عملیات</h2>
+      <p id="operationStatus" role="status" aria-live="polite" class="hint">—</p>
+    </section>
+
+    <section id="profileReadPanel" class="wide" hidden>
+      <h2>Authorized Profile View</h2>
+      <p class="hint">شناسه CFP_ پروفایل را وارد کنید. فقط اگر حساب شما مجوز فعال read یا manage داشته باشد، سرور اطلاعات آن پروفایل را بازمی‌گرداند. خطای 404 می‌تواند به معنی شناسه ناموجود یا نداشتن مجوز باشد.</p>
+      <form id="readProfileForm">
+        <label for="readProfileId">شناسه پروفایل (CFP_…)</label>
+        <div class="row">
+          <input id="readProfileId" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" required>
+          <button id="readProfileButton" type="submit">مشاهده پروفایل مجاز</button>
+        </div>
+      </form>
+      <pre id="profileReadOutput" role="status" aria-live="polite">پروفایلی بارگذاری نشده است.</pre>
+    </section>
+
     <section id="environmentPanel" hidden>
-      <h2>وضعیت محیط و مدل</h2>
+      <h2>Environment &amp; Model Status</h2>
+      <p class="hint">وضعیت اتصال API، آمادگی سرویس‌ها و نسخه‌های مدل.</p>
       <p id="apiStatus">وضعیت API هنوز بررسی نشده است.</p>
       <p id="registryStatus">وضعیت ثبت نسخه مدل هنوز دریافت نشده است.</p>
       <button id="refreshStatusButton" class="secondary" type="button">به‌روزرسانی وضعیت</button>
     </section>
 
     <section id="profilePanel" hidden>
-      <h2>ثبت پروفایل پژوهشی آزمایشی</h2>
+      <h2>Research Profile Intake</h2>
+      <p class="hint">ثبت مشخصات پژوهشی با شناسه مستعار و داده‌های اندازه‌گیری‌شده.</p>
       <form id="registerForm">
         <label for="patientId">شناسه آزمایشی (بدون اطلاعات هویتی)</label>
         <div class="row">
@@ -69,7 +133,7 @@
           <button id="generatePatientIdButton" class="secondary" type="button">تولید شناسه مستعار امن</button>
         </div>
         <p id="patientHint" class="hint">شناسه با مولد تصادفی امن مرورگر ساخته می‌شود. از نام، ایمیل، شماره پرونده، تاریخ تولد یا شناسه ملی استفاده نکنید. جدول تطبیق هویت را خارج از CellForge و با کنترل دسترسی مستقل نگهداری کنید.</p>
-        <h3 class="muted">پنل کامل اندازه‌گیری آنتی‌ژن</h3>
+        <h3 class="muted">Antigen Expression Panel</h3>
         <p class="hint">برای هر هشت ویژگی مقدار اندازه‌گیری‌شده وارد شود. مقدار صفر فقط در صورت اندازه‌گیری واقعی و نتیجه صفر ثبت شود؛ داده گمشده را با صفر جایگزین نکنید.</p>
         <div class="grid4" id="antigenPanel">
           <div><label for="expr">CD19 (%)</label><input id="expr" data-antigen="CD19" type="number" min="0" max="100" step="0.1" required></div>
@@ -81,7 +145,7 @@
           <div><label for="expr_muc1">MUC1 (%)</label><input id="expr_muc1" data-antigen="MUC1" type="number" min="0" max="100" step="0.1" required></div>
           <div><label for="expr_cea">CEA (%)</label><input id="expr_cea" data-antigen="CEA" type="number" min="0" max="100" step="0.1" required></div>
         </div>
-        <h3 class="muted">ویژگی‌های HLA</h3>
+        <h3 class="muted">HLA Genotype Panel</h3>
         <div class="grid2">
           <div><label for="hla_a">HLA-A*02:01 (copies: 0–2)</label><input id="hla_a" type="number" min="0" max="2" step="1" required></div>
           <div><label for="hla_drb">HLA-DRB1*01:01 (copies: 0–2)</label><input id="hla_drb" type="number" min="0" max="2" step="1" required></div>
@@ -90,8 +154,65 @@
       </form>
     </section>
 
+    <section id="adminPanel" class="wide" hidden>
+      <h2>User &amp; Profile Access Management</h2>
+      <p class="hint">این ابزار فقط برای نقش admin نمایش داده می‌شود. مجوزهای هر پروفایل همچنان در API بررسی می‌شوند؛ نقش مدیر به‌تنهایی دسترسی خودکار به اطلاعات همهٔ پروفایل‌ها ایجاد نمی‌کند. مدیر نمی‌تواند دسترسی خودش را با این فرم اعطا کند.</p>
+      <div class="row">
+        <p id="adminUsersStatus" class="hint" role="status" aria-live="polite">فهرست حساب‌ها هنوز دریافت نشده است.</p>
+        <button id="refreshUsersButton" class="secondary" type="button">به‌روزرسانی فهرست حساب‌ها</button>
+      </div>
+      <div class="grid2">
+        <form id="provisionUserForm">
+          <h3 class="muted">Account Provisioning</h3>
+          <label for="newUserName">نام نمایشی</label>
+          <input id="newUserName" name="full_name" maxlength="255" autocomplete="name">
+          <label for="newUserEmail">ایمیل حساب</label>
+          <input id="newUserEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
+          <label for="newUserPassword">گذرواژه موقت (حداقل ۸ نویسه)</label>
+          <input id="newUserPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+          <label for="newUserRole">نقش حساب</label>
+          <select id="newUserRole" name="role" required>
+            <option value="scientist">پژوهشگر (scientist)</option>
+            <option value="clinician">ثبت‌کننده پروفایل (clinician)</option>
+            <option value="viewer">مشاهده‌گر (viewer)</option>
+          </select>
+          <button id="provisionUserButton" type="submit">ایجاد حساب</button>
+          <p class="hint">ایجاد نخستین مدیر سامانه خارج از این فرم و با سازوکار bootstrap محافظت‌شده انجام می‌شود. این فرم حساب مدیر جدید ایجاد نمی‌کند.</p>
+        </form>
+
+        <form id="grantAccessForm">
+          <h3 class="muted">Profile Access Grant</h3>
+          <label for="grantPatientId">شناسه پروفایل (CFP_…)</label>
+          <input id="grantPatientId" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" required>
+          <label for="grantUserId">شناسه حساب فعال (USR_…)</label>
+          <select id="grantUserId" required><option value="">انتخاب حساب فعال...</option></select>
+          <label for="grantPermission">سطح دسترسی</label>
+          <select id="grantPermission" required>
+            <option value="read">فقط مشاهده (read)</option>
+            <option value="manage">مدیریت و اجرای گردش کار پژوهشی (manage)</option>
+          </select>
+          <button id="grantAccessButton" type="submit">اعطای دسترسی</button>
+        </form>
+      </div>
+      <form id="revokeAccessForm">
+        <h3 class="muted">Revoke Profile Access</h3>
+        <div class="grid2">
+          <div>
+            <label for="revokePatientId">شناسه پروفایل (CFP_…)</label>
+            <input id="revokePatientId" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" required>
+          </div>
+          <div>
+            <label for="revokeUserId">شناسه حساب (USR_…)</label>
+            <select id="revokeUserId" required><option value="">انتخاب حساب...</option></select>
+          </div>
+        </div>
+        <button id="revokeAccessButton" class="secondary" type="submit">لغو دسترسی با تأیید</button>
+      </form>
+    </section>
+
     <section id="planPanel" hidden>
-      <h2>گردش کار پژوهشی (غیر بالینی)</h2>
+      <h2>Research Workflow (Non-clinical)</h2>
+      <p class="hint">اجرای مسیر محاسباتی پژوهش؛ این بخش توصیه درمانی تولید نمی‌کند.</p>
       <form id="planForm">
         <label for="planPatient">شناسه آزمایشی پروفایل ثبت‌شده</label>
         <input id="planPatient" name="planPatient" value="" maxlength="36" pattern="CFP_[0-9a-f]{32}" autocomplete="off" readonly required aria-describedby="planHint">
@@ -109,7 +230,8 @@
     </section>
 
     <section class="wide" id="outputPanel" hidden>
-      <h2>خروجی پژوهشی — بدون تفسیر بالینی</h2>
+      <h2>Research Output — No Clinical Interpretation</h2>
+      <p class="hint">مشاهده پاسخ API به‌صورت خام و ایمن؛ نتایج فقط در چارچوب پژوهش قابل استفاده‌اند.</p>
       <pre id="out" role="status" aria-live="polite">آماده.</pre>
     </section>
   </main>

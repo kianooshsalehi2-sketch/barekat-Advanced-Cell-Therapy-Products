@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
+: "${COMPOSE_PROJECT_NAME:?COMPOSE_PROJECT_NAME must be exported by the isolated staging runner}"
+COMPOSE=(docker compose --project-name "$COMPOSE_PROJECT_NAME" -f docker-compose.yml -f docker-compose.staging.yml)
 : "${POSTGRES_USER:?POSTGRES_USER must be exported by the isolated staging runner}"
 : "${POSTGRES_DB:?POSTGRES_DB must be exported by the isolated staging runner}"
 : "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be exported by the isolated staging runner}"

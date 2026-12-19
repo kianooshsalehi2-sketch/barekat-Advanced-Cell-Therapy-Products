@@ -16,9 +16,15 @@ Base: `/api/v1` — Interactive docs: `/docs` (only when `DEBUG=true`) — Dashb
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/auth/register` | Register user |
+| POST | `/auth/register` | Register user; authenticated admins may provision viewer/clinician/scientist accounts |
 | POST | `/auth/login` | Obtain JWT |
+| GET | `/auth/challenge` | Short-lived one-time arithmetic challenge for login and anonymous/bootstrap registration |
 | GET | `/auth/me` | Current profile |
+| GET | `/auth/users` | Minimal account directory (admin only); excludes credential hashes |
+
+Unauthenticated login and unauthenticated/bootstrap registration require the X-Human-Challenge-ID and X-Human-Challenge-Answer headers issued by GET /auth/challenge. Challenges expire after 120 seconds, allow up to three attempts, and are consumed on success. Staging/production store challenges in shared Redis; the process-local fallback is development-only. Challenge issuance is rate-limited to 20 requests/minute per client IP; login and registration remain separately rate-limited. Authenticated admin account provisioning does not need the public challenge because it already requires an active admin Bearer token and is audited.
+
+The arithmetic task is a low-friction anti-automation layer, not a high-assurance CAPTCHA: sophisticated bots can solve arithmetic. Keep the existing shared rate limits and use a managed provider such as Turnstile/hCaptcha if threat modelling requires stronger proof of human interaction.
 
 Roles: `viewer` < `clinician` < `scientist` < `admin`  
 `AUTH_REQUIRED=false` allows access without a token only in development. Staging and production reject startup unless `AUTH_REQUIRED=true`, `DEBUG=false`, `SECRET_KEY` is a non-default secret of at least 32 characters, and `BOOTSTRAP_ADMIN_TOKEN` is configured with at least 32 characters. The first staging/production administrator must present the `X-Bootstrap-Token` header during registration; subsequent self-registration is forced to the `viewer` role unless an authenticated admin creates the account. Inactive users cannot log in, and invalid supplied bearer tokens are rejected.
@@ -37,6 +43,10 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 | POST | `/therapy/plan` | Research-only design + simulation + draft protocol (scientist+) |
 | POST | `/simulations/batch` | Research-only batch simulation (scientist+) |
 | GET | `/jobs/{id}` | Research-only job/results (scientist+) |
+
+## Patient-level access control
+
+Patient access grants are separate from account roles. An active grant is required even for an administrator; the administrator account does not bypass patient isolation. The read permission permits profile reads to any active role. The manage permission is limited to scientist and admin accounts because model-dependent research routes also require the scientist role. Admins can use POST /patients/{id}/access to grant access and DELETE /patients/{id}/access/{user_id} to revoke it. GET /auth/users supplies the admin-only active/inactive account directory for these workflows and returns no credential hashes.
 
 ## ML
 

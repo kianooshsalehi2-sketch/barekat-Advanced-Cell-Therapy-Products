@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+import re
 import secrets
 from pathlib import Path
 
@@ -29,6 +30,19 @@ def client():
     train_response_model(df, output_dir=get_settings().model_path)
     load_response_model.cache_clear()
     return TestClient(create_app())
+
+
+def _human_challenge_headers(client):
+    challenge_response = client.get(f"{P}/auth/challenge")
+    assert challenge_response.status_code == 200
+    challenge = challenge_response.json()
+    operands = re.search(r"([0-9]{2})\s*\+\s*([0-9]{2})", challenge["question"])
+    assert operands, challenge
+    answer = str(int(operands.group(1)) + int(operands.group(2)))
+    return {
+        "X-Human-Challenge-ID": challenge["challenge_id"],
+        "X-Human-Challenge-Answer": answer,
+    }
 
 
 def _patient(pid):
@@ -112,7 +126,9 @@ def test_rbac_and_audit(client, monkeypatch):
         db.commit()
 
     first = client.post(
-        f"{P}/auth/login", json={"email": admin_email, "password": admin_password}
+        f"{P}/auth/login",
+        json={"email": admin_email, "password": admin_password},
+        headers=_human_challenge_headers(client),
     ).json()
     admin_tok = first["access_token"]
 
@@ -131,7 +147,9 @@ def test_rbac_and_audit(client, monkeypatch):
         )
         assert response.status_code in {201, 409}
         return client.post(
-            f"{P}/auth/login", json={"email": email, "password": "pw-123456"}
+            f"{P}/auth/login",
+            json={"email": email, "password": "pw-123456"},
+            headers=_human_challenge_headers(client),
         ).json()
 
     evil = login(f"evil-{uuid4().hex[:8]}@t.test", "viewer", admin_tok)
@@ -142,12 +160,34 @@ def test_rbac_and_audit(client, monkeypatch):
     clin = login("c@t.test", "clinician", admin_tok)
     hc = {"Authorization": f"Bearer {clin['access_token']}"}
     assert client.post(f"{P}/patients/", json=_patient("CFP_00000000000000000000000000000004"), headers=hc).status_code == 201
+    # A patient manage grant cannot bypass the target account's API role.
+    viewer_manage_grant = client.post(
+        f"{P}/patients/CFP_00000000000000000000000000000004/access",
+        json={"user_id": evil["user_id"], "permission": "manage"},
+        headers={"Authorization": f"Bearer {admin_tok}"},
+    )
+    assert viewer_manage_grant.status_code == 422
     assert client.post(f"{P}/designs/", json={"patient_id": "CFP_00000000000000000000000000000004"}, headers=hc).status_code == 403
     # Clinicians cannot access the unvalidated model-dependent workflow.
     assert client.post(f"{P}/therapy/plan", json={"patient_id": "CFP_00000000000000000000000000000004"}, headers=hc).status_code == 403
     scientist = login("s@t.test", "scientist", admin_tok)
     scientist_token = scientist["access_token"]
     hs = {"Authorization": f"Bearer {scientist_token}"}
+
+    # The account directory is visible to an authenticated administrator only
+    # and never includes password material.
+    directory = client.get(
+        f"{P}/auth/users", headers={"Authorization": f"Bearer {admin_tok}"}
+    )
+    assert directory.status_code == 200
+    directory_users = directory.json()
+    assert {row["user_id"] for row in directory_users} >= {
+        first["user_id"], evil["user_id"], clin["user_id"], scientist["user_id"],
+    }
+    assert all("hashed_password" not in row and "password" not in row for row in directory_users)
+    assert client.get(f"{P}/auth/users", headers=hs).status_code == 403
+    assert client.get(f"{P}/auth/users", headers=viewer).status_code == 403
+    assert client.get(f"{P}/auth/users").status_code == 401
     granted = client.post(
         f"{P}/patients/CFP_00000000000000000000000000000004/access",
         json={"user_id": scientist["user_id"], "permission": "manage"},
@@ -166,8 +206,26 @@ def test_rbac_and_audit(client, monkeypatch):
     assert client.get(f"{P}/jobs/NO_SUCH_JOB", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
     assert client.get(f"{P}/ml/registry", headers=hs).status_code == 200
-    # Viewer accounts cannot read sensitive HLA and antigen profile fields.
+    # Viewer accounts cannot read sensitive profile fields without an explicit grant.
     assert client.get(f"{P}/patients/CFP_00000000000000000000000000000004", headers=viewer).status_code == 404
+    viewer_read_grant = client.post(
+        f"{P}/patients/CFP_00000000000000000000000000000004/access",
+        json={"user_id": evil["user_id"], "permission": "read"},
+        headers={"Authorization": f"Bearer {admin_tok}"},
+    )
+    assert viewer_read_grant.status_code == 201
+    assert client.get(
+        f"{P}/patients/CFP_00000000000000000000000000000004", headers=viewer
+    ).status_code == 200
+    # A read grant never promotes a viewer to clinician or scientist.
+    assert client.post(
+        f"{P}/patients/", json=_patient("CFP_00000000000000000000000000000006"), headers=viewer
+    ).status_code == 403
+    assert client.post(
+        f"{P}/therapy/plan",
+        json={"patient_id": "CFP_00000000000000000000000000000004"},
+        headers=viewer,
+    ).status_code == 403
     # Clinicians retain traceable read access to research patient profiles.
     assert client.get(f"{P}/patients/CFP_00000000000000000000000000000004", headers=hc).status_code == 200
     assert client.get(f"{P}/audit/", headers=hs).status_code == 403

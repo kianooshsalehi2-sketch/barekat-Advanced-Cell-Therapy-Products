@@ -53,6 +53,27 @@ def test_legacy_patient_without_grant_is_denied(db, monkeypatch):
     with pytest.raises(HTTPException):
         require_patient_access(db, other, "PATIENT_B")
 
+def test_manage_grant_requires_research_capable_role(db, monkeypatch):
+    monkeypatch.setattr(get_settings(), "auth_required", True)
+    owner = db.query(User).filter_by(user_id="USR_AAAAAAAAAA").one()
+    viewer = User(
+        user_id="USR_CCCCCCCCCC",
+        email="viewer@example.test",
+        hashed_password="x",
+        role="viewer",
+    )
+    db.add(viewer)
+    db.commit()
+
+    with pytest.raises(HTTPException) as denied:
+        grant_patient_access(db, "PATIENT_A", viewer.user_id, owner.user_id, "manage")
+    assert denied.value.status_code == 422
+    assert db.query(PatientAccess).filter_by(
+        patient_id="PATIENT_A", user_id=viewer.user_id
+    ).first() is None
+    assert db.query(AuditLog).filter_by(action="patient.access_grant_denied").count() == 1
+
+
 def test_read_grant_cannot_perform_write_operations(db, monkeypatch):
     monkeypatch.setattr(get_settings(), "auth_required", True)
     owner = db.query(User).filter_by(user_id="USR_AAAAAAAAAA").one()

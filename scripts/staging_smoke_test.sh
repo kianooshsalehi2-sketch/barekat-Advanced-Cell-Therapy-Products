@@ -124,13 +124,28 @@ if [[ "$ready" != "1" ]]; then
   exit 1
 fi
 
+get_human_challenge() {
+  local challenge_json
+  challenge_json=$(curl --fail --silent --show-error http://127.0.0.1:8000/api/v1/auth/challenge)
+  read -r HUMAN_CHALLENGE_ID HUMAN_CHALLENGE_ANSWER < <(
+    python -c 'import json,re,sys; c=json.load(sys.stdin); m=re.search(r"([0-9]{2})\s*\+\s*([0-9]{2})", c["question"]); assert m, c; print(c["challenge_id"], int(m.group(1))+int(m.group(2)))' <<< "$challenge_json"
+  )
+}
+
 USER_EMAIL="cellforge-stage-$(date +%s)@example.test"
 REGISTER_PAYLOAD=$(printf '{"email":"%s","password":"%s","role":"admin"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
+get_human_challenge
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/register \
   -H "X-Bootstrap-Token: $BOOTSTRAP_ADMIN_TOKEN" \
+  -H "X-Human-Challenge-ID: $HUMAN_CHALLENGE_ID" \
+  -H "X-Human-Challenge-Answer: $HUMAN_CHALLENGE_ANSWER" \
   -H 'Content-Type: application/json' -d "$REGISTER_PAYLOAD" >/tmp/cellforge-register.json
 LOGIN_PAYLOAD=$(printf '{"email":"%s","password":"%s"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
-LOGIN=$(curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/login -H 'Content-Type: application/json' -d "$LOGIN_PAYLOAD")
+get_human_challenge
+LOGIN=$(curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/login \
+  -H "X-Human-Challenge-ID: $HUMAN_CHALLENGE_ID" \
+  -H "X-Human-Challenge-Answer: $HUMAN_CHALLENGE_ANSWER" \
+  -H 'Content-Type: application/json' -d "$LOGIN_PAYLOAD")
 TOKEN=$(python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])' <<< "$LOGIN")
 export CELLFORGE_BASE_URL="http://127.0.0.1:8000"
 export CELLFORGE_ADMIN_TOKEN="$TOKEN"
