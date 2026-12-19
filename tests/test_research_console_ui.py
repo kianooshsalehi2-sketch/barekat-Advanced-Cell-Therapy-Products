@@ -367,3 +367,30 @@ def test_human_challenge_is_rate_limited_server_side_and_not_an_admin_ui_bypass(
     assert 'anyio.from_thread.run(_verify_human_challenge, request, human_challenge_id, human_challenge_answer)' in auth
     assert 'def login(' in auth and 'def register(' in auth
     assert "if not caller_is_admin:" in auth
+
+
+def test_login_password_has_accessible_show_hide_control():
+    parser = _console()
+    password = _element(parser, "loginPassword")
+    toggle = _element(parser, "toggleLoginPassword")
+    assert password is not None and password.get("type") == "password"
+    assert toggle is not None and toggle.get("type") == "button"
+    assert toggle.get("aria-controls") == "loginPassword"
+    assert toggle.get("aria-pressed") == "false"
+    script = _script()
+    assert 'byId("toggleLoginPassword").addEventListener("click"' in script
+    assert 'passwordInput.type = isVisible ? "password" : "text"' in script
+
+
+def test_first_time_user_guide_explains_role_gated_research_sections():
+    parser = _console()
+    guide = _element(parser, "firstUseGuide")
+    assert guide is not None
+    content = CONSOLE.read_text(encoding="utf-8")
+    for section in (
+        "Research Profile", "Authorized Profile View", "Research Workflow",
+        "Environment &amp; Model Status", "User &amp; Profile Access Management",
+        "Research-only boundary", "CRS/ICANS/ICAHT"
+    ):
+        assert section in content
+    assert "دسترسی به ابزارها پس از ورود و بر اساس نقش" in content
