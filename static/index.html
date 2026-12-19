@@ -34,7 +34,10 @@
           </div>
           <div>
             <label for="loginPassword">گذرواژه</label>
-            <input id="loginPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+            <div class="password-field">
+              <input id="loginPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+              <button id="toggleLoginPassword" class="secondary" type="button" aria-controls="loginPassword" aria-pressed="false">نمایش گذرواژه</button>
+            </div>
           </div>
         </div>
         <div class="human-challenge" role="group" aria-labelledby="loginChallengeQuestion">
@@ -48,6 +51,37 @@
         <button id="loginButton" type="submit">ورود امن</button>
         <p class="hint">توکن ورود فقط در حافظه همین صفحه نگهداری می‌شود و در localStorage یا sessionStorage ذخیره نمی‌شود. پس از بستن یا تازه‌سازی صفحه، دوباره وارد شوید.</p>
       </form>
+    </section>
+
+    <section id="firstUseGuide" class="wide" aria-labelledby="firstUseGuideTitle">
+      <h2 id="firstUseGuideTitle">First-time User Guide</h2>
+      <p class="hint">راهنمای شروع کار با CellForge؛ دسترسی به ابزارها پس از ورود و بر اساس نقش و مجوزهای سمت سرور فعال می‌شود.</p>
+      <div class="grid2 guide-grid">
+        <article>
+          <h3>01 — Research Profile</h3>
+          <p class="hint">برای ورود به گردش کار پژوهشی، یک شناسه مستعار امن بسازید و فقط مقادیر اندازه‌گیری‌شده آنتی‌ژن و HLA را وارد کنید. اطلاعات هویتی بیمار را ثبت نکنید.</p>
+        </article>
+        <article>
+          <h3>02 — Authorized Profile View</h3>
+          <p class="hint">شناسه پروفایل دارای مجوز را وارد کنید. مشاهده فقط با مجوز read یا manage فعال در سرور امکان‌پذیر است.</p>
+        </article>
+        <article>
+          <h3>03 — Research Workflow</h3>
+          <p class="hint">اجرای سناریوی محاسباتی صرفاً برای بررسی نرم‌افزاری و پژوهشی است؛ خروجی، توصیه درمانی یا دوز CAR-T نیست.</p>
+        </article>
+        <article>
+          <h3>04 — Environment &amp; Model Status</h3>
+          <p class="hint">وضعیت API و نسخه‌های ثبت‌شده مدل را تازه‌سازی کنید. وضعیت عملیاتی سرویس به‌تنهایی اثبات اعتبار زیستی یا بالینی مدل نیست.</p>
+        </article>
+        <article>
+          <h3>05 — User &amp; Profile Access Management</h3>
+          <p class="hint">این بخش فقط برای مدیر سامانه است. مدیر می‌تواند حساب‌های غیرمدیر ایجاد و دسترسی پروفایل را اعطا یا لغو کند؛ مجوزها همچنان در Backend بررسی می‌شوند.</p>
+        </article>
+        <article>
+          <h3>Research-only boundary</h3>
+          <p class="hint">CellForge در وضعیت پژوهشی است. استفاده برای تشخیص، انتخاب درمان یا مدیریت CRS/ICANS/ICAHT مجاز نیست؛ داده مصنوعی نیز نباید به‌عنوان شواهد زیستی واقعی معرفی شود.</p>
+        </article>
+      </div>
     </section>
 
     <section id="sessionPanel" class="wide" hidden>
