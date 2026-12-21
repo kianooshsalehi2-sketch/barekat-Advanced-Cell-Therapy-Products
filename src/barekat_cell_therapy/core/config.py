@@ -6,7 +6,7 @@ import json
 import re
 from functools import lru_cache
 from typing import Literal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -52,12 +52,18 @@ class Settings(BaseSettings):
     # JSON keyring: {"key-id": "base64-encoded-32-byte-key", ...}
     # Keep previous key IDs during rotation until all records and objects are re-encrypted.
     phi_encryption_enabled: bool = False
+    phi_key_provider: Literal["local", "aws-kms"] = "local"
     phi_encryption_keys: str = "{}"
     phi_encryption_active_key_id: str = "v1"
+    # Temporary, read-only keyring used only during local-to-KMS data migration.
+    phi_legacy_local_keys: str = "{}"
+    phi_legacy_local_active_key_id: str = "v1"
+    phi_kms_key_id: str = ""
+    phi_kms_region: str = ""
     audit_log_enabled: bool = True
 
     secret_key: str = "cellforge-development-secret-change-me"
-    access_token_expire_minutes: int = 480
+    access_token_expire_minutes: int = 30
     auth_required: bool = True
     allow_self_registration: bool = False
     rate_limit_enabled: bool = True
@@ -107,6 +113,25 @@ class Settings(BaseSettings):
                 raise ValueError("PHI_ENCRYPTION_ENABLED must be true in staging/production")
             if not self.rate_limit_enabled:
                 raise ValueError("RATE_LIMIT_ENABLED must be true in staging/production")
+            if self.app_env == "production":
+                if self.phi_key_provider != "aws-kms":
+                    raise ValueError("Production requires PHI_KEY_PROVIDER=aws-kms")
+                if not self.phi_kms_key_id or not self.phi_kms_region:
+                    raise ValueError("Production requires PHI_KMS_KEY_ID and PHI_KMS_REGION")
+                if self.phi_encryption_keys != "{}":
+                    raise ValueError("Production must not load active local PHI keys from application configuration")
+                if parse_qs(urlsplit(self.database_url).query).get("sslmode") != ["verify-full"]:
+                    raise ValueError("Production DATABASE_URL requires sslmode=verify-full")
+                if urlsplit(self.redis_url).scheme != "rediss":
+                    raise ValueError("Production REDIS_URL must use TLS (rediss://)")
+                if urlsplit(self.celery_broker_url).scheme != "rediss":
+                    raise ValueError("Production CELERY_BROKER_URL must use TLS (rediss://)")
+                if urlsplit(self.celery_result_backend).scheme != "rediss":
+                    raise ValueError("Production CELERY_RESULT_BACKEND must use TLS (rediss://)")
+                if urlsplit(self.s3_endpoint).scheme != "https":
+                    raise ValueError("Production S3_ENDPOINT must use HTTPS")
+                if self.access_token_expire_minutes > 60:
+                    raise ValueError("Production access tokens must expire within 60 minutes")
             weak_markers = ("change-me", "change-this", "development", "dev-only", "local-only")
             db_url = urlsplit(self.database_url)
             db_password = (db_url.password or "").lower()
@@ -131,7 +156,14 @@ class Settings(BaseSettings):
             if any(marker in s3_secret_key for marker in weak_markers):
                 raise ValueError("S3_SECRET_KEY contains a development/example credential")
         if self.phi_encryption_enabled:
-            self.decode_phi_keyring(self.phi_encryption_keys, self.phi_encryption_active_key_id)
+            if self.phi_key_provider == "local":
+                self.decode_phi_keyring(self.phi_encryption_keys, self.phi_encryption_active_key_id)
+            elif not self.phi_kms_key_id or not self.phi_kms_region:
+                raise ValueError("AWS KMS provider requires PHI_KMS_KEY_ID and PHI_KMS_REGION")
+        if self.phi_legacy_local_keys != "{}":
+            self.decode_phi_keyring(
+                self.phi_legacy_local_keys, self.phi_legacy_local_active_key_id
+            )
         if not 5 <= self.access_token_expire_minutes <= 1440:
             raise ValueError("ACCESS_TOKEN_EXPIRE_MINUTES must be between 5 and 1440")
         return self

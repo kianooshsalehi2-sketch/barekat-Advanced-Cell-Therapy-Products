@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from alembic import op
 
 from barekat_cell_therapy.core.config import get_settings
-from barekat_cell_therapy.core.crypto import encrypt_db_text, is_encrypted_db_text
+from barekat_cell_therapy.core.crypto import decrypt_db_text, encrypt_db_text, is_encrypted_db_text
 
 revision: str = "003"
 down_revision: Union[str, None] = "002"
@@ -67,7 +67,10 @@ def _encrypt_existing_columns() -> None:
             for row_id, value in rows:
                 raw_value = str(value)
                 if is_encrypted_db_text(raw_value):
-                    continue
+                    if settings.phi_key_provider == "aws-kms" and raw_value.startswith("CFDB1|"):
+                        raw_value = decrypt_db_text(raw_value)
+                    else:
+                        continue
                 connection.execute(
                     sa.text(f"UPDATE {table} SET {column} = :value WHERE id = :row_id"),
                     {"value": encrypt_db_text(raw_value), "row_id": row_id},

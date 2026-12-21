@@ -15,7 +15,11 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from barekat_cell_therapy.core.config import get_settings  # noqa: E402
-from barekat_cell_therapy.core.crypto import encrypt_object_bytes, is_encrypted_object  # noqa: E402
+from barekat_cell_therapy.core.crypto import (  # noqa: E402
+    decrypt_object_bytes,
+    encrypt_object_bytes,
+    is_encrypted_object,
+)
 
 PREFIXES = ("profiles/", "car-designs/", "protocols/", "simulations/")
 
@@ -63,16 +67,24 @@ def main() -> int:
                 try:
                     response = client.get_object(Bucket=settings.s3_bucket, Key=key)
                     body = response["Body"].read()
-                    if is_encrypted_object(body):
-                        report["already_encrypted"] += 1
-                        continue
+                    source_sha256 = hashlib.sha256(body).hexdigest()
+                    is_encrypted = is_encrypted_object(body, key)
+                    entry_status = "WOULD_ENCRYPT"
+                    if is_encrypted:
+                        if settings.phi_key_provider == "aws-kms" and body.startswith(b"CFOBJ1|"):
+                            body = decrypt_object_bytes(body, key)
+                            entry_status = "REWRAPPED_TO_KMS"
+                        else:
+                            report["already_encrypted"] += 1
+                            continue
                     ciphertext = encrypt_object_bytes(body, key)
                     entry = {
                         "object_key_sha256": key_fingerprint,
                         "source_bytes": len(body),
-                        "source_sha256": hashlib.sha256(body).hexdigest(),
+                        "source_sha256": source_sha256,
+                        "plaintext_sha256": hashlib.sha256(body).hexdigest(),
                         "ciphertext_sha256": hashlib.sha256(ciphertext).hexdigest(),
-                        "status": "WOULD_ENCRYPT",
+                        "status": entry_status,
                     }
                     if args.apply:
                         client.put_object(
@@ -82,7 +94,11 @@ def main() -> int:
                             ContentType=response.get("ContentType", "application/octet-stream"),
                             Metadata={"encryption": "AES-256-GCM"},
                         )
-                        entry["status"] = "ENCRYPTED"
+                        entry["status"] = (
+                            "REWRAPPED_TO_KMS"
+                            if entry_status == "REWRAPPED_TO_KMS"
+                            else "ENCRYPTED"
+                        )
                         report["objects_encrypted"] += 1
                     report["items"].append(entry)
                 except Exception as exc:

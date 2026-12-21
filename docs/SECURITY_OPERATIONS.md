@@ -1,4 +1,4 @@
-# CellForge Security Operations — Authentication and PHI
+# CellForge Security Operations — Authentication, PHI and KMS
 
 ## Authentication
 
@@ -7,6 +7,7 @@
 - Only an authenticated administrator can create accounts or assign roles.
 - The initial administrator is provisioned only by the one-time local CLI `scripts/create_admin.py`.
 - The dashboard keeps an access token in page memory only; reloading clears the session.
+- Access tokens default to 30 minutes; Production rejects lifetimes above 60 minutes.
 
 ## Provision the first administrator
 
@@ -18,24 +19,44 @@ python scripts/create_admin.py --email admin@example.org --full-name "CellForge 
 
 The script asks for the password without echoing it, acquires a database transaction lock, and refuses to create another bootstrap admin.
 
-## PHI encryption
+## PHI envelope encryption
 
-Staging and production refuse startup unless `PHI_ENCRYPTION_ENABLED=true` and a valid AES-256 keyring is configured.
+The application uses AES-256-GCM to encrypt patient HLA/antigen profiles, CAR design details, simulation outcomes, protocol values, batch results, and PHI JSON objects. Every encryption uses a fresh 96-bit nonce and authenticated additional data. Versioned ciphertext envelopes distinguish local-key records from KMS-wrapped records.
 
+### Local provider — development and isolated Staging
+
+- `PHI_KEY_PROVIDER=local`
 - `PHI_ENCRYPTION_KEYS`: JSON map of key IDs to base64-encoded 32-byte keys.
-- `PHI_ENCRYPTION_ACTIVE_KEY_ID`: key ID used for new writes.
-- Keep previous key IDs in the keyring until all records and objects encrypted with those keys have been re-encrypted.
-- Store keys only in a secrets manager / protected deployment secret store. Never commit live keys.
+- `PHI_ENCRYPTION_ACTIVE_KEY_ID`: key ID used for new local-provider writes.
+- Keep previous key IDs in the protected secrets store until all records and objects encrypted with them have been migrated.
 
-The application encrypts patient HLA/antigen profiles, design details, simulation outcomes, treatment protocol values, batch result payloads, and JSON objects using AES-256-GCM. Database ciphertext includes a key ID. Object ciphertext is authenticated against its object key. Authentication-tag failures and plaintext found in protected storage fail closed. S3 errors do not silently downgrade to local storage.
+The local provider is for development and isolated CI/Staging. It is not an approved Production key-custody control.
 
-### Existing data cutover
+### AWS KMS provider — mandatory for Production
 
-1. Take and verify a database and object-storage backup.
-2. Configure the keyring in the deployment secrets store.
-3. Apply migration `003`; it requires PHI encryption to be enabled and encrypts existing database values in place.
-4. Run `python scripts/re_encrypt_storage.py --apply` for existing objects after running its dry-run and reviewing the generated report.
-5. Verify encrypted read-back for database and object storage, then perform a restore test before accepting real patient data.
-6. Retain previous key IDs until every database row, object, and backup that uses them has been handled.
+Production refuses startup unless all of the following are true:
 
-This application-level keyring is not evidence of KMS/HSM custody, hardware-backed key generation, separation of duties, or independently witnessed key rotation. Production KMS/HSM integration and independent audit evidence remain separate controls.
+- `PHI_KEY_PROVIDER=aws-kms`
+- `PHI_KMS_KEY_ID` names a symmetric KMS key or alias with encrypt/decrypt usage.
+- `PHI_KMS_REGION` identifies the key's AWS region.
+- The runtime receives AWS credentials through an IAM role/workload identity, not long-lived keys in `.env`.
+- IAM permissions are restricted to `kms:GenerateDataKey` and `kms:Decrypt` on the designated key.
+- PostgreSQL uses `sslmode=verify-full`; Redis and Celery use `rediss://`; the S3 endpoint uses HTTPS.
+
+The application uses envelope encryption. KMS generates a 256-bit data key and returns both its plaintext and KMS-wrapped form. The application uses the plaintext data key for AES-256-GCM encryption and stores the wrapped data key with the ciphertext. Reads unwrap the data key with KMS, using the same encryption context. The context contains only fixed, non-secret application/purpose values; patient identifiers, emails, or PHI must never be included because encryption-context values can appear in CloudTrail logs.
+
+One DEK per process and purpose is cached in memory to avoid an AWS KMS request for each encrypted database field. Each value still gets a fresh AES-GCM nonce. Python cannot promise physical zeroization of immutable byte strings; restrict process lifetimes and IAM permissions accordingly.
+
+KMS tests use a fake client and make no real AWS calls. No KMS key was created and no paid AWS service was invoked during this code work. Actual IAM role, key policy, CloudTrail, TLS certificate, and account-level configuration must be verified in the target AWS account before Production deployment.
+
+### Controlled local-key to KMS migration
+
+1. Back up and verify both database and object storage.
+2. Put the old local keyring in `PHI_LEGACY_LOCAL_KEYS` and set `PHI_LEGACY_LOCAL_ACTIVE_KEY_ID`, using the deployment secrets manager. Do not put it in the normal application configuration.
+3. Set the active provider to `aws-kms`, with the KMS key ID and region configured.
+4. Apply Alembic migration `003`; it validates and decrypts legacy local envelopes, then rewrites them as KMS envelopes.
+5. Run `scripts/re_encrypt_storage.py` in dry-run mode; review the report, then run with `--apply` during a maintenance window. Legacy local objects are authenticated, decrypted, and rewrapped to KMS.
+6. Verify no CFDB1/CFOBJ1 envelopes remain, perform authenticated read-back and restore testing.
+7. Remove `PHI_LEGACY_LOCAL_KEYS` and its active-key ID from the runtime secret store only after the verified migration and backup-retention review.
+
+For simple rotation within the same KMS key, AWS KMS manages backing key material rotation for existing wrapped data keys. Moving data to a different KMS key requires a controlled rewrap/re-encryption run and verification. HSM custody, external attestation, separation of duties, and independent audit evidence remain distinct controls.
