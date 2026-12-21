@@ -161,7 +161,7 @@ class StorageService:
         return f"protocols/{self._opaque_identifier('protocol', patient_id + ':' + design_id)}.json"
 
     def simulation_key(self, simulation_id: str) -> str:
-        return f"simulations/{self._opaque_identifier('simulation', simulation_id)}.json
+        return f"simulations/{self._opaque_identifier('simulation', simulation_id)}.json"
 
 
 def get_storage() -> StorageService:
