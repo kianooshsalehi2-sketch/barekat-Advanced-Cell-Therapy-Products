@@ -6,6 +6,7 @@ import json
 import re
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -30,8 +31,8 @@ class Settings(BaseSettings):
     celery_result_backend: str = "redis://localhost:6379/2"
 
     s3_endpoint: str = "http://localhost:9000"
-    s3_access_key: str = "barekat"
-    s3_secret_key: str = "barekatsecret"
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
     s3_bucket: str = "barekat-cell-therapy"
     s3_region: str = "us-east-1"
     storage_backend: Literal["s3", "local"] = "s3"
@@ -106,6 +107,16 @@ class Settings(BaseSettings):
                 raise ValueError("PHI_ENCRYPTION_ENABLED must be true in staging/production")
             if not self.rate_limit_enabled:
                 raise ValueError("RATE_LIMIT_ENABLED must be true in staging/production")
+            db_url = urlsplit(self.database_url)
+            if not db_url.username or not db_url.password or len(db_url.password) < 32:
+                raise ValueError("DATABASE_URL must contain a strong non-default password")
+            if db_url.password.lower() in {"barekat", "password", "postgres"}:
+                raise ValueError("DATABASE_URL contains a known development password")
+            redis_url = urlsplit(self.redis_url)
+            if not redis_url.password or len(redis_url.password) < 32:
+                raise ValueError("REDIS_URL must contain a strong password")
+            if len(self.s3_access_key) < 16 or len(self.s3_secret_key) < 32:
+                raise ValueError("S3 credentials must be unique, non-default deployment secrets")
         if self.phi_encryption_enabled:
             self.decode_phi_keyring(self.phi_encryption_keys, self.phi_encryption_active_key_id)
         if not 5 <= self.access_token_expire_minutes <= 1440:
