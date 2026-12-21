@@ -1,9 +1,19 @@
 """Pydantic schemas for the API."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
+
+
+PatientId = Annotated[
+    str,
+    Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"),
+]
+RecordId = Annotated[
+    str,
+    Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"),
+]
 
 
 class HealthResponse(BaseModel):
@@ -23,7 +33,7 @@ class HlaAllele(BaseModel):
 
 
 class PatientCreate(BaseModel):
-    patient_id: str
+    patient_id: PatientId
     hla_profile: list[HlaAllele] = Field(default_factory=list)
     antigen_expression: list[AntigenExpression] = Field(default_factory=list)
 
@@ -46,7 +56,7 @@ class CarDesignRequest(BaseModel):
 
 
 class CarDesignResponse(BaseModel):
-    design_id: str
+    design_id: RecordId
     patient_id: str
     target_antigen: str
     car_version: str
@@ -137,7 +147,7 @@ class TherapyPlanResponse(BaseModel):
 
 
 class BatchSimulateRequest(BaseModel):
-    patient_ids: list[str] = Field(..., min_length=1, max_length=200)
+    patient_ids: list[PatientId] = Field(..., min_length=1, max_length=200)
 
 
 class BatchJobResponse(BaseModel):

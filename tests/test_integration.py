@@ -99,7 +99,7 @@ def test_training_never_touches_repo_registry():
 
 
 def test_rbac_and_audit(client):
-    # The API rejects anonymous users, and an empty users table never grants bootstrap admin.
+    # Anonymous users cannot access clinical resources or bootstrap an admin.
     assert client.post(f"{P}/patients/", json=_patient("RB_0")).status_code == 401
     denied = client.post(
         f"{P}/auth/register",
@@ -110,44 +110,95 @@ def test_rbac_and_audit(client):
     admin_token, admin_id = _login(client, "admin@cellforge.test", "admin")
     admin_headers = _headers(admin_token)
 
-    # Only an authenticated administrator may create accounts or assign roles.
     evil = client.post(
         f"{P}/auth/register",
         json={"email": "evil@cellforge.test", "password": TEST_PASSWORD, "role": "admin"},
     )
     assert evil.status_code == 403
 
-    created_viewer = client.post(
-        f"{P}/auth/register",
-        json={"email": "viewer@cellforge.test", "password": TEST_PASSWORD, "role": "viewer"},
-        headers=admin_headers,
-    )
-    assert created_viewer.status_code == 201, created_viewer.text
-    assert created_viewer.json()["role"] == "viewer"
+    for email, role in [
+        ("viewer@cellforge.test", "viewer"),
+        ("clinician@cellforge.test", "clinician"),
+        ("clinician2@cellforge.test", "clinician"),
+    ]:
+        response = client.post(
+            f"{P}/auth/register",
+            json={"email": email, "password": TEST_PASSWORD, "role": role},
+            headers=admin_headers,
+        )
+        assert response.status_code == 201, response.text
+
     viewer_login = client.post(
         f"{P}/auth/login",
         json={"email": "viewer@cellforge.test", "password": TEST_PASSWORD},
     )
-    viewer_token = viewer_login.json()["access_token"]
-    viewer_headers = _headers(viewer_token)
+    viewer_headers = _headers(viewer_login.json()["access_token"])
 
-    created_clinician = client.post(
-        f"{P}/auth/register",
-        json={"email": "clinician@cellforge.test", "password": TEST_PASSWORD, "role": "clinician"},
-        headers=admin_headers,
-    )
-    assert created_clinician.status_code == 201, created_clinician.text
     clin_login = client.post(
         f"{P}/auth/login",
         json={"email": "clinician@cellforge.test", "password": TEST_PASSWORD},
     )
-    clin_token = clin_login.json()["access_token"]
     clin_id = clin_login.json()["user_id"]
-    clin_headers = _headers(clin_token)
+    clin_headers = _headers(clin_login.json()["access_token"])
 
+    clin2_login = client.post(
+        f"{P}/auth/login",
+        json={"email": "clinician2@cellforge.test", "password": TEST_PASSWORD},
+    )
+    clin2_headers = _headers(clin2_login.json()["access_token"])
+
+    # Clinician 1 owns RB_2 and RB_5; clinician 2 owns RB_4.
     assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=clin_headers).status_code == 201
+    assert client.post(f"{P}/patients/", json=_patient("RB_5"), headers=clin_headers).status_code == 201
+    assert client.post(f"{P}/patients/", json=_patient("RB_4"), headers=clin2_headers).status_code == 201
     assert client.post(f"{P}/patients/", json=_patient("RB_3"), headers=viewer_headers).status_code == 403
-    assert client.get(f"{P}/patients/RB_2", headers=viewer_headers).status_code == 200
+
+    # Resource-level ownership blocks BOLA/IDOR even for authenticated users.
+    assert client.get(f"{P}/patients/RB_2", headers=viewer_headers).status_code == 404
+    assert client.get(f"{P}/patients/RB_4", headers=clin_headers).status_code == 404
+    assert client.get(f"{P}/patients/RB_2", headers=admin_headers).status_code == 200
+    assert client.post(
+        f"{P}/designs/",
+        json={"patient_id": "RB_4", "target_antigen": "CD19"},
+        headers=clin_headers,
+    ).status_code == 404
+
+    own_design = client.post(
+        f"{P}/designs/",
+        json={"patient_id": "RB_2", "target_antigen": "CD19"},
+        headers=clin_headers,
+    )
+    assert own_design.status_code == 201, own_design.text
+    design_id = own_design.json()["design_id"]
+
+    # Patient/design association must be consistent even when both patients are owned by caller.
+    assert client.post(
+        f"{P}/simulations/",
+        json={"patient_id": "RB_5", "design_id": design_id},
+        headers=clin_headers,
+    ).status_code == 404
+    assert client.post(
+        f"{P}/protocols/",
+        json={"patient_id": "RB_5", "design_id": design_id},
+        headers=clin_headers,
+    ).status_code == 404
+
+    other_plan = client.post(
+        f"{P}/therapy/plan",
+        json={"patient_id": "RB_4"},
+        headers=clin2_headers,
+    )
+    assert other_plan.status_code == 201, other_plan.text
+    other_design_id = other_plan.json()["design"]["design_id"]
+    other_simulation_id = other_plan.json()["simulation"]["simulation_id"]
+    assert client.get(f"{P}/designs/{other_design_id}", headers=clin_headers).status_code == 404
+    assert client.get(
+        f"{P}/simulations/{other_simulation_id}", headers=clin_headers
+    ).status_code == 404
+    assert client.get(
+        f"{P}/simulations/{other_simulation_id}", headers=admin_headers
+    ).status_code == 200
+
     assert client.get(f"{P}/audit/", headers=clin_headers).status_code == 403
     rows_response = client.get(f"{P}/audit/", headers=admin_headers)
     assert rows_response.status_code == 200
@@ -157,6 +208,16 @@ def test_rbac_and_audit(client):
     created = [row for row in rows if row["action"] == "patient.create" and row["resource_id"] == "RB_2"]
     assert created and created[0]["actor_id"] == clin_id
     assert admin_id != clin_id
+
+
+def test_patient_identifiers_reject_path_traversal(client):
+    token, _ = _login(client, "path-validation@cellforge.test", "clinician")
+    response = client.post(
+        f"{P}/patients/",
+        json=_patient("../outside"),
+        headers=_headers(token),
+    )
+    assert response.status_code == 422
 
 
 def test_missing_antigens_do_not_crash(client):

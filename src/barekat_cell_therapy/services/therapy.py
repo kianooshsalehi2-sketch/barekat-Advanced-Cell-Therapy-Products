@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.storage import get_storage
+from barekat_cell_therapy.services.access import ensure_patient_access
 from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.models.patient import CarDesign, Patient, ProductionProtocol, Simulation
 from barekat_cell_therapy.pipeline.car_design import design_car
@@ -58,6 +59,8 @@ def _antigen_dict(items: list[AntigenExpression]) -> dict[str, float]:
 def create_patient(
     db: Session, payload: PatientCreate, actor_id: str | None = None
 ) -> PatientResponse:
+    if actor_id is None:
+        raise ValueError("Authenticated owner is required")
     antigens = _antigen_dict(payload.antigen_expression)
     best = select_best_target(antigens) if antigens else None
 
@@ -73,6 +76,7 @@ def create_patient(
 
     patient = Patient(
         patient_id=payload.patient_id,
+        created_by_user_id=actor_id,
         status="profiled" if antigens else "registered",
         hla_profile_json=json.dumps([a.model_dump() for a in payload.hla_profile]),
         antigen_expression_json=json.dumps([a.model_dump() for a in payload.antigen_expression]),
@@ -123,6 +127,7 @@ def create_car_design(
     patient = get_patient(db, payload.patient_id)
     if patient is None:
         raise ValueError(f"Patient not found: {payload.patient_id}")
+    ensure_patient_access(db, patient, actor_id)
 
     target = payload.target_antigen or patient.best_target_antigen
     if not target:
@@ -188,10 +193,13 @@ def run_simulation(
     patient = get_patient(db, payload.patient_id)
     if patient is None:
         raise ValueError(f"Patient not found: {payload.patient_id}")
+    ensure_patient_access(db, patient, actor_id)
 
     design_row = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id).first()
     if design_row is None:
         raise ValueError(f"CAR design not found: {payload.design_id}")
+    if design_row.patient_id != patient.patient_id:
+        raise ValueError("Patient and CAR design do not belong to the same record")
 
     result = simulate_therapy(
         patient_id=payload.patient_id,
@@ -308,9 +316,16 @@ def simulation_to_response(row: Simulation, result: dict | None = None) -> Simul
 def create_protocol(
     db: Session, payload: ProtocolRequest, actor_id: str | None = None
 ) -> ProtocolResponse:
+    patient = get_patient(db, payload.patient_id)
+    if patient is None:
+        raise ValueError(f"Patient not found: {payload.patient_id}")
+    ensure_patient_access(db, patient, actor_id)
+
     design_row = db.query(CarDesign).filter(CarDesign.design_id == payload.design_id).first()
     if design_row is None:
         raise ValueError(f"CAR design not found: {payload.design_id}")
+    if design_row.patient_id != patient.patient_id:
+        raise ValueError("Patient and CAR design do not belong to the same record")
 
     protocol = generate_protocol(
         patient_id=payload.patient_id,
