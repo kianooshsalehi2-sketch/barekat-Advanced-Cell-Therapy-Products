@@ -28,9 +28,20 @@ function updateAuthStatus(message) {
   elements.authStatus.textContent = message;
 }
 
+function setAuthenticatedState(authenticated) {
+  elements.registerPatientButton.disabled = !authenticated;
+  elements.runPlanButton.disabled = !authenticated;
+  elements.patientId.disabled = !authenticated;
+  elements.antigen.disabled = !authenticated;
+  elements.expression.disabled = !authenticated;
+  elements.planPatient.disabled = !authenticated;
+  elements.logoutButton.disabled = !authenticated;
+}
+
 function logout() {
   accessToken = null;
   activeUser = null;
+  setAuthenticatedState(false);
   elements.loginPassword.value = "";
   updateAuthStatus("از سامانه خارج شدید. برای ادامه دوباره وارد شوید.");
 }
@@ -75,6 +86,7 @@ async function login() {
     if (!response.ok) throw new Error(data.detail || "ورود ناموفق بود.");
     accessToken = data.access_token;
     activeUser = await apiRequest("/auth/me");
+    setAuthenticatedState(true);
     updateAuthStatus("وارد شدید: " + activeUser.email + " — نقش: " + activeUser.role);
     elements.loginPassword.value = "";
     show("ورود موفق بود. نشست فقط در حافظه همین صفحه نگهداری می‌شود.");
@@ -123,6 +135,9 @@ async function runPlan() {
     show(error.message);
   }
 }
+
+// Keep all patient/therapy controls inactive until the server confirms the current token.
+setAuthenticatedState(false);
 
 elements.loginButton.addEventListener("click", login);
 elements.logoutButton.addEventListener("click", logout);

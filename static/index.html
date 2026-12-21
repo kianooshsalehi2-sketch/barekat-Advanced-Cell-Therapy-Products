@@ -22,7 +22,7 @@
       <input id="loginPassword" type="password" autocomplete="current-password" required />
       <div class="auth-actions">
         <button id="loginButton" type="button">ورود</button>
-        <button id="logoutButton" class="secondary" type="button">خروج</button>
+        <button id="logoutButton" class="secondary" type="button" disabled>خروج</button>
       </div>
       <p id="authStatus" class="auth-status" role="status" aria-live="polite">برای دسترسی به داده‌ها ابتدا وارد شوید.</p>
     </section>
@@ -34,13 +34,13 @@
       <input id="antigen" value="CD19" autocomplete="off" />
       <label for="expr">میزان بیان آنتی‌ژن (%)</label>
       <input id="expr" type="number" min="0" max="100" value="78" />
-      <button id="registerPatientButton" type="button">ثبت پروفایل</button>
+      <button id="registerPatientButton" type="button" disabled>ثبت پروفایل</button>
     </section>
     <section>
       <h2>برنامه کامل درمان</h2>
       <label for="planPatient">شناسه بیمار</label>
       <input id="planPatient" value="CT_DEMO_001" autocomplete="off" />
-      <button id="runPlanButton" type="button">اجرای برنامه</button>
+      <button id="runPlanButton" type="button" disabled>اجرای برنامه</button>
     </section>
     <section class="full-width">
       <h2>نتیجه / گزارش بالینی</h2>
