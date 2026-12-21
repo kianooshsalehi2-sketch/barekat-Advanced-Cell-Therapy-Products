@@ -65,7 +65,10 @@ jobs:
           sed -i "s/^AUDIT_HMAC_SECRET=.*/AUDIT_HMAC_SECRET=$(openssl rand -hex 32)/" .env
 
       - name: Validate Compose configuration
-        run: docker compose config --quiet
+        run: |
+          docker compose config --quiet
+          docker compose config | grep -q -- '-admin.allowInsecureBind=false'
+          docker compose config | grep -q -- '-webdav.allowInsecureBind=false'
 
       - name: Build API image
         run: docker compose build api
@@ -168,6 +171,13 @@ jobs:
           # Keep this isolated legacy fixture until the HMAC migration step.
           print("Legacy object migration and authenticated read-back passed")
           PY
+
+      - name: Verify unauthenticated SeaweedFS management services are not network-bound
+        run: |
+          if docker compose logs s3 | grep -q 'admin.allowInsecureBind exposes'; then
+            echo "SeaweedFS Admin is exposed without authentication"
+            exit 1
+          fi
 
       - name: Apply base database migrations
         run: docker compose run --rm api alembic upgrade 002
