@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     local_storage_dir: str = "data/uploads"
     # Stable independent HMAC key used to derive opaque object-store names.
     storage_key_hmac_secret: str = "cellforge-development-storage-hmac-secret-change-me"
+    # Separate HMAC key prevents raw patient/design identifiers from appearing in audit rows.
+    audit_hmac_secret: str = "cellforge-development-audit-hmac-secret-change-me"
 
     pipeline_mode: Literal["simulated", "production"] = "simulated"
     pipeline_work_dir: str = "/data/processed"
@@ -140,6 +142,11 @@ class Settings(BaseSettings):
                 marker in storage_hmac for marker in weak_markers
             ):
                 raise ValueError("STORAGE_KEY_HMAC_SECRET must be a strong independent secret")
+            audit_hmac = self.audit_hmac_secret.lower()
+            if len(self.audit_hmac_secret) < 32 or any(
+                marker in audit_hmac for marker in weak_markers
+            ):
+                raise ValueError("AUDIT_HMAC_SECRET must be a strong independent secret")
             db_url = urlsplit(self.database_url)
             db_password = (db_url.password or "").lower()
             if not db_url.username or len(db_password) < 32:
@@ -170,6 +177,8 @@ class Settings(BaseSettings):
             }
             if self.storage_key_hmac_secret in sensitive_secrets:
                 raise ValueError("STORAGE_KEY_HMAC_SECRET must be distinct from other application secrets")
+            if self.audit_hmac_secret in sensitive_secrets | {self.storage_key_hmac_secret}:
+                raise ValueError("AUDIT_HMAC_SECRET must be distinct from all other application secrets")
         if self.phi_encryption_enabled:
             if self.phi_key_provider == "local":
                 self.decode_phi_keyring(self.phi_encryption_keys, self.phi_encryption_active_key_id)

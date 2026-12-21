@@ -254,6 +254,8 @@ def test_deployment_refuses_insecure_security_defaults():
         "phi_encryption_active_key_id": "test-v1",
         "phi_encryption_keys": '{"test-v1":"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}',
         "rate_limit_enabled": True,
+        "storage_key_hmac_secret": "h" * 48,
+        "audit_hmac_secret": "a" * 48,
         "database_url": "postgresql+psycopg2://cellforge:" + "d" * 48 + "@postgres/cellforge",
         "redis_url": "redis://:" + "r" * 48 + "@redis:6379/0",
         "s3_access_key": "cellforge-" + "a" * 16,

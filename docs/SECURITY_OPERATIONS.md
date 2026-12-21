@@ -67,3 +67,10 @@ For simple rotation within the same KMS key, AWS KMS manages backing key materia
 New object names are HMAC-SHA256 digests derived using the independent `STORAGE_KEY_HMAC_SECRET`. Patient, design, protocol and simulation identifiers are not present in new object names. Keep the HMAC key stable and in a secrets manager, distinct from JWT, database, Redis, S3, and KMS credentials. Do not rotate it by changing the secret value alone.
 
 Run `python scripts/rekey_storage_objects.py` for a read-only dry run. The report stores only SHA-256 fingerprints of old/new object names. After verified backup and a canary, run `python scripts/rekey_storage_objects.py --apply --limit 10`; it copies each object, verifies authenticated read-back, and updates the DB pointer in a transaction. Old names are retained unless `--delete-old` is explicitly supplied. Deletion happens only after the new object is readable and the database pointer commit succeeds.
+
+
+## Privacy-safe audit identifiers
+
+Audit `resource_id` values are HMAC-SHA256 pseudonyms derived with the dedicated `AUDIT_HMAC_SECRET` and the resource type. The secret must be stable, at least 32 random bytes, independently generated and distinct from storage HMAC, JWT, database, Redis and object-storage secrets. The admin audit API exposes the pseudonym, not the raw patient/design/simulation identifier.
+
+Audit detail uses an allowlist of operational metadata only (model version, inference source, one-time provisioning method and object-key fingerprints). Unknown fields, patient/design IDs, email addresses, HLA/antigen data, and arbitrary nested payloads are omitted. Preserve the key in the secret manager so event references remain correlatable across deployments.
