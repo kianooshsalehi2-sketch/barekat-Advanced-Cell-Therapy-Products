@@ -360,6 +360,42 @@ jobs:
             exit 1
           }
 
+      - name: Create encrypted database backup and verify restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          backup_key="backups/ci/cellforge-staging-restore.dump"
+          cleanup() {
+            docker compose exec -T postgres sh -lc 'dropdb -U "$POSTGRES_USER" --if-exists cellforge_restore_check' >/dev/null 2>&1 || true
+            docker compose exec -T postgres rm -f /tmp/cellforge-restore.dump >/dev/null 2>&1 || true
+            rm -f /tmp/cellforge-source.dump /tmp/cellforge-source.dump.enc /tmp/cellforge-restore.dump
+          }
+          trap cleanup EXIT
+
+          # Create a custom-format dump using the matching PostgreSQL 16 client.
+          docker compose exec -T postgres sh -lc 'pg_dump --format=custom -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > /tmp/cellforge-source.dump
+          test -s /tmp/cellforge-source.dump
+
+          # Encrypt the backup with the configured local/KMS envelope provider.
+          docker compose run --rm --no-deps -T -v /tmp:/backup api             python scripts/secure_backup.py encrypt             /backup/cellforge-source.dump             /backup/cellforge-source.dump.enc             "$backup_key"
+          test -s /tmp/cellforge-source.dump.enc
+          ! grep -a -q 'CI_PHI_MIGRATION' /tmp/cellforge-source.dump.enc
+
+          # Remove the plaintext backup before exercising the encrypted restore path.
+          rm -f /tmp/cellforge-source.dump
+          docker compose run --rm --no-deps -T -v /tmp:/backup api             python scripts/secure_backup.py decrypt             /backup/cellforge-source.dump.enc             /backup/cellforge-restore.dump             "$backup_key"
+          test -s /tmp/cellforge-restore.dump
+
+          docker compose exec -T postgres sh -lc 'createdb -U "$POSTGRES_USER" cellforge_restore_check'
+          docker compose cp /tmp/cellforge-restore.dump postgres:/tmp/cellforge-restore.dump
+          docker compose exec -T postgres sh -lc \
+            'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d cellforge_restore_check /tmp/cellforge-restore.dump'
+          restored_patients="$(docker compose exec -T postgres sh -lc \
+            'psql -U "$POSTGRES_USER" -d cellforge_restore_check -Atc "SELECT count(*) FROM patients"')"
+          test "$restored_patients" -ge 1
+          echo "Encrypted backup restore drill passed; restored patient rows: $restored_patients"
+
       - name: Collect Compose diagnostics
         if: always()
         run: |

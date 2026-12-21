@@ -75,3 +75,16 @@ Run `python scripts/rekey_storage_objects.py` for a read-only dry run. The repor
 Audit `resource_id` values are HMAC-SHA256 pseudonyms derived with the dedicated `AUDIT_HMAC_SECRET` and the resource type. The secret must be stable, at least 32 random bytes, independently generated and distinct from storage HMAC, JWT, database, Redis and object-storage secrets. The admin audit API exposes the pseudonym, not the raw patient/design/simulation identifier.
 
 Audit detail uses an allowlist of operational metadata only (model version, inference source, one-time provisioning method and object-key fingerprints). Unknown fields, patient/design IDs, email addresses, HLA/antigen data, and arbitrary nested payloads are omitted. Preserve the key in the secret manager so event references remain correlatable across deployments.
+
+
+## Database backup and recovery
+
+The Staging smoke workflow performs a restore drill on each tested commit:
+
+1. It creates a PostgreSQL custom-format dump using the matching PostgreSQL 16 client.
+2. The dump is encrypted with the active CellForge AES-256-GCM provider (local keyring in isolated CI; KMS envelope provider when configured).
+3. The plaintext dump is removed before the restore step.
+4. The encrypted artifact is decrypted to a mode-0600 temporary file and restored into a separate temporary database.
+5. The workflow checks that the restored database contains the synthetic migration fixture, then removes the temporary database and files.
+
+The CI restore drill proves the backup envelope and basic PostgreSQL restore path in an isolated environment. It does not prove Production backup scheduling, retention policy, cross-region replication, immutable/object-lock retention, recovery-point objective (RPO), recovery-time objective (RTO), or restoration of a Production backup under the Production IAM/KMS policy. Before Production use, schedule encrypted backups to a separate restricted account/region, configure retention and versioning/object lock, alert on failed jobs, and run periodic full restore drills under a controlled recovery role. Never keep plaintext dump artifacts outside short-lived mode-0600 restore workspaces.
