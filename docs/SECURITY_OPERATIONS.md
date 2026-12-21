@@ -95,3 +95,8 @@ The CI restore drill proves the backup envelope and basic PostgreSQL restore pat
 Gitleaks scans the full Git history with redacted output. The current baseline allowlist is intentionally narrow: exact test-only deterministic values, specific public research accession identifiers in `data/real/candidate_studies.json`, one published SHA-256 checksum, one non-secret metadata field name, and a legacy development-only sample key in the historical `.env.example`. Each exception is constrained by both file path and exact line pattern. The generic-api-key detector remains enabled for all other content.
 
 The historical sample key in `.env.example` is publicly visible and must be treated as compromised; it is not used by the current configuration, and must never be reused for any deployment. No production credential was identified in the 46 redacted findings that were triaged. This is a point-in-time review, not proof that no secret has ever existed in any inaccessible branch, fork, artifact, or external deployment. If a future Gitleaks result does not match one of the narrow allowlists, it remains a blocking finding and must be investigated; rotate any credential that may have been active.
+
+
+## Bandit finding visibility
+
+The Security workflow now stores the complete Bandit JSON output, including Low-severity observations, while a separate gate fails on Medium/High findings. This prevents the report from hiding lower-severity observations while preserving the merge-blocking threshold. Low findings must still be reviewed and dispositioned; the gate threshold is not a declaration that Low findings are harmless.

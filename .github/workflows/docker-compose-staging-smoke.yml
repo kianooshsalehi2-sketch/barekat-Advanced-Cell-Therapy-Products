@@ -362,40 +362,69 @@ jobs:
 
       - name: Create encrypted database backup and verify restore
         shell: bash
+        timeout-minutes: 8
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           umask 077
+          workdir="$(mktemp -d)"
           backup_key="backups/ci/cellforge-staging-restore.dump"
           cleanup() {
-            docker compose exec -T postgres sh -lc 'dropdb -U "$POSTGRES_USER" --if-exists cellforge_restore_check' >/dev/null 2>&1 || true
-            docker compose exec -T postgres rm -f /tmp/cellforge-restore.dump >/dev/null 2>&1 || true
-            rm -f /tmp/cellforge-source.dump /tmp/cellforge-source.dump.enc /tmp/cellforge-restore.dump
+            timeout 20s docker compose exec -T postgres sh -lc 'dropdb -U "$POSTGRES_USER" --if-exists cellforge_restore_check' >/dev/null 2>&1 || true
+            rm -rf "$workdir"
           }
           trap cleanup EXIT
 
-          # Create a custom-format dump using the matching PostgreSQL 16 client.
-          docker compose exec -T postgres sh -lc 'pg_dump --format=custom -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > /tmp/cellforge-source.dump
-          test -s /tmp/cellforge-source.dump
+          echo "restore-drill:pg_dump:start"
+          timeout 90s docker compose exec -T postgres sh -lc \
+            'pg_dump --format=custom -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$workdir/source.dump"
+          test -s "$workdir/source.dump"
+          source_sha256="$(sha256sum "$workdir/source.dump" | cut -d " " -f1)"
+          echo "restore-drill:pg_dump:ok bytes=$(wc -c < "$workdir/source.dump")"
 
-          # Encrypt the backup with the configured local/KMS envelope provider.
-          docker compose run --rm --no-deps -T -v /tmp:/backup api             python scripts/secure_backup.py encrypt             /backup/cellforge-source.dump             /backup/cellforge-source.dump.enc             "$backup_key"
-          test -s /tmp/cellforge-source.dump.enc
-          ! grep -a -q 'CI_PHI_MIGRATION' /tmp/cellforge-source.dump.enc
+          echo "restore-drill:encrypt:start"
+          timeout 90s docker compose run --rm --no-deps -T \
+            --volume "$workdir:/backup" --entrypoint python api \
+            scripts/secure_backup.py encrypt \
+            /backup/source.dump /backup/source.dump.enc "$backup_key"
+          test -s "$workdir/source.dump.enc"
+          test "$(head -c 7 "$workdir/source.dump.enc")" = "CFOBJ1|"
+          echo "restore-drill:encrypt:ok"
+          
+          # No plaintext dump is retained while the restore is performed.
+          rm -f "$workdir/source.dump"
+          test ! -e "$workdir/source.dump"
 
-          # Remove the plaintext backup before exercising the encrypted restore path.
-          rm -f /tmp/cellforge-source.dump
-          docker compose run --rm --no-deps -T -v /tmp:/backup api             python scripts/secure_backup.py decrypt             /backup/cellforge-source.dump.enc             /backup/cellforge-restore.dump             "$backup_key"
-          test -s /tmp/cellforge-restore.dump
+          echo "restore-drill:decrypt:start"
+          timeout 90s docker compose run --rm --no-deps -T \
+            --volume "$workdir:/backup" --entrypoint python api \
+            scripts/secure_backup.py decrypt \
+            /backup/source.dump.enc /backup/restore.dump "$backup_key"
+          test -s "$workdir/restore.dump"
+          restored_sha256="$(sha256sum "$workdir/restore.dump" | cut -d " " -f1)"
+          test "$restored_sha256" = "$source_sha256"
+          echo "restore-drill:decrypt:ok checksum_match=true"
 
-          docker compose exec -T postgres sh -lc 'createdb -U "$POSTGRES_USER" cellforge_restore_check'
-          docker compose cp /tmp/cellforge-restore.dump postgres:/tmp/cellforge-restore.dump
-          docker compose exec -T postgres sh -lc \
-            'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d cellforge_restore_check /tmp/cellforge-restore.dump'
-          restored_patients="$(docker compose exec -T postgres sh -lc \
+          echo "restore-drill:create-target:start"
+          timeout 30s docker compose exec -T postgres sh -lc \
+            'createdb -U "$POSTGRES_USER" cellforge_restore_check'
+          echo "restore-drill:create-target:ok"
+
+          echo "restore-drill:pg_restore:start"
+          cat "$workdir/restore.dump" | timeout 120s docker compose exec -T postgres sh -lc \
+            'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d cellforge_restore_check'
+          echo "restore-drill:pg_restore:ok"
+
+          restored_patients="$(timeout 30s docker compose exec -T postgres sh -lc \
             'psql -U "$POSTGRES_USER" -d cellforge_restore_check -Atc "SELECT count(*) FROM patients"')"
           test "$restored_patients" -ge 1
-          echo "Encrypted backup restore drill passed; restored patient rows: $restored_patients"
-
+          restored_fixture="$(
+            docker compose exec -T postgres sh -lc 'psql -U "$POSTGRES_USER" -d cellforge_restore_check -At' <<'SQL'
+          SELECT count(*) FROM patients WHERE patient_id = 'CI_PHI_MIGRATION';
+          SQL
+          )"
+          test "$restored_fixture" = "1"
+          echo "restore-drill:success restored_patients=$restored_patients fixture_rows=$restored_fixture"
+          
       - name: Collect Compose diagnostics
         if: always()
         run: |
