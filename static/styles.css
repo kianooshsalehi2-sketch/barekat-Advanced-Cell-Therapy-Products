@@ -1,0 +1,80 @@
+:root {
+  --bg: #0f1c24;
+  --panel: #162a35;
+  --text: #e8f1f5;
+  --muted: #8aa3b0;
+  --accent: #2bb0a6;
+  --warn: #e0a45c;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  background: radial-gradient(circle at top right, #1d3a48, var(--bg));
+  color: var(--text);
+  min-height: 100vh;
+}
+header {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid #243d4a;
+}
+h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.02em; }
+header p { margin: 0.4rem 0 0; color: var(--muted); }
+main {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem 2rem 3rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+section {
+  background: var(--panel);
+  border: 1px solid #2a4555;
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+}
+h2 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--accent); }
+label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
+input, textarea, select, button {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #355666;
+  background: #0f2029;
+  color: var(--text);
+}
+button {
+  background: linear-gradient(135deg, #2bb0a6, #1f8f9a);
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  margin-top: 0.9rem;
+}
+button.secondary { background: #274353; border: 1px solid #3a5a6b; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #0b171e;
+  border-radius: 8px;
+  padding: 0.8rem;
+  font-size: 0.8rem;
+  max-height: 320px;
+  overflow: auto;
+  color: #c9e2ea;
+}
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #214652;
+  color: var(--warn);
+  font-size: 0.75rem;
+}
+.auth-status { color: var(--muted); font-size: 0.85rem; margin-top: 0.7rem; }
+.auth-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.full-width { grid-column: 1 / -1; }
+@media (max-width: 520px) {
+  header { padding: 1.2rem; }
+  main { padding: 1rem; }
+}

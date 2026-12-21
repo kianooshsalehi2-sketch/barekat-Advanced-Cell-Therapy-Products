@@ -286,3 +286,15 @@ def test_production_rejects_example_credentials():
     for override in invalid_configs:
         with pytest.raises(ValueError):
             Settings(app_env="production", **(common | override))
+
+
+
+def test_dashboard_uses_strict_content_security_policy(client):
+    response = client.get("/dashboard/")
+    assert response.status_code == 200
+    assert 'src="/dashboard/app.js"' in response.text
+    assert "onclick=" not in response.text
+    assert "unsafe-inline" not in response.headers["content-security-policy"]
+    assert client.get("/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404
+    assert client.get("/openapi.json").status_code == 404

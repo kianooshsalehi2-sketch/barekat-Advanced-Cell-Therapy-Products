@@ -3,89 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
   <title>CellForge — Clinical Console</title>
-  <style>
-    :root {
-      --bg: #0f1c24;
-      --panel: #162a35;
-      --text: #e8f1f5;
-      --muted: #8aa3b0;
-      --accent: #2bb0a6;
-      --warn: #e0a45c;
-      --danger: #e47777;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Segoe UI", Tahoma, sans-serif;
-      background: radial-gradient(circle at top right, #1d3a48, var(--bg));
-      color: var(--text);
-      min-height: 100vh;
-    }
-    header {
-      padding: 1.5rem 2rem;
-      border-bottom: 1px solid #243d4a;
-    }
-    h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.02em; }
-    header p { margin: 0.4rem 0 0; color: var(--muted); }
-    main {
-      display: grid;
-      gap: 1rem;
-      padding: 1.5rem 2rem 3rem;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    }
-    section {
-      background: var(--panel);
-      border: 1px solid #2a4555;
-      border-radius: 12px;
-      padding: 1.1rem 1.2rem;
-    }
-    h2 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--accent); }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
-    input, textarea, select, button {
-      width: 100%;
-      margin-top: 0.35rem;
-      padding: 0.55rem 0.7rem;
-      border-radius: 8px;
-      border: 1px solid #355666;
-      background: #0f2029;
-      color: var(--text);
-    }
-    button {
-      background: linear-gradient(135deg, #2bb0a6, #1f8f9a);
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-      margin-top: 0.9rem;
-    }
-    button.secondary { background: #274353; border: 1px solid #3a5a6b; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    pre {
-      white-space: pre-wrap;
-      word-break: break-word;
-      background: #0b171e;
-      border-radius: 8px;
-      padding: 0.8rem;
-      font-size: 0.8rem;
-      max-height: 320px;
-      overflow: auto;
-      color: #c9e2ea;
-    }
-    .badge {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      background: #214652;
-      color: var(--warn);
-      font-size: 0.75rem;
-    }
-    .auth-status { color: var(--muted); font-size: 0.85rem; margin-top: 0.7rem; }
-    .auth-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-    @media (max-width: 520px) {
-      header { padding: 1.2rem; }
-      main { padding: 1rem; }
-    }
-  </style>
+  <link rel="stylesheet" href="/dashboard/styles.css" />
+  <script src="/dashboard/app.js" defer></script>
 </head>
 <body>
   <header>
@@ -100,142 +21,31 @@
       <label for="loginPassword">رمز عبور</label>
       <input id="loginPassword" type="password" autocomplete="current-password" required />
       <div class="auth-actions">
-        <button id="loginButton" onclick="login()">ورود</button>
-        <button class="secondary" onclick="logout()">خروج</button>
+        <button id="loginButton" type="button">ورود</button>
+        <button id="logoutButton" class="secondary" type="button">خروج</button>
       </div>
-      <p id="authStatus" class="auth-status" role="status">برای دسترسی به داده‌ها ابتدا وارد شوید.</p>
+      <p id="authStatus" class="auth-status" role="status" aria-live="polite">برای دسترسی به داده‌ها ابتدا وارد شوید.</p>
     </section>
     <section>
       <h2>ثبت پروفایل بیمار</h2>
       <label for="patientId">شناسه بیمار</label>
-      <input id="patientId" value="CT_DEMO_001" />
+      <input id="patientId" value="CT_DEMO_001" autocomplete="off" />
       <label for="antigen">آنتی‌ژن هدف</label>
-      <input id="antigen" value="CD19" />
+      <input id="antigen" value="CD19" autocomplete="off" />
       <label for="expr">میزان بیان آنتی‌ژن (%)</label>
       <input id="expr" type="number" min="0" max="100" value="78" />
-      <button onclick="registerPatient()">ثبت پروفایل</button>
+      <button id="registerPatientButton" type="button">ثبت پروفایل</button>
     </section>
     <section>
       <h2>برنامه کامل درمان</h2>
       <label for="planPatient">شناسه بیمار</label>
-      <input id="planPatient" value="CT_DEMO_001" />
-      <button onclick="runPlan()">اجرای برنامه</button>
+      <input id="planPatient" value="CT_DEMO_001" autocomplete="off" />
+      <button id="runPlanButton" type="button">اجرای برنامه</button>
     </section>
-    <section style="grid-column: 1 / -1;">
+    <section class="full-width">
       <h2>نتیجه / گزارش بالینی</h2>
-      <pre id="out">برای شروع وارد سامانه شوید.</pre>
+      <pre id="out" aria-live="polite">برای شروع وارد سامانه شوید.</pre>
     </section>
   </main>
-  <script>
-    const API = "/api/v1";
-    let accessToken = null;
-    let activeUser = null;
-
-    function show(data) {
-      document.getElementById("out").textContent =
-        typeof data === "string" ? data : JSON.stringify(data, null, 2);
-    }
-
-    function updateAuthStatus(message) {
-      document.getElementById("authStatus").textContent = message;
-    }
-
-    function logout() {
-      accessToken = null;
-      activeUser = null;
-      document.getElementById("loginPassword").value = "";
-      updateAuthStatus("از سامانه خارج شدید. برای ادامه دوباره وارد شوید.");
-    }
-
-    function authHeaders(extraHeaders = {}) {
-      const headers = { ...extraHeaders };
-      if (accessToken) headers.Authorization = "Bearer " + accessToken;
-      return headers;
-    }
-
-    async function apiRequest(path, options = {}) {
-      const response = await fetch(API + path, {
-        ...options,
-        headers: authHeaders(options.headers || {})
-      });
-      const data = await response.json().catch(() => ({ detail: "پاسخ نامعتبر از سرور" }));
-      if (response.status === 401) {
-        logout();
-        throw new Error("نشست معتبر نیست یا منقضی شده است؛ دوباره وارد شوید.");
-      }
-      if (!response.ok) {
-        throw new Error(data.detail || ("خطای سرور: " + response.status));
-      }
-      return data;
-    }
-
-    async function login() {
-      const email = document.getElementById("loginEmail").value.trim();
-      const password = document.getElementById("loginPassword").value;
-      if (!email || !password) {
-        updateAuthStatus("ایمیل و رمز عبور را وارد کنید.");
-        return;
-      }
-      const button = document.getElementById("loginButton");
-      button.disabled = true;
-      try {
-        const response = await fetch(API + "/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password })
-        });
-        const data = await response.json().catch(() => ({ detail: "پاسخ نامعتبر از سرور" }));
-        if (!response.ok) throw new Error(data.detail || "ورود ناموفق بود.");
-        accessToken = data.access_token;
-        activeUser = await apiRequest("/auth/me");
-        updateAuthStatus("وارد شدید: " + activeUser.email + " — نقش: " + activeUser.role);
-        document.getElementById("loginPassword").value = "";
-        show("ورود موفق بود. نشست فقط در حافظه همین صفحه نگهداری می‌شود.");
-      } catch (error) {
-        logout();
-        updateAuthStatus(error.message);
-      } finally {
-        button.disabled = false;
-      }
-    }
-
-    async function registerPatient() {
-      try {
-        const patient_id = document.getElementById("patientId").value.trim();
-        const antigen = document.getElementById("antigen").value.trim();
-        const expression_pct = Number(document.getElementById("expr").value);
-        const data = await apiRequest("/patients/", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            patient_id,
-            hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
-            antigen_expression: [{ antigen, expression_pct }]
-          })
-        });
-        show(data);
-      } catch (error) {
-        show(error.message);
-      }
-    }
-
-    async function runPlan() {
-      try {
-        const patient_id = document.getElementById("planPatient").value.trim();
-        const data = await apiRequest("/therapy/plan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ patient_id, dose_cells: 1e8 })
-        });
-        if (data.simulation && data.simulation.clinical_narrative) {
-          show(data.simulation.clinical_narrative + "\n\n" + JSON.stringify(data, null, 2));
-        } else {
-          show(data);
-        }
-      } catch (error) {
-        show(error.message);
-      }
-    }
-  </script>
 </body>
 </html>
