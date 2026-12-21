@@ -237,6 +237,7 @@ def test_missing_antigens_do_not_crash(client):
 def test_deployment_refuses_insecure_security_defaults():
     assert Settings().auth_required is True
     assert Settings().allow_self_registration is False
+    assert Settings().access_token_expire_minutes == 30
 
     with pytest.raises(ValueError):
         Settings(app_env="production", secret_key="cellforge-development-secret-change-me")
@@ -283,8 +284,6 @@ def test_production_rejects_example_credentials():
         "auth_required": True,
         "allow_self_registration": False,
         "phi_encryption_enabled": True,
-        "phi_encryption_active_key_id": "test-v1",
-        "phi_encryption_keys": '{"test-v1":"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}',
         "rate_limit_enabled": True,
         "phi_key_provider": "aws-kms",
         "phi_kms_key_id": "alias/cellforge-production",
@@ -299,14 +298,15 @@ def test_production_rejects_example_credentials():
         "s3_secret_key": "s" * 48,
     }
     invalid_configs = [
-        {"database_url": "postgresql+psycopg2://cellforge:" + "development" + "x" * 32 + "@db/cellforge"},
-        {"redis_url": "redis://:" + "change-this" + "x" * 32 + "@redis:6379/0"},
+        {"database_url": "postgresql+psycopg2://cellforge:" + "development" + "x" * 32 + "@db/cellforge?sslmode=verify-full"},
+        {"redis_url": "rediss://:" + "change-this" + "x" * 32 + "@redis:6379/0"},
         {"s3_access_key": "cellforge-local-access"},
         {"s3_secret_key": "development" + "x" * 32},
         {"phi_key_provider": "local", "phi_kms_key_id": "", "phi_kms_region": ""},
         {"database_url": "postgresql+psycopg2://cellforge:" + "d" * 48 + "@db/cellforge"},
         {"redis_url": "redis://:" + "r" * 48 + "@redis:6379/0"},
         {"s3_endpoint": "http://s3.example.invalid"},
+        {"phi_encryption_keys": '{"forbidden":"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}'},
     ]
     for override in invalid_configs:
         with pytest.raises(ValueError):
