@@ -185,7 +185,7 @@ jobs:
                   INSERT INTO patients
                       (patient_id, status, hla_profile_json, antigen_expression_json, best_target_antigen, profile_object_key)
                   VALUES
-                      (:patient_id, 'profiled', :hla, :antigens, 'CD19', 'profiles/CI_LEGACY_PHI_MIGRATION.json')
+                      (:patient_id, 'profiled', :hla, :antigens, 'CD19', 'profiles/CI_PHI_MIGRATION.json')
               """), {
                   "patient_id": "CI_PHI_MIGRATION",
                   "hla": json.dumps([{"allele": "HLA-A*02:01", "copies": 1}]),
@@ -297,7 +297,7 @@ jobs:
               assert "CI_PHI_MIGRATION" not in new_key
               assert len(new_key.rsplit("/", 1)[-1].split(".", 1)[0]) == 64
               assert get_storage().download_json(new_key) == {
-                  "patient_id": "CI_LEGACY_PHI_MIGRATION",
+                  "patient_id": "CI_PHI_MIGRATION",
                   "hla": ["HLA-A*02:01"],
               }
 
@@ -310,7 +310,7 @@ jobs:
               config=Config(signature_version="s3v4"),
           )
           try:
-              client.head_object(Bucket=os.environ["S3_BUCKET"], Key="profiles/CI_LEGACY_PHI_MIGRATION.json")
+              client.head_object(Bucket=os.environ["S3_BUCKET"], Key="profiles/CI_PHI_MIGRATION.json")
           except ClientError as exc:
               code = str(exc.response.get("Error", {}).get("Code", ""))
               assert code in {"404", "NoSuchKey", "NotFound"}
