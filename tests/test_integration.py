@@ -178,7 +178,7 @@ def test_deployment_refuses_insecure_security_defaults():
     assert Settings().allow_self_registration is False
 
     with pytest.raises(ValueError):
-        Settings(app_env="production")
+        Settings(app_env="production", secret_key="cellforge-development-secret-change-me")
     with pytest.raises(ValueError):
         Settings(app_env="production", secret_key="x" * 40, auth_required=False)
     with pytest.raises(ValueError):

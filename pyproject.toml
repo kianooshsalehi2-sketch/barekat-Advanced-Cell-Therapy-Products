@@ -24,6 +24,7 @@ dependencies = [
     "structlog>=24.4.0",
     "prometheus-client>=0.21.0",
     "PyJWT>=2.9.0",
+    "httpx>=0.28.0",
 ]
 
 [project.optional-dependencies]
@@ -31,7 +32,6 @@ dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
     "pytest-cov>=6.0.0",
-    "httpx>=0.28.0",
     "ruff>=0.8.0",
 ]
 

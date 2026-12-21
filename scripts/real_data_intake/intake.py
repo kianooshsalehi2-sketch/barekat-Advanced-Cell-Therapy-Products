@@ -14,20 +14,23 @@ import csv
 import gzip
 import hashlib
 import json
+import os
 import re
-import shutil
 import sys
 import tarfile
 import time
-import urllib.error
-import urllib.request
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin, urlsplit
+
+import httpx
 
 GEO = "https://ftp.ncbi.nlm.nih.gov/geo/series"
 USER_AGENT = "CellForge-Research-Data-Intake/1.0"
+ALLOWED_DOWNLOAD_HOSTS = frozenset({"ftp.ncbi.nlm.nih.gov"})
+REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
 FILES: dict[str, list[dict[str, Any]]] = {
     "GSE325315": [
@@ -59,36 +62,96 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def validate_download_url(url: str) -> str:
+    """Accept only HTTPS links hosted by the explicitly approved NCBI GEO server."""
+    parsed = urlsplit(url)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Invalid download URL port") from exc
+    if (
+        parsed.scheme.lower() != "https"
+        or parsed.hostname not in ALLOWED_DOWNLOAD_HOSTS
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+    ):
+        raise ValueError("Download URL must use HTTPS on the approved NCBI GEO host")
+    return url
+
+
 def download(url: str, dest: Path, retries: int = 3) -> dict[str, Any]:
+    """Stream a GEO download securely, validating the scheme and every redirect.
+
+    Only https://ftp.ncbi.nlm.nih.gov is allowed. Redirects to any other host or
+    scheme are rejected. Files are written to a temporary sibling and atomically
+    promoted after a complete, non-empty response is received.
+    """
+    validate_download_url(url)
+    if retries < 1:
+        raise ValueError("retries must be at least 1")
+
     dest.parent.mkdir(parents=True, exist_ok=True)
+    temporary = dest.with_name(dest.name + ".part")
     last_error: Exception | None = None
     started = time.time()
-    for attempt in range(1, retries + 1):
-        try:
-            request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(request, timeout=90) as response, dest.open("wb") as out:
-                headers = response.headers
-                shutil.copyfileobj(response, out, length=1024 * 1024)
-                size = dest.stat().st_size
-                if size == 0:
-                    raise RuntimeError("Downloaded file is empty")
-                return {
-                    "source_url": url,
-                    "local_path": str(dest),
-                    "bytes": size,
-                    "sha256": sha256_file(dest),
-                    "http_last_modified": headers.get("Last-Modified"),
-                    "http_content_type": headers.get("Content-Type"),
-                    "download_seconds": round(time.time() - started, 2),
-                    "attempt": attempt,
-                    "downloaded_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                }
-        except (urllib.error.URLError, TimeoutError, OSError, RuntimeError) as exc:
-            last_error = exc
-            if attempt < retries:
-                time.sleep(attempt * 3)
-    raise RuntimeError(f"Download failed after {retries} attempts: {url}: {last_error}")
 
+    with httpx.Client(
+        timeout=httpx.Timeout(90.0, connect=15.0),
+        follow_redirects=False,
+        headers={"User-Agent": USER_AGENT},
+    ) as client:
+        for attempt in range(1, retries + 1):
+            current_url = url
+            try:
+                for redirect_count in range(6):
+                    with client.stream("GET", current_url) as response:
+                        if response.status_code in REDIRECT_STATUSES:
+                            location = response.headers.get("Location")
+                            if not location:
+                                raise RuntimeError("Download redirect is missing Location header")
+                            if redirect_count == 5:
+                                raise RuntimeError("Download exceeded the maximum of five redirects")
+                            current_url = validate_download_url(urljoin(current_url, location))
+                            continue
+
+                        if 300 <= response.status_code < 400:
+                            raise RuntimeError(
+                                f"Unsupported redirect status: {response.status_code}"
+                            )
+                        response.raise_for_status()
+                        headers = response.headers
+
+                        with temporary.open("wb") as out:
+                            for chunk in response.iter_bytes(chunk_size=1024 * 1024):
+                                if chunk:
+                                    out.write(chunk)
+
+                    size = temporary.stat().st_size
+                    if size == 0:
+                        raise RuntimeError("Downloaded file is empty")
+                    digest = sha256_file(temporary)
+                    os.replace(temporary, dest)
+                    return {
+                        "source_url": url,
+                        "final_url": current_url,
+                        "local_path": str(dest),
+                        "bytes": size,
+                        "sha256": digest,
+                        "http_last_modified": headers.get("Last-Modified"),
+                        "http_content_type": headers.get("Content-Type"),
+                        "download_seconds": round(time.time() - started, 2),
+                        "attempt": attempt,
+                        "downloaded_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    }
+            except (httpx.HTTPError, TimeoutError, OSError, RuntimeError) as exc:
+                last_error = exc
+                temporary.unlink(missing_ok=True)
+                if attempt < retries:
+                    time.sleep(attempt * 3)
+
+    temporary.unlink(missing_ok=True)
+    raise RuntimeError(f"Download failed after {retries} attempts: {url}: {last_error}")
 
 def verify_gzip(path: Path) -> dict[str, Any]:
     try:
