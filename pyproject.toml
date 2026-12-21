@@ -25,6 +25,7 @@ dependencies = [
     "prometheus-client>=0.21.0",
     "PyJWT>=2.9.0",
     "httpx>=0.28.0",
+    "cryptography>=44.0.1",
 ]
 
 [project.optional-dependencies]
