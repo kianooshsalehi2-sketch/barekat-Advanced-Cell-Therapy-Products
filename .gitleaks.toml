@@ -1,0 +1,60 @@
+title = "CellForge Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exact deterministic test-only values that are not production credentials."
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^tests/.*\.py$''',
+  '''^scripts/security_dast_retest\.py$''',
+]
+regexes = [
+  '''CellForgeAppKey2026_7qM9xT4pR2vA?''',
+  '''0123456789abcdef''',
+  '''MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=''',
+  '''pw-1234567890''',
+  '''DefinitelyWrong-123''',
+  '''GSE325315_COHORT_3''',
+]
+
+[[allowlists]]
+description = "Public research accession identifiers, not authentication tokens."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^data/real/candidate_studies\.json$''']
+regexes = [
+  '''ZENODO-22903018''',
+  '''JCI207142-WRS''',
+  '''REJESKI_T_ICAHT_744_AND_599_2025''',
+  '''CHU_RENNES_ICAHT_169_2026''',
+  '''DEBOER_NETHERLANDS_245_CD19_ICAHT_2025''',
+  '''IRAJIZAD_PREINFUSION_PROTEOMICS_CRS_ICANS_98_2026''',
+  '''HOSOYA_BCMA_CTDNA_CAR_CFDNA_64_2025''',
+  '''CIBMTR-927-CD19-CRS-ICANS-2026''',
+  '''BCMA-ICAHT-245-2026''',
+  '''ImmunoCAR-Atlas-43-Studies-2026''',
+]
+
+[[allowlists]]
+description = "Public SHA-256 checksum in the dataset-screening documentation."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^docs/P0_02_IMMUNOCAR_ATLAS_SCREENING\.md$''']
+regexes = ['''e61cd999f41fea8d570b9491d51a93f9b55a29d960c5896621f2b040685b1b62''']
+
+[[allowlists]]
+description = "Non-secret fixture field name in the Moffitt cohort ingestion script."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^scripts/download_moffitt_assay_cohorts\.py$''']
+regexes = ['''neurotoxicity_key.*severe_neurotoxicity_grade3_4''']
+
+[[allowlists]]
+description = "Legacy development-only sample key; do not reuse in any deployment."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^\.env\.example$''']
+regexes = ['''PHI_ENCRYPTION_KEYS_JSON=.*MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=''']

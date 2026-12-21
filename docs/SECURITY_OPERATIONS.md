@@ -88,3 +88,10 @@ The Staging smoke workflow performs a restore drill on each tested commit:
 5. The workflow checks that the restored database contains the synthetic migration fixture, then removes the temporary database and files.
 
 The CI restore drill proves the backup envelope and basic PostgreSQL restore path in an isolated environment. It does not prove Production backup scheduling, retention policy, cross-region replication, immutable/object-lock retention, recovery-point objective (RPO), recovery-time objective (RTO), or restoration of a Production backup under the Production IAM/KMS policy. Before Production use, schedule encrypted backups to a separate restricted account/region, configure retention and versioning/object lock, alert on failed jobs, and run periodic full restore drills under a controlled recovery role. Never keep plaintext dump artifacts outside short-lived mode-0600 restore workspaces.
+
+
+## Full-history secret-scan triage
+
+Gitleaks scans the full Git history with redacted output. The current baseline allowlist is intentionally narrow: exact test-only deterministic values, specific public research accession identifiers in `data/real/candidate_studies.json`, one published SHA-256 checksum, one non-secret metadata field name, and a legacy development-only sample key in the historical `.env.example`. Each exception is constrained by both file path and exact line pattern. The generic-api-key detector remains enabled for all other content.
+
+The historical sample key in `.env.example` is publicly visible and must be treated as compromised; it is not used by the current configuration, and must never be reused for any deployment. No production credential was identified in the 46 redacted findings that were triaged. This is a point-in-time review, not proof that no secret has ever existed in any inaccessible branch, fork, artifact, or external deployment. If a future Gitleaks result does not match one of the narrow allowlists, it remains a blocking finding and must be investigated; rotate any credential that may have been active.

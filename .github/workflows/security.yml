@@ -56,7 +56,7 @@ jobs:
         run: pip-audit --progress-spinner off --format json --output pip-audit-report.json
 
       - name: Scan full Git history for secrets (redacted)
-        run: docker run --rm -v "$GITHUB_WORKSPACE:/repo" --workdir /repo ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb git --redact --exit-code 1 --report-format json --report-path gitleaks-report.json --log-opts=--all /repo
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/repo" --workdir /repo ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb git --redact --exit-code 1 --report-format json --report-path gitleaks-report.json --config /repo/.gitleaks.toml --log-opts=--all /repo
 
       - name: Build application image for vulnerability and SBOM analysis
         run: docker build --pull -t cellforge-api:${{ github.sha }} .
