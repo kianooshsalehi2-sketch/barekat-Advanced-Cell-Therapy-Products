@@ -316,3 +316,19 @@ def test_opaque_object_names_are_deterministic_and_do_not_expose_record_identifi
 
     assert keys[0] != storage.profile_key("PATIENT-OTHER")
     assert keys[2] != storage.protocol_key("PATIENT-OTHER", design_id)
+
+
+
+def test_delete_object_removes_local_object_idempotently(tmp_path: Path):
+    storage = StorageService()
+    storage.local_only = True
+    storage.local_dir = tmp_path
+    key = "profiles/transaction-cleanup-test.json"
+
+    location = storage.upload_json({"test": True}, key)
+    assert Path(location).is_file()
+
+    storage.delete_object(key)
+    storage.delete_object(key)
+
+    assert not Path(location).exists()

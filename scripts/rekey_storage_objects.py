@@ -218,7 +218,7 @@ def main() -> int:
         )
         _process_model(
             db, storage, ProductionProtocol, "protocol_object_key",
-            lambda row: storage.protocol_key(row.patient_id, row.design_id),
+            lambda row: storage.protocol_key(row.patient_id, row.design_id, row.protocol_id),
             "production_protocol", report, args.limit, args.apply, args.delete_old,
         )
 

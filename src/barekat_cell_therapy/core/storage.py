@@ -120,6 +120,21 @@ class StorageService:
             content_type="application/json",
         )
 
+    def delete_object(self, object_key: str) -> None:
+        """Delete one validated object; never fall back to another storage backend."""
+        validate_object_key(object_key)
+        if self.local_only:
+            try:
+                self._local_path(object_key).unlink(missing_ok=True)
+            except OSError as exc:
+                raise StorageError("Local object cleanup failed") from exc
+            return
+        try:
+            self.client.delete_object(Bucket=self.bucket, Key=object_key)
+        except Exception as exc:
+            raise StorageError("Object cleanup failed") from exc
+
+
     def download_bytes(self, object_key: str) -> bytes:
         validate_object_key(object_key)
         if self.local_only:
@@ -153,14 +168,23 @@ class StorageService:
         message = namespace.encode("utf-8") + b":" + identifier.encode("utf-8")
         return hmac.new(secret, message, hashlib.sha256).hexdigest()
 
-    def profile_key(self, patient_id: str) -> str:
-        return f"profiles/{self._opaque_identifier('profile', patient_id)}.json"
+    def profile_key(self, patient_id: str, object_version_id: str | None = None) -> str:
+        identifier = f"{patient_id}:{object_version_id}" if object_version_id else patient_id
+        return f"profiles/{self._opaque_identifier('profile', identifier)}.json"
 
     def car_design_key(self, design_id: str) -> str:
         return f"car-designs/{self._opaque_identifier('design', design_id)}.json"
 
-    def protocol_key(self, patient_id: str, design_id: str) -> str:
-        return f"protocols/{self._opaque_identifier('protocol', patient_id + ':' + design_id)}.json"
+    def protocol_key(
+        self,
+        patient_id: str,
+        design_id: str,
+        object_version_id: str | None = None,
+    ) -> str:
+        identifier = f"{patient_id}:{design_id}"
+        if object_version_id:
+            identifier = f"{identifier}:{object_version_id}"
+        return f"protocols/{self._opaque_identifier('protocol', identifier)}.json"
 
     def simulation_key(self, simulation_id: str) -> str:
         return f"simulations/{self._opaque_identifier('simulation', simulation_id)}.json"
