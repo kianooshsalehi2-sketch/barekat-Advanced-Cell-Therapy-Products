@@ -98,12 +98,7 @@ jobs:
           for attempt in range(60):
               key = f"ci-smoke/{uuid.uuid4().hex}.txt"
               try:
-                  client.put_object(
-                      Bucket=bucket,
-                      Key=key,
-                      Body=payload,
-                      ContentType="text/plain",
-                  )
+                  client.put_object(Bucket=bucket, Key=key, Body=payload, ContentType="text/plain")
                   actual = client.get_object(Bucket=bucket, Key=key)["Body"].read()
                   if actual != payload:
                       raise RuntimeError("S3 object contents differ after upload")
@@ -117,11 +112,174 @@ jobs:
               raise SystemExit(f"S3-compatible smoke test failed: {last_error!r}")
           PY
 
-      - name: Apply database migrations
+      - name: Verify legacy object migration to AES-256-GCM
+        run: |
+          docker compose run --rm --no-deps -T api python - <<'PY'
+          import json
+          import os
+          import boto3
+          from botocore.client import Config
+
+          client = boto3.client(
+              "s3",
+              endpoint_url=os.environ["S3_ENDPOINT"],
+              aws_access_key_id=os.environ["S3_ACCESS_KEY"],
+              aws_secret_access_key=os.environ["S3_SECRET_KEY"],
+              region_name=os.environ["S3_REGION"],
+              config=Config(signature_version="s3v4"),
+          )
+          key = "profiles/CI_LEGACY_PHI_MIGRATION.json"
+          value = {"patient_id": "CI_LEGACY_PHI_MIGRATION", "hla": ["HLA-A*02:01"]}
+          client.put_object(
+              Bucket=os.environ["S3_BUCKET"],
+              Key=key,
+              Body=json.dumps(value).encode("utf-8"),
+              ContentType="application/json",
+          )
+          print("Seeded one legacy plaintext object for the isolated migration test")
+          PY
+          docker compose run --rm --no-deps -T api python scripts/re_encrypt_storage.py --apply --report /tmp/cellforge-storage-migration.json
+          docker compose run --rm --no-deps -T api python - <<'PY'
+          import json
+          import os
+          import boto3
+          from botocore.client import Config
+
+          from barekat_cell_therapy.core.storage import get_storage
+
+          key = "profiles/CI_LEGACY_PHI_MIGRATION.json"
+          client = boto3.client(
+              "s3",
+              endpoint_url=os.environ["S3_ENDPOINT"],
+              aws_access_key_id=os.environ["S3_ACCESS_KEY"],
+              aws_secret_access_key=os.environ["S3_SECRET_KEY"],
+              region_name=os.environ["S3_REGION"],
+              config=Config(signature_version="s3v4"),
+          )
+          raw = client.get_object(Bucket=os.environ["S3_BUCKET"], Key=key)["Body"].read()
+          assert raw.startswith(b"CFOBJ1|"), "legacy object was not encrypted"
+          assert b"HLA-A*02:01" not in raw, "plaintext marker remains in encrypted object"
+          assert get_storage().download_json(key) == {
+              "patient_id": "CI_LEGACY_PHI_MIGRATION",
+              "hla": ["HLA-A*02:01"],
+          }
+          client.delete_object(Bucket=os.environ["S3_BUCKET"], Key=key)
+          print("Legacy object migration and authenticated read-back passed")
+          PY
+
+      - name: Apply base database migrations
+        run: docker compose run --rm api alembic upgrade 002
+
+      - name: Seed legacy clinical rows before the encryption migration
+        run: |
+          docker compose run --rm --no-deps -T api python - <<'PY'
+          import json
+          import os
+          from sqlalchemy import create_engine, text
+
+          engine = create_engine(os.environ["DATABASE_URL"])
+          with engine.begin() as conn:
+              conn.execute(text("""
+                  INSERT INTO patients
+                      (patient_id, status, hla_profile_json, antigen_expression_json, best_target_antigen)
+                  VALUES
+                      (:patient_id, 'profiled', :hla, :antigens, 'CD19')
+              """), {
+                  "patient_id": "CI_PHI_MIGRATION",
+                  "hla": json.dumps([{"allele": "HLA-A*02:01", "copies": 1}]),
+                  "antigens": json.dumps([{"antigen": "CD19", "expression_pct": 78.5}]),
+              })
+              conn.execute(text("""
+                  INSERT INTO car_designs
+                      (design_id, patient_id, target_antigen, car_version, scfv_affinity, costimulatory_domains, design_json)
+                  VALUES
+                      ('CI_DESIGN_MIGRATION', 'CI_PHI_MIGRATION', 'CD19', 'CARv3', 0.87, 'CD28+4-1BB', '{}')
+              """))
+              conn.execute(text("""
+                  INSERT INTO simulations
+                      (simulation_id, patient_id, design_id, status, response_probability,
+                       predicted_response, crs_grade, neurotoxicity_risk, efficacy_score,
+                       safety_score, longitudinal_json, explanation_json)
+                  VALUES
+                      ('CI_SIM_MIGRATION', 'CI_PHI_MIGRATION', 'CI_DESIGN_MIGRATION',
+                       'completed', 0.73, true, 1, 0.10, 0.82, 0.91, '[]', '{}')
+              """))
+              conn.execute(text("""
+                  INSERT INTO production_protocols
+                      (protocol_id, patient_id, design_id, vector_type, transduction_efficiency,
+                       target_cell_dose, protocol_json)
+                  VALUES
+                      ('CI_PROTOCOL_MIGRATION', 'CI_PHI_MIGRATION', 'CI_DESIGN_MIGRATION',
+                       'lentiviral', 0.85, 100000000, '{}')
+              """))
+              conn.execute(text("""
+                  INSERT INTO batch_jobs
+                      (job_id, job_type, status, total_items, completed_items, results_json)
+                  VALUES
+                      ('CI_JOB_MIGRATION', 'simulate', 'completed', 1, 1, '[{"patient_id":"CI_PHI_MIGRATION"}]')
+              """))
+          print("Seeded legacy plaintext clinical values across five tables")
+          PY
+
+      - name: Apply PHI encryption and ownership migration
         run: docker compose run --rm api alembic upgrade head
+
+      - name: Verify pre-existing database values are encrypted and readable
+        run: |
+          docker compose run --rm --no-deps -T api python - <<'PY'
+          import json
+          import os
+
+          from sqlalchemy import create_engine, text
+          from barekat_cell_therapy.core.database import SessionLocal
+          from barekat_cell_therapy.models.patient import (
+              BatchJob, CarDesign, Patient, ProductionProtocol, Simulation,
+          )
+
+          engine = create_engine(os.environ["DATABASE_URL"])
+          queries = [
+              ("patients", "hla_profile_json", "CI_PHI_MIGRATION"),
+              ("car_designs", "scfv_affinity", "CI_DESIGN_MIGRATION"),
+              ("simulations", "response_probability", "CI_SIM_MIGRATION"),
+              ("production_protocols", "target_cell_dose", "CI_PROTOCOL_MIGRATION"),
+              ("batch_jobs", "results_json", "CI_JOB_MIGRATION"),
+          ]
+          with engine.connect() as conn:
+              for table, column, identifier in queries:
+                  id_column = {
+                      "patients": "patient_id",
+                      "car_designs": "design_id",
+                      "simulations": "simulation_id",
+                      "production_protocols": "protocol_id",
+                      "batch_jobs": "job_id",
+                  }[table]
+                  raw = conn.execute(
+                      text(f"SELECT {column} FROM {table} WHERE {id_column} = :id"),
+                      {"id": identifier},
+                  ).scalar_one()
+                  assert str(raw).startswith("CFDB1|"), f"{table}.{column} remains plaintext"
+
+          with SessionLocal() as db:
+              patient = db.query(Patient).filter_by(patient_id="CI_PHI_MIGRATION").one()
+              design = db.query(CarDesign).filter_by(design_id="CI_DESIGN_MIGRATION").one()
+              simulation = db.query(Simulation).filter_by(simulation_id="CI_SIM_MIGRATION").one()
+              protocol = db.query(ProductionProtocol).filter_by(protocol_id="CI_PROTOCOL_MIGRATION").one()
+              job = db.query(BatchJob).filter_by(job_id="CI_JOB_MIGRATION").one()
+
+              assert "HLA-A*02:01" in patient.hla_profile_json
+              assert design.scfv_affinity == 0.87
+              assert simulation.predicted_response is True
+              assert simulation.crs_grade == 1
+              assert protocol.target_cell_dose == 100000000.0
+              assert json.loads(job.results_json)[0]["patient_id"] == "CI_PHI_MIGRATION"
+          print("Database PHI encryption migration, scalar conversion and ORM read-back passed")
+          PY
 
       - name: Start API
         run: docker compose up -d api
+
+      - name: Verify non-root API container
+        run: test "$(docker compose exec -T api id -u)" = "10001"
 
       - name: Wait for API readiness
         shell: bash
