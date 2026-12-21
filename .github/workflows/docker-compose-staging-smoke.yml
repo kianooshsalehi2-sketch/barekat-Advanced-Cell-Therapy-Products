@@ -45,6 +45,17 @@ jobs:
           sed -i 's/^DEBUG=.*/DEBUG=false/' .env
           sed -i 's/^AUTH_REQUIRED=.*/AUTH_REQUIRED=true/' .env
           sed -i 's/^ALLOW_SELF_REGISTRATION=.*/ALLOW_SELF_REGISTRATION=false/' .env
+          sed -i 's/^PHI_ENCRYPTION_ENABLED=.*/PHI_ENCRYPTION_ENABLED=true/' .env
+          sed -i 's/^PHI_ENCRYPTION_ACTIVE_KEY_ID=.*/PHI_ENCRYPTION_ACTIVE_KEY_ID=ci-v1/' .env
+          sed -i '/^PHI_ENCRYPTION_KEYS=/d' .env
+          python - <<'PY' >> .env
+          import base64
+          import json
+          import os
+          print("PHI_ENCRYPTION_KEYS=" + json.dumps({
+              "ci-v1": base64.b64encode(os.urandom(32)).decode("ascii")
+          }))
+          PY
           sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
 
       - name: Validate Compose configuration

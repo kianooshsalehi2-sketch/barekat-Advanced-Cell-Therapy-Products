@@ -1,43 +1,41 @@
-# CellForge Security Operations — Authentication
+# CellForge Security Operations — Authentication and PHI
 
-## Default security behavior
+## Authentication
 
-- API authentication is required by default in development, staging, and production.
+- API authentication is required by default in every environment.
 - Public self-registration is disabled by default.
-- Only a user with the `admin` role can provision other accounts or assign roles.
-- Anonymous requests to protected resources must receive HTTP 401. Authenticated users without the required role must receive HTTP 403.
-- Staging and production refuse to start when `AUTH_REQUIRED` is false, when the JWT signing key is weak/default, or when public self-registration is enabled.
-- The dashboard keeps the access token in page memory only. Reloading the page clears the session and requires a fresh login.
+- Only an authenticated administrator can create accounts or assign roles.
+- The initial administrator is provisioned only by the one-time local CLI `scripts/create_admin.py`.
+- The dashboard keeps an access token in page memory only; reloading clears the session.
 
 ## Provision the first administrator
 
-There is intentionally no public "first user becomes admin" behavior.
+Apply migrations, then run the one-time CLI from the project root:
 
-1. Apply database migrations.
-2. Run the one-time CLI from the project root (or an API image with the project installed):
+```powershell
+python scripts/create_admin.py --email admin@example.org --full-name "CellForge Administrator"
+```
 
-   ```powershell
-   python scripts/create_admin.py --email admin@example.org --full-name "CellForge Administrator"
-   ```
+The script asks for the password without echoing it, acquires a database transaction lock, and refuses to create another bootstrap admin.
 
-   In Docker Compose, with the database already running:
+## PHI encryption
 
-   ```powershell
-   docker compose run --rm --no-deps api python scripts/create_admin.py --email admin@example.org --full-name "CellForge Administrator"
-   ```
+Staging and production refuse startup unless `PHI_ENCRYPTION_ENABLED=true` and a valid AES-256 keyring is configured.
 
-3. The script asks for the password without echoing it. It uses a PostgreSQL advisory transaction lock (or SQLite's immediate write transaction), checks that the users table is empty, and inserts a single administrator.
-4. Log in to the dashboard with that account. The administrator can then create accounts with the intended roles.
+- `PHI_ENCRYPTION_KEYS`: JSON map of key IDs to base64-encoded 32-byte keys.
+- `PHI_ENCRYPTION_ACTIVE_KEY_ID`: key ID used for new writes.
+- Keep previous key IDs in the keyring until all records and objects encrypted with those keys have been re-encrypted.
+- Store keys only in a secrets manager / protected deployment secret store. Never commit live keys.
 
-The script must be run only after the database schema migration has completed. It refuses to create a second bootstrap administrator.
+The application encrypts patient HLA/antigen profiles, design details, simulation outcomes, treatment protocol values, batch result payloads, and JSON objects using AES-256-GCM. Database ciphertext includes a key ID. Object ciphertext is authenticated against its object key. Authentication-tag failures and plaintext found in protected storage fail closed. S3 errors do not silently downgrade to local storage.
 
-## Environment variables
+### Existing data cutover
 
-- `AUTH_REQUIRED=true` — mandatory for every deployment.
-- `ALLOW_SELF_REGISTRATION=false` — mandatory for staging and production.
-- `SECRET_KEY` — generate a unique random value of at least 32 characters for every environment. Never reuse the example value or commit a deployment key.
-- `ACCESS_TOKEN_EXPIRE_MINUTES` — accepted range is 5–1440 minutes.
+1. Take and verify a database and object-storage backup.
+2. Configure the keyring in the deployment secrets store.
+3. Apply migration `003`; it requires PHI encryption to be enabled and encrypts existing database values in place.
+4. Run `python scripts/re_encrypt_storage.py --apply` for existing objects after running its dry-run and reviewing the generated report.
+5. Verify encrypted read-back for database and object storage, then perform a restore test before accepting real patient data.
+6. Retain previous key IDs until every database row, object, and backup that uses them has been handled.
 
-## Verification
-
-The automated tests cover authentication defaults, unauthenticated API rejection, disabled anonymous registration, role assignment by administrators only, and rejection of tampered JWT signatures. The staging smoke workflow generates an ephemeral JWT key and boots the API with authentication enabled.
+This application-level keyring is not evidence of KMS/HSM custody, hardware-backed key generation, separation of duties, or independently witnessed key rotation. Production KMS/HSM integration and independent audit evidence remain separate controls.

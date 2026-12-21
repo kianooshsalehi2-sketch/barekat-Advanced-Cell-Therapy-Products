@@ -1,4 +1,4 @@
-"""Hermetic test environment: sqlite DB, local storage, scratch model dir (never data/models)."""
+"""Hermetic test environment: encrypted PHI, sqlite DB, local storage, scratch model dir."""
 
 import os
 import sys
@@ -20,6 +20,9 @@ os.environ.update(
         "SECRET_KEY": "cellforge-tests-only-secret-key-32-bytes-minimum",
         "AUTH_REQUIRED": "true",
         "ALLOW_SELF_REGISTRATION": "false",
+        "PHI_ENCRYPTION_ENABLED": "true",
+        "PHI_ENCRYPTION_ACTIVE_KEY_ID": "test-v1",
+        "PHI_ENCRYPTION_KEYS": '{"test-v1":"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}',
         "DEBUG": "false",
     }
 )
