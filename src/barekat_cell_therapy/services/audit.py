@@ -29,4 +29,3 @@ def write_audit(
         detail_json=json.dumps(detail or {}, ensure_ascii=False),
     )
     db.add(row)
-    db.commit()

@@ -84,16 +84,6 @@ def create_patient(
         profile_object_key=object_key,
     )
     db.add(patient)
-    db.commit()
-    db.refresh(patient)
-    try:
-        from barekat_cell_therapy.core.metrics import PATIENT_COUNTER
-
-        PATIENT_COUNTER.inc()
-    except Exception:
-        pass
-    from barekat_cell_therapy.services.audit import write_audit
-
     write_audit(
         db,
         action="patient.create",
@@ -102,6 +92,14 @@ def create_patient(
         actor_id=actor_id,
         detail={"best_target": best},
     )
+    db.commit()
+    db.refresh(patient)
+    try:
+        from barekat_cell_therapy.core.metrics import PATIENT_COUNTER
+
+        PATIENT_COUNTER.inc()
+    except Exception:
+        pass
     return patient_to_response(patient)
 
 
@@ -155,8 +153,6 @@ def create_car_design(
         design_object_key=object_key,
     )
     db.add(row)
-    db.commit()
-    db.refresh(row)
     write_audit(
         db,
         "design.create",
@@ -165,6 +161,8 @@ def create_car_design(
         actor_id=actor_id,
         detail={"patient_id": row.patient_id, "target": row.target_antigen},
     )
+    db.commit()
+    db.refresh(row)
     return design_to_response(row, design)
 
 
@@ -239,15 +237,6 @@ def run_simulation(
         completed_at=datetime.now(timezone.utc),
     )
     db.add(row)
-    db.commit()
-    db.refresh(row)
-    try:
-        from barekat_cell_therapy.core.metrics import SIMULATION_COUNTER
-
-        outcome = "responder" if result.get("predicted_response") else "non_responder"
-        SIMULATION_COUNTER.labels(outcome=outcome).inc()
-    except Exception:
-        pass
     write_audit(
         db,
         "simulation.run",
@@ -261,6 +250,15 @@ def run_simulation(
             "model_version": result["explanation"].get("model_version"),
         },
     )
+    db.commit()
+    db.refresh(row)
+    try:
+        from barekat_cell_therapy.core.metrics import SIMULATION_COUNTER
+
+        outcome = "responder" if result.get("predicted_response") else "non_responder"
+        SIMULATION_COUNTER.labels(outcome=outcome).inc()
+    except Exception:
+        pass
     return simulation_to_response(row, result)
 
 
@@ -351,8 +349,6 @@ def create_protocol(
         protocol_object_key=object_key,
     )
     db.add(row)
-    db.commit()
-    db.refresh(row)
     write_audit(
         db,
         "protocol.create",
@@ -361,6 +357,8 @@ def create_protocol(
         actor_id=actor_id,
         detail={"patient_id": row.patient_id, "design_id": row.design_id},
     )
+    db.commit()
+    db.refresh(row)
     return ProtocolResponse(
         protocol_id=row.protocol_id,
         patient_id=row.patient_id,

@@ -9,6 +9,7 @@ from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.services.access import ensure_patient_access
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import CarDesignRequest, CarDesignResponse
+from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.services import therapy
 
 router = APIRouter()
@@ -42,4 +43,6 @@ def get_design(
         ensure_patient_access(db, patient, user.user_id if user else None)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail="Design not found") from exc
+    write_audit(db, "design.read", "car_design", design_id, actor_id=user.user_id if user else None)
+    db.commit()
     return therapy.design_to_response(row)

@@ -23,23 +23,23 @@ class HealthResponse(BaseModel):
 
 
 class AntigenExpression(BaseModel):
-    antigen: str
+    antigen: str = Field(..., min_length=1, max_length=32, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
     expression_pct: float = Field(..., ge=0, le=100)
 
 
 class HlaAllele(BaseModel):
-    allele: str
+    allele: str = Field(..., min_length=5, max_length=32, pattern=r"^HLA-[A-Za-z0-9*:-]+$")
     copies: int = Field(..., ge=0, le=2)
 
 
 class PatientCreate(BaseModel):
     patient_id: PatientId
-    hla_profile: list[HlaAllele] = Field(default_factory=list)
-    antigen_expression: list[AntigenExpression] = Field(default_factory=list)
+    hla_profile: list[HlaAllele] = Field(default_factory=list, max_length=100)
+    antigen_expression: list[AntigenExpression] = Field(default_factory=list, max_length=32)
 
 
 class PatientResponse(BaseModel):
-    patient_id: str
+    patient_id: PatientId
     status: str
     best_target_antigen: str | None = None
     hla_profile: list[HlaAllele] = Field(default_factory=list)
@@ -49,7 +49,7 @@ class PatientResponse(BaseModel):
 
 
 class CarDesignRequest(BaseModel):
-    patient_id: str
+    patient_id: PatientId
     target_antigen: str | None = None
     car_version: str | None = None
     costimulatory_domains: list[str] = Field(default_factory=lambda: ["CD28", "4-1BB"])
@@ -57,7 +57,7 @@ class CarDesignRequest(BaseModel):
 
 class CarDesignResponse(BaseModel):
     design_id: RecordId
-    patient_id: str
+    patient_id: PatientId
     target_antigen: str
     car_version: str
     scfv_affinity: float | None = None
@@ -82,10 +82,10 @@ class ModelExplanation(BaseModel):
 
 
 class SimulationRequest(BaseModel):
-    patient_id: str
-    design_id: str
-    dose_cells: float = Field(default=1e8, gt=0)
-    horizon_days: int | None = None
+    patient_id: PatientId
+    design_id: RecordId
+    dose_cells: float = Field(default=1e8, gt=0, le=1e10)
+    horizon_days: int | None = Field(default=None, ge=1, le=365)
 
 
 class LongitudinalPoint(BaseModel):
@@ -96,8 +96,8 @@ class LongitudinalPoint(BaseModel):
 
 class SimulationResponse(BaseModel):
     simulation_id: str
-    patient_id: str
-    design_id: str
+    patient_id: PatientId
+    design_id: RecordId
     status: str
     response_probability: float | None = None
     predicted_response: bool | None = None
@@ -113,16 +113,16 @@ class SimulationResponse(BaseModel):
 
 
 class ProtocolRequest(BaseModel):
-    patient_id: str
-    design_id: str
+    patient_id: PatientId
+    design_id: RecordId
     vector_type: Literal["lentiviral", "retroviral", "transposon"] = "lentiviral"
-    target_cell_dose: float = Field(default=1e8, gt=0)
+    target_cell_dose: float = Field(default=1e8, gt=0, le=1e10)
 
 
 class ProtocolResponse(BaseModel):
     protocol_id: str
-    patient_id: str
-    design_id: str
+    patient_id: PatientId
+    design_id: RecordId
     vector_type: str
     transduction_efficiency: float | None = None
     target_cell_dose: float | None = None
@@ -133,14 +133,14 @@ class ProtocolResponse(BaseModel):
 class TherapyPlanRequest(BaseModel):
     """End-to-end: design CAR + simulate + produce protocol."""
 
-    patient_id: str
+    patient_id: PatientId
     target_antigen: str | None = None
     car_version: str | None = None
-    dose_cells: float = Field(default=1e8, gt=0)
+    dose_cells: float = Field(default=1e8, gt=0, le=1e10)
 
 
 class TherapyPlanResponse(BaseModel):
-    patient_id: str
+    patient_id: PatientId
     design: CarDesignResponse
     simulation: SimulationResponse
     protocol: ProtocolResponse
@@ -161,14 +161,14 @@ class BatchJobResponse(BaseModel):
 
 class UserRegister(BaseModel):
     email: str
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=12, max_length=128)
     full_name: str = ""
     role: Literal["viewer", "clinician", "scientist", "admin"] = "clinician"
 
 
 class UserLogin(BaseModel):
     email: str
-    password: str
+    password: str = Field(..., min_length=1, max_length=128)
 
 
 class TokenResponse(BaseModel):

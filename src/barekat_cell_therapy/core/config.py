@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 480
     auth_required: bool = True
     allow_self_registration: bool = False
+    rate_limit_enabled: bool = True
+    cors_allowed_origins: str = ""
 
     model_path: str = "data/models"
     response_model: str = "response_predictor_v1.pkl"
@@ -102,11 +104,17 @@ class Settings(BaseSettings):
                 raise ValueError("ALLOW_SELF_REGISTRATION must be false in staging/production")
             if not self.phi_encryption_enabled:
                 raise ValueError("PHI_ENCRYPTION_ENABLED must be true in staging/production")
+            if not self.rate_limit_enabled:
+                raise ValueError("RATE_LIMIT_ENABLED must be true in staging/production")
         if self.phi_encryption_enabled:
             self.decode_phi_keyring(self.phi_encryption_keys, self.phi_encryption_active_key_id)
         if not 5 <= self.access_token_expire_minutes <= 1440:
             raise ValueError("ACCESS_TOKEN_EXPIRE_MINUTES must be between 5 and 1440")
         return self
+
+    @property
+    def allowed_cors_origins(self) -> list[str]:
+        return [origin.strip().rstrip("/") for origin in self.cors_allowed_origins.split(",") if origin.strip()]
 
     @property
     def target_antigens(self) -> list[str]:

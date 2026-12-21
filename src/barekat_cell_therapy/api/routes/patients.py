@@ -41,4 +41,5 @@ def get_patient(
         raise HTTPException(status_code=404, detail="Patient not found") from exc
     # PHI read access is always traceable to an actor
     write_audit(db, "patient.read", "patient", patient_id, actor_id=user.user_id if user else None)
+    db.commit()
     return therapy.patient_to_response(patient)

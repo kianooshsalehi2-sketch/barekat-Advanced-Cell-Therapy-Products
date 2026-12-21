@@ -17,6 +17,9 @@ from barekat_cell_therapy.core.storage import StorageService, validate_object_ke
 def test_database_encryption_roundtrip_and_authentication():
     plaintext = '{"hla":[{"allele":"HLA-A*02:01","copies":1}]}'
     ciphertext = encrypt_db_text(plaintext)
+    from barekat_cell_therapy.core.crypto import is_encrypted_db_text
+    assert is_encrypted_db_text(ciphertext)
+    assert not is_encrypted_db_text(plaintext)
     assert ciphertext.startswith("CFDB1|test-v1|")
     assert plaintext not in ciphertext
     assert decrypt_db_text(ciphertext) == plaintext

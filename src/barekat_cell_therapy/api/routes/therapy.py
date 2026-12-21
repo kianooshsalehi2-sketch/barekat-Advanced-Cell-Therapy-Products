@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.services.access import ensure_job_access, ensure_patient_access
+from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.models.patient import BatchJob, Simulation
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import (
@@ -53,6 +54,8 @@ def get_simulation(
         ensure_patient_access(db, patient, user.user_id if user else None)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail="Simulation not found") from exc
+    write_audit(db, "simulation.read", "simulation", simulation_id, actor_id=user.user_id if user else None)
+    db.commit()
     return therapy.simulation_to_response(row)
 
 
@@ -152,6 +155,8 @@ def get_job(
             results = [SimulationResponse(**r) for r in json.loads(job.results_json)]
         except Exception:
             results = []
+    write_audit(db, "batch_job.read", "batch_job", job_id, actor_id=user.user_id if user else None)
+    db.commit()
     return BatchJobResponse(
         job_id=job.job_id,
         job_type=job.job_type,

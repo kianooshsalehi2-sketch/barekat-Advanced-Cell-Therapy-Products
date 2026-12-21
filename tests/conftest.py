@@ -20,6 +20,7 @@ os.environ.update(
         "SECRET_KEY": "cellforge-tests-only-secret-key-32-bytes-minimum",
         "AUTH_REQUIRED": "true",
         "ALLOW_SELF_REGISTRATION": "false",
+        "RATE_LIMIT_ENABLED": "false",
         "PHI_ENCRYPTION_ENABLED": "true",
         "PHI_ENCRYPTION_ACTIVE_KEY_ID": "test-v1",
         "PHI_ENCRYPTION_KEYS": '{"test-v1":"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}',

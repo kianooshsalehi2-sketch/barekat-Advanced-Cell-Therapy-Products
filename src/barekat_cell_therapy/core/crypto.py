@@ -39,6 +39,11 @@ def _decode_payload(encoded: bytes | str) -> bytes:
         raise EncryptionError("Ciphertext has invalid base64 encoding") from exc
 
 
+def is_encrypted_db_text(value: str) -> bool:
+    """Return whether a DB text value uses the versioned CellForge ciphertext envelope."""
+    return isinstance(value, str) and value.startswith(DB_PREFIX + "|")
+
+
 def encrypt_db_text(value: str) -> str:
     keys, active_key_id = _keys()
     nonce = os.urandom(12)
