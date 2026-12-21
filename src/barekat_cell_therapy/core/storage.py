@@ -1,17 +1,36 @@
-"""File storage service on MinIO/S3."""
+"""Secure S3/local object storage with path validation and PHI encryption."""
 
 import io
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import boto3
 from botocore.client import Config
+from botocore.exceptions import ClientError
 
 from barekat_cell_therapy.core.config import get_settings
+from barekat_cell_therapy.core.crypto import decrypt_object_bytes, encrypt_object_bytes
+
+
+class StorageError(RuntimeError):
+    """Raised when secure object storage is unavailable or inconsistent."""
+
+
+def validate_object_key(object_key: str) -> PurePosixPath:
+    if not isinstance(object_key, str) or not object_key or "\x00" in object_key:
+        raise ValueError("Object key must be a non-empty text path")
+    if "\\" in object_key or ":" in object_key:
+        raise ValueError("Object key must use POSIX separators and cannot contain a drive prefix")
+    path = PurePosixPath(object_key)
+    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+        raise ValueError("Object key cannot be absolute or contain traversal segments")
+    if not path.parts:
+        raise ValueError("Object key cannot be empty")
+    return path
 
 
 class StorageService:
-    """Manage genomic profiles, CAR designs and production protocols."""
+    """Manage genomic profiles, CAR designs, simulations and protocols."""
 
     def __init__(self) -> None:
         settings = get_settings()
@@ -32,11 +51,32 @@ class StorageService:
             return
         try:
             self.client.head_bucket(Bucket=self.bucket)
-        except Exception:
+        except ClientError as exc:
+            code = str(exc.response.get("Error", {}).get("Code", ""))
+            if code not in {"404", "NoSuchBucket", "NotFound"}:
+                raise StorageError(f"Unable to verify object-storage bucket: {code}") from exc
             try:
                 self.client.create_bucket(Bucket=self.bucket)
-            except Exception:
-                pass
+            except Exception as create_exc:
+                raise StorageError("Object-storage bucket does not exist and could not be created") from create_exc
+        except Exception as exc:
+            raise StorageError("Object-storage bucket verification failed") from exc
+
+    def _local_path(self, object_key: str) -> Path:
+        safe_key = validate_object_key(object_key)
+        root = self.local_dir.resolve()
+        local_path = root.joinpath(*safe_key.parts).resolve()
+        if local_path == root or not local_path.is_relative_to(root):
+            raise ValueError("Object key resolves outside the configured local storage directory")
+        return local_path
+
+    def _write_local(self, data: bytes, object_key: str) -> str:
+        local_path = self._local_path(object_key)
+        local_path.parent.mkdir(parents=True, exist_ok=True)
+        # Re-resolve after directory creation to catch symlinks created in a missing path.
+        local_path = self._local_path(object_key)
+        local_path.write_bytes(data)
+        return str(local_path)
 
     def upload_bytes(
         self,
@@ -44,25 +84,32 @@ class StorageService:
         object_key: str,
         content_type: str = "application/octet-stream",
     ) -> str:
+        validate_object_key(object_key)
+        payload = (
+            encrypt_object_bytes(data, object_key)
+            if get_settings().phi_encryption_enabled
+            else data
+        )
         if self.local_only:
-            return self._write_local(data, object_key)
+            return self._write_local(payload, object_key)
+
         try:
             self.ensure_bucket()
             self.client.upload_fileobj(
-                io.BytesIO(data),
+                io.BytesIO(payload),
                 self.bucket,
                 object_key,
-                ExtraArgs={"ContentType": content_type},
+                ExtraArgs={
+                    "ContentType": content_type,
+                    "Metadata": {
+                        "encryption": "AES-256-GCM" if get_settings().phi_encryption_enabled else "disabled"
+                    },
+                },
             )
-            return f"s3://{self.bucket}/{object_key}"
-        except Exception:
-            return self._write_local(data, object_key)
-
-    def _write_local(self, data: bytes, object_key: str) -> str:
-        local_path = self.local_dir / object_key
-        local_path.parent.mkdir(parents=True, exist_ok=True)
-        local_path.write_bytes(data)
-        return str(local_path.resolve())
+        except Exception as exc:
+            # Never silently downgrade PHI protection to a local plaintext write.
+            raise StorageError("Object upload failed; local fallback is disabled") from exc
+        return f"s3://{self.bucket}/{object_key}"
 
     def upload_json(self, payload: dict | list, object_key: str) -> str:
         return self.upload_bytes(
@@ -72,14 +119,23 @@ class StorageService:
         )
 
     def download_bytes(self, object_key: str) -> bytes:
+        validate_object_key(object_key)
         if self.local_only:
-            return (self.local_dir / object_key).read_bytes()
-        try:
-            buffer = io.BytesIO()
-            self.client.download_fileobj(self.bucket, object_key, buffer)
-            return buffer.getvalue()
-        except Exception:
-            return (self.local_dir / object_key).read_bytes()
+            try:
+                payload = self._local_path(object_key).read_bytes()
+            except OSError as exc:
+                raise StorageError("Local object is unavailable") from exc
+        else:
+            try:
+                buffer = io.BytesIO()
+                self.client.download_fileobj(self.bucket, object_key, buffer)
+                payload = buffer.getvalue()
+            except Exception as exc:
+                raise StorageError("Object download failed; local fallback is disabled") from exc
+
+        if get_settings().phi_encryption_enabled:
+            return decrypt_object_bytes(payload, object_key)
+        return payload
 
     def download_json(self, object_key: str) -> dict | list:
         return json.loads(self.download_bytes(object_key).decode("utf-8"))
