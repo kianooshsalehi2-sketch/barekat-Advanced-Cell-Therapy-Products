@@ -87,6 +87,7 @@ def _process_model(
                 report["already_opaque"] += 1
                 continue
 
+            phase = "read_existing_object"
             try:
                 plaintext = storage.download_bytes(old_key)
                 plaintext_hash = hashlib.sha256(plaintext).hexdigest()
@@ -100,11 +101,14 @@ def _process_model(
                     })
                     continue
 
+                phase = "write_opaque_object"
                 storage.upload_bytes(plaintext, new_key, content_type="application/json")
+                phase = "verify_opaque_object"
                 readback = storage.download_bytes(new_key)
                 if hashlib.sha256(readback).hexdigest() != plaintext_hash:
                     raise RuntimeError("Opaque-key object failed authenticated read-back")
 
+                phase = "commit_database_pointer_and_audit"
                 setattr(row, pointer_name, new_key)
                 write_audit(
                     db,
@@ -119,6 +123,7 @@ def _process_model(
                 )
                 db.commit()
                 report["rekeyed"] += 1
+                phase = "delete_old_object"
 
                 old_deleted = False
                 delete_error = None
@@ -148,6 +153,7 @@ def _process_model(
                     "new_key_sha256": new_hash,
                     "status": "FAILED",
                     "error_type": type(exc).__name__,
+                    "failure_stage": phase,
                 })
 
 
@@ -216,6 +222,14 @@ def main() -> int:
             "production_protocol", report, args.limit, args.apply, args.delete_old,
         )
 
+    report["failure_stages"] = {}
+    report["failure_types"] = {}
+    for item in report["items"]:
+        if item.get("status") == "FAILED":
+            stage = item.get("failure_stage", "unknown")
+            error_type = item.get("error_type", "unknown")
+            report["failure_stages"][stage] = report["failure_stages"].get(stage, 0) + 1
+            report["failure_types"][error_type] = report["failure_types"].get(error_type, 0) + 1
     report["complete"] = report["failures"] == 0 and report["delete_failures"] == 0
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2), encoding="utf-8")
