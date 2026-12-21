@@ -40,6 +40,14 @@ class Settings(BaseSettings):
     pipeline_mode: Literal["simulated", "production"] = "simulated"
     pipeline_work_dir: str = "/data/processed"
 
+    # CAR Design and Simulation defaults retained from the original application settings.
+    default_car_version: str = "CARv3"
+    supported_targets: str = "CD19,CD20,BCMA,HER2,EGFR,PD-L1,MUC1,CEA"
+    min_antigen_expression: float = 10.0
+    simulation_horizon_days: int = 90
+    crs_risk_threshold: float = 0.7
+    neurotoxicity_risk_threshold: float = 0.3
+
     # JSON keyring: {"key-id": "base64-encoded-32-byte-key", ...}
     # Keep previous key IDs during rotation until all records and objects are re-encrypted.
     phi_encryption_enabled: bool = False
