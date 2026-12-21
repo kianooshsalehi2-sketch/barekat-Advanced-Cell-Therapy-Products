@@ -165,7 +165,7 @@ jobs:
               "patient_id": "CI_PHI_MIGRATION",
               "hla": ["HLA-A*02:01"],
           }
-          client.delete_object(Bucket=os.environ["S3_BUCKET"], Key=key)
+          # Keep this isolated legacy fixture until the HMAC migration step.
           print("Legacy object migration and authenticated read-back passed")
           PY
 
