@@ -1,11 +1,11 @@
-"""ML evaluation and registry endpoints."""
+"""ML evaluation and registry endpoints with a deterministic synthetic demo dataset."""
 
-from pathlib import Path
+from typing import Literal
 
-import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from barekat_cell_therapy.core.rbac import require_role
+from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
 from barekat_cell_therapy.ml.evaluation import evaluate_response_model
 from barekat_cell_therapy.ml.registry import load_registry
 from barekat_cell_therapy.models.user import User
@@ -25,12 +25,13 @@ def get_registry(_: User | None = Depends(require_role("viewer"))) -> ModelRegis
 
 @router.post("/ml/evaluate", response_model=EvaluationResponse)
 def evaluate(
-    csv_path: str | None = None,
+    dataset_id: Literal["synthetic_validation_demo"] = "synthetic_validation_demo",
     _: User | None = Depends(require_role("scientist")),
 ) -> EvaluationResponse:
-    path = Path(csv_path or "data/raw/synthetic_patients.csv")
-    if not path.exists():
-        raise HTTPException(status_code=404, detail=f"Dataset not found: {path}")
-    df = pd.read_csv(path)
-    result = evaluate_response_model(df)
-    return EvaluationResponse(**result)
+    """Evaluate the pipeline using a synthetic cohort only.
+
+    No caller-supplied path is accepted. This operation does not constitute clinical
+    validation and does not read real patient data.
+    """
+    df = generate_cell_therapy_data(n_patients=300, seed=42)
+    return EvaluationResponse(**evaluate_response_model(df))

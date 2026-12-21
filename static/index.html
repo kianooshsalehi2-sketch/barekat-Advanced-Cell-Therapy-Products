@@ -3,141 +3,49 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>barekat Cell Therapy — Console</title>
-  <style>
-    :root {
-      --bg: #0f1c24;
-      --panel: #162a35;
-      --text: #e8f1f5;
-      --muted: #8aa3b0;
-      --accent: #2bb0a6;
-      --warn: #e0a45c;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Segoe UI", Tahoma, sans-serif;
-      background: radial-gradient(circle at top right, #1d3a48, var(--bg));
-      color: var(--text);
-      min-height: 100vh;
-    }
-    header {
-      padding: 1.5rem 2rem;
-      border-bottom: 1px solid #243d4a;
-    }
-    h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.02em; }
-    header p { margin: 0.4rem 0 0; color: var(--muted); }
-    main {
-      display: grid;
-      gap: 1rem;
-      padding: 1.5rem 2rem 3rem;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    }
-    section {
-      background: var(--panel);
-      border: 1px solid #2a4555;
-      border-radius: 12px;
-      padding: 1.1rem 1.2rem;
-    }
-    h2 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--accent); }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
-    input, textarea, select, button {
-      width: 100%;
-      margin-top: 0.35rem;
-      padding: 0.55rem 0.7rem;
-      border-radius: 8px;
-      border: 1px solid #355666;
-      background: #0f2029;
-      color: var(--text);
-    }
-    button {
-      background: linear-gradient(135deg, #2bb0a6, #1f8f9a);
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-      margin-top: 0.9rem;
-    }
-    pre {
-      white-space: pre-wrap;
-      word-break: break-word;
-      background: #0b171e;
-      border-radius: 8px;
-      padding: 0.8rem;
-      font-size: 0.8rem;
-      max-height: 320px;
-      overflow: auto;
-      color: #c9e2ea;
-    }
-    .badge {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      background: #214652;
-      color: var(--warn);
-      font-size: 0.75rem;
-    }
-  </style>
+  <meta name="referrer" content="no-referrer" />
+  <title>CellForge — Clinical Console</title>
+  <link rel="stylesheet" href="/dashboard/styles.css" />
+  <script src="/dashboard/app.js" defer></script>
 </head>
 <body>
   <header>
-    <h1>barekat Advanced Cell Therapy</h1>
-    <p>Clinical console — CAR design, response simulation and Explainability <span class="badge">v0.2</span></p>
+    <h1>CellForge — Advanced Cell Therapy</h1>
+    <p>Clinical console — CAR design, response simulation and explainability <span class="badge">secured session</span></p>
   </header>
   <main>
-    <section>
-      <h2>Register Patient</h2>
-      <label>Patient ID</label>
-      <input id="patientId" value="CT_DEMO_001" />
-      <label>Target antigen (expression %)</label>
-      <input id="antigen" value="CD19" />
-      <input id="expr" type="number" value="78" />
-      <button onclick="registerPatient()">Register profile</button>
+    <section id="authPanel">
+      <h2>ورود امن به سامانه</h2>
+      <label for="loginEmail">ایمیل</label>
+      <input id="loginEmail" type="email" autocomplete="username" required />
+      <label for="loginPassword">رمز عبور</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required />
+      <div class="auth-actions">
+        <button id="loginButton" type="button">ورود</button>
+        <button id="logoutButton" class="secondary" type="button" disabled>خروج</button>
+      </div>
+      <p id="authStatus" class="auth-status" role="status" aria-live="polite">برای دسترسی به داده‌ها ابتدا وارد شوید.</p>
     </section>
     <section>
-      <h2>Full Therapy Plan</h2>
-      <label>Patient ID</label>
-      <input id="planPatient" value="CT_DEMO_001" />
-      <button onclick="runPlan()">Run Plan</button>
+      <h2>ثبت پروفایل بیمار</h2>
+      <label for="patientId">شناسه بیمار</label>
+      <input id="patientId" value="CT_DEMO_001" autocomplete="off" />
+      <label for="antigen">آنتی‌ژن هدف</label>
+      <input id="antigen" value="CD19" autocomplete="off" />
+      <label for="expr">میزان بیان آنتی‌ژن (%)</label>
+      <input id="expr" type="number" min="0" max="100" value="78" />
+      <button id="registerPatientButton" type="button" disabled>ثبت پروفایل</button>
     </section>
-    <section style="grid-column: 1 / -1;">
-      <h2>Result / Clinical Narrative</h2>
-      <pre id="out">Ready.</pre>
+    <section>
+      <h2>برنامه کامل درمان</h2>
+      <label for="planPatient">شناسه بیمار</label>
+      <input id="planPatient" value="CT_DEMO_001" autocomplete="off" />
+      <button id="runPlanButton" type="button" disabled>اجرای برنامه</button>
+    </section>
+    <section class="full-width">
+      <h2>نتیجه / گزارش بالینی</h2>
+      <pre id="out" aria-live="polite">برای شروع وارد سامانه شوید.</pre>
     </section>
   </main>
-  <script>
-    const API = "/api/v1";
-    function show(data) {
-      document.getElementById("out").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
-    }
-    async function registerPatient() {
-      const patient_id = document.getElementById("patientId").value;
-      const antigen = document.getElementById("antigen").value;
-      const expression_pct = Number(document.getElementById("expr").value);
-      const res = await fetch(API + "/patients/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patient_id,
-          hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
-          antigen_expression: [{ antigen, expression_pct }]
-        })
-      });
-      show(await res.json());
-    }
-    async function runPlan() {
-      const patient_id = document.getElementById("planPatient").value;
-      const res = await fetch(API + "/therapy/plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient_id, dose_cells: 1e8 })
-      });
-      const data = await res.json();
-      if (data.simulation && data.simulation.clinical_narrative) {
-        show(data.simulation.clinical_narrative + "\n\n" + JSON.stringify(data, null, 2));
-      } else {
-        show(data);
-      }
-    }
-  </script>
 </body>
 </html>

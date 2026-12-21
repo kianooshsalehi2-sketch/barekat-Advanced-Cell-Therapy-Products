@@ -1,6 +1,6 @@
 """Audit log endpoints."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
@@ -13,11 +13,18 @@ router = APIRouter()
 
 @router.get("/audit/", response_model=list[AuditLogResponse])
 def list_audit(
-    limit: int = 50,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0, le=100_000),
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("scientist")),
+    _: User | None = Depends(require_role("admin")),
 ) -> list[AuditLogResponse]:
-    rows = db.query(AuditLog).order_by(AuditLog.id.desc()).limit(min(limit, 200)).all()
+    rows = (
+        db.query(AuditLog)
+        .order_by(AuditLog.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
     return [
         AuditLogResponse(
             id=r.id,

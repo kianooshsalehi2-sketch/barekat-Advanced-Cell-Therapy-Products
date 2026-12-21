@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import require_role
+from barekat_cell_therapy.services.access import ensure_patient_access
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.schemas import PatientCreate, PatientResponse
@@ -34,6 +35,11 @@ def get_patient(
     patient = therapy.get_patient(db, patient_id)
     if patient is None:
         raise HTTPException(status_code=404, detail="Patient not found")
+    try:
+        ensure_patient_access(db, patient, user.user_id if user else None)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Patient not found") from exc
     # PHI read access is always traceable to an actor
     write_audit(db, "patient.read", "patient", patient_id, actor_id=user.user_id if user else None)
+    db.commit()
     return therapy.patient_to_response(patient)

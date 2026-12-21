@@ -1,6 +1,8 @@
 name: Docker Compose Staging Smoke Test
 
 on:
+  pull_request:
+    branches: [main]
   workflow_run:
     workflows: ["Security"]
     types: [completed]
@@ -10,12 +12,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: compose-smoke-${{ github.event.workflow_run.head_sha }}
+  group: compose-smoke-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
   upstream-gate:
     name: Require Security success
+    if: ${{ github.event_name == 'workflow_run' }}
     runs-on: ubuntu-latest
     steps:
       - name: Stop if Security did not pass
@@ -26,22 +29,46 @@ jobs:
   staging-smoke:
     name: Build and verify Compose staging stack
     needs: upstream-gate
+    if: ${{ always() && (github.event_name == 'pull_request' || needs.upstream-gate.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout tested commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
 
       - name: Prepare staging environment
         run: |
           cp .env.example .env
           sed -i 's/^APP_ENV=.*/APP_ENV=staging/' .env
           sed -i 's/^DEBUG=.*/DEBUG=false/' .env
+          sed -i 's/^AUTH_REQUIRED=.*/AUTH_REQUIRED=true/' .env
+          sed -i 's/^ALLOW_SELF_REGISTRATION=.*/ALLOW_SELF_REGISTRATION=false/' .env
+          sed -i 's/^PHI_ENCRYPTION_ENABLED=.*/PHI_ENCRYPTION_ENABLED=true/' .env
+          sed -i 's/^PHI_ENCRYPTION_ACTIVE_KEY_ID=.*/PHI_ENCRYPTION_ACTIVE_KEY_ID=ci-v1/' .env
+          sed -i '/^PHI_ENCRYPTION_KEYS=/d' .env
+          python - <<'PY' >> .env
+          import base64
+          import json
+          import os
+          print("PHI_ENCRYPTION_KEYS=" + json.dumps({
+              "ci-v1": base64.b64encode(os.urandom(32)).decode("ascii")
+          }))
+          PY
+          sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 32)/" .env
+          sed -i "s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=$(openssl rand -hex 32)/" .env
+          sed -i "s/^S3_ACCESS_KEY=.*/S3_ACCESS_KEY=cfci$(openssl rand -hex 12)/" .env
+          sed -i "s/^S3_SECRET_KEY=.*/S3_SECRET_KEY=$(openssl rand -hex 32)/" .env
+          sed -i "s/^STORAGE_KEY_HMAC_SECRET=.*/STORAGE_KEY_HMAC_SECRET=$(openssl rand -hex 32)/" .env
+          sed -i "s/^AUDIT_HMAC_SECRET=.*/AUDIT_HMAC_SECRET=$(openssl rand -hex 32)/" .env
 
       - name: Validate Compose configuration
-        run: docker compose config --quiet
+        run: |
+          docker compose config --quiet
+          docker compose config | grep -q -- '-admin.allowInsecureBind=false'
+          docker compose config | grep -q -- '-webdav.allowInsecureBind=false'
 
       - name: Build API image
         run: docker compose build api
@@ -51,8 +78,8 @@ jobs:
 
       - name: Verify database, cache and S3-compatible storage
         run: |
-          docker compose exec -T postgres pg_isready -U barekat -d barekat_cell_therapy
-          test "$(docker compose exec -T redis redis-cli ping)" = "PONG"
+          docker compose exec -T postgres sh -lc 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+          test "$(docker compose exec -T redis sh -lc 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping')" = "PONG"
           docker compose run --rm --no-deps -T api python - <<'PY'
           import os
           import time
@@ -70,18 +97,13 @@ jobs:
               config=Config(signature_version="s3v4"),
           )
           bucket = os.environ["S3_BUCKET"]
-          payload = b"barekat-compose-staging-smoke"
+          payload = b"cellforge-compose-staging-smoke"
           last_error = None
 
           for attempt in range(60):
               key = f"ci-smoke/{uuid.uuid4().hex}.txt"
               try:
-                  client.put_object(
-                      Bucket=bucket,
-                      Key=key,
-                      Body=payload,
-                      ContentType="text/plain",
-                  )
+                  client.put_object(Bucket=bucket, Key=key, Body=payload, ContentType="text/plain")
                   actual = client.get_object(Bucket=bucket, Key=key)["Body"].read()
                   if actual != payload:
                       raise RuntimeError("S3 object contents differ after upload")
@@ -95,11 +117,223 @@ jobs:
               raise SystemExit(f"S3-compatible smoke test failed: {last_error!r}")
           PY
 
-      - name: Apply database migrations
+      - name: Verify legacy object migration to AES-256-GCM
+        run: |
+          docker compose run --rm --no-deps -T api python - <<'PY'
+          import json
+          import os
+          import boto3
+          from botocore.client import Config
+
+          client = boto3.client(
+              "s3",
+              endpoint_url=os.environ["S3_ENDPOINT"],
+              aws_access_key_id=os.environ["S3_ACCESS_KEY"],
+              aws_secret_access_key=os.environ["S3_SECRET_KEY"],
+              region_name=os.environ["S3_REGION"],
+              config=Config(signature_version="s3v4"),
+          )
+          key = "profiles/CI_PHI_MIGRATION.json"
+          value = {"patient_id": "CI_PHI_MIGRATION", "hla": ["HLA-A*02:01"]}
+          client.put_object(
+              Bucket=os.environ["S3_BUCKET"],
+              Key=key,
+              Body=json.dumps(value).encode("utf-8"),
+              ContentType="application/json",
+          )
+          print("Seeded one legacy plaintext object for the isolated migration test")
+          PY
+          docker compose run --rm --no-deps -T api python scripts/re_encrypt_storage.py --apply --report /tmp/cellforge-storage-migration.json
+          docker compose run --rm --no-deps -T api python - <<'PY'
+          import json
+          import os
+          import boto3
+          from botocore.client import Config
+
+          from barekat_cell_therapy.core.storage import get_storage
+
+          key = "profiles/CI_PHI_MIGRATION.json"
+          client = boto3.client(
+              "s3",
+              endpoint_url=os.environ["S3_ENDPOINT"],
+              aws_access_key_id=os.environ["S3_ACCESS_KEY"],
+              aws_secret_access_key=os.environ["S3_SECRET_KEY"],
+              region_name=os.environ["S3_REGION"],
+              config=Config(signature_version="s3v4"),
+          )
+          raw = client.get_object(Bucket=os.environ["S3_BUCKET"], Key=key)["Body"].read()
+          assert raw.startswith(b"CFOBJ1|"), "legacy object was not encrypted"
+          assert b"HLA-A*02:01" not in raw, "plaintext marker remains in encrypted object"
+          assert get_storage().download_json(key) == {
+              "patient_id": "CI_PHI_MIGRATION",
+              "hla": ["HLA-A*02:01"],
+          }
+          # Keep this isolated legacy fixture until the HMAC migration step.
+          print("Legacy object migration and authenticated read-back passed")
+          PY
+
+      - name: Verify unauthenticated SeaweedFS management services are not network-bound
+        run: |
+          if docker compose logs s3 | grep -q 'admin.allowInsecureBind exposes'; then
+            echo "SeaweedFS Admin is exposed without authentication"
+            exit 1
+          fi
+
+      - name: Apply base database migrations
+        run: docker compose run --rm api alembic upgrade 002
+
+      - name: Seed legacy clinical rows before the encryption migration
+        run: |
+          docker compose run --rm --no-deps -T api python - <<'PY'
+          import json
+          import os
+          from sqlalchemy import create_engine, text
+
+          engine = create_engine(os.environ["DATABASE_URL"])
+          with engine.begin() as conn:
+              conn.execute(text("""
+                  INSERT INTO patients
+                      (patient_id, status, hla_profile_json, antigen_expression_json, best_target_antigen, profile_object_key)
+                  VALUES
+                      (:patient_id, 'profiled', :hla, :antigens, 'CD19', 'profiles/CI_PHI_MIGRATION.json')
+              """), {
+                  "patient_id": "CI_PHI_MIGRATION",
+                  "hla": json.dumps([{"allele": "HLA-A*02:01", "copies": 1}]),
+                  "antigens": json.dumps([{"antigen": "CD19", "expression_pct": 78.5}]),
+              })
+              conn.execute(text("""
+                  INSERT INTO car_designs
+                      (design_id, patient_id, target_antigen, car_version, scfv_affinity, costimulatory_domains, design_json)
+                  VALUES
+                      ('CI_DESIGN_MIGRATION', 'CI_PHI_MIGRATION', 'CD19', 'CARv3', 0.87, 'CD28+4-1BB', '{}')
+              """))
+              conn.execute(text("""
+                  INSERT INTO simulations
+                      (simulation_id, patient_id, design_id, status, response_probability,
+                       predicted_response, crs_grade, neurotoxicity_risk, efficacy_score,
+                       safety_score, longitudinal_json, explanation_json)
+                  VALUES
+                      ('CI_SIM_MIGRATION', 'CI_PHI_MIGRATION', 'CI_DESIGN_MIGRATION',
+                       'completed', 0.73, true, 1, 0.10, 0.82, 0.91, '[]', '{}')
+              """))
+              conn.execute(text("""
+                  INSERT INTO production_protocols
+                      (protocol_id, patient_id, design_id, vector_type, transduction_efficiency,
+                       target_cell_dose, protocol_json)
+                  VALUES
+                      ('CI_PROTOCOL_MIGRATION', 'CI_PHI_MIGRATION', 'CI_DESIGN_MIGRATION',
+                       'lentiviral', 0.85, 100000000, '{}')
+              """))
+              conn.execute(text("""
+                  INSERT INTO batch_jobs
+                      (job_id, job_type, status, total_items, completed_items, results_json)
+                  VALUES
+                      ('CI_JOB_MIGRATION', 'simulate', 'completed', 1, 1, '[{"patient_id":"CI_PHI_MIGRATION"}]')
+              """))
+          print("Seeded legacy plaintext clinical values across five tables")
+          PY
+
+      - name: Apply PHI encryption and ownership migration
         run: docker compose run --rm api alembic upgrade head
+
+      - name: Verify pre-existing database values are encrypted and readable
+        run: |
+          docker compose run --rm --no-deps -T api python - <<'PY'
+          import json
+          import os
+
+          from sqlalchemy import create_engine, text
+          from barekat_cell_therapy.core.database import SessionLocal
+          from barekat_cell_therapy.models.patient import (
+              BatchJob, CarDesign, Patient, ProductionProtocol, Simulation,
+          )
+
+          engine = create_engine(os.environ["DATABASE_URL"])
+          queries = [
+              ("patients", "hla_profile_json", "CI_PHI_MIGRATION"),
+              ("car_designs", "scfv_affinity", "CI_DESIGN_MIGRATION"),
+              ("simulations", "response_probability", "CI_SIM_MIGRATION"),
+              ("production_protocols", "target_cell_dose", "CI_PROTOCOL_MIGRATION"),
+              ("batch_jobs", "results_json", "CI_JOB_MIGRATION"),
+          ]
+          with engine.connect() as conn:
+              for table, column, identifier in queries:
+                  id_column = {
+                      "patients": "patient_id",
+                      "car_designs": "design_id",
+                      "simulations": "simulation_id",
+                      "production_protocols": "protocol_id",
+                      "batch_jobs": "job_id",
+                  }[table]
+                  raw = conn.execute(
+                      text(f"SELECT {column} FROM {table} WHERE {id_column} = :id"),
+                      {"id": identifier},
+                  ).scalar_one()
+                  assert str(raw).startswith("CFDB1|"), f"{table}.{column} remains plaintext"
+
+          with SessionLocal() as db:
+              patient = db.query(Patient).filter_by(patient_id="CI_PHI_MIGRATION").one()
+              design = db.query(CarDesign).filter_by(design_id="CI_DESIGN_MIGRATION").one()
+              simulation = db.query(Simulation).filter_by(simulation_id="CI_SIM_MIGRATION").one()
+              protocol = db.query(ProductionProtocol).filter_by(protocol_id="CI_PROTOCOL_MIGRATION").one()
+              job = db.query(BatchJob).filter_by(job_id="CI_JOB_MIGRATION").one()
+
+              assert "HLA-A*02:01" in patient.hla_profile_json
+              assert design.scfv_affinity == 0.87
+              assert simulation.predicted_response is True
+              assert simulation.crs_grade == 1
+              assert protocol.target_cell_dose == 100000000.0
+              assert json.loads(job.results_json)[0]["patient_id"] == "CI_PHI_MIGRATION"
+          print("Database PHI encryption migration, scalar conversion and ORM read-back passed")
+          PY
+
+      - name: Verify opaque HMAC object re-key and pointer migration
+        run: |
+          docker compose run --rm api python scripts/rekey_storage_objects.py --apply --delete-old --limit 1 --report /tmp/opaque-rekey.json
+          docker compose run --rm --no-deps -T api python - <<'PY'
+          import os
+          import boto3
+          from botocore.client import Config
+          from botocore.exceptions import ClientError
+
+          from barekat_cell_therapy.core.database import SessionLocal
+          from barekat_cell_therapy.core.storage import get_storage
+          from barekat_cell_therapy.models.patient import Patient
+
+          with SessionLocal() as db:
+              patient = db.query(Patient).filter_by(patient_id="CI_PHI_MIGRATION").one()
+              new_key = patient.profile_object_key
+              assert new_key and new_key.startswith("profiles/")
+              assert "CI_PHI_MIGRATION" not in new_key
+              assert len(new_key.rsplit("/", 1)[-1].split(".", 1)[0]) == 64
+              assert get_storage().download_json(new_key) == {
+                  "patient_id": "CI_PHI_MIGRATION",
+                  "hla": ["HLA-A*02:01"],
+              }
+
+          client = boto3.client(
+              "s3",
+              endpoint_url=os.environ["S3_ENDPOINT"],
+              aws_access_key_id=os.environ["S3_ACCESS_KEY"],
+              aws_secret_access_key=os.environ["S3_SECRET_KEY"],
+              region_name=os.environ["S3_REGION"],
+              config=Config(signature_version="s3v4"),
+          )
+          try:
+              client.head_object(Bucket=os.environ["S3_BUCKET"], Key="profiles/CI_PHI_MIGRATION.json")
+          except ClientError as exc:
+              code = str(exc.response.get("Error", {}).get("Code", ""))
+              assert code in {"404", "NoSuchKey", "NotFound"}
+          else:
+              raise AssertionError("Legacy identifier-bearing object remains after verified pointer update")
+          print("Opaque HMAC object name, database pointer, read-back and old-object deletion passed")
+          PY
 
       - name: Start API
         run: docker compose up -d api
+
+      - name: Verify non-root API container
+        run: test "$(docker compose exec -T api id -u)" = "10001"
 
       - name: Wait for API readiness
         shell: bash
@@ -115,6 +349,82 @@ jobs:
           echo "API did not become ready within 180 seconds"
           exit 1
 
+      - name: Verify staging rejects anonymous patient access
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --output /tmp/unauth-response.json --write-out '%{http_code}'             --request POST             --header 'Content-Type: application/json'             --data '{"patient_id":"CI_UNAUTH_PROBE","hla_profile":[],"antigen_expression":[]}'             http://127.0.0.1:8000/api/v1/patients/)"
+          test "$status" = "401" || {
+            cat /tmp/unauth-response.json
+            echo "Expected HTTP 401 for anonymous patient write, received $status"
+            exit 1
+          }
+
+      - name: Create encrypted database backup and verify restore
+        shell: bash
+        timeout-minutes: 8
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          workdir="$(mktemp -d)"
+          backup_key="backups/ci/cellforge-staging-restore.dump"
+          cleanup() {
+            timeout 20s docker compose exec -T postgres sh -lc 'dropdb -U "$POSTGRES_USER" --if-exists cellforge_restore_check' >/dev/null 2>&1 || true
+            rm -rf "$workdir"
+          }
+          trap cleanup EXIT
+
+          echo "restore-drill:pg_dump:start"
+          timeout 90s docker compose exec -T postgres sh -lc \
+            'pg_dump --format=custom -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$workdir/source.dump"
+          test -s "$workdir/source.dump"
+          source_sha256="$(sha256sum "$workdir/source.dump" | cut -d " " -f1)"
+          echo "restore-drill:pg_dump:ok bytes=$(wc -c < "$workdir/source.dump")"
+
+          echo "restore-drill:encrypt:start"
+          timeout 90s docker compose run --rm --no-deps -T \
+            --volume "$workdir:/backup" --entrypoint python api \
+            scripts/secure_backup.py encrypt \
+            /backup/source.dump /backup/source.dump.enc "$backup_key"
+          test -s "$workdir/source.dump.enc"
+          test "$(head -c 7 "$workdir/source.dump.enc")" = "CFOBJ1|"
+          echo "restore-drill:encrypt:ok"
+          
+          # No plaintext dump is retained while the restore is performed.
+          rm -f "$workdir/source.dump"
+          test ! -e "$workdir/source.dump"
+
+          echo "restore-drill:decrypt:start"
+          timeout 90s docker compose run --rm --no-deps -T \
+            --volume "$workdir:/backup" --entrypoint python api \
+            scripts/secure_backup.py decrypt \
+            /backup/source.dump.enc /backup/restore.dump "$backup_key"
+          test -s "$workdir/restore.dump"
+          restored_sha256="$(sha256sum "$workdir/restore.dump" | cut -d " " -f1)"
+          test "$restored_sha256" = "$source_sha256"
+          echo "restore-drill:decrypt:ok checksum_match=true"
+
+          echo "restore-drill:create-target:start"
+          timeout 30s docker compose exec -T postgres sh -lc \
+            'createdb -U "$POSTGRES_USER" cellforge_restore_check'
+          echo "restore-drill:create-target:ok"
+
+          echo "restore-drill:pg_restore:start"
+          cat "$workdir/restore.dump" | timeout 120s docker compose exec -T postgres sh -lc \
+            'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d cellforge_restore_check'
+          echo "restore-drill:pg_restore:ok"
+
+          restored_patients="$(timeout 30s docker compose exec -T postgres sh -lc \
+            'psql -U "$POSTGRES_USER" -d cellforge_restore_check -Atc "SELECT count(*) FROM patients"')"
+          test "$restored_patients" -ge 1
+          restored_fixture="$(
+            docker compose exec -T postgres sh -lc 'psql -U "$POSTGRES_USER" -d cellforge_restore_check -At' <<'SQL'
+          SELECT count(*) FROM patients WHERE patient_id = 'CI_PHI_MIGRATION';
+          SQL
+          )"
+          test "$restored_fixture" = "1"
+          echo "restore-drill:success restored_patients=$restored_patients fixture_rows=$restored_fixture"
+          
       - name: Collect Compose diagnostics
         if: always()
         run: |
