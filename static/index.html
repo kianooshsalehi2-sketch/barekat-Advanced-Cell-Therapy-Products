@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>barekat Cell Therapy — Console</title>
+  <title>CellForge — Clinical Console</title>
   <style>
     :root {
       --bg: #0f1c24;
@@ -12,6 +12,7 @@
       --muted: #8aa3b0;
       --accent: #2bb0a6;
       --warn: #e0a45c;
+      --danger: #e47777;
     }
     * { box-sizing: border-box; }
     body {
@@ -57,6 +58,8 @@
       font-weight: 600;
       margin-top: 0.9rem;
     }
+    button.secondary { background: #274353; border: 1px solid #3a5a6b; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     pre {
       white-space: pre-wrap;
       word-break: break-word;
@@ -76,66 +79,161 @@
       color: var(--warn);
       font-size: 0.75rem;
     }
+    .auth-status { color: var(--muted); font-size: 0.85rem; margin-top: 0.7rem; }
+    .auth-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    @media (max-width: 520px) {
+      header { padding: 1.2rem; }
+      main { padding: 1rem; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>barekat Advanced Cell Therapy</h1>
-    <p>Clinical console — CAR design, response simulation and Explainability <span class="badge">v0.2</span></p>
+    <h1>CellForge — Advanced Cell Therapy</h1>
+    <p>Clinical console — CAR design, response simulation and explainability <span class="badge">secured session</span></p>
   </header>
   <main>
-    <section>
-      <h2>Register Patient</h2>
-      <label>Patient ID</label>
-      <input id="patientId" value="CT_DEMO_001" />
-      <label>Target antigen (expression %)</label>
-      <input id="antigen" value="CD19" />
-      <input id="expr" type="number" value="78" />
-      <button onclick="registerPatient()">Register profile</button>
+    <section id="authPanel">
+      <h2>ورود امن به سامانه</h2>
+      <label for="loginEmail">ایمیل</label>
+      <input id="loginEmail" type="email" autocomplete="username" required />
+      <label for="loginPassword">رمز عبور</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required />
+      <div class="auth-actions">
+        <button id="loginButton" onclick="login()">ورود</button>
+        <button class="secondary" onclick="logout()">خروج</button>
+      </div>
+      <p id="authStatus" class="auth-status" role="status">برای دسترسی به داده‌ها ابتدا وارد شوید.</p>
     </section>
     <section>
-      <h2>Full Therapy Plan</h2>
-      <label>Patient ID</label>
+      <h2>ثبت پروفایل بیمار</h2>
+      <label for="patientId">شناسه بیمار</label>
+      <input id="patientId" value="CT_DEMO_001" />
+      <label for="antigen">آنتی‌ژن هدف</label>
+      <input id="antigen" value="CD19" />
+      <label for="expr">میزان بیان آنتی‌ژن (%)</label>
+      <input id="expr" type="number" min="0" max="100" value="78" />
+      <button onclick="registerPatient()">ثبت پروفایل</button>
+    </section>
+    <section>
+      <h2>برنامه کامل درمان</h2>
+      <label for="planPatient">شناسه بیمار</label>
       <input id="planPatient" value="CT_DEMO_001" />
-      <button onclick="runPlan()">Run Plan</button>
+      <button onclick="runPlan()">اجرای برنامه</button>
     </section>
     <section style="grid-column: 1 / -1;">
-      <h2>Result / Clinical Narrative</h2>
-      <pre id="out">Ready.</pre>
+      <h2>نتیجه / گزارش بالینی</h2>
+      <pre id="out">برای شروع وارد سامانه شوید.</pre>
     </section>
   </main>
   <script>
     const API = "/api/v1";
+    let accessToken = null;
+    let activeUser = null;
+
     function show(data) {
-      document.getElementById("out").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+      document.getElementById("out").textContent =
+        typeof data === "string" ? data : JSON.stringify(data, null, 2);
     }
+
+    function updateAuthStatus(message) {
+      document.getElementById("authStatus").textContent = message;
+    }
+
+    function logout() {
+      accessToken = null;
+      activeUser = null;
+      document.getElementById("loginPassword").value = "";
+      updateAuthStatus("از سامانه خارج شدید. برای ادامه دوباره وارد شوید.");
+    }
+
+    function authHeaders(extraHeaders = {}) {
+      const headers = { ...extraHeaders };
+      if (accessToken) headers.Authorization = "Bearer " + accessToken;
+      return headers;
+    }
+
+    async function apiRequest(path, options = {}) {
+      const response = await fetch(API + path, {
+        ...options,
+        headers: authHeaders(options.headers || {})
+      });
+      const data = await response.json().catch(() => ({ detail: "پاسخ نامعتبر از سرور" }));
+      if (response.status === 401) {
+        logout();
+        throw new Error("نشست معتبر نیست یا منقضی شده است؛ دوباره وارد شوید.");
+      }
+      if (!response.ok) {
+        throw new Error(data.detail || ("خطای سرور: " + response.status));
+      }
+      return data;
+    }
+
+    async function login() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      if (!email || !password) {
+        updateAuthStatus("ایمیل و رمز عبور را وارد کنید.");
+        return;
+      }
+      const button = document.getElementById("loginButton");
+      button.disabled = true;
+      try {
+        const response = await fetch(API + "/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await response.json().catch(() => ({ detail: "پاسخ نامعتبر از سرور" }));
+        if (!response.ok) throw new Error(data.detail || "ورود ناموفق بود.");
+        accessToken = data.access_token;
+        activeUser = await apiRequest("/auth/me");
+        updateAuthStatus("وارد شدید: " + activeUser.email + " — نقش: " + activeUser.role);
+        document.getElementById("loginPassword").value = "";
+        show("ورود موفق بود. نشست فقط در حافظه همین صفحه نگهداری می‌شود.");
+      } catch (error) {
+        logout();
+        updateAuthStatus(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
     async function registerPatient() {
-      const patient_id = document.getElementById("patientId").value;
-      const antigen = document.getElementById("antigen").value;
-      const expression_pct = Number(document.getElementById("expr").value);
-      const res = await fetch(API + "/patients/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patient_id,
-          hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
-          antigen_expression: [{ antigen, expression_pct }]
-        })
-      });
-      show(await res.json());
-    }
-    async function runPlan() {
-      const patient_id = document.getElementById("planPatient").value;
-      const res = await fetch(API + "/therapy/plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient_id, dose_cells: 1e8 })
-      });
-      const data = await res.json();
-      if (data.simulation && data.simulation.clinical_narrative) {
-        show(data.simulation.clinical_narrative + "\n\n" + JSON.stringify(data, null, 2));
-      } else {
+      try {
+        const patient_id = document.getElementById("patientId").value.trim();
+        const antigen = document.getElementById("antigen").value.trim();
+        const expression_pct = Number(document.getElementById("expr").value);
+        const data = await apiRequest("/patients/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            patient_id,
+            hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
+            antigen_expression: [{ antigen, expression_pct }]
+          })
+        });
         show(data);
+      } catch (error) {
+        show(error.message);
+      }
+    }
+
+    async function runPlan() {
+      try {
+        const patient_id = document.getElementById("planPatient").value.trim();
+        const data = await apiRequest("/therapy/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ patient_id, dose_cells: 1e8 })
+        });
+        if (data.simulation && data.simulation.clinical_narrative) {
+          show(data.simulation.clinical_narrative + "\n\n" + JSON.stringify(data, null, 2));
+        } else {
+          show(data);
+        }
+      } catch (error) {
+        show(error.message);
       }
     }
   </script>

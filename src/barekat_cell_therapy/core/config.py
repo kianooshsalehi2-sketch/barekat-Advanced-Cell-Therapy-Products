@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     # Application
-    app_name: str = "barekat-cell-therapy"
+    app_name: str = "CellForge"
     app_env: Literal["development", "staging", "production"] = "development"
     debug: bool = False
     api_prefix: str = "/api/v1"
@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     s3_endpoint: str = "http://localhost:9000"
     s3_access_key: str = "barekat"
     s3_secret_key: str = "barekatsecret"
-    s3_bucket: str = "barekat-cell-therapy"
+    s3_bucket: str = "cellforge"
     s3_region: str = "us-east-1"
     # "s3" tries MinIO/S3 and falls back to local disk; "local" never touches the network
     storage_backend: Literal["s3", "local"] = "s3"
@@ -57,10 +57,12 @@ class Settings(BaseSettings):
     phi_encryption_enabled: bool = False
     audit_log_enabled: bool = True
 
-    # Auth
-    secret_key: str = "barekat-cell-therapy-dev-secret-change-me"
+    # Authentication is enabled by default in every environment. Local tests must opt out
+    # explicitly only when exercising a public endpoint.
+    secret_key: str = "cellforge-development-secret-change-me"
     access_token_expire_minutes: int = 480
-    auth_required: bool = False
+    auth_required: bool = True
+    allow_self_registration: bool = False
 
     # ML Models
     model_path: str = "data/models"
@@ -72,13 +74,17 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     @model_validator(mode="after")
-    def _production_guards(self) -> "Settings":
-        """Refuse to boot a production deployment with development security defaults."""
-        if self.app_env == "production":
-            if "change-me" in self.secret_key or len(self.secret_key) < 32:
-                raise ValueError("SECRET_KEY must be a strong non-default value in production")
+    def _deployment_security_guards(self) -> "Settings":
+        """Refuse staging/production deployments with development security defaults."""
+        if self.app_env in {"staging", "production"}:
+            if "change-me" in self.secret_key.lower() or len(self.secret_key) < 32:
+                raise ValueError("SECRET_KEY must be a strong non-default value in staging/production")
             if not self.auth_required:
-                raise ValueError("AUTH_REQUIRED must be true in production")
+                raise ValueError("AUTH_REQUIRED must be true in staging/production")
+            if self.allow_self_registration:
+                raise ValueError("ALLOW_SELF_REGISTRATION must be false in staging/production")
+        if not 5 <= self.access_token_expire_minutes <= 1440:
+            raise ValueError("ACCESS_TOKEN_EXPIRE_MINUTES must be between 5 and 1440")
         return self
 
     @property

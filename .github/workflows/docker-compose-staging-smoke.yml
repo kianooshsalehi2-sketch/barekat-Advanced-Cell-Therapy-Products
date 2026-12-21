@@ -39,6 +39,9 @@ jobs:
           cp .env.example .env
           sed -i 's/^APP_ENV=.*/APP_ENV=staging/' .env
           sed -i 's/^DEBUG=.*/DEBUG=false/' .env
+          sed -i 's/^AUTH_REQUIRED=.*/AUTH_REQUIRED=true/' .env
+          sed -i 's/^ALLOW_SELF_REGISTRATION=.*/ALLOW_SELF_REGISTRATION=false/' .env
+          sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
 
       - name: Validate Compose configuration
         run: docker compose config --quiet
@@ -70,7 +73,7 @@ jobs:
               config=Config(signature_version="s3v4"),
           )
           bucket = os.environ["S3_BUCKET"]
-          payload = b"barekat-compose-staging-smoke"
+          payload = b"cellforge-compose-staging-smoke"
           last_error = None
 
           for attempt in range(60):
