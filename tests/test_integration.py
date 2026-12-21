@@ -205,8 +205,22 @@ def test_rbac_and_audit(client):
     rows = rows_response.json()
     actions = {row["action"] for row in rows}
     assert {"patient.create", "patient.read", "user.login", "user.register"} <= actions
-    created = [row for row in rows if row["action"] == "patient.create" and row["resource_id"] == "RB_2"]
+    expected_audit_id = hmac.new(
+        get_settings().audit_hmac_secret.encode("utf-8"),
+        b"patient\\x00RB_2",
+        hashlib.sha256,
+    ).hexdigest()
+    created = [
+        row for row in rows
+        if row["action"] == "patient.create" and row["resource_id"] == expected_audit_id
+    ]
     assert created and created[0]["actor_id"] == clin_id
+    assert all("RB_2" not in (row["detail_json"] or "") for row in rows)
+    assert all(
+        row["resource_id"] != "RB_2"
+        for row in rows
+        if row["resource_type"] == "patient" and row["resource_id"] is not None
+    )
     assert admin_id != clin_id
 
 
