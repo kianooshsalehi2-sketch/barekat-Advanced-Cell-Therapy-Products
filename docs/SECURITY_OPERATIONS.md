@@ -60,3 +60,10 @@ KMS tests use a fake client and make no real AWS calls. No KMS key was created a
 7. Remove `PHI_LEGACY_LOCAL_KEYS` and its active-key ID from the runtime secret store only after the verified migration and backup-retention review.
 
 For simple rotation within the same KMS key, AWS KMS manages backing key material rotation for existing wrapped data keys. Moving data to a different KMS key requires a controlled rewrap/re-encryption run and verification. HSM custody, external attestation, separation of duties, and independent audit evidence remain distinct controls.
+
+
+## Opaque object-store names
+
+New object names are HMAC-SHA256 digests derived using the independent `STORAGE_KEY_HMAC_SECRET`. Patient, design, protocol and simulation identifiers are not present in new object names. Keep the HMAC key stable and in a secrets manager, distinct from JWT, database, Redis, S3, and KMS credentials. Do not rotate it by changing the secret value alone.
+
+Run `python scripts/rekey_storage_objects.py` for a read-only dry run. The report stores only SHA-256 fingerprints of old/new object names. After verified backup and a canary, run `python scripts/rekey_storage_objects.py --apply --limit 10`; it copies each object, verifies authenticated read-back, and updates the DB pointer in a transaction. Old names are retained unless `--delete-old` is explicitly supplied. Deletion happens only after the new object is readable and the database pointer commit succeeds.

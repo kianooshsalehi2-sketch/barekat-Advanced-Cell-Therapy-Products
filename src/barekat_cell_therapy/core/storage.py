@@ -140,17 +140,28 @@ class StorageService:
     def download_json(self, object_key: str) -> dict | list:
         return json.loads(self.download_bytes(object_key).decode("utf-8"))
 
+    @staticmethod
+    def _opaque_identifier(namespace: str, identifier: str) -> str:
+        """Derive a stable HMAC-SHA256 object name without exposing the source identifier."""
+        secret = get_settings().storage_key_hmac_secret.encode("utf-8")
+        if len(secret) < 32:
+            raise StorageError("STORAGE_KEY_HMAC_SECRET must contain at least 32 bytes")
+        if not identifier:
+            raise ValueError("Object identifier must not be empty")
+        message = namespace.encode("utf-8") + b":" + identifier.encode("utf-8")
+        return hmac.new(secret, message, hashlib.sha256).hexdigest()
+
     def profile_key(self, patient_id: str) -> str:
-        return f"profiles/{patient_id}.json"
+        return f"profiles/{self._opaque_identifier('profile', patient_id)}.json"
 
     def car_design_key(self, design_id: str) -> str:
-        return f"car-designs/{design_id}.json"
+        return f"car-designs/{self._opaque_identifier('design', design_id)}.json"
 
     def protocol_key(self, patient_id: str, design_id: str) -> str:
-        return f"protocols/{patient_id}/{design_id}.json"
+        return f"protocols/{self._opaque_identifier('protocol', patient_id + ':' + design_id)}.json"
 
     def simulation_key(self, simulation_id: str) -> str:
-        return f"simulations/{simulation_id}.json"
+        return f"simulations/{self._opaque_identifier('simulation', simulation_id)}.json
 
 
 def get_storage() -> StorageService:

@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     s3_region: str = "us-east-1"
     storage_backend: Literal["s3", "local"] = "s3"
     local_storage_dir: str = "data/uploads"
+    # Stable independent HMAC key used to derive opaque object-store names.
+    storage_key_hmac_secret: str = "cellforge-development-storage-hmac-secret-change-me"
 
     pipeline_mode: Literal["simulated", "production"] = "simulated"
     pipeline_work_dir: str = "/data/processed"
@@ -133,6 +135,11 @@ class Settings(BaseSettings):
                 if self.access_token_expire_minutes > 60:
                     raise ValueError("Production access tokens must expire within 60 minutes")
             weak_markers = ("change-me", "change-this", "development", "dev-only", "local-only")
+            storage_hmac = self.storage_key_hmac_secret.lower()
+            if len(self.storage_key_hmac_secret) < 32 or any(
+                marker in storage_hmac for marker in weak_markers
+            ):
+                raise ValueError("STORAGE_KEY_HMAC_SECRET must be a strong independent secret")
             db_url = urlsplit(self.database_url)
             db_password = (db_url.password or "").lower()
             if not db_url.username or len(db_password) < 32:
@@ -155,6 +162,14 @@ class Settings(BaseSettings):
                 raise ValueError("S3_ACCESS_KEY contains a development/example credential")
             if any(marker in s3_secret_key for marker in weak_markers):
                 raise ValueError("S3_SECRET_KEY contains a development/example credential")
+            sensitive_secrets = {
+                self.secret_key,
+                db_password,
+                redis_password,
+                self.s3_secret_key,
+            }
+            if self.storage_key_hmac_secret in sensitive_secrets:
+                raise ValueError("STORAGE_KEY_HMAC_SECRET must be distinct from other application secrets")
         if self.phi_encryption_enabled:
             if self.phi_key_provider == "local":
                 self.decode_phi_keyring(self.phi_encryption_keys, self.phi_encryption_active_key_id)

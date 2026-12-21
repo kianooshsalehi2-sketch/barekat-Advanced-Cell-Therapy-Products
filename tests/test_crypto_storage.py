@@ -285,3 +285,34 @@ def test_spoofed_database_ciphertext_prefix_is_not_accepted_as_encrypted():
     spoofed = "CFDB1|attacker-controlled|not-valid-base64-or-authenticated"
     with pytest.raises(EncryptionError):
         is_encrypted_db_text(spoofed)
+
+
+
+def test_opaque_object_names_are_deterministic_and_do_not_expose_record_identifiers():
+    storage = StorageService()
+    patient_id = "PATIENT-VERY-SENSITIVE-2026"
+    design_id = "DESIGN-SECRET-001"
+    simulation_id = "SIMULATION-SECRET-001"
+
+    keys = [
+        storage.profile_key(patient_id),
+        storage.car_design_key(design_id),
+        storage.protocol_key(patient_id, design_id),
+        storage.simulation_key(simulation_id),
+    ]
+
+    assert keys[0] == storage.profile_key(patient_id)
+    assert keys[1] == storage.car_design_key(design_id)
+    assert keys[2] == storage.protocol_key(patient_id, design_id)
+    assert keys[3] == storage.simulation_key(simulation_id)
+
+    for key in keys:
+        digest = key.rsplit("/", 1)[-1].split(".", 1)[0]
+        assert len(digest) == 64
+        assert digest == digest.lower()
+        assert patient_id not in key
+        assert design_id not in key
+        assert simulation_id not in key
+
+    assert keys[0] != storage.profile_key("PATIENT-OTHER")
+    assert keys[2] != storage.protocol_key("PATIENT-OTHER", design_id)

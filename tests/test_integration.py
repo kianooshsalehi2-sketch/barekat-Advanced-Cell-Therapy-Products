@@ -289,6 +289,7 @@ def test_production_rejects_example_credentials():
         "phi_kms_key_id": "alias/cellforge-production",
         "phi_kms_region": "us-east-1",
         "phi_encryption_keys": "{}",
+        "storage_key_hmac_secret": "h" * 48,
         "database_url": "postgresql+psycopg2://cellforge:" + "d" * 48 + "@db/cellforge?sslmode=verify-full",
         "redis_url": "rediss://:" + "r" * 48 + "@redis:6379/0",
         "celery_broker_url": "rediss://:" + "r" * 48 + "@redis:6379/1",
