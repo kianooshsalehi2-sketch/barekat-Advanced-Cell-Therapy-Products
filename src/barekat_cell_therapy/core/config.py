@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     s3_endpoint: str = "http://localhost:9000"
     s3_access_key: str = "barekat"
     s3_secret_key: str = "barekatsecret"
-    s3_bucket: str = "cellforge"
+    s3_bucket: str = "barekat-cell-therapy"
     s3_region: str = "us-east-1"
     # "s3" tries MinIO/S3 and falls back to local disk; "local" never touches the network
     storage_backend: Literal["s3", "local"] = "s3"
