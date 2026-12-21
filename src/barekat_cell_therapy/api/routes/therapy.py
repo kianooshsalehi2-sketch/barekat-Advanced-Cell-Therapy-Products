@@ -84,7 +84,7 @@ def create_therapy_plan(
 def batch_simulate(
     payload: BatchSimulateRequest,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("clinician")),
+    user: User | None = Depends(require_role("clinician")),
 ) -> BatchJobResponse:
     if user is None:
         raise HTTPException(status_code=401, detail="Authentication required")
