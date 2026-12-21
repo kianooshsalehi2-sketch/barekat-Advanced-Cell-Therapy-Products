@@ -1,5 +1,7 @@
 """Secure S3/local object storage with path validation and PHI encryption."""
 
+import hashlib
+import hmac
 import io
 import json
 from pathlib import Path, PurePosixPath
