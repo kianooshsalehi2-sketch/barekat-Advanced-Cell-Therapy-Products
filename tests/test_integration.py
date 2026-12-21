@@ -293,6 +293,9 @@ def test_deployment_refuses_insecure_security_defaults():
         "access_token_expire_minutes": 30,
     }
     assert Settings(app_env="production", **production)
+    # Production can use AWS workload identity instead of static S3 access keys.
+    iam_role_config = production | {"s3_access_key": "", "s3_secret_key": ""}
+    assert Settings(app_env="production", **iam_role_config)
 
 
 
@@ -320,6 +323,7 @@ def test_production_rejects_example_credentials():
         {"database_url": "postgresql+psycopg2://cellforge:" + "development" + "x" * 32 + "@db/cellforge?sslmode=verify-full"},
         {"redis_url": "rediss://:" + "change-this" + "x" * 32 + "@redis:6379/0"},
         {"s3_access_key": "cellforge-local-access"},
+        {"s3_access_key": "cfci-" + "a" * 20, "s3_secret_key": ""},
         {"s3_secret_key": "development" + "x" * 32},
         {"phi_key_provider": "local", "phi_kms_key_id": "", "phi_kms_region": ""},
         {"database_url": "postgresql+psycopg2://cellforge:" + "d" * 48 + "@db/cellforge"},

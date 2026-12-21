@@ -39,14 +39,21 @@ class StorageService:
         self.bucket = settings.s3_bucket
         self.local_only = settings.storage_backend == "local"
         self.local_dir = Path(settings.local_storage_dir)
-        self.client = None if self.local_only else boto3.client(
-            "s3",
-            endpoint_url=settings.s3_endpoint,
-            aws_access_key_id=settings.s3_access_key,
-            aws_secret_access_key=settings.s3_secret_key,
-            region_name=settings.s3_region,
-            config=Config(signature_version="s3v4"),
-        )
+        if not self.local_only:
+            if bool(settings.s3_access_key) != bool(settings.s3_secret_key):
+                raise StorageError("S3 access and secret credentials must be supplied together")
+            client_kwargs = {
+                "endpoint_url": settings.s3_endpoint,
+                "region_name": settings.s3_region,
+                "config": Config(signature_version="s3v4"),
+            }
+            # With no static keys, boto3 resolves credentials from the runtime IAM role/provider chain.
+            if settings.s3_access_key and settings.s3_secret_key:
+                client_kwargs["aws_access_key_id"] = settings.s3_access_key
+                client_kwargs["aws_secret_access_key"] = settings.s3_secret_key
+            self.client = boto3.client("s3", **client_kwargs)
+        else:
+            self.client = None
 
     def ensure_bucket(self) -> None:
         if self.client is None:

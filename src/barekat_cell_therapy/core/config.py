@@ -163,12 +163,17 @@ class Settings(BaseSettings):
 
             s3_access_key = self.s3_access_key.lower()
             s3_secret_key = self.s3_secret_key.lower()
-            if len(s3_access_key) < 16 or len(s3_secret_key) < 32:
-                raise ValueError("S3 credentials must be unique, non-default deployment secrets")
-            if any(marker in s3_access_key for marker in ("local", "development", "example")):
-                raise ValueError("S3_ACCESS_KEY contains a development/example credential")
-            if any(marker in s3_secret_key for marker in weak_markers):
-                raise ValueError("S3_SECRET_KEY contains a development/example credential")
+            if bool(s3_access_key) != bool(s3_secret_key):
+                raise ValueError("S3_ACCESS_KEY and S3_SECRET_KEY must be supplied together")
+            if s3_access_key:
+                if len(s3_access_key) < 16 or len(s3_secret_key) < 32:
+                    raise ValueError("Static S3 credentials must be strong deployment secrets")
+                if any(marker in s3_access_key for marker in ("local", "development", "example")):
+                    raise ValueError("S3_ACCESS_KEY contains a development/example credential")
+                if any(marker in s3_secret_key for marker in weak_markers):
+                    raise ValueError("S3_SECRET_KEY contains a development/example credential")
+            # Empty S3 credentials intentionally select the AWS SDK default credential chain
+            # (for example, an EC2/ECS/EKS workload identity or IAM role).
             sensitive_secrets = {
                 self.secret_key,
                 db_password,
@@ -177,7 +182,9 @@ class Settings(BaseSettings):
             }
             if self.storage_key_hmac_secret in sensitive_secrets:
                 raise ValueError("STORAGE_KEY_HMAC_SECRET must be distinct from other application secrets")
-            if self.audit_hmac_secret in sensitive_secrets | {self.storage_key_hmac_secret}:
+            if self.storage_key_hmac_secret in {self.s3_access_key, self.s3_secret_key}:
+                raise ValueError("STORAGE_KEY_HMAC_SECRET must be distinct from S3 credentials")
+            if self.audit_hmac_secret in sensitive_secrets | {self.storage_key_hmac_secret, self.s3_access_key}:
                 raise ValueError("AUDIT_HMAC_SECRET must be distinct from all other application secrets")
         if self.phi_encryption_enabled:
             if self.phi_key_provider == "local":

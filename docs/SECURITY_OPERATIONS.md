@@ -39,8 +39,9 @@ Production refuses startup unless all of the following are true:
 - `PHI_KEY_PROVIDER=aws-kms`
 - `PHI_KMS_KEY_ID` names a symmetric KMS key or alias with encrypt/decrypt usage.
 - `PHI_KMS_REGION` identifies the key's AWS region.
-- The runtime receives AWS credentials through an IAM role/workload identity, not long-lived keys in `.env`.
-- IAM permissions are restricted to `kms:GenerateDataKey` and `kms:Decrypt` on the designated key.
+- The runtime receives AWS credentials through an IAM role/workload identity. Static `S3_ACCESS_KEY` / `S3_SECRET_KEY` values are optional; when both are empty, boto3 uses the standard workload credential chain.
+- If static S3 keys are used for a non-AWS S3-compatible endpoint, both must be supplied and must be strong, non-example values.
+- IAM permissions are restricted to `kms:GenerateDataKey` and `kms:Decrypt` on the designated KMS key, and only the minimum required S3 actions on the designated bucket.
 - PostgreSQL uses `sslmode=verify-full`; Redis and Celery use `rediss://`; the S3 endpoint uses HTTPS.
 
 The application uses envelope encryption. KMS generates a 256-bit data key and returns both its plaintext and KMS-wrapped form. The application uses the plaintext data key for AES-256-GCM encryption and stores the wrapped data key with the ciphertext. Reads unwrap the data key with KMS, using the same encryption context. The context contains only fixed, non-secret application/purpose values; patient identifiers, emails, or PHI must never be included because encryption-context values can appear in CloudTrail logs.
