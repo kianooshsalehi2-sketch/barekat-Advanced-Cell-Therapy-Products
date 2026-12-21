@@ -25,6 +25,7 @@ if str(SRC) not in sys.path:
 from barekat_cell_therapy.core.database import SessionLocal  # noqa: E402
 from barekat_cell_therapy.core.security import hash_password  # noqa: E402
 from barekat_cell_therapy.models.user import User  # noqa: E402
+from barekat_cell_therapy.services.audit import write_audit  # noqa: E402
 
 POSTGRES_BOOTSTRAP_LOCK = 0x43454C4C464F5247
 
@@ -57,6 +58,14 @@ def create_initial_admin(db: Session, email: str, full_name: str, password: str)
             is_active=True,
         )
         db.add(user)
+        write_audit(
+            db,
+            "admin.bootstrap",
+            "user",
+            user.user_id,
+            actor_id=user.user_id,
+            detail={"provisioning": "one_time_cli"},
+        )
         db.commit()
         db.refresh(user)
         return user

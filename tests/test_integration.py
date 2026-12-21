@@ -245,5 +245,14 @@ def test_deployment_refuses_insecure_security_defaults():
     with pytest.raises(ValueError):
         Settings(app_env="staging", secret_key="x" * 40, auth_required=True, allow_self_registration=True)
 
-    assert Settings(app_env="staging", secret_key="x" * 40, auth_required=True)
-    assert Settings(app_env="production", secret_key="x" * 40, auth_required=True)
+    secure_deployment = {
+        "secret_key": "x" * 40,
+        "auth_required": True,
+        "allow_self_registration": False,
+        "phi_encryption_enabled": True,
+        "phi_encryption_active_key_id": "test-v1",
+        "phi_encryption_keys": '{"test-v1":"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}',
+        "rate_limit_enabled": True,
+    }
+    assert Settings(app_env="staging", **secure_deployment)
+    assert Settings(app_env="production", **secure_deployment)

@@ -16,7 +16,7 @@ class EncryptedText(TypeDecorator[str]):
     def process_bind_param(self, value: str | None, dialect):
         if value is None:
             return None
-        if get_settings().phi_encryption_enabled and not value.startswith("CFDB1|"):
+        if get_settings().phi_encryption_enabled:
             return encrypt_db_text(value)
         return value
 

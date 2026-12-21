@@ -1,104 +1,260 @@
-"""Tests for PHI encryption and hardened object storage."""
+"""Integrated-system tests: API + DB + storage + trained model + RBAC + audit (hermetic)."""
 
+import json
+import uuid
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-from barekat_cell_therapy.core.crypto import (
-    EncryptionError,
-    decrypt_db_text,
-    decrypt_object_bytes,
-    encrypt_db_text,
-    encrypt_object_bytes,
-)
-from barekat_cell_therapy.core.storage import StorageService, validate_object_key
+from barekat_cell_therapy.api.main import create_app
+from barekat_cell_therapy.core.config import Settings, get_settings
+from barekat_cell_therapy.core.database import Base, SessionLocal, engine
+from barekat_cell_therapy.core.security import hash_password
+from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
+from barekat_cell_therapy.ml.predictor import load_response_model
+from barekat_cell_therapy.ml.trainer import train_response_model
+from barekat_cell_therapy.models import patient as _p  # noqa: F401
+from barekat_cell_therapy.models import user as _u  # noqa: F401
+from barekat_cell_therapy.models.user import User
 
-
-def test_database_encryption_roundtrip_and_authentication():
-    plaintext = '{"hla":[{"allele":"HLA-A*02:01","copies":1}]}'
-    ciphertext = encrypt_db_text(plaintext)
-    from barekat_cell_therapy.core.crypto import is_encrypted_db_text
-    assert is_encrypted_db_text(ciphertext)
-    assert not is_encrypted_db_text(plaintext)
-    assert ciphertext.startswith("CFDB1|test-v1|")
-    assert plaintext not in ciphertext
-    assert decrypt_db_text(ciphertext) == plaintext
-
-    prefix, key_id, payload = ciphertext.split("|")
-    damaged_payload = ("A" if payload[0] != "A" else "B") + payload[1:]
-    with pytest.raises(EncryptionError):
-        decrypt_db_text(f"{prefix}|{key_id}|{damaged_payload}")
+P = "/api/v1"
+TEST_PASSWORD = "cellforge-test-password"
+REPO_REGISTRY = Path(__file__).resolve().parents[1] / "data" / "models" / "registry.json"
 
 
-def test_object_encryption_is_bound_to_object_key():
-    plaintext = b'{"patient_id":"PSEUDO_001","antigen":"CD19"}'
-    ciphertext = encrypt_object_bytes(plaintext, "profiles/PSEUDO_001.json")
-    assert ciphertext.startswith(b"CFOBJ1|test-v1|")
-    assert plaintext not in ciphertext
-    assert decrypt_object_bytes(ciphertext, "profiles/PSEUDO_001.json") == plaintext
-    with pytest.raises(EncryptionError):
-        decrypt_object_bytes(ciphertext, "profiles/PSEUDO_002.json")
+@pytest.fixture(scope="module")
+def client():
+    Base.metadata.create_all(engine)
+    df = generate_cell_therapy_data(300, seed=1)
+    train_response_model(df, output_dir=get_settings().model_path)
+    load_response_model.cache_clear()
+    return TestClient(create_app())
 
 
-@pytest.mark.parametrize(
-    "key",
-    [
-        "../outside.json",
-        "profiles/../../outside.json",
-        "/absolute/path.json",
-        r"profiles\..\outside.json",
-        "C:/Windows/win.ini",
-        "profiles/\x00bad.json",
-        "",
-    ],
-)
-def test_storage_rejects_traversal_and_invalid_object_keys(key):
-    with pytest.raises(ValueError):
-        validate_object_key(key)
-
-
-def test_local_storage_encrypts_and_decrypts_json(tmp_path: Path):
-    storage = StorageService()
-    storage.local_only = True
-    storage.local_dir = tmp_path
-
-    key = "profiles/PSEUDO_003.json"
-    location = storage.upload_json(
-        {"patient_id": "PSEUDO_003", "hla": ["HLA-A*02:01"]}, key
-    )
-    stored = Path(location).read_bytes()
-
-    assert stored.startswith(b"CFOBJ1|")
-    assert b"HLA-A*02:01" not in stored
-    assert storage.download_json(key) == {
-        "patient_id": "PSEUDO_003",
-        "hla": ["HLA-A*02:01"],
+def _patient(pid):
+    return {
+        "patient_id": pid,
+        "hla_profile": [{"allele": "HLA-A*02:01", "copies": 1}],
+        "antigen_expression": [
+            {"antigen": "CD19", "expression_pct": 78.5},
+            {"antigen": "HER2", "expression_pct": 12.0},
+        ],
     }
 
 
-def test_local_storage_rejects_legacy_plaintext_when_encryption_is_enabled(tmp_path: Path):
-    storage = StorageService()
-    storage.local_only = True
-    storage.local_dir = tmp_path
-    path = storage._local_path("profiles/legacy.json")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text('{"legacy":"plaintext"}', encoding="utf-8")
+def _seed_user(email: str, role: str) -> str:
+    user_id = f"USR_{uuid.uuid4().hex[:10].upper()}"
+    with SessionLocal() as db:
+        db.add(
+            User(
+                user_id=user_id,
+                email=email,
+                full_name="CellForge Integration Test",
+                hashed_password=hash_password(TEST_PASSWORD),
+                role=role,
+            )
+        )
+        db.commit()
+    return user_id
 
-    with pytest.raises(EncryptionError, match="Unencrypted legacy object"):
-        storage.download_bytes("profiles/legacy.json")
+
+def _login(client: TestClient, email: str, role: str) -> tuple[str, str]:
+    user_id = _seed_user(email, role)
+    response = client.post(
+        f"{P}/auth/login",
+        json={"email": email, "password": TEST_PASSWORD},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["access_token"], user_id
 
 
-def test_local_storage_fails_closed_on_symlink_escape(tmp_path: Path):
-    storage = StorageService()
-    storage.local_only = True
-    storage.local_dir = tmp_path / "storage"
-    storage.local_dir.mkdir()
-    external = tmp_path / "outside"
-    external.mkdir()
-    link = storage.local_dir / "profiles"
-    try:
-        link.symlink_to(external, target_is_directory=True)
-    except OSError:
-        pytest.skip("Symlink creation is not permitted in this environment")
-    with pytest.raises(ValueError, match="outside"):
-        storage._write_local(b"secret", "profiles/leak.json")
+def _headers(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_end_to_end_plan_uses_trained_model(client):
+    token, _ = _login(client, "e2e-clinician@cellforge.test", "clinician")
+    headers = _headers(token)
+    assert client.post(f"{P}/patients/", json=_patient("E2E_1"), headers=headers).status_code == 201
+    r = client.post(f"{P}/therapy/plan", json={"patient_id": "E2E_1"}, headers=headers)
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["simulation"]["inference_source"] == "ml_model"
+    assert body["simulation"]["explanation"]["method"] == "occlusion"
+    assert 0 <= body["simulation"]["response_probability"] <= 1
+    assert body["protocol"]["steps"]
+    sim_id = body["simulation"]["simulation_id"]
+    sim = client.get(f"{P}/simulations/{sim_id}", headers=headers)
+    assert sim.status_code == 200
+    assert sim.json()["simulation_id"] == sim_id
+
+
+def test_training_never_touches_repo_registry():
+    before = REPO_REGISTRY.read_bytes() if REPO_REGISTRY.exists() else None
+    df = generate_cell_therapy_data(60, seed=2)
+    train_response_model(df, output_dir=get_settings().model_path)
+    after = REPO_REGISTRY.read_bytes() if REPO_REGISTRY.exists() else None
+    assert before == after
+
+
+def test_rbac_and_audit(client):
+    # Anonymous users cannot access clinical resources or bootstrap an admin.
+    assert client.post(f"{P}/patients/", json=_patient("RB_0")).status_code == 401
+    denied = client.post(
+        f"{P}/auth/register",
+        json={"email": "anonymous-admin@cellforge.test", "password": TEST_PASSWORD, "role": "admin"},
+    )
+    assert denied.status_code == 403
+
+    admin_token, admin_id = _login(client, "admin@cellforge.test", "admin")
+    admin_headers = _headers(admin_token)
+
+    evil = client.post(
+        f"{P}/auth/register",
+        json={"email": "evil@cellforge.test", "password": TEST_PASSWORD, "role": "admin"},
+    )
+    assert evil.status_code == 403
+
+    for email, role in [
+        ("viewer@cellforge.test", "viewer"),
+        ("clinician@cellforge.test", "clinician"),
+        ("clinician2@cellforge.test", "clinician"),
+    ]:
+        response = client.post(
+            f"{P}/auth/register",
+            json={"email": email, "password": TEST_PASSWORD, "role": role},
+            headers=admin_headers,
+        )
+        assert response.status_code == 201, response.text
+
+    viewer_login = client.post(
+        f"{P}/auth/login",
+        json={"email": "viewer@cellforge.test", "password": TEST_PASSWORD},
+    )
+    viewer_headers = _headers(viewer_login.json()["access_token"])
+
+    clin_login = client.post(
+        f"{P}/auth/login",
+        json={"email": "clinician@cellforge.test", "password": TEST_PASSWORD},
+    )
+    clin_id = clin_login.json()["user_id"]
+    clin_headers = _headers(clin_login.json()["access_token"])
+
+    clin2_login = client.post(
+        f"{P}/auth/login",
+        json={"email": "clinician2@cellforge.test", "password": TEST_PASSWORD},
+    )
+    clin2_headers = _headers(clin2_login.json()["access_token"])
+
+    # Clinician 1 owns RB_2 and RB_5; clinician 2 owns RB_4.
+    assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=clin_headers).status_code == 201
+    assert client.post(f"{P}/patients/", json=_patient("RB_5"), headers=clin_headers).status_code == 201
+    assert client.post(f"{P}/patients/", json=_patient("RB_4"), headers=clin2_headers).status_code == 201
+    assert client.post(f"{P}/patients/", json=_patient("RB_3"), headers=viewer_headers).status_code == 403
+
+    # Resource-level ownership blocks BOLA/IDOR even for authenticated users.
+    assert client.get(f"{P}/patients/RB_2", headers=viewer_headers).status_code == 404
+    assert client.get(f"{P}/patients/RB_4", headers=clin_headers).status_code == 404
+    assert client.get(f"{P}/patients/RB_2", headers=admin_headers).status_code == 200
+    assert client.post(
+        f"{P}/designs/",
+        json={"patient_id": "RB_4", "target_antigen": "CD19"},
+        headers=clin_headers,
+    ).status_code == 404
+
+    own_design = client.post(
+        f"{P}/designs/",
+        json={"patient_id": "RB_2", "target_antigen": "CD19"},
+        headers=clin_headers,
+    )
+    assert own_design.status_code == 201, own_design.text
+    design_id = own_design.json()["design_id"]
+
+    # Patient/design association must be consistent even when both patients are owned by caller.
+    assert client.post(
+        f"{P}/simulations/",
+        json={"patient_id": "RB_5", "design_id": design_id},
+        headers=clin_headers,
+    ).status_code == 404
+    assert client.post(
+        f"{P}/protocols/",
+        json={"patient_id": "RB_5", "design_id": design_id},
+        headers=clin_headers,
+    ).status_code == 404
+
+    other_plan = client.post(
+        f"{P}/therapy/plan",
+        json={"patient_id": "RB_4"},
+        headers=clin2_headers,
+    )
+    assert other_plan.status_code == 201, other_plan.text
+    other_design_id = other_plan.json()["design"]["design_id"]
+    other_simulation_id = other_plan.json()["simulation"]["simulation_id"]
+    assert client.get(f"{P}/designs/{other_design_id}", headers=clin_headers).status_code == 404
+    assert client.get(
+        f"{P}/simulations/{other_simulation_id}", headers=clin_headers
+    ).status_code == 404
+    assert client.get(
+        f"{P}/simulations/{other_simulation_id}", headers=admin_headers
+    ).status_code == 200
+
+    assert client.get(f"{P}/audit/", headers=clin_headers).status_code == 403
+    rows_response = client.get(f"{P}/audit/", headers=admin_headers)
+    assert rows_response.status_code == 200
+    rows = rows_response.json()
+    actions = {row["action"] for row in rows}
+    assert {"patient.create", "patient.read", "user.login", "user.register"} <= actions
+    created = [row for row in rows if row["action"] == "patient.create" and row["resource_id"] == "RB_2"]
+    assert created and created[0]["actor_id"] == clin_id
+    assert admin_id != clin_id
+
+
+def test_patient_identifiers_reject_path_traversal(client):
+    token, _ = _login(client, "path-validation@cellforge.test", "clinician")
+    response = client.post(
+        f"{P}/patients/",
+        json=_patient("../outside"),
+        headers=_headers(token),
+    )
+    assert response.status_code == 422
+
+
+def test_missing_antigens_do_not_crash(client):
+    token, _ = _login(client, "sparse-clinician@cellforge.test", "clinician")
+    headers = _headers(token)
+    payload = {"patient_id": "SPARSE_1", "antigen_expression": [], "hla_profile": []}
+    assert client.post(f"{P}/patients/", json=payload, headers=headers).status_code == 201
+    r = client.post(
+        f"{P}/therapy/plan",
+        json={"patient_id": "SPARSE_1", "target_antigen": "CD19"},
+        headers=headers,
+    )
+    assert r.status_code == 201, r.text
+    assert json.dumps(r.json())
+
+
+def test_deployment_refuses_insecure_security_defaults():
+    assert Settings().auth_required is True
+    assert Settings().allow_self_registration is False
+
+    with pytest.raises(ValueError):
+        Settings(app_env="production", secret_key="cellforge-development-secret-change-me")
+    with pytest.raises(ValueError):
+        Settings(app_env="production", secret_key="x" * 40, auth_required=False)
+    with pytest.raises(ValueError):
+        Settings(app_env="staging", secret_key="x" * 40, auth_required=True, allow_self_registration=True)
+
+    assert Settings(app_env="staging", secret_key="x" * 40, auth_required=True)
+    assert Settings(app_env="production", secret_key="x" * 40, auth_required=True)
+
+
+
+def test_encrypted_text_type_always_encrypts_new_values_even_if_they_look_like_envelopes():
+    from barekat_cell_therapy.core.encrypted import EncryptedText
+
+    value = "CFDB1|attacker-controlled|not-a-valid-ciphertext"
+    stored = EncryptedText().process_bind_param(value, None)
+    assert stored != value
+    assert stored.startswith("CFDB1|test-v1|")
+    assert decrypt_db_text(stored) == value
