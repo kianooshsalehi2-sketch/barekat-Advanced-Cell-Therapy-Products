@@ -1,5 +1,7 @@
 """Integrated-system tests: API + DB + storage + trained model + RBAC + audit (hermetic)."""
 
+import hashlib
+import hmac
 import json
 import uuid
 from pathlib import Path
