@@ -107,16 +107,29 @@ class Settings(BaseSettings):
                 raise ValueError("PHI_ENCRYPTION_ENABLED must be true in staging/production")
             if not self.rate_limit_enabled:
                 raise ValueError("RATE_LIMIT_ENABLED must be true in staging/production")
+            weak_markers = ("change-me", "change-this", "development", "dev-only", "local-only")
             db_url = urlsplit(self.database_url)
-            if not db_url.username or not db_url.password or len(db_url.password) < 32:
+            db_password = (db_url.password or "").lower()
+            if not db_url.username or len(db_password) < 32:
                 raise ValueError("DATABASE_URL must contain a strong non-default password")
-            if db_url.password.lower() in {"barekat", "password", "postgres"}:
-                raise ValueError("DATABASE_URL contains a known development password")
+            if any(marker in db_password for marker in weak_markers):
+                raise ValueError("DATABASE_URL contains a development/example password")
+
             redis_url = urlsplit(self.redis_url)
-            if not redis_url.password or len(redis_url.password) < 32:
+            redis_password = (redis_url.password or "").lower()
+            if len(redis_password) < 32:
                 raise ValueError("REDIS_URL must contain a strong password")
-            if len(self.s3_access_key) < 16 or len(self.s3_secret_key) < 32:
+            if any(marker in redis_password for marker in weak_markers):
+                raise ValueError("REDIS_URL contains a development/example password")
+
+            s3_access_key = self.s3_access_key.lower()
+            s3_secret_key = self.s3_secret_key.lower()
+            if len(s3_access_key) < 16 or len(s3_secret_key) < 32:
                 raise ValueError("S3 credentials must be unique, non-default deployment secrets")
+            if any(marker in s3_access_key for marker in ("local", "development", "example")):
+                raise ValueError("S3_ACCESS_KEY contains a development/example credential")
+            if any(marker in s3_secret_key for marker in weak_markers):
+                raise ValueError("S3_SECRET_KEY contains a development/example credential")
         if self.phi_encryption_enabled:
             self.decode_phi_keyring(self.phi_encryption_keys, self.phi_encryption_active_key_id)
         if not 5 <= self.access_token_expire_minutes <= 1440:
