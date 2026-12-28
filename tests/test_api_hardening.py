@@ -1,6 +1,9 @@
 """API security, input-contract, error-handling and cross-resource regression tests."""
 
+import base64
 from datetime import datetime, timedelta, timezone
+import json
+import secrets
 import uuid
 
 import jwt
@@ -104,6 +107,69 @@ def test_ml_evaluation_cannot_read_paths_outside_data_raw(api_client):
     assert response.json()["detail"] == "Dataset path must be inside data/raw"
 
 
+def test_ml_evaluation_rejects_oversized_csv_before_parsing(api_client, monkeypatch, tmp_path):
+    import barekat_cell_therapy.api.routes.ml as ml_routes
+
+    monkeypatch.chdir(tmp_path)
+    raw_dir = tmp_path / "data" / "raw"
+    raw_dir.mkdir(parents=True)
+    (raw_dir / "oversized.csv").write_bytes(b"x" * (ml_routes.MAX_EVALUATION_CSV_BYTES + 1))
+    monkeypatch.setattr(
+        ml_routes,
+        "evaluate_response_model",
+        lambda frame: pytest.fail("oversized CSV must be rejected before evaluation"),
+    )
+
+    response = api_client.post(f"{P}/ml/evaluate", params={"csv_path": "oversized.csv"})
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Dataset exceeds the 10 MiB evaluation limit"
+
+
+def test_ml_evaluation_rejects_excessive_row_count(api_client, monkeypatch, tmp_path):
+    import barekat_cell_therapy.api.routes.ml as ml_routes
+
+    monkeypatch.chdir(tmp_path)
+    raw_dir = tmp_path / "data" / "raw"
+    raw_dir.mkdir(parents=True)
+    (raw_dir / "too-many-rows.csv").write_text(
+        "value\n" + "1\n" * (ml_routes.MAX_EVALUATION_ROWS + 1),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        ml_routes,
+        "evaluate_response_model",
+        lambda frame: pytest.fail("oversized row count must be rejected before evaluation"),
+    )
+
+    response = api_client.post(f"{P}/ml/evaluate", params={"csv_path": "too-many-rows.csv"})
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Dataset exceeds the 50000-row evaluation limit"
+
+
+def test_ml_evaluation_maps_parser_errors_to_sanitized_client_error(
+    api_client, monkeypatch, tmp_path
+):
+    import pandas as pd
+    import barekat_cell_therapy.api.routes.ml as ml_routes
+
+    monkeypatch.chdir(tmp_path)
+    raw_dir = tmp_path / "data" / "raw"
+    raw_dir.mkdir(parents=True)
+    (raw_dir / "invalid.csv").write_text("value\\n1\\n", encoding="utf-8")
+    monkeypatch.setattr(
+        ml_routes.pd,
+        "read_csv",
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            pd.errors.ParserError("sensitive parser diagnostic")
+        ),
+    )
+
+    response = api_client.post(f"{P}/ml/evaluate", params={"csv_path": "invalid.csv"})
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Dataset is not a readable CSV file"
+    assert "sensitive parser diagnostic" not in response.text
+
+
 def test_ml_evaluation_accepts_default_and_filename_paths_inside_data_raw(
     api_client, monkeypatch, tmp_path
 ):
@@ -196,15 +262,113 @@ def test_staging_rejects_development_security_defaults():
     with pytest.raises(ValueError, match="SECRET_KEY"):
         Settings(app_env="staging", auth_required=True)
     with pytest.raises(ValueError, match="AUTH_REQUIRED"):
-        Settings(app_env="staging", secret_key="s" * 40, auth_required=False)
+        Settings(
+            app_env="staging",
+            secret_key=secrets.token_urlsafe(48),
+            auth_required=False,
+        )
     with pytest.raises(ValueError, match="BOOTSTRAP_ADMIN_TOKEN"):
-        Settings(app_env="staging", secret_key="s" * 40, auth_required=True)
-    assert Settings(
+        Settings(
+            app_env="staging",
+            secret_key=secrets.token_urlsafe(48),
+            auth_required=True,
+        )
+
+    redis_password = secrets.token_urlsafe(40)
+    valid = Settings(
         app_env="staging",
-        secret_key="s" * 40,
+        secret_key=secrets.token_urlsafe(48),
         auth_required=True,
-        bootstrap_admin_token="b" * 40,
+        bootstrap_admin_token=secrets.token_urlsafe(48),
+        storage_backend="s3",
+        s3_access_key="cellforge-test",
+        s3_secret_key=secrets.token_urlsafe(48),
+        database_url=(
+            "postgresql+psycopg2://cellforge:"
+            f"{secrets.token_urlsafe(40)}@postgres:5432/cellforge"
+        ),
+        redis_url=f"redis://:{redis_password}@redis:6379/0",
+        celery_broker_url=f"redis://:{redis_password}@redis:6379/1",
+        celery_result_backend=f"redis://:{redis_password}@redis:6379/2",
+        phi_encryption_enabled=True,
+        phi_encryption_active_key_id="test-1",
+        phi_encryption_keys_json=json.dumps({
+            "test-1": base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+        }),
     )
+    assert valid.app_env == "staging"
+
+def test_disabled_registration_does_not_disclose_existing_emails(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "registration_enabled", False)
+    email = f"existing-{uuid.uuid4().hex[:12]}@test.invalid"
+    user_id = f"USR_{uuid.uuid4().hex[:10].upper()}"
+    with SessionLocal() as db:
+        db.add(
+            User(
+                user_id=user_id,
+                email=email,
+                full_name="Existing test account",
+                hashed_password=hash_password("Strong-Test-Password-123"),
+                role="viewer",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+    unknown_email = f"unknown-{uuid.uuid4().hex[:12]}@test.invalid"
+    payload = {"password": "Strong-Test-Password-123", "role": "admin"}
+    try:
+        known = api_client.post(f"{P}/auth/register", json={"email": email, **payload})
+        unknown = api_client.post(
+            f"{P}/auth/register", json={"email": unknown_email, **payload}
+        )
+        assert known.status_code == unknown.status_code == 403
+        assert known.json() == unknown.json()
+        assert known.json() == {"detail": "Public registration is disabled"}
+    finally:
+        with SessionLocal() as db:
+            db.query(User).filter(User.email.in_([email, unknown_email])).delete(
+                synchronize_session=False
+            )
+            db.commit()
+
+
+def test_explicit_development_registration_only_creates_viewers(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "development")
+    monkeypatch.setattr(settings, "registration_enabled", True)
+    seed_email = f"seed-{uuid.uuid4().hex[:12]}@test.invalid"
+    created_email = f"new-{uuid.uuid4().hex[:12]}@test.invalid"
+    with SessionLocal() as db:
+        db.add(
+            User(
+                user_id=f"USR_{uuid.uuid4().hex[:10].upper()}",
+                email=seed_email,
+                full_name="Seed account",
+                hashed_password=hash_password("Strong-Test-Password-123"),
+                role="admin",
+                is_active=True,
+            )
+        )
+        db.commit()
+    try:
+        response = api_client.post(
+            f"{P}/auth/register",
+            json={
+                "email": created_email,
+                "password": "Strong-Test-Password-123",
+                "role": "admin",
+            },
+        )
+        assert response.status_code == 201
+        assert response.json()["role"] == "viewer"
+    finally:
+        with SessionLocal() as db:
+            db.query(User).filter(User.email.in_([seed_email, created_email])).delete(
+                synchronize_session=False
+            )
+            db.commit()
 
 
 def test_staging_first_admin_requires_bootstrap_header(api_client, monkeypatch):
@@ -212,6 +376,16 @@ def test_staging_first_admin_requires_bootstrap_header(api_client, monkeypatch):
     monkeypatch.setattr(settings, "app_env", "staging")
     monkeypatch.setattr(settings, "auth_required", True)
     monkeypatch.setattr(settings, "bootstrap_admin_token", "bootstrap-secret-1234567890-abcdefgh")
+
+    class FakeRedis:
+        def __init__(self):
+            self.counts = {}
+
+        async def eval(self, script, key_count, key, window):
+            self.counts[key] = self.counts.get(key, 0) + 1
+            return [self.counts[key], window]
+
+    api_client.app.state.auth_rate_limit_redis = FakeRedis()
     email = f"bootstrap-{uuid.uuid4().hex[:8]}@example.test"
     payload = {"email": email, "password": "password-123", "role": "admin"}
     try:
@@ -335,9 +509,10 @@ def test_viewer_role_cannot_call_scientist_or_clinician_endpoints(api_client, mo
                 response.text,
             )
 
-        # Viewer is allowed to perform the read-only patient lookup; absence is 404, not 403.
-        missing_patient = api_client.get(f"{P}/patients/VIEWER_NONEXISTENT", headers=headers)
-        assert missing_patient.status_code == 404
+        # Patient reads return HLA and antigen-expression data; viewers must not
+        # learn whether a patient identifier exists or retrieve the profile.
+        patient_profile = api_client.get(f"{P}/patients/VIEWER_NONEXISTENT", headers=headers)
+        assert patient_profile.status_code == 403
     finally:
         with SessionLocal() as db:
             db.query(User).filter(User.user_id == user_id).delete(synchronize_session=False)
@@ -356,3 +531,58 @@ def test_unhandled_api_errors_do_not_leak_exception_details():
     assert response.status_code == 500
     assert response.json() == {"detail": "Internal server error"}
     assert "database password" not in response.text
+
+
+def test_domain_not_found_errors_do_not_echo_patient_or_design_identifiers(api_client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "auth_required", False)
+
+    patient_secret = f"PRIVATE_PATIENT_{uuid.uuid4().hex[:12]}"
+    design_secret = f"PRIVATE_DESIGN_{uuid.uuid4().hex[:12]}"
+
+    def fail_design(*args, **kwargs):
+        raise ValueError(f"Patient not found: {patient_secret}")
+
+    def fail_simulation(*args, **kwargs):
+        raise ValueError(f"CAR design not found: {design_secret}")
+
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.routes.designs.therapy.create_car_design",
+        fail_design,
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.routes.therapy.therapy.run_simulation",
+        fail_simulation,
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.routes.therapy.therapy.create_protocol",
+        fail_simulation,
+    )
+    monkeypatch.setattr(
+        "barekat_cell_therapy.api.routes.therapy.therapy.create_therapy_plan",
+        fail_design,
+    )
+
+    responses = [
+        api_client.post(
+            f"{P}/designs/",
+            json={"patient_id": patient_secret, "target_antigen": "CD19", "car_version": "CARv2"},
+        ),
+        api_client.post(
+            f"{P}/simulations/",
+            json={"patient_id": patient_secret, "design_id": design_secret},
+        ),
+        api_client.post(
+            f"{P}/protocols/",
+            json={"patient_id": patient_secret, "design_id": design_secret},
+        ),
+        api_client.post(
+            f"{P}/therapy/plan",
+            json={"patient_id": patient_secret, "car_version": "CARv2"},
+        ),
+    ]
+
+    assert [response.status_code for response in responses] == [404, 404, 404, 404]
+    combined_body = " ".join(response.text for response in responses)
+    assert patient_secret not in combined_body
+    assert design_secret not in combined_body

@@ -1,6 +1,7 @@
 """Celery application for asynchronous processing."""
 
 from celery import Celery
+from celery.signals import worker_process_init
 
 from barekat_cell_therapy.core.config import get_settings
 
@@ -22,3 +23,13 @@ celery_app.conf.update(
 )
 
 celery_app.autodiscover_tasks(["barekat_cell_therapy.tasks"])
+
+
+@worker_process_init.connect
+def _validate_phi_encryption_for_worker(**_kwargs):
+    """Workers must verify the configured PHI key provider before accepting jobs."""
+    settings = get_settings()
+    if settings.app_env in {"staging", "production"}:
+        from barekat_cell_therapy.core.encryption import validate_encryption_configuration
+
+        validate_encryption_configuration()

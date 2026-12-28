@@ -49,6 +49,18 @@ SOURCES = {
     ),
 }
 BAD_PRIMARY_IDS = {"Poc-6", "Poc-7", "Poc-8", "Poc-9", "Poc-10", "Poc-11"}
+SOURCE_PATHS = {
+    "primary_features": "data/real/GSE267097/processed/250126_Features_for_model.csv",
+    "external_cell_frequency": (
+        "data/real/GSE197268/derived/haradhvala_cell_type_abundance_by_response.csv"
+    ),
+    "external_group_abundance": (
+        "data/real/GSE197268/derived/Haradhvala_cell_group_abundance_by_response.csv"
+    ),
+    "external_myeloid_pathways": (
+        "data/real/GSE197268/derived/Myeloid_Modulescore_all_pathways5genes.csv"
+    ),
+}
 CLASS_MAP = {"R": 1, "NR": 0}
 PATHWAY_FEATURE = "HALLMARK_TNFA_SIGNALING_VIA_NFKB-CD16 Mono"
 
@@ -62,10 +74,12 @@ def download_sources(directory: Path) -> dict:
         )
         with urllib.request.urlopen(request, timeout=90) as response:
             payload = response.read()
-        destination = directory / f"{key}.csv"
+        destination = directory / SOURCE_PATHS[key]
+        destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(payload)
         manifest[key] = {
             "url": url,
+            "relative_path": SOURCE_PATHS[key],
             "bytes": len(payload),
             "sha256": hashlib.sha256(payload).hexdigest(),
         }
@@ -447,15 +461,15 @@ def main() -> None:
         tmp_dir = Path(tmp)
         source_files = download_sources(tmp_dir)
         primary_X, primary_y, primary_info = prepare_primary(
-            tmp_dir / "primary_features.csv"
+            tmp_dir / SOURCE_PATHS["primary_features"]
         )
         results = []
         external_info = None
         for include_pathway in (False, True):
             external_X, external_y, current_external_info = prepare_external(
-                tmp_dir / "external_cell_frequency.csv",
-                tmp_dir / "external_group_abundance.csv",
-                tmp_dir / "external_myeloid_pathways.csv",
+                tmp_dir / SOURCE_PATHS["external_cell_frequency"],
+                tmp_dir / SOURCE_PATHS["external_group_abundance"],
+                tmp_dir / SOURCE_PATHS["external_myeloid_pathways"],
                 list(primary_X.columns),
                 include_pathway,
             )

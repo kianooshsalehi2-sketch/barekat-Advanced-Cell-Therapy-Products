@@ -29,18 +29,32 @@ def _hdr(token: str) -> dict:
 
 
 def _user(client, admin_token, email, role):
-    client.post(
+    registered = client.post(
         f"{P}/auth/register",
         json={"email": email, "password": PW, "role": role},
         headers=_hdr(admin_token) if admin_token else None,
     )
-    return client.post(f"{P}/auth/login", json={"email": email, "password": PW}).json()
+    if registered.status_code != 201:
+        raise RuntimeError(
+            f"Test user registration failed for {email}: "
+            f"{registered.status_code} {registered.text[:500]}"
+        )
+    logged_in = client.post(f"{P}/auth/login", json={"email": email, "password": PW})
+    if logged_in.status_code != 200 or not logged_in.json().get("access_token"):
+        raise RuntimeError(
+            f"Test user login failed for {email}: "
+            f"{logged_in.status_code} {logged_in.text[:500]}"
+        )
+    return logged_in.json()
 
 
 def _patient_payload(rng, pid):
     return {
         "patient_id": pid,
-        "hla_profile": [{"allele": "HLA-A*02:01", "copies": int(rng.integers(0, 3))}],
+        "hla_profile": [
+            {"allele": "HLA-A*02:01", "copies": int(rng.integers(0, 3))},
+            {"allele": "HLA-DRB1*01:01", "copies": int(rng.integers(0, 3))},
+        ],
         "antigen_expression": [
             {"antigen": a, "expression_pct": float(np.clip(rng.gamma(2, 15), 0, 100))}
             for a in TUMOR_ANTIGENS
@@ -64,6 +78,7 @@ def main() -> None:
 
     pl = _patient_payload(rng, "RBAC_1")
     hc, hv, hs = _hdr(clin["access_token"]), _hdr(evil["access_token"]), _hdr(sci["access_token"])
+    ha = _hdr(admin["access_token"])
     bad_antigen = {
         "patient_id": "X",
         "antigen_expression": [{"antigen": "CD19", "expression_pct": 500}],
@@ -75,9 +90,17 @@ def main() -> None:
         == 403,
         "clinician_can_write": client.post(f"{P}/patients/", json=pl, headers=hc).status_code
         == 201,
-        "viewer_can_read": client.get(f"{P}/patients/RBAC_1", headers=hv).status_code == 200,
+        "viewer_cannot_read_patient_profile": client.get(
+            f"{P}/patients/RBAC_1", headers=hv
+        ).status_code
+        == 403,
+        "clinician_can_read_patient_profile": client.get(
+            f"{P}/patients/RBAC_1", headers=hc
+        ).status_code
+        == 200,
         "clinician_blocked_from_audit": client.get(f"{P}/audit/", headers=hc).status_code == 403,
-        "scientist_reads_audit": client.get(f"{P}/audit/", headers=hs).status_code == 200,
+        "scientist_blocked_from_audit": client.get(f"{P}/audit/", headers=hs).status_code == 403,
+        "admin_reads_audit": client.get(f"{P}/audit/", headers=ha).status_code == 200,
         "bad_token_rejected": client.get(
             f"{P}/patients/RBAC_1", headers=_hdr("garbage")
         ).status_code

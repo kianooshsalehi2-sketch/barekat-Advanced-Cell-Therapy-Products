@@ -9,6 +9,8 @@ if [[ -f .env ]]; then
   HAD_ENV=1
 fi
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.staging.yml)
+export CONTAINER_UID="$(id -u)"
+export CONTAINER_GID="$(id -g)"
 STAGING_RUN_ID="${BASHPID}-$(date +%s)"
 STAGING_DATA_DIR="data/staging-smoke-test-${STAGING_RUN_ID}"
 export STAGING_MODEL_PATH="/data/${STAGING_DATA_DIR#data/}/models"
@@ -38,14 +40,20 @@ on_exit() {
 }
 trap on_exit EXIT
 
-export SECRET_KEY="$(openssl rand -hex 32)"
+# Base64url has a wider character alphabet and avoids reserved URI characters
+# when the database/Redis credentials are embedded in connection URLs.
+export SECRET_KEY="$(openssl rand -base64 48 | tr '+/' '-_' | tr -d '=')"
 export POSTGRES_USER="cellforge"
-export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+export POSTGRES_PASSWORD="$(openssl rand -base64 36 | tr '+/' '-_' | tr -d '=')"
 export POSTGRES_DB="cellforge_staging"
+export REDIS_PASSWORD="$(openssl rand -base64 36 | tr '+/' '-_' | tr -d '=')"
 export MINIO_ROOT_USER="cellforge"
-export MINIO_ROOT_PASSWORD="$(openssl rand -hex 24)"
-export AUTH_TEST_PASSWORD="$(openssl rand -hex 18)"
-export BOOTSTRAP_ADMIN_TOKEN="$(openssl rand -hex 32)"
+export MINIO_ROOT_PASSWORD="$(openssl rand -base64 36 | tr '+/' '-_' | tr -d '=')"
+export AUTH_TEST_PASSWORD="$(openssl rand -base64 18 | tr '+/' '-_' | tr -d '=')"
+export BOOTSTRAP_ADMIN_TOKEN="$(openssl rand -base64 48 | tr '+/' '-_' | tr -d '=')"
+export PHI_ENCRYPTION_KEY="$(openssl rand -base64 32 | tr -d '\n')"
+export PHI_ENCRYPTION_ACTIVE_KEY_ID="staging-1"
+export PHI_ENCRYPTION_KEYS_JSON="$(python -c 'import json,os; print(json.dumps({os.environ["PHI_ENCRYPTION_ACTIVE_KEY_ID"]:os.environ["PHI_ENCRYPTION_KEY"]}))')"
 
 cat > .env <<EOF
 APP_ENV=staging
@@ -53,17 +61,27 @@ DEBUG=false
 AUTH_REQUIRED=true
 SECRET_KEY=${SECRET_KEY}
 BOOTSTRAP_ADMIN_TOKEN=${BOOTSTRAP_ADMIN_TOKEN}
+PHI_ENCRYPTION_ENABLED=true
+PHI_ENCRYPTION_ACTIVE_KEY_ID=${PHI_ENCRYPTION_ACTIVE_KEY_ID}
+PHI_ENCRYPTION_KEYS_JSON='${PHI_ENCRYPTION_KEYS_JSON}'
 POSTGRES_USER=${POSTGRES_USER}
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 POSTGRES_DB=${POSTGRES_DB}
+REDIS_PASSWORD=${REDIS_PASSWORD}
 MINIO_ROOT_USER=${MINIO_ROOT_USER}
 MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+# Make S3 credentials explicit for both Compose services and host-side settings consumers.
+S3_ACCESS_KEY=${MINIO_ROOT_USER}
+S3_SECRET_KEY=${MINIO_ROOT_PASSWORD}
+S3_ENDPOINT=http://minio:9000
+S3_BUCKET=barekat-cell-therapy
 STORAGE_BACKEND=s3
 MODEL_PATH=${STAGING_MODEL_PATH}
 RESPONSE_MODEL=response_predictor_v2.pkl
 EOF
 
 "${COMPOSE[@]}" config --quiet
+"${COMPOSE[@]}" run --rm --no-deps api python -c "from barekat_cell_therapy.core.config import get_settings; s=get_settings(); assert s.s3_access_key == \"cellforge\"; assert len(s.s3_secret_key) >= 32; assert s.phi_encryption_enabled; print(\"STAGING SETTINGS PREFLIGHT PASS: explicit non-default S3 and PHI settings\")"
 "${COMPOSE[@]}" build api worker
 mkdir -p "$STAGING_DATA_DIR/raw" "$STAGING_DATA_DIR/models"
 "${COMPOSE[@]}" run --rm --no-deps api python scripts/generate_data.py --patients 1000 --output /data/${STAGING_DATA_DIR#data/}/raw/synthetic_patients.csv
@@ -74,7 +92,7 @@ for _ in $(seq 1 60); do
   db_ready=0
   redis_ready=0
   if "${COMPOSE[@]}" exec -T postgres pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then db_ready=1; fi
-  if "${COMPOSE[@]}" exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then redis_ready=1; fi
+  if "${COMPOSE[@]}" exec -T redis redis-cli -a "$REDIS_PASSWORD" ping 2>/dev/null | grep -q PONG; then redis_ready=1; fi
   if [[ "$db_ready" == "1" && "$redis_ready" == "1" ]]; then ready_infra=1; break; fi
   sleep 2
 done
@@ -109,10 +127,28 @@ curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/regi
 LOGIN_PAYLOAD=$(printf '{"email":"%s","password":"%s"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
 LOGIN=$(curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/login -H 'Content-Type: application/json' -d "$LOGIN_PAYLOAD")
 TOKEN=$(python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])' <<< "$LOGIN")
+export CELLFORGE_BASE_URL="http://127.0.0.1:8000"
+export CELLFORGE_ADMIN_TOKEN="$TOKEN"
+export CELLFORGE_ADMIN_EMAIL="$USER_EMAIL"
+export CELLFORGE_ADMIN_PASSWORD="$AUTH_TEST_PASSWORD"
+export CELLFORGE_SMOKE_ID="$STAGING_RUN_ID"
+python scripts/security_e2e_check.py
+
+# Scoped DAST and TCP surface check: only the local ephemeral staging API.
+# Passive ZAP starts at the known 200 readiness endpoint; Nmap checks only loopback TCP/8000.
+# The writable report directory is temporary and exists only on this ephemeral CI runner.
+mkdir -p artifacts/security-dast
+chmod 0777 artifacts/security-dast
+docker run --rm --network host -v "$PWD/artifacts/security-dast:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8000/api/v1/health/ready -I -J zap-report.json -r zap-report.html
+docker run --rm --network host -v "$PWD/artifacts/security-dast:/output:rw" instrumentisto/nmap -sT -Pn --reason -p 8000 127.0.0.1 -oN /output/nmap-localhost-8000.txt
+test -s artifacts/security-dast/nmap-localhost-8000.txt
+grep -Eq '8000/tcp[[:space:]]+open' artifacts/security-dast/nmap-localhost-8000.txt
+chmod 0755 artifacts/security-dast
+echo "LOCAL DAST + TCP SURFACE CHECK PASS"
 
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/patients/ \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"patient_id":"STAGING_E2E_1","hla_profile":[{"allele":"HLA-A*02:01","copies":1}],"antigen_expression":[{"antigen":"CD19","expression_pct":80.0},{"antigen":"HER2","expression_pct":20.0}]}' >/tmp/cellforge-patient.json
+  -d '{"patient_id":"STAGING_E2E_1","hla_profile":[{"allele":"HLA-A*02:01","copies":1},{"allele":"HLA-DRB1*01:01","copies":1}],"antigen_expression":[{"antigen":"HER2","expression_pct":20.0},{"antigen":"EGFR","expression_pct":15.0},{"antigen":"PD-L1","expression_pct":10.0},{"antigen":"CD19","expression_pct":80.0},{"antigen":"CD20","expression_pct":12.0},{"antigen":"BCMA","expression_pct":8.0},{"antigen":"MUC1","expression_pct":16.0},{"antigen":"CEA","expression_pct":5.0}]}' >/tmp/cellforge-patient.json
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/therapy/plan \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"patient_id":"STAGING_E2E_1","car_version":"CARv2"}' >/tmp/cellforge-plan.json
@@ -166,4 +202,6 @@ print("S3 OBJECT ROUND-TRIP PASS:", sorted(keys))
 PY
 
 "${COMPOSE[@]}" exec -T worker celery -A barekat_cell_therapy.tasks.celery_app inspect ping --timeout=10
+bash scripts/operational_recovery_check.sh
+bash scripts/backup_restore_smoke_test.sh
 "${COMPOSE[@]}" ps

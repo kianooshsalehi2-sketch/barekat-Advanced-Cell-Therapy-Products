@@ -76,3 +76,19 @@ Sources:
 The research artifact for run 50008438060 is available at:
 
 https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50008438060/artifacts/17093973585
+
+
+## Stage 11 provenance snapshot — CI run #1300
+
+The real-cohort pipeline and two-round download/schema/count reproducibility check completed successfully in GitHub Actions run 50051622246 (commit 4a1ce945d904464058129a45abc8e4a18da444f4). The evidence artifact is [real-cohort-evidence](https://github.com/kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products/actions/runs/50051622246/artifacts/17115823955). SHA-256 values below are raw source file fingerprints from that run; the accession-path refactor is awaiting current-head rerun verification.
+
+| Input | Source URL | Bytes | SHA-256 |
+|---|---|---:|---|
+| GSE267097 primary feature table | https://raw.githubusercontent.com/AmitLab/CAR_T/main/data/250126_Features_for_model.csv | 26607 | 0b2bb43a5b1435850b3453b0751622bad922e5b9ef9a987f32ff60f9a2e5efcd |
+| Haradhvala cell-type abundance | https://raw.githubusercontent.com/AmitLab/CAR_T/main/data_old/haradvala_cell_type_abundance_by_response_complete_renamed.csv | 4168 | d0466874a6b6714856492a4a20511a7816bb481125b06bbf75915de066154439 |
+| Haradhvala cell-group abundance | https://raw.githubusercontent.com/AmitLab/CAR_T/main/data_old/Harvdhala_cell_group_abundance_by_response.csv | 5726 | 7396ac5a098b52d71faab470745acc1521c5200fe9f453dce0589ba6ef0630ac |
+| Haradhvala myeloid pathway scores | https://raw.githubusercontent.com/AmitLab/CAR_T/main/data_old/Myeloid_Modulescore_all_pathways5genes.csv | 45577 | 00c1c82ef4ce91961e7767edc080b0ffe56f9057ae2fbb2646d7aaa123ecc493 |
+
+The manifest with accessions, canonical workspace paths, source URLs, byte sizes, hashes, citations, license/rights decisions and the pipeline scope is data/real/manifest_stage11.json.
+
+The successful pipeline found 51 primary records (37 R / 14 NR) and 20 external records (10 R / 10 NR). On the pathway-augmented baseline, primary nested patient-grouped CV AUC was 0.7239 and external Haradhvala AUC was 0.73 (95% bootstrap CI 0.48–0.94). This result is exploratory; the sample is small, canonical cross-study patient identity remains unverified, and it does not validate CellForge v2 or support clinical use.

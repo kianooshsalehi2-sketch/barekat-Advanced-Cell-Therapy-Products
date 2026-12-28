@@ -1,0 +1,70 @@
+name: Zenodo patient-level CAR-T Atlas QC
+
+on:
+  push:
+    branches: [security/stage-9-hardening]
+    paths:
+      - "scripts/qc_zenodo_patient_h5ad.py"
+      - "tests/test_zenodo_patient_h5ad_qc.py"
+      - ".github/workflows/zenodo-patient-h5ad-qc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zenodo-patient-h5ad-qc-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  patient-level-qc:
+    name: Verify Zenodo file and reproduce patient-level cohort QC
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout exact branch commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Reclaim runner disk for the large public source file
+        run: |
+          sudo rm -rf /usr/local/share/powershell /usr/share/dotnet /opt/ghc \
+            /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          df -h
+          python - <<'PY'
+          import shutil
+          free = shutil.disk_usage(".").free
+          print(f"Free bytes before QC: {free:,}")
+          if free < 12 * 1024**3:
+              raise SystemExit("At least 12 GiB free disk space is required for safe H5AD staging.")
+          PY
+
+      - name: Install bounded HDF5 QC dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest ruff==0.8.2 h5py==3.15.1
+
+      - name: Lint and test metadata-only parser on synthetic H5AD
+        run: |
+          ruff check scripts/qc_zenodo_patient_h5ad.py tests/test_zenodo_patient_h5ad_qc.py
+          pytest -q tests/test_zenodo_patient_h5ad_qc.py
+
+      - name: Download, checksum, decompress and QC patient-level obs
+        run: |
+          python scripts/qc_zenodo_patient_h5ad.py --out-dir atlas-patient-qc-evidence
+
+      - name: Upload redacted QC and provenance report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: car-t-atlas-patient-level-qc
+          path: |
+            atlas-patient-qc-evidence/patient_level_qc.json
+            atlas-patient-qc-evidence/patient_level_qc.md
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,126 @@
+name: Security
+
+on:
+  pull_request:
+    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
+  push:
+    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cellforge-security-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-audit:
+    name: Python dependency vulnerability audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the exact project dependency environment and pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]" pip-audit
+      - name: Freeze resolved runtime and development environment
+        run: |
+          mkdir -p security-evidence
+          pip freeze --exclude-editable > /tmp/cellforge-audit-requirements.txt
+          test -s /tmp/cellforge-audit-requirements.txt
+          echo "Auditing $(wc -l < /tmp/cellforge-audit-requirements.txt) resolved installed distributions."
+      - name: Audit the exact resolved runtime and development dependencies
+        run: >-
+          pip-audit --strict
+          --format=json
+          --output=security-evidence/pip-audit.json
+          -r /tmp/cellforge-audit-requirements.txt
+      - name: Upload dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cellforge-dependency-audit
+          path: security-evidence/pip-audit.json
+          if-no-files-found: warn
+
+  static-security:
+    name: Bandit static application security testing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install Bandit
+        run: pip install bandit==1.8.6
+      - name: Produce full Bandit report, including low-severity findings
+        run: |
+          mkdir -p security-evidence
+          bandit -r src --format json --output security-evidence/bandit.json --severity-level low --confidence-level low || test -s security-evidence/bandit.json
+      - name: Fail on medium/high severity static security findings
+        run: bandit -r src -ll
+      - name: Upload Bandit evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cellforge-bandit-report
+          path: security-evidence/bandit.json
+          if-no-files-found: warn
+
+  security-regression:
+    name: Internal application-layer penetration suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project test dependencies
+        run: pip install -e ".[dev]"
+      - name: Run adversarial API, authentication, RBAC, storage and PHI security suites
+        run: python scripts/internal_pentest_stage14.py --out-dir internal-pentest-evidence
+      - name: Upload internal penetration evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cellforge-internal-pentest-evidence
+          path: internal-pentest-evidence/
+
+  secret-scan:
+    name: Git history secret scanning
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Scan incoming commit for exposed credentials
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Scan complete Git history across all fetched refs
+        run: |
+          mkdir -p security-evidence
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/repo" \
+            --workdir /repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git --verbose --redact=100 --exit-code 2 \
+              --report-format sarif \
+              --report-path /repo/security-evidence/gitleaks-full-history.sarif \
+              --log-opts="--full-history --all" \
+              /repo
+      - name: Upload full-history secret scan evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cellforge-full-history-gitleaks
+          path: security-evidence/gitleaks-full-history.sarif
+          if-no-files-found: warn

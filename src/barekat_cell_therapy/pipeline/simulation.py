@@ -9,16 +9,10 @@ import numpy as np
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.data.synthetic import CAR_EFFICIENCY, TIME_POINTS
 from barekat_cell_therapy.ml.explainability import explain_prediction
-from barekat_cell_therapy.ml.predictor import predict_response
-
-
-def _hla_boost(hla_profile: dict[str, int]) -> float:
-    boost = 0.0
-    if hla_profile.get("HLA-A*02:01", 0) > 0:
-        boost += 0.05 * hla_profile["HLA-A*02:01"]
-    if hla_profile.get("HLA-DRB1*01:01", 0) > 0:
-        boost += 0.03 * hla_profile["HLA-DRB1*01:01"]
-    return boost
+from barekat_cell_therapy.ml.predictor import (
+    IncompleteV2FeatureSetError,
+    predict_response,
+)
 
 
 def _heuristic_probability(
@@ -28,10 +22,12 @@ def _heuristic_probability(
     hla_profile: dict[str, int],
     dose_cells: float,
 ) -> tuple[float, float]:
+    """Unvalidated research heuristic; HLA is not used as a generic CAR boost."""
+    _ = hla_profile  # Preserved in the call contract for backwards compatibility.
     expr = antigen_expression.get(target_antigen, 0.0)
     base = CAR_EFFICIENCY.get(car_version, 0.7) * (expr / 100.0)
     dose_factor = float(np.clip(np.log10(max(dose_cells, 1)) / 8.0, 0.7, 1.2))
-    response_prob = float(np.clip(base * dose_factor + _hla_boost(hla_profile), 0.05, 0.98))
+    response_prob = float(np.clip(base * dose_factor, 0.05, 0.98))
     return response_prob, dose_factor
 
 
@@ -46,12 +42,21 @@ def simulate_therapy(
     horizon_days: int | None = None,
     seed: int | None = None,
 ) -> dict:
-    """Predict response, CRS and longitudinal data — with the trained model when available."""
+    """Run an explicitly research-only model or heuristic simulation."""
     settings = get_settings()
     rng = np.random.default_rng(seed)
     horizon = horizon_days or settings.simulation_horizon_days
 
-    ml_result = predict_response(antigen_expression, hla_profile, car_version)
+    try:
+        ml_result = predict_response(antigen_expression, hla_profile, car_version)
+    except IncompleteV2FeatureSetError:
+        # Sparse clinical records may support a target-only simulation but cannot
+        # be passed to v2. This fallback is explicitly not a clinical prediction.
+        ml_result = None
+        incomplete_v2_inputs = True
+    else:
+        incomplete_v2_inputs = False
+
     dose_factor = float(np.clip(np.log10(max(dose_cells, 1)) / 8.0, 0.7, 1.2))
 
     if ml_result is not None:
@@ -89,9 +94,17 @@ def simulate_therapy(
                     "direction": "positive",
                 },
             ],
-            "method": "heuristic",
+            "method": "unvalidated_heuristic",
+            "reason": (
+                "incomplete_v2_input_contract"
+                if incomplete_v2_inputs
+                else "v2_model_artifact_unavailable"
+            ),
         }
-        inference_source = "heuristic_research_only"
+        inference_source = (
+            "heuristic_incomplete_v2_inputs_research_only"
+            if incomplete_v2_inputs else "heuristic_research_only"
+        )
 
     if predicted_response and response_prob > settings.crs_risk_threshold:
         crs_grade = int(rng.choice([0, 1, 2, 3, 4], p=[0.3, 0.3, 0.2, 0.15, 0.05]))
@@ -142,5 +155,9 @@ def simulate_therapy(
         "clinical_use_allowed": False,
         "treatment_decision_support_allowed": False,
         "validation_status": "not_established",
-        "use_notice": "RESEARCH ONLY: exploratory simulation output; not validated for diagnosis, treatment selection, CAR-T dosing, or CRS/ICANS/ICAHT clinical management.",
+        "use_notice": (
+            "RESEARCH ONLY: exploratory simulation or unvalidated heuristic output; "
+            "not validated for diagnosis, treatment selection, CAR-T dosing, or "
+            "CRS/ICANS/ICAHT clinical management."
+        ),
     }

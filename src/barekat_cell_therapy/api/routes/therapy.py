@@ -38,8 +38,11 @@ def create_simulation(
         return therapy.run_simulation(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError:
+        raise HTTPException(
+            status_code=404,
+            detail="Referenced research resource is unavailable",
+        ) from None
 
 
 @router.get("/simulations/{simulation_id}", response_model=SimulationResponse)
@@ -64,8 +67,11 @@ def create_protocol(
         return therapy.create_protocol(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError:
+        raise HTTPException(
+            status_code=404,
+            detail="Referenced research resource is unavailable",
+        ) from None
 
 
 @router.post("/therapy/plan", response_model=TherapyPlanResponse, status_code=201)
@@ -78,8 +84,11 @@ def create_therapy_plan(
         return therapy.create_therapy_plan(db, payload, actor_id=user.user_id if user else None)
     except ResourceConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError:
+        raise HTTPException(
+            status_code=404,
+            detail="Referenced research resource is unavailable",
+        ) from None
 
 
 @router.post("/simulations/batch", response_model=BatchJobResponse, status_code=202)

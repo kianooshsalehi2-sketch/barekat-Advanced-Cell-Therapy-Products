@@ -3,19 +3,32 @@
 import secrets
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.core.rbac import get_current_user, get_optional_user
-from barekat_cell_therapy.core.security import create_access_token, hash_password, verify_password
+from barekat_cell_therapy.core.security import (
+    create_access_token,
+    hash_password,
+    MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS,
+    burn_password_work,
+    password_hash_iteration_count,
+    password_hash_needs_upgrade,
+    verify_password,
+)
 from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import TokenResponse, UserLogin, UserRegister, UserResponse
 from barekat_cell_therapy.services.audit import write_audit
 
 router = APIRouter()
+
+# Constant-cost verifier used for unknown accounts and malformed stored hashes.
+_DUMMY_PASSWORD_HASH = hash_password(
+    "cellforge-invalid-login-dummy-password", salt="cellforge-auth-dummy-salt"
+)
 
 
 @router.post("/auth/register", response_model=UserResponse, status_code=201)
@@ -26,23 +39,33 @@ def register(
     bootstrap_token: str | None = Header(default=None, alias="X-Bootstrap-Token"),
 ) -> UserResponse:
     email = payload.email.strip().lower()
-    if db.query(User).filter(User.email == email).first():
-        raise HTTPException(status_code=409, detail="Email already registered")
-    # Only the initial bootstrap account or an authenticated admin can assign a role.
-    bootstrap = db.query(User).count() == 0
     settings = get_settings()
-    if bootstrap and settings.app_env in {"staging", "production"}:
-        expected = settings.bootstrap_admin_token
-        if (
-            not bootstrap_token
-            or not expected
-            or not secrets.compare_digest(bootstrap_token, expected)
-        ):
-            raise HTTPException(status_code=403, detail="Bootstrap authorization required")
-        if payload.role != "admin":
-            raise HTTPException(status_code=403, detail="Initial account must be an administrator")
-    caller_is_admin = caller is not None and caller.role == "admin"
-    role = payload.role if (bootstrap or caller_is_admin) else "viewer"
+    bootstrap = db.query(User).count() == 0
+    caller_is_admin = caller is not None and caller.is_active and caller.role == "admin"
+
+    # Decide whether this caller may register before querying the submitted email.
+    # Otherwise a 409/403 difference lets unauthenticated callers enumerate accounts.
+    if bootstrap:
+        if settings.app_env in {"staging", "production"}:
+            expected = settings.bootstrap_admin_token
+            if (
+                not bootstrap_token
+                or not expected
+                or not secrets.compare_digest(bootstrap_token, expected)
+            ):
+                raise HTTPException(status_code=403, detail="Bootstrap authorization required")
+            if payload.role != "admin":
+                raise HTTPException(status_code=403, detail="Initial account must be an administrator")
+        role = payload.role
+    elif caller_is_admin:
+        role = payload.role
+    elif settings.registration_enabled:
+        role = "viewer"
+    else:
+        raise HTTPException(status_code=403, detail="Public registration is disabled")
+
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(status_code=409, detail="Email or user identifier already registered")
     user = User(
         user_id=f"USR_{uuid.uuid4().hex[:10].upper()}",
         email=email,
@@ -71,13 +94,30 @@ def register(
 def login(payload: UserLogin, db: Session = Depends(get_db)) -> TokenResponse:
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
-    if user is None or not user.is_active or not verify_password(payload.password, user.hashed_password):
+    candidate_hash = user.hashed_password if user is not None else _DUMMY_PASSWORD_HASH
+    password_valid = verify_password(payload.password, candidate_hash)
+    if user is None or not user.is_active or not password_valid:
+        # Equalize failed-login KDF work for missing, legacy, malformed and current hashes.
+        spent_iterations = password_hash_iteration_count(candidate_hash)
+        burn_password_work(
+            payload.password,
+            max(0, MAX_ACCEPTED_PASSWORD_HASH_ITERATIONS - spent_iterations),
+        )
+        # Record failure without persisting submitted email/password or IP.
+        write_audit(
+            db, "auth.login_failed", "auth", actor_id=None,
+            detail={"reason": "invalid_credentials"},
+        )
         raise HTTPException(
             status_code=401,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    token = create_access_token(user.user_id, user.role, user.email)
+    if password_hash_needs_upgrade(user.hashed_password):
+        user.hashed_password = hash_password(payload.password)
+        db.add(user)
+        db.commit()
+    token = create_access_token(user.user_id, user.role, user.email, user.token_version)
     write_audit(db, "user.login", "user", user.user_id, actor_id=user.user_id)
     return TokenResponse(access_token=token, role=user.role, user_id=user.user_id)
 
@@ -93,3 +133,18 @@ def me(user: User | None = Depends(get_current_user)) -> UserResponse:
         role=user.role,
         is_active=user.is_active,
     )
+
+
+@router.post("/auth/logout", status_code=204)
+def logout(
+    user: User | None = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Revoke every previously issued access token for this account."""
+    if user is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    user.token_version = int(user.token_version or 0) + 1
+    db.add(user)
+    db.commit()
+    write_audit(db, "user.logout", "user", user.user_id, actor_id=user.user_id)
+    return Response(status_code=204)

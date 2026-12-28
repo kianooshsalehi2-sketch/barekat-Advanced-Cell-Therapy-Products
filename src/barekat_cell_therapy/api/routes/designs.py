@@ -21,8 +21,11 @@ def create_design(
 ) -> CarDesignResponse:
     try:
         return therapy.create_car_design(db, payload, actor_id=user.user_id if user else None)
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError:
+        raise HTTPException(
+            status_code=404,
+            detail="Referenced patient or design data is unavailable",
+        ) from None
 
 
 @router.get("/designs/{design_id}", response_model=CarDesignResponse)

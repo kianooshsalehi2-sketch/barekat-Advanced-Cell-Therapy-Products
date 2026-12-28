@@ -39,3 +39,19 @@ def test_generate_protocol():
     protocol = generate_protocol("CT_0001", "CAR_TEST", "CD19", "CARv3")
     assert protocol["vector_type"] == "lentiviral"
     assert len(protocol["steps"]) >= 5
+
+
+def test_heuristic_response_is_not_boosted_by_hla_dosage():
+    from barekat_cell_therapy.pipeline.simulation import _heuristic_probability
+
+    without_hla = _heuristic_probability(
+        "CD19", "CARv2", {"CD19": 75.0}, {}, 1e8
+    )
+    with_hla = _heuristic_probability(
+        "CD19",
+        "CARv2",
+        {"CD19": 75.0},
+        {"HLA-A*02:01": 2, "HLA-DRB1*01:01": 2},
+        1e8,
+    )
+    assert with_hla == without_hla

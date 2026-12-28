@@ -2,9 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
   pull_request:
-    branches: [main, master, develop]
+    branches: [main, master, develop, fix/ci-docker-editable-install-order, security/stage-9-hardening]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cellforge-ci-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
 
 env:
   PYTHON_VERSION: "3.12"
@@ -14,10 +21,10 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -27,14 +34,17 @@ jobs:
       - name: Ruff check
         run: ruff check src tests scripts
 
+      - name: Validate researcher console JavaScript syntax
+        run: node --check static/research-console.js
+
   test:
     name: Unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -51,9 +61,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: [lint, test]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -65,20 +75,20 @@ jobs:
         run: pytest tests/test_data_integrity.py -v
       - name: Upload data-integrity evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: data-integrity-evidence
           path: data-integrity-evidence/
 
   trl5-validation:
-    name: TRL-5 validation
+    name: TRL-5 supporting software verification
     runs-on: ubuntu-latest
     needs: [lint, test]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -86,12 +96,12 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
-      - name: Run TRL-5 validation (fails if any criterion is not met)
+      - name: Run supporting software verification (fails if any criterion is not met)
         run: python scripts/validate_trl5.py --out-dir trl5-evidence
 
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trl5-evidence
           path: trl5-evidence/
@@ -101,10 +111,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: [lint, test]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -126,9 +136,13 @@ jobs:
           load: true
           tags: barekat-cell-therapy:ci
 
+      - name: Verify runtime image excludes development tooling
+        run: |
+          docker run --rm --entrypoint python barekat-cell-therapy:ci -c "import importlib.util, shutil; assert importlib.util.find_spec('pytest') is None, 'pytest must not ship in runtime image'; assert shutil.which('ruff') is None, 'ruff must not ship in runtime image'; print('Runtime image contains no pytest/ruff development tooling')"
+
       - name: Verify model loading and inference inside Docker
         run: |
-          docker run -d --name cellforge-api-smoke -p 8000:8000 \
+          docker run -d --user "$(id -u):$(id -g)" --name cellforge-api-smoke -p 8000:8000 \
             -v "$GITHUB_WORKSPACE/data:/data" \
             -e APP_ENV=development \
             -e AUTH_REQUIRED=false \
@@ -139,6 +153,7 @@ jobs:
             -e RESPONSE_MODEL=response_predictor_v2.pkl \
             barekat-cell-therapy:ci
           trap 'docker logs cellforge-api-smoke || true; docker rm -f cellforge-api-smoke || true' EXIT
+          test "$(docker exec cellforge-api-smoke id -u)" != "0"
           for i in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8000/api/v1/health/live; then
               break
@@ -146,30 +161,89 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:8000/api/v1/health/ready
-          docker exec cellforge-api-smoke python -c "from barekat_cell_therapy.ml.predictor import predict_response; p=predict_response({'CD19': 75.0, 'HER2': 10.0, 'BCMA': 15.0}, {'HLA-A*02:01': 1}, 'CARv2'); assert p is not None; assert p['model_version']=='v2'; assert 0.0 <= p['response_probability'] <= 1.0; assert p['research_only'] is True; assert p['clinical_use_allowed'] is False; assert p['treatment_decision_support_allowed'] is False; print('Docker model inference: PASS — v2 remains research_only', p['model_version'])"
+          docker exec cellforge-api-smoke python -c "from barekat_cell_therapy.ml.predictor import predict_response; a={'HER2':10.0,'EGFR':12.0,'PD-L1':5.0,'CD19':75.0,'CD20':8.0,'BCMA':15.0,'MUC1':20.0,'CEA':4.0}; h={'HLA-A*02:01':1,'HLA-DRB1*01:01':1}; p=predict_response(a,h,'CARv2'); assert p is not None; assert p['model_version']=='v2'; assert 0.0 <= p['response_probability'] <= 1.0; assert p['research_only'] is True; assert p['clinical_use_allowed'] is False; assert p['treatment_decision_support_allowed'] is False; print('Docker model inference: PASS — exact v2 feature contract; research_only', p['model_version'])"
 
       - name: Run full staging Compose smoke test (PostgreSQL, Redis, MinIO, API, worker)
-        run: bash scripts/staging_smoke_test.sh
+        run: |
+          mkdir -p artifacts/staging
+          bash scripts/staging_smoke_test.sh 2>&1 | tee artifacts/staging/docker-compose-staging-recovery.log
+
+      - name: Upload staging Compose and recovery log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cellforge-staging-compose-recovery-evidence
+          path: artifacts/staging/docker-compose-staging-recovery.log
+          if-no-files-found: warn
+
+      - name: Prepare Trivy security evidence directory
+        if: always()
+        run: mkdir -p artifacts/security
+
+      - name: Scan built API image for OS/library vulnerabilities and secrets
+        if: always()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: barekat-cell-therapy:ci
+          version: v0.77.0
+          format: json
+          output: artifacts/security/trivy-image.json
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          scanners: vuln,secret
+
+      - name: Scan repository Docker/Compose configuration for misconfigurations and secrets
+        if: always()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          version: v0.77.0
+          format: json
+          output: artifacts/security/trivy-config.json
+          exit-code: '1'
+          severity: HIGH,CRITICAL
+          scanners: misconfig,secret
+
+      - name: Upload Trivy image and configuration scan reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cellforge-trivy-security-evidence
+          path: artifacts/security/
+          if-no-files-found: warn
+
+
+      - name: Upload scoped DAST and local TCP scan evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cellforge-local-dast-network-scan-evidence
+          path: artifacts/security-dast/
+          if-no-files-found: warn
 
       - name: Upload model version, dataset manifest, and training/validation report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cellforge-v2-model-release-evidence
           path: |
             data/models/registry.json
             data/models/dataset_manifest_v2.json
             data/models/training_validation_report_v2.json
+            data/models/response_predictor_v2.pkl
           if-no-files-found: error
   real-cohort-research:
     name: Research-only real cohort external validation
     runs-on: ubuntu-latest
     needs: [lint, test]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -177,12 +251,57 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
+      - name: Repeat source downloads, SHA-256, schema, and cohort-count checks twice
+        run: python scripts/check_real_data_reproducibility.py
+
       - name: Download, audit and evaluate independent public immune-cell cohorts
         run: python scripts/validate_real_immune_cohort.py --out-dir real-cohort-evidence
 
       - name: Upload research evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: real-cohort-evidence
           path: real-cohort-evidence/
+
+  cfrna-research-baseline:
+    name: GSE325315 cfRNA research baseline (separate from v2)
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+      - name: Download, audit and evaluate locked GSE325315 Cohort 3
+        run: python scripts/validate_gse325315_cfrna_candidate.py --out-dir gse325315-cfrna-evidence
+      - name: Upload GSE325315 research evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gse325315-cfrna-research-evidence
+          path: gse325315-cfrna-evidence/
+
+  gse248835-tumor-research:
+    name: GSE248835 pretreatment tumor NanoString intake
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Download, hash and audit GEO GSE248835 and GPL33963
+        run: python scripts/ingest_gse248835_tumor_nano.py --data-dir data/real/GSE248835 --out-dir gse248835-evidence
+      - name: Upload cohort intake manifest and structural audit
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gse248835-tumor-intake-evidence
+          path: gse248835-evidence/
+          if-no-files-found: warn

@@ -40,7 +40,7 @@ def test_simulate_returns_research_only_output_without_clinical_narrative():
         seed=1,
     )
     assert result["clinical_narrative"] is None
-    assert result["inference_source"] in {"ml_model_research_only", "heuristic_research_only"}
+    assert result["inference_source"] == "heuristic_incomplete_v2_inputs_research_only"
     assert result["research_only"] is True
     assert result["clinical_use_allowed"] is False
     assert result["treatment_decision_support_allowed"] is False

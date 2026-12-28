@@ -37,6 +37,19 @@ def _resolve_active_user(token: str, db: Session) -> User:
             detail="Invalid or inactive account",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    token_version = payload.get("ver", 0)
+    current_version = getattr(user, "token_version", 0)
+    if (
+        isinstance(token_version, bool)
+        or not isinstance(token_version, int)
+        or token_version < 0
+        or token_version != int(current_version or 0)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or revoked token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 

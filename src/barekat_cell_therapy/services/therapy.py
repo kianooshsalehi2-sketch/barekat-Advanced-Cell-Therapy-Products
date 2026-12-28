@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
+import structlog
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.storage import get_storage
-from barekat_cell_therapy.services.audit import write_audit
 from barekat_cell_therapy.models.patient import CarDesign, Patient, ProductionProtocol, Simulation
 from barekat_cell_therapy.pipeline.car_design import design_car
 from barekat_cell_therapy.pipeline.protocol import generate_protocol
@@ -31,6 +31,9 @@ from barekat_cell_therapy.schemas import (
     TherapyPlanRequest,
     TherapyPlanResponse,
 )
+from barekat_cell_therapy.services.audit import write_audit
+
+logger = structlog.get_logger(__name__)
 
 
 def _parse_hla(raw: str | None) -> list[HlaAllele]:
@@ -86,9 +89,9 @@ def create_patient(
         from barekat_cell_therapy.core.metrics import PATIENT_COUNTER
 
         PATIENT_COUNTER.inc()
-    except Exception:
-        pass
-    from barekat_cell_therapy.services.audit import write_audit
+    except Exception as exc:
+        # Metrics are non-critical, but instrumentation failures must remain observable.
+        logger.warning("patient_counter_update_failed", error_type=type(exc).__name__)
 
     write_audit(
         db,
@@ -242,8 +245,9 @@ def run_simulation(
 
         outcome = "responder" if result.get("predicted_response") else "non_responder"
         SIMULATION_COUNTER.labels(outcome=outcome).inc()
-    except Exception:
-        pass
+    except Exception as exc:
+        # Keep the clinical research workflow available while exposing telemetry failures.
+        logger.warning("simulation_counter_update_failed", error_type=type(exc).__name__)
     write_audit(
         db,
         "simulation.run",
@@ -267,7 +271,11 @@ RESEARCH_USE_NOTICE = (
 
 
 def _research_inference_source(source: str | None) -> str:
-    if source in {"ml_model_research_only", "heuristic_research_only"}:
+    if source in {
+        "ml_model_research_only",
+        "heuristic_research_only",
+        "heuristic_incomplete_v2_inputs_research_only",
+    }:
         return source
     if source and source.startswith("ml_model"):
         return "ml_model_research_only"

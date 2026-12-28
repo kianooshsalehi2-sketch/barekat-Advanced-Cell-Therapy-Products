@@ -66,3 +66,12 @@ Roles: `viewer` < `clinician` < `scientist` < `admin`
 - A CAR design cannot be reused with a different patient's profile; simulation/protocol requests return HTTP 409 for a mismatched patient-design relationship.
 - Unknown resources return HTTP 404. Unexpected server errors return a generic HTTP 500 response; technical details are written to server logs and are not exposed to the caller.
 - Model connection is exercised by the integration workflow and staging smoke test: model artifact loading, response inference, research-only governance fields, readiness, and end-to-end therapy-plan serialization are asserted. Staging must report the v2 model as `research_only`; this does not establish biological or clinical validation.
+
+
+## Session logout and token revocation
+
+- `POST /auth/logout` requires the caller's current Bearer access token and returns HTTP 204.
+- On success, the account's `token_version` is incremented and a `user.logout` audit event is written.
+- JWTs include a `ver` claim. Each authenticated request resolves the database user and checks that the token version equals the current account version. Tokens from before logout are rejected with HTTP 401.
+- Revocation is account-wide: logging out invalidates all access tokens issued earlier for that account, not only the current browser tab. The browser console also clears its in-memory token.
+- Apply Alembic migration `004_auth_token_version` before deploying this change. Tokens issued before the migration are treated as version 0 for compatibility.

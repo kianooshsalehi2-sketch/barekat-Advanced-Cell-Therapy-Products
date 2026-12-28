@@ -1,0 +1,61 @@
+name: ImmunoCAR Atlas metadata screening
+
+on:
+  push:
+    branches: [security/stage-9-hardening]
+  pull_request:
+    branches: [security/stage-9-hardening]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: immunocar-atlas-screening-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  screen-metadata:
+    name: Download and screen bounded clinical metadata only
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run screening unit tests
+        run: |
+          python -m pip install pytest ruff==0.8.2 h5py==3.15.1
+          ruff check scripts/screen_immunocar_atlas.py scripts/zenodo_h5ad_obs_reader.py scripts/audit_atlas_geo_fallback.py tests/test_screen_immunocar_atlas.py tests/test_zenodo_h5ad_reader_limits.py tests/test_atlas_geo_fallback.py
+          pytest -q tests/test_screen_immunocar_atlas.py tests/test_zenodo_h5ad_reader_limits.py tests/test_atlas_geo_fallback.py
+
+      - name: Screen ImmunoCAR and Zenodo metadata
+        run: |
+          python scripts/screen_immunocar_atlas.py \
+            --out-dir atlas-screening-evidence \
+            --report-path docs/P0_02_IMMUNOCAR_ATLAS_SCREENING.md
+
+      - name: Audit alternate GEO metadata sources for Atlas HTTP 500 pages
+        run: |
+          python scripts/audit_atlas_geo_fallback.py \
+            --out-dir atlas-geo-fallback-evidence \
+            --report-path docs/P0_02_GEO_FALLBACK_AUDIT.md \
+            --min-success 5
+
+      - name: Upload source fingerprints, field inventory and generated report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immunocar-atlas-screening-evidence
+          path: |
+            atlas-screening-evidence/
+            docs/P0_02_IMMUNOCAR_ATLAS_SCREENING.md
+            atlas-geo-fallback-evidence/
+            docs/P0_02_GEO_FALLBACK_AUDIT.md
+          if-no-files-found: warn
+          retention-days: 30
