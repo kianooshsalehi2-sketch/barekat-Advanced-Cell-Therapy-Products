@@ -20,6 +20,7 @@ def test_patient_level_h5ad_qc_uses_obs_only_and_redacts_patient_ids(tmp_path) -
         "Stimulated": ["NO"] * 4,
         "Max_Response": ["CR", "CR", "NR", "NR"],
         "Age_Range": ["40-60", "40-60", ">60", "40-60"],
+        "Age": ["50", "50", "65", "45"],
         "Sex": ["F", "F", "M", "M"],
         "Person_source_General": ["Lymphoma"] * 4,
         "Person_source_Specific": ["DLBCL"] * 4,

@@ -353,6 +353,9 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
             raise RuntimeError("AnnData file has no /obs group.")
         obs = atlas["obs"]
         field_map = resolve_fields(obs)
+        # Copy field names while the HDF5 file is open; h5py group handles
+        # become invalid as soon as the file context manager exits.
+        field_names = list(obs.keys())
         for required in ("patient_id", "timepoint", "status"):
             if field_map.get(required) is None:
                 raise RuntimeError(f"Required source metadata field is missing: {required}.")
@@ -502,7 +505,6 @@ def summarize_h5ad(path: Path) -> dict[str, Any]:
         "MUC1": {"muc1"},
         "CEA": {"cea", "ceacam5"},
     }
-    field_names = list(obs.keys())
     hla_fields = [
         field for field in field_names
         if "hla" in normalize(field) and (
