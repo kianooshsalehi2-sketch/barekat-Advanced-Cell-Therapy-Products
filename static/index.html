@@ -3,141 +3,293 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>barekat Cell Therapy — Console</title>
+  <meta name="theme-color" content="#10232d" />
+  <title>CellForge | Research Console</title>
   <style>
     :root {
-      --bg: #0f1c24;
-      --panel: #162a35;
-      --text: #e8f1f5;
-      --muted: #8aa3b0;
-      --accent: #2bb0a6;
-      --warn: #e0a45c;
+      color-scheme: dark;
+      --bg: #0c1921; --panel: #142a35; --panel-2: #10232d;
+      --line: #294653; --text: #edf5f7; --muted: #9bb0ba;
+      --accent: #42c2b5; --accent-dark: #237f80; --danger: #ff9a91;
+      --success: #8cdbb3; --warning: #f0c27b;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: "Segoe UI", Tahoma, sans-serif;
-      background: radial-gradient(circle at top right, #1d3a48, var(--bg));
-      color: var(--text);
-      min-height: 100vh;
+      margin: 0; min-height: 100vh; color: var(--text);
+      background: radial-gradient(circle at 85% 0%, #1c3d49 0, var(--bg) 42%);
+      font-family: "B Nazanin", "BNazanin", Tahoma, "Segoe UI", sans-serif;
+      font-size: 16px;
     }
     header {
-      padding: 1.5rem 2rem;
-      border-bottom: 1px solid #243d4a;
+      padding: 24px clamp(16px, 4vw, 48px);
+      border-bottom: 1px solid var(--line);
+      background: rgba(10, 25, 33, .72);
     }
-    h1 { margin: 0; font-size: 1.4rem; letter-spacing: 0.02em; }
-    header p { margin: 0.4rem 0 0; color: var(--muted); }
-    main {
-      display: grid;
-      gap: 1rem;
-      padding: 1.5rem 2rem 3rem;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    .topline { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    h1 { margin:0; font-size: clamp(24px, 3vw, 32px); letter-spacing:.02em; }
+    .brand-mark { color:var(--accent); }
+    header p { margin:8px 0 0; color:var(--muted); }
+    .tag {
+      display:inline-flex; align-items:center; border:1px solid #6c5838;
+      color:var(--warning); border-radius:999px; padding:5px 11px; font-size:13px;
     }
-    section {
-      background: var(--panel);
-      border: 1px solid #2a4555;
-      border-radius: 12px;
-      padding: 1.1rem 1.2rem;
+    main { width:min(1180px, 100%); margin:auto; padding:24px clamp(14px, 3vw, 32px) 48px; }
+    .notice {
+      border:1px solid #6c5838; background:#2b261d; color:#f3d9a8;
+      padding:12px 16px; border-radius:12px; line-height:1.9; margin-bottom:18px;
     }
-    h2 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--accent); }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
-    input, textarea, select, button {
-      width: 100%;
-      margin-top: 0.35rem;
-      padding: 0.55rem 0.7rem;
-      border-radius: 8px;
-      border: 1px solid #355666;
-      background: #0f2029;
-      color: var(--text);
+    .layout { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(280px, .85fr); gap:18px; }
+    section { min-width:0; background:rgba(20,42,53,.94); border:1px solid var(--line); border-radius:16px; padding:20px; }
+    h2 { margin:0 0 6px; color:var(--accent); font-size:21px; }
+    .sub { margin:0 0 16px; color:var(--muted); font-size:13px; direction:ltr; text-align:right; }
+    .field-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    label { display:block; color:#bfd0d7; font-size:14px; margin:0 0 6px; }
+    input, select, button {
+      width:100%; min-width:0; border:1px solid #3a5b68; border-radius:9px;
+      background:#0c1d26; color:var(--text); padding:11px 12px; font:inherit;
     }
-    button {
-      background: linear-gradient(135deg, #2bb0a6, #1f8f9a);
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-      margin-top: 0.9rem;
-    }
+    input:focus, select:focus { outline:2px solid rgba(66,194,181,.35); border-color:var(--accent); }
+    .group-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:20px 0 8px; }
+    .group-head h3 { margin:0; font-size:17px; }
+    .rows { display:grid; gap:9px; }
+    .data-row { display:grid; grid-template-columns:minmax(0,1fr) 120px 40px; gap:8px; align-items:end; }
+    .data-row.antigen-row { grid-template-columns:minmax(0,1fr) 140px 40px; }
+    .mini-btn { width:auto; padding:8px 10px; margin:0; background:#1b3945; border:1px solid #42616c; }
+    .remove-btn { height:43px; color:#ffc0b8; font-size:20px; padding:0; }
+    button { cursor:pointer; font-weight:700; transition:filter .15s ease, transform .15s ease; }
+    button:hover { filter:brightness(1.12); }
+    button:active { transform:translateY(1px); }
+    .primary { background:linear-gradient(135deg,var(--accent),var(--accent-dark)); border:0; color:#062126; margin-top:18px; }
+    .secondary { background:#1b3945; border:1px solid #42616c; }
+    button:disabled { opacity:.55; cursor:wait; }
+    .help { color:var(--muted); font-size:13px; line-height:1.8; margin:8px 0 0; }
+    .result-section { margin-top:18px; }
     pre {
-      white-space: pre-wrap;
-      word-break: break-word;
-      background: #0b171e;
-      border-radius: 8px;
-      padding: 0.8rem;
-      font-size: 0.8rem;
-      max-height: 320px;
-      overflow: auto;
-      color: #c9e2ea;
+      direction:ltr; text-align:left; white-space:pre-wrap; overflow-wrap:anywhere;
+      background:#09151c; border:1px solid #243e49; color:#d5e9ef;
+      border-radius:10px; padding:14px; min-height:120px; max-height:460px; overflow:auto;
+      font:12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace;
     }
-    .badge {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      background: #214652;
-      color: var(--warn);
-      font-size: 0.75rem;
+    #status { min-height:24px; margin-top:10px; color:var(--muted); font-size:14px; }
+    #status.error { color:var(--danger); } #status.success { color:var(--success); }
+    .plan-card { display:flex; flex-direction:column; }
+    .plan-card .primary { margin-top:auto; }
+    .ltr { direction:ltr; text-align:left; }
+    @media (max-width:800px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:520px) {
+      .field-grid { grid-template-columns:1fr; }
+      .data-row, .data-row.antigen-row { grid-template-columns:minmax(0,1fr) 94px 38px; }
+      section { padding:16px; }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>barekat Advanced Cell Therapy</h1>
-    <p>Clinical console — CAR design, response simulation and Explainability <span class="badge">v0.2</span></p>
+    <div class="topline">
+      <h1><span class="brand-mark">CellForge</span> | Research Console</h1>
+      <span class="tag">RESEARCH ONLY · v0.2</span>
+    </div>
+    <p>سامانه ثبت دستی پروفایل پژوهشی و اجرای گردش‌کار طراحی و شبیه‌سازی CAR-T</p>
   </header>
+
   <main>
-    <section>
-      <h2>Register Patient</h2>
-      <label>Patient ID</label>
-      <input id="patientId" value="CT_DEMO_001" />
-      <label>Target antigen (expression %)</label>
-      <input id="antigen" value="CD19" />
-      <input id="expr" type="number" value="78" />
-      <button onclick="registerPatient()">Register profile</button>
-    </section>
-    <section>
-      <h2>Full Therapy Plan</h2>
-      <label>Patient ID</label>
-      <input id="planPatient" value="CT_DEMO_001" />
-      <button onclick="runPlan()">Run Plan</button>
-    </section>
-    <section style="grid-column: 1 / -1;">
-      <h2>Result / Clinical Narrative</h2>
-      <pre id="out">Ready.</pre>
+    <div class="notice">
+      <strong>محدودیت پژوهشی:</strong>
+      خروجی‌های این نسخه اکتشافی و پژوهشی هستند؛ برای تصمیم‌گیری تشخیصی یا درمانی و استفاده بالینی تأیید نشده‌اند.
+      فقط داده‌های مجاز و ترجیحاً بی‌نام‌سازی‌شده را وارد کنید.
+    </div>
+
+    <div class="layout">
+      <section>
+        <h2>ثبت پروفایل بیمار</h2>
+        <p class="sub">MANUAL PATIENT DATA ENTRY</p>
+        <div>
+          <label for="patientId">شناسه پژوهشی بیمار (Patient ID)</label>
+          <input id="patientId" type="text" maxlength="80" autocomplete="off" placeholder="مثلاً STUDY-001" />
+        </div>
+
+        <div class="group-head">
+          <h3>اطلاعات HLA</h3>
+          <button class="mini-btn" id="addHla" type="button">+ افزودن HLA</button>
+        </div>
+        <div id="hlaRows" class="rows"></div>
+        <p class="help">هر ردیف شامل نام آلل HLA و تعداد نسخه آن (۰ تا ۲) است. اگر داده HLA در دسترس نیست، این بخش را خالی بگذارید.</p>
+
+        <div class="group-head">
+          <h3>بیان آنتی‌ژن توموری</h3>
+          <button class="mini-btn" id="addAntigen" type="button">+ افزودن آنتی‌ژن</button>
+        </div>
+        <div id="antigenRows" class="rows"></div>
+        <p class="help">درصد بیان باید عددی بین ۰ تا ۱۰۰ باشد. برای اجرای طرح درمان پژوهشی، حداقل یک آنتی‌ژن لازم است.</p>
+
+        <button class="primary" id="savePatient" type="button">ثبت پروفایل در سامانه</button>
+        <div id="status" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="plan-card">
+        <div>
+          <h2>طرح درمان پژوهشی</h2>
+          <p class="sub">END-TO-END THERAPY PLAN</p>
+          <label for="planPatient">شناسه پژوهشی بیمار</label>
+          <input id="planPatient" type="text" maxlength="80" autocomplete="off" placeholder="پس از ثبت پروفایل تکمیل می‌شود" />
+          <p class="help">پس از ثبت موفق پروفایل، شناسه بیمار را بررسی کنید و سپس گردش‌کار طراحی CAR، شبیه‌سازی و تولید پروتکل پژوهشی را اجرا کنید.</p>
+        </div>
+        <button class="primary" id="runPlan" type="button">اجرای طرح پژوهشی</button>
+      </section>
+    </div>
+
+    <section class="result-section">
+      <h2>نتایج و پاسخ سرور</h2>
+      <p class="sub">SERVER RESPONSE / RESEARCH OUTPUT</p>
+      <pre id="out" aria-live="polite">سامانه آماده دریافت اطلاعات است.</pre>
     </section>
   </main>
+
   <script>
+    "use strict";
     const API = "/api/v1";
+    const hlaRows = document.getElementById("hlaRows");
+    const antigenRows = document.getElementById("antigenRows");
+    const statusBox = document.getElementById("status");
+    const output = document.getElementById("out");
+
+    function makeRow(kind) {
+      const row = document.createElement("div");
+      row.className = "data-row " + (kind === "antigen" ? "antigen-row" : "");
+      const nameWrap = document.createElement("div");
+      const nameLabel = document.createElement("label");
+      const nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.autocomplete = "off";
+      nameInput.maxLength = 80;
+      nameInput.placeholder = kind === "hla" ? "مثلاً HLA-A*02:01" : "مثلاً CD19";
+      nameLabel.textContent = kind === "hla" ? "HLA allele" : "Antigen";
+      nameWrap.append(nameLabel, nameInput);
+
+      const valueWrap = document.createElement("div");
+      const valueLabel = document.createElement("label");
+      const valueInput = document.createElement("input");
+      valueInput.type = "number";
+      valueInput.min = kind === "hla" ? "0" : "0";
+      valueInput.max = kind === "hla" ? "2" : "100";
+      valueInput.step = "1";
+      valueInput.placeholder = kind === "hla" ? "0–2" : "0–100";
+      valueLabel.textContent = kind === "hla" ? "Copies" : "Expression %";
+      valueWrap.append(valueLabel, valueInput);
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "mini-btn remove-btn";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", "حذف ردیف");
+      remove.addEventListener("click", () => row.remove());
+      row.append(nameWrap, valueWrap, remove);
+      row.dataset.kind = kind;
+      return row;
+    }
+
+    function addRow(kind) {
+      (kind === "hla" ? hlaRows : antigenRows).appendChild(makeRow(kind));
+    }
+
+    function readRows(container, kind) {
+      const result = [];
+      for (const row of container.querySelectorAll(".data-row")) {
+        const inputs = row.querySelectorAll("input");
+        const name = inputs[0].value.trim();
+        const rawValue = inputs[1].value.trim();
+        if (!name && !rawValue) continue;
+        if (!name || rawValue === "") {
+          throw new Error(kind === "hla" ? "نام آلل و تعداد نسخه HLA را کامل کنید." : "نام آنتی‌ژن و درصد بیان را کامل کنید.");
+        }
+        const value = Number(rawValue);
+        const max = kind === "hla" ? 2 : 100;
+        if (!Number.isInteger(value) || value < 0 || value > max) {
+          throw new Error(kind === "hla" ? "تعداد نسخه HLA باید عدد صحیح بین ۰ تا ۲ باشد." : "درصد بیان باید عدد صحیح بین ۰ تا ۱۰۰ باشد.");
+        }
+        result.push(kind === "hla" ? { allele: name, copies: value } : { antigen: name, expression_pct: value });
+      }
+      return result;
+    }
+
+    function setStatus(message, type) {
+      statusBox.textContent = message;
+      statusBox.className = type || "";
+    }
+
     function show(data) {
-      document.getElementById("out").textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+      output.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
     }
+
+    async function requestJson(path, options) {
+      const response = await fetch(API + path, options);
+      const raw = await response.text();
+      let data;
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch { data = { detail: raw || "پاسخ نامعتبر از سرور" }; }
+      if (!response.ok) {
+        const detail = data.detail;
+        const message = typeof detail === "string" ? detail : JSON.stringify(detail || data);
+        throw new Error("HTTP " + response.status + " — " + message);
+      }
+      return data;
+    }
+
     async function registerPatient() {
-      const patient_id = document.getElementById("patientId").value;
-      const antigen = document.getElementById("antigen").value;
-      const expression_pct = Number(document.getElementById("expr").value);
-      const res = await fetch(API + "/patients/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patient_id,
-          hla_profile: [{ allele: "HLA-A*02:01", copies: 1 }],
-          antigen_expression: [{ antigen, expression_pct }]
-        })
-      });
-      show(await res.json());
-    }
-    async function runPlan() {
-      const patient_id = document.getElementById("planPatient").value;
-      const res = await fetch(API + "/therapy/plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient_id, dose_cells: 1e8 })
-      });
-      const data = await res.json();
-      if (data.simulation && data.simulation.clinical_narrative) {
-        show(data.simulation.clinical_narrative + "\n\n" + JSON.stringify(data, null, 2));
-      } else {
+      const button = document.getElementById("savePatient");
+      button.disabled = true;
+      setStatus("در حال اعتبارسنجی و ثبت اطلاعات…");
+      try {
+        const patient_id = document.getElementById("patientId").value.trim();
+        if (!patient_id) throw new Error("شناسه پژوهشی بیمار را وارد کنید.");
+        const hla_profile = readRows(hlaRows, "hla");
+        const antigen_expression = readRows(antigenRows, "antigen");
+        if (antigen_expression.length === 0) throw new Error("حداقل یک آنتی‌ژن و درصد بیان آن را وارد کنید.");
+
+        const data = await requestJson("/patients/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ patient_id, hla_profile, antigen_expression })
+        });
+        document.getElementById("planPatient").value = data.patient_id || patient_id;
         show(data);
+        setStatus("پروفایل با موفقیت ثبت شد.", "success");
+      } catch (error) {
+        setStatus(error.message || "خطا هنگام ثبت اطلاعات", "error");
+        show({ error: error.message || String(error) });
+      } finally {
+        button.disabled = false;
       }
     }
+
+    async function runPlan() {
+      const button = document.getElementById("runPlan");
+      button.disabled = true;
+      setStatus("در حال اجرای گردش‌کار پژوهشی…");
+      try {
+        const patient_id = document.getElementById("planPatient").value.trim();
+        if (!patient_id) throw new Error("ابتدا پروفایل بیمار را ثبت کنید و شناسه را وارد کنید.");
+        const data = await requestJson("/therapy/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ patient_id, dose_cells: 100000000 })
+        });
+        show(data);
+        setStatus("گردش‌کار پژوهشی با پاسخ سرور پایان یافت. خروجی، اعتبار بالینی ندارد.", "success");
+      } catch (error) {
+        setStatus(error.message || "خطا هنگام اجرای طرح", "error");
+        show({ error: error.message || String(error) });
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    document.getElementById("addHla").addEventListener("click", () => addRow("hla"));
+    document.getElementById("addAntigen").addEventListener("click", () => addRow("antigen"));
+    document.getElementById("savePatient").addEventListener("click", registerPatient);
+    document.getElementById("runPlan").addEventListener("click", runPlan);
+    addRow("hla");
+    addRow("antigen");
   </script>
 </body>
 </html>
