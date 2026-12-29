@@ -1,4 +1,4 @@
-"""Integrated-system tests: API + DB + storage + trained model + RBAC + audit (hermetic)."""
+"""Integrated-system tests: API + DB + storage + trained model + public dashboard + audit (hermetic)."""
 
 import json
 import secrets
@@ -14,7 +14,6 @@ from barekat_cell_therapy.data.synthetic import generate_cell_therapy_data
 from barekat_cell_therapy.ml.predictor import load_response_model
 from barekat_cell_therapy.ml.trainer import train_response_model
 from barekat_cell_therapy.models import patient as _p  # noqa: F401
-from barekat_cell_therapy.models import user as _u  # noqa: F401
 
 P = "/api/v1"
 REPO_REGISTRY = Path(__file__).resolve().parents[1] / "data" / "models" / "registry.json"
@@ -83,92 +82,11 @@ def test_training_never_touches_repo_registry():
     assert before == after
 
 
-def test_rbac_and_audit(client, monkeypatch):
-    from uuid import uuid4
-
-    from barekat_cell_therapy.core.security import hash_password
-    from barekat_cell_therapy.models.user import User
-
-    settings = get_settings()
-    monkeypatch.setattr(settings, "auth_required", True)
-    monkeypatch.setattr(settings, "registration_enabled", False)
-    assert client.post(f"{P}/patients/", json=_patient("RB_0")).status_code == 401
-
-    admin_email = f"admin-{uuid4().hex[:12]}@test.invalid"
-    admin_password = "pw-123456"
-    with SessionLocal() as db:
-        db.add(
-            User(
-                user_id=f"USR_{uuid4().hex[:10].upper()}",
-                email=admin_email,
-                full_name="RBAC test administrator",
-                hashed_password=hash_password(admin_password),
-                role="admin",
-                is_active=True,
-            )
-        )
-        db.commit()
-
-    first = client.post(
-        f"{P}/auth/login", json={"email": admin_email, "password": admin_password}
-    ).json()
-    admin_tok = first["access_token"]
-
-    # Public registration is disabled; admin-mediated creation remains available.
-    public_attempt = client.post(
-        f"{P}/auth/register",
-        json={"email": "evil-public@t.test", "password": "pw-123456", "role": "admin"},
-    )
-    assert public_attempt.status_code == 403
-
-    def login(email, role, admin_token):
-        response = client.post(
-            f"{P}/auth/register",
-            json={"email": email, "password": "pw-123456", "role": role},
-            headers={"Authorization": f"Bearer {admin_token}"},
-        )
-        assert response.status_code in {201, 409}
-        return client.post(
-            f"{P}/auth/login", json={"email": email, "password": "pw-123456"}
-        ).json()
-
-    evil = login(f"evil-{uuid4().hex[:8]}@t.test", "viewer", admin_tok)
-    assert evil["role"] == "viewer"
-    viewer = {"Authorization": f"Bearer {evil['access_token']}"}
-    assert client.post(f"{P}/patients/", json=_patient("RB_1"), headers=viewer).status_code == 403
-
-    clin = login("c@t.test", "clinician", admin_tok)
-    hc = {"Authorization": f"Bearer {clin['access_token']}"}
-    assert client.post(f"{P}/patients/", json=_patient("RB_2"), headers=hc).status_code == 201
-    assert client.post(f"{P}/designs/", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
-    # Clinicians cannot access the unvalidated model-dependent workflow.
-    assert client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hc).status_code == 403
-    scientist = login("s@t.test", "scientist", admin_tok)
-    scientist_token = scientist["access_token"]
-    hs = {"Authorization": f"Bearer {scientist_token}"}
-    research_plan = client.post(f"{P}/therapy/plan", json={"patient_id": "RB_2"}, headers=hs)
-    assert research_plan.status_code == 201
-    plan_body = research_plan.json()
-    assert plan_body["simulation"]["clinical_use_allowed"] is False
-    design_id = plan_body["design"]["design_id"]
-    simulation_id = plan_body["simulation"]["simulation_id"]
-    assert client.get(f"{P}/designs/{design_id}", headers=hc).status_code == 403
-    assert client.get(f"{P}/simulations/{simulation_id}", headers=hc).status_code == 403
-    assert client.get(f"{P}/simulations/{simulation_id}", headers=hs).status_code == 200
-    assert client.get(f"{P}/jobs/NO_SUCH_JOB", headers=hc).status_code == 403
-    assert client.get(f"{P}/ml/registry", headers=hc).status_code == 403
-    assert client.get(f"{P}/ml/registry", headers=hs).status_code == 200
-    # Viewer accounts cannot read sensitive HLA and antigen profile fields.
-    assert client.get(f"{P}/patients/RB_2", headers=viewer).status_code == 403
-    # Clinicians retain traceable read access to research patient profiles.
-    assert client.get(f"{P}/patients/RB_2", headers=hc).status_code == 200
-    assert client.get(f"{P}/audit/", headers=hs).status_code == 403
-    assert client.get(f"{P}/audit/", headers=hc).status_code == 403
-    rows = client.get(f"{P}/audit/", headers={"Authorization": f"Bearer {admin_tok}"}).json()
-    actions = {r["action"] for r in rows}
-    assert {"patient.create", "patient.read", "user.login"} <= actions
-    created = [r for r in rows if r["action"] == "patient.create" and r["resource_id"] == "RB_2"]
-    assert created and created[0]["actor_id"] == clin["user_id"]
+def test_dashboard_api_is_public_and_authentication_routes_are_removed(client):
+    assert client.get(f"{P}/ml/registry").status_code == 200
+    assert client.get(f"{P}/audit/").status_code == 200
+    assert client.post(f"{P}/auth/login", json={}).status_code == 404
+    assert client.post(f"{P}/auth/register", json={}).status_code == 404
 
 
 def test_missing_antigens_do_not_crash(client):
@@ -198,15 +116,12 @@ def test_production_refuses_dev_security_defaults():
         Settings(
             app_env="production",
             secret_key=secrets.token_urlsafe(48),
-            auth_required=False,
         )
 
     redis_password = secrets.token_urlsafe(40)
     valid = Settings(
         app_env="production",
         secret_key=secrets.token_urlsafe(48),
-        auth_required=True,
-        bootstrap_admin_token=secrets.token_urlsafe(48),
         storage_backend="s3",
         s3_access_key="cellforge-test",
         s3_secret_key=secrets.token_urlsafe(48),

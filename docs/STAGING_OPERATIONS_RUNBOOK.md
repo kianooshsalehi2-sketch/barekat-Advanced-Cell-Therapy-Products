@@ -6,11 +6,11 @@
 
 - Use an isolated host/project and a dedicated deployment secret store.
 - Pin the source commit and built image digest; do not deploy an unreviewed branch head.
-- Generate unique high-entropy values for application, bootstrap, PostgreSQL, Redis, and object-storage credentials.
+- Generate unique high-entropy values for infrastructure, PostgreSQL, Redis, and object-storage credentials. There is no dashboard bootstrap-admin or account credential in this iteration.
 - Configure PHI encryption and the appropriate key provider before importing any patient-linked content. Production mode requires the configured KMS-backed key path; mocked KMS in CI is not proof of live cloud key custody.
 - Keep environment files, secrets, patient-linked files, model artifacts and backups out of Git.
 - Use only synthetic or specifically authorized de-identified research data.
-- Keep the system unavailable to public traffic until TLS termination, firewall rules, trusted proxy CIDRs, authentication, backup policy, and key custody are reviewed.
+- Keep the system unavailable to public traffic until TLS termination, firewall rules, trusted proxy CIDRs, network isolation, backup policy, and key custody are reviewed. The current dashboard is unauthenticated.
 
 ## 2. Start an isolated staging stack
 
@@ -38,7 +38,7 @@ Never use the example credentials from the environment example file for a shared
 
 The repository has two separate checks:
 
-- staging smoke test builds an ephemeral stack, generates temporary credentials, creates a temporary database/model/storage environment, executes authenticated end-to-end checks, restarts services, and removes its Compose volumes and temporary data when it exits. **Run only on a disposable isolated host. It is destructive to the Compose project volumes it controls.**
+- staging smoke test builds an ephemeral stack, generates temporary infrastructure credentials, creates a temporary database/model/storage environment, executes public research-workflow end-to-end checks, restarts services, and removes its Compose volumes and temporary data when it exits. **Run only on a disposable isolated host. It is destructive to the Compose project volumes it controls.**
 - operational recovery check restarts API, PostgreSQL, Redis, MinIO, and the Celery worker, then waits for service recovery. **Run only on a noncritical staging deployment after confirming that no active test workload depends on it.**
 - backup/restore smoke check creates a temporary PostgreSQL custom-format dump, restores it into a separate temporary database, and compares row counts plus deterministic table fingerprints for core tables. It also writes, reads, and deletes a synthetic S3 object. The temporary dump, restore database and probe object are removed at exit. **Run only on the disposable staging stack.**
 
@@ -67,7 +67,7 @@ The automated staging smoke now verifies a temporary PostgreSQL backup/restore r
 
 ## 6. Monitoring and operational checks
 
-At minimum monitor API readiness, PostgreSQL health, Redis connectivity, object-storage availability, worker liveness, request failures, queue depth, latency, disk usage, backup completion, and encryption-key availability. Alert on failed backups, unexpected authentication failures, role changes, storage/decryption errors, and repeated readiness failures.
+At minimum monitor API readiness, PostgreSQL health, Redis connectivity, object-storage availability, worker liveness, request failures, queue depth, latency, disk usage, backup completion, and encryption-key availability. Alert on failed backups, unexpected public API activity, storage/decryption errors, and repeated readiness failures.
 
 ## 7. Current evidence and limitations
 

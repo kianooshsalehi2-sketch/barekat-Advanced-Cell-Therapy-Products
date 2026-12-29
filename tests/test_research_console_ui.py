@@ -1,4 +1,4 @@
-"""Regression checks for the authenticated research console's safety and usability controls."""
+"""Regression checks for the research console's safety and usability controls."""
 
 from html.parser import HTMLParser
 from pathlib import Path
@@ -53,27 +53,27 @@ def test_research_console_has_persistent_research_only_notice():
     assert notice.get("aria-live") == "polite"
 
 
-def test_research_console_requires_login_and_displays_session_state():
+def test_research_console_is_dashboard_only_without_account_ui():
     parser = _console()
-    forms = {attrs.get("id") for tag, attrs in parser.elements if tag == "form"}
-    assert "loginForm" in forms
-    assert _element(parser, "loginEmail").get("type") == "email"
-    assert _element(parser, "loginPassword").get("type") == "password"
-    assert _element(parser, "sessionPanel") is not None
-    assert _element(parser, "logoutButton") is not None
-    assert "scientist" in _script() and "admin" in _script()
+    content = CONSOLE.read_text(encoding="utf-8")
+    assert _element(parser, "loginPanel") is None
+    assert _element(parser, "loginForm") is None
+    assert _element(parser, "sessionPanel") is None
+    assert _element(parser, "logoutButton") is None
+    assert "ورود پژوهشگر" not in content
+    assert "sessionSummary" not in content
 
 
-def test_authentication_token_is_memory_only_and_sent_as_bearer():
+
+def test_dashboard_requests_do_not_use_account_tokens_or_auth_routes():
     script = _script()
-    assert "let authToken=null" in script
-    assert 'headers.Authorization="Bearer "+authToken' in script
-    assert 'requestJson("/auth/login"' in script
-    assert 'requestJson("/auth/me"' in script
+    assert "authToken" not in script
+    assert "Authorization" not in script
+    assert "/auth/" not in script
     assert "localStorage" not in script
     assert "sessionStorage" not in script
-    assert "cache:\"no-store\"" in script
-    assert 'credentials:"same-origin"' in script
+    assert 'cache:"no-store"' in script
+
 
 
 def test_patient_identifiers_are_constrained_and_non_identifying():
@@ -112,7 +112,7 @@ def test_complete_v2_antigen_panel_and_hla_dosage_are_required():
 def test_forms_use_submit_handlers_and_no_inline_javascript_handlers():
     parser = _console()
     element_ids = [attrs.get("id") for tag, attrs in parser.elements if tag == "form"]
-    assert {"loginForm", "registerForm", "planForm"} <= set(element_ids)
+    assert {"registerForm", "planForm"} <= set(element_ids)
     assert not any(
         any(key.startswith("on") for key in attrs)
         for _, attrs in parser.elements
@@ -122,13 +122,14 @@ def test_forms_use_submit_handlers_and_no_inline_javascript_handlers():
     assert 'addEventListener("click"' in script
 
 
-def test_api_request_handling_checks_status_uses_bearer_and_avoids_cache():
+def test_api_request_handling_checks_status_and_avoids_cache():
     script = _script()
     assert "if(!response.ok)" in script
     assert 'cache:"no-store"' in script
     assert 'credentials:"same-origin"' in script
-    assert 'headers.Authorization="Bearer "+authToken' in script
+    assert "Authorization" not in script
     assert "finally{button.disabled=false" in script
+
 
 
 def test_output_uses_text_content_and_live_region():
@@ -153,11 +154,6 @@ def test_research_console_loads_external_assets_without_inline_code():
     assert (CONSOLE.parent / "research-console.css").is_file()
     assert (CONSOLE.parent / "research-console.js").is_file()
 
-
-def test_research_console_logout_calls_server_revocation_endpoint():
-    script = _script()
-    assert 'requestJson("/auth/logout",{method:"POST"})' in script
-    assert "توکن‌های قبلی این حساب در سرور باطل شدند" in script
 
 
 def test_simulation_parameter_requires_a_positive_integer():

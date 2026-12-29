@@ -4,23 +4,21 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import structlog
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import HTMLResponse, JSONResponse
 from redis.asyncio import Redis
 
 from barekat_cell_therapy import __version__
 from barekat_cell_therapy.api.middleware import (
-    AuthRateLimitMiddleware,
+    APIRateLimitMiddleware,
     RequestBodyLimitMiddleware,
     SecurityHeadersMiddleware,
 )
-from barekat_cell_therapy.api.routes import audit, auth, designs, health, ml, patients, therapy
+from barekat_cell_therapy.api.routes import audit, designs, health, ml, patients, therapy
 from barekat_cell_therapy.core.config import get_settings
 from barekat_cell_therapy.core.metrics import metrics_payload
-from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.ml.governance import model_governance
 from barekat_cell_therapy.ml.registry import load_registry
 
@@ -89,7 +87,7 @@ async def lifespan(app: FastAPI):
                 "Redis is required for shared request-rate protection in staging/production"
             ) from exc
 
-    app.state.auth_rate_limit_redis = rate_limit_redis
+    app.state.rate_limit_redis = rate_limit_redis
     try:
         yield
     finally:
@@ -145,7 +143,7 @@ def create_app() -> FastAPI:
             content={"detail": "Internal server error"},
         )
 
-    app.add_middleware(AuthRateLimitMiddleware)
+    app.add_middleware(APIRateLimitMiddleware)
     app.add_middleware(RequestBodyLimitMiddleware, max_body_bytes=1_048_576)
     app.add_middleware(SecurityHeadersMiddleware)
 
@@ -159,7 +157,6 @@ def create_app() -> FastAPI:
 
     prefix = settings.api_prefix
     app.include_router(health.router, prefix=prefix, tags=["Health"])
-    app.include_router(auth.router, prefix=prefix, tags=["Auth"])
     app.include_router(patients.router, prefix=prefix, tags=["Patients"])
     app.include_router(designs.router, prefix=prefix, tags=["CAR Designs"])
     app.include_router(therapy.router, prefix=prefix, tags=["Therapy"])
@@ -169,17 +166,29 @@ def create_app() -> FastAPI:
     if settings.metrics_enabled:
 
         @app.get("/metrics", include_in_schema=False)
-        def prometheus_metrics(_: object = Depends(require_role("scientist"))) -> Response:
+        def prometheus_metrics() -> Response:
             payload, content_type = metrics_payload()
             return Response(content=payload, media_type=content_type)
 
     static_dir = Path(__file__).resolve().parents[3] / "static"
+    if not static_dir.exists():
+        static_dir = Path("/app/static")
     if static_dir.exists():
-        app.mount(
-            "/dashboard",
-            StaticFiles(directory=str(static_dir), html=True),
-            name="dashboard",
-        )
+        # Return dashboard assets as ordinary Response bodies. StaticFiles uses
+        # ASGI pathsend for FileResponse, which is not relayed by our BaseHTTPMiddleware
+        # stack and can produce HTTP 200 responses with truncated bodies.
+        @app.get("/dashboard", include_in_schema=False)
+        @app.get("/dashboard/", include_in_schema=False)
+        def dashboard_index() -> HTMLResponse:
+            return HTMLResponse(content=(static_dir / "index.html").read_bytes())
+
+        @app.get("/dashboard/research-console.css", include_in_schema=False)
+        def dashboard_styles() -> Response:
+            return Response(content=(static_dir / "research-console.css").read_bytes(), media_type="text/css")
+
+        @app.get("/dashboard/research-console.js", include_in_schema=False)
+        def dashboard_script() -> Response:
+            return Response(content=(static_dir / "research-console.js").read_bytes(), media_type="text/javascript")
 
     return app
 

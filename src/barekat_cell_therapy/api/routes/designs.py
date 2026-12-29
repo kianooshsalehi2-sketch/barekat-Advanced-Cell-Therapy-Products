@@ -5,8 +5,6 @@ from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.database import get_db
 from barekat_cell_therapy.models.patient import CarDesign
-from barekat_cell_therapy.core.rbac import require_role
-from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import CarDesignRequest, CarDesignResponse
 from barekat_cell_therapy.services import therapy
 
@@ -17,10 +15,9 @@ router = APIRouter()
 def create_design(
     payload: CarDesignRequest,
     db: Session = Depends(get_db),
-    user: User | None = Depends(require_role("scientist")),
 ) -> CarDesignResponse:
     try:
-        return therapy.create_car_design(db, payload, actor_id=user.user_id if user else None)
+        return therapy.create_car_design(db, payload, actor_id=None)
     except ValueError:
         raise HTTPException(
             status_code=404,
@@ -32,7 +29,6 @@ def create_design(
 def get_design(
     design_id: str,
     db: Session = Depends(get_db),
-    _: User | None = Depends(require_role("scientist")),
 ) -> CarDesignResponse:
     row = db.query(CarDesign).filter(CarDesign.design_id == design_id).first()
     if row is None:

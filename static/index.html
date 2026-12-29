@@ -11,9 +11,8 @@
   <header>
     <div>
       <h1>CellForge — Research Platform</h1>
-      <p>CAR-T design sandbox, exploratory model evaluation and reproducible research <span class="badge">v0.5 authenticated research console</span></p>
+      <p>CAR-T design sandbox, exploratory model evaluation and reproducible research <span class="badge">v0.5 research console</span></p>
     </div>
-    <div id="sessionSummary" class="muted" aria-live="polite">ورود انجام نشده است.</div>
   </header>
 
   <aside class="notice" id="governanceNotice" role="status" aria-live="polite">
@@ -21,46 +20,14 @@
   </aside>
 
   <main>
-    <section id="loginPanel" class="wide">
-      <h2>ورود پژوهشگر</h2>
-      <p id="authMessage" class="hint" role="status" aria-live="polite"></p>
-      <form id="loginForm">
-        <div class="grid2">
-          <div>
-            <label for="loginEmail">ایمیل حساب پژوهشی</label>
-            <input id="loginEmail" name="email" type="email" maxlength="254" autocomplete="username" required>
-          </div>
-          <div>
-            <label for="loginPassword">گذرواژه</label>
-            <input id="loginPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required>
-          </div>
-        </div>
-        <button id="loginButton" type="submit">ورود امن</button>
-        <p class="hint">توکن ورود فقط در حافظه همین صفحه نگهداری می‌شود و در localStorage یا sessionStorage ذخیره نمی‌شود. پس از بستن یا تازه‌سازی صفحه، دوباره وارد شوید.</p>
-      </form>
-    </section>
-
-    <section id="sessionPanel" class="wide" hidden>
-      <div class="row">
-        <div>
-          <strong>کاربر فعال:</strong> <span id="sessionName">—</span>
-          <p id="sessionRole" class="hint">—</p>
-        </div>
-        <div>
-          <button id="logoutButton" class="secondary" type="button">خروج از حساب</button>
-        </div>
-      </div>
-      <p id="accessNotice" class="hint" role="status" aria-live="polite"></p>
-    </section>
-
-    <section id="environmentPanel" hidden>
+<section id="environmentPanel">
       <h2>وضعیت محیط و مدل</h2>
       <p id="apiStatus">وضعیت API هنوز بررسی نشده است.</p>
       <p id="registryStatus">وضعیت ثبت نسخه مدل هنوز دریافت نشده است.</p>
       <button id="refreshStatusButton" class="secondary" type="button">به‌روزرسانی وضعیت</button>
     </section>
 
-    <section id="profilePanel" hidden>
+    <section id="profilePanel">
       <h2>ثبت پروفایل پژوهشی آزمایشی</h2>
       <form id="registerForm">
         <label for="patientId">شناسه آزمایشی (بدون اطلاعات هویتی)</label>
@@ -87,7 +54,7 @@
       </form>
     </section>
 
-    <section id="planPanel" hidden>
+    <section id="planPanel">
       <h2>گردش کار پژوهشی (غیر بالینی)</h2>
       <form id="planForm">
         <label for="planPatient">شناسه آزمایشی پروفایل ثبت‌شده</label>

@@ -1,5 +1,7 @@
 # CellForge Stage 9 — Application Threat Model
 
+> **Historical snapshot notice (2026-12-29):** the account-authentication/RBAC subsystem described in this Stage 9 threat model has been removed from the current dashboard-only branch. The current dashboard/API is unauthenticated; assess exposure and isolation as the immediate security concern. This document preserves the earlier threat-model snapshot.
+
 **Scope:** Repository application code, REST API, authentication/authorization, database and object storage access, Redis-backed rate limiting, CI dependency supply chain, and the ephemeral Docker Compose staging environment.
 
 **Out of scope:** Production hosting provider, hospital networks, IdP/SSO, external KMS/HSM, TLS termination, corporate endpoints, human processes, and third-party vendor infrastructure. Those require environment-specific assessment.

@@ -211,33 +211,6 @@ class BatchJobResponse(BaseModel):
     results: list[SimulationResponse] = Field(default_factory=list)
 
 
-class UserRegister(APIInputModel):
-    email: str = Field(..., min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    password: str = Field(..., min_length=8, max_length=128)
-    full_name: str = Field(default="", max_length=255)
-    role: Literal["viewer", "clinician", "scientist", "admin"] = "clinician"
-
-
-class UserLogin(APIInputModel):
-    email: str = Field(..., min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    password: str = Field(..., min_length=1, max_length=128)
-
-
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    role: str
-    user_id: str
-
-
-class UserResponse(BaseModel):
-    user_id: str
-    email: str
-    full_name: str
-    role: str
-    is_active: bool
-
-
 class AuditLogResponse(BaseModel):
     id: int
     actor_id: str | None = None

@@ -1,5 +1,7 @@
 # CellForge TRL 5 — Comprehensive Current Assessment
 
+> **Historical snapshot notice (2026-12-29):** this report is dated 2026-12-17 and describes an earlier authentication-enabled version. In the current dashboard-only branch, user accounts, login, and RBAC were removed. Current software verification must be rerun and access-control status should be recorded as unauthenticated/isolated; this historical snapshot does not claim that authentication is currently implemented.
+
 **Assessment snapshot:** 2026-12-17  
 **Branch:** `security/stage-9-hardening`  
 **Snapshot commit:** `8da27ddbc0966074d8133a508191931ef1ba70f7`  
@@ -20,7 +22,7 @@ Status meanings: **PASS** = completed evidence exists; **PARTIAL** = useful tech
 | Scope and research-only controls | PASS | Model governance restricts v2 and toxicity simulations to research-only; production registry is null; clinician access and clinical-use flags are guarded. | Regression proof at release candidate, maintained governance consistency. |
 | Integrated end-to-end API/model/storage/worker | PARTIAL | CI Docker smoke and Compose staging workflows exercise integrated stack. A prior staging run failed due to missing secure Redis URLs; staging Compose now explicitly injects Redis/Celery URLs using ephemeral high-entropy credentials. Latest workflows are running on the snapshot commit. | Latest push and PR CI runs must complete green; repeat at stable candidate commit. |
 | Lint and unit/regression tests | PARTIAL | Prior PR CI on 9af620c passed; latest commit 8da27dd triggered new CI, still in progress at assessment capture. | Latest commit test/lint run success and artifacts recorded. |
-| Authentication, RBAC, audit, PHI encryption | PARTIAL | Internal adversarial suites and security controls exist; Security PR run on 9af620c succeeded. These are code-level checks, not key-custody/independent assurance. | Latest suite green; deployment-specific key custody and access-control evidence. |
+| Dashboard/API access, audit, PHI encryption | PARTIAL | Current branch has no account/login/RBAC subsystem; public API exposure is a documented limitation. Audit and PHI encryption code remains; deployment and independent security evidence are still open. | Verify isolated network exposure, deployment key custody and external security assessment. |
 | Dependency audit and static security scan | PARTIAL | Security PR and push checks on 9af620c passed; latest run is in progress. | Current head's audit and Bandit artifacts reviewed, no unresolved material findings. |
 | Independent penetration test | OPEN / BLOCKED | Current pentest is an internal ASGI regression suite; documented limits exclude external infrastructure/cloud/host scope. | Independent qualified tester's signed report, scope, findings, retest, and closure evidence. |
 | Data provenance and reproducibility | PARTIAL | PBMC research pipeline records sources, SHA-256, schemas, cohort counts and repeated source checks; public cohort CI checks have passed in prior runs. Dataset access/licensing and patient identity reconciliation remain dataset-specific. | Current-head reproducibility runs, manifest/source-rights audit, identity/overlap reconciliation. |

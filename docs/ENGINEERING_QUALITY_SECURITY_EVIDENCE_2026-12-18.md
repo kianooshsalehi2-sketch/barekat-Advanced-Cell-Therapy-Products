@@ -1,5 +1,7 @@
 # CellForge engineering quality and security evidence
 
+> **Historical evidence notice (2026-12-29):** this dated evidence snapshot covers an earlier authentication-enabled codebase and its prior CI runs. The current dashboard-only branch removed account/login/RBAC code. Historical test results remain records of the then-tested commit and are not evidence that the present branch has authentication.
+
 **Snapshot date:** 2026-12-18  
 **Working branch:** `security/stage-9-hardening`  
 **Snapshot commit:** `67a0f8522a9adcee6bb6b3574157281475ea3093`  

@@ -1,5 +1,7 @@
 # Technology Readiness Level (TRL) Assessment
 
+> **Historical assessment notice (2026-12-29):** this dated TRL report records prior authentication-enabled software metrics. The current branch is dashboard-only and its S4 system criterion was changed from an RBAC matrix to dashboard/public API smoke checks. Values and claims below remain tied to the historical report/commit, not this current branch.
+
 **Product:** CellForge / barekat Advanced Cell Therapy Products, v0.3.0  
 **Assessment date:** 2026-12-17  
 **Scope:** software decision-support platform only. This is not a TRL assessment of a CAR-T therapeutic product, nor clinical validation of response, CRS, ICANS or ICAHT models.

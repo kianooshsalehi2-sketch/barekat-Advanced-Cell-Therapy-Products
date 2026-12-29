@@ -1,5 +1,7 @@
 # CellForge Security Controls — Stage 9
 
+> **Historical snapshot notice (2026-12-29):** this document describes a previous authentication-enabled implementation. In the current dashboard-only branch, user accounts, login, JWT sessions, RBAC, and the associated user model have been removed. The current API is unauthenticated and is suitable only for isolated research/test use. Do not treat the account-authentication claims below as current.
+
 Assessment scope: application repository, API controls, Python dependency environment, Docker Compose staging topology, and automated CI checks.
 
 This document distinguishes verified automated controls from controls that still require deployment-specific or independent evidence. A green CI run is not a guarantee of zero vulnerabilities and is not a substitute for an independent penetration test.

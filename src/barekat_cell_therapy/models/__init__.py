@@ -7,7 +7,7 @@ from barekat_cell_therapy.models.patient import (
     ProductionProtocol,
     Simulation,
 )
-from barekat_cell_therapy.models.user import AuditLog, User
+from barekat_cell_therapy.models.audit import AuditLog
 
 __all__ = [
     "Patient",
@@ -15,6 +15,5 @@ __all__ = [
     "Simulation",
     "ProductionProtocol",
     "BatchJob",
-    "User",
     "AuditLog",
 ]

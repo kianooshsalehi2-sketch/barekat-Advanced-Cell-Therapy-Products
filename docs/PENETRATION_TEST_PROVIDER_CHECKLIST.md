@@ -1,67 +1,47 @@
-# Independent penetration-test provider checklist
+# CellForge — Independent Security Provider Checklist (Dashboard-only)
 
-This checklist is for selecting and onboarding an independent tester. It does not authorize testing. Testing must not begin until the system owner signs the rules of engagement and supplies the exact authorized targets.
+## Provider qualifications
 
-## 1. Provider qualification
-
-| Requirement | Evidence to obtain | Status |
+| Requirement | Evidence requested | Status |
 |---|---|---|
-| Independent from the development team and implementation vendor | Conflict-of-interest declaration | Pending |
-| Demonstrated authenticated API and web-application testing experience | Relevant redacted sample report / references | Pending |
-| Infrastructure/container/cloud testing competence | Named team and qualifications | Pending |
-| Named technical lead and escalation contact | Contact details in signed contract | Pending |
-| Secure evidence handling and deletion policy | Written retention/deletion terms | Pending |
-| Professional indemnity / liability terms as required by owner | Contract evidence | Pending |
+| Independent web/API security assessment experience | Relevant redacted sample report / references | Pending |
+| Docker/container and cloud deployment security experience | Relevant experience | Pending |
+| Named assessor and lead | Names/roles and qualifications | Pending |
+| Written methodology and scope | Proposed test plan | Pending |
+| Reporting and Critical/High retest capability | Deliverables and schedule | Pending |
 
-## 2. Owner-supplied authorization package
+## Target details (owner to provide)
 
-Complete every field before the test window:
+- Isolated staging URL/host:
+- Repository commit SHA and image digest:
+- Test window:
+- Cloud account/tenant/host identifiers:
+- Owner authorization contact:
+- Synthetic test data only:
+- Public network exposure: prohibited unless separately approved and bounded in writing.
 
-- Legal system owner and authorizing representative:
-- Exact staging base URL(s):
-- Exact Git commit SHA:
-- Exact container image digest(s):
-- Cloud account / tenant / host identifiers:
-- Allowed source IP addresses:
-- Start/end date, time and timezone:
-- Emergency stop contact and response channel:
-- Test accounts for viewer, clinician, scientist and administrator:
-- Confirmation that all records and credentials are synthetic:
-- Written authorization / contract identifier:
-- Backup, rollback and incident-response contact:
+## Required test checklist
 
-The owner must verify the staging environment contains no live patient data and is isolated from production. Never put passwords, API keys, private URLs or patient records in this repository.
+- [ ] Unauthenticated API/dashboard exposure and perimeter/network isolation.
+- [ ] OWASP web/API risks: injection, XSS, CSRF as applicable, SSRF, path traversal, IDOR/resource enumeration, mass assignment, information disclosure.
+- [ ] API throttling and payload limits, including expensive evaluation and batch routes.
+- [ ] PHI encryption at rest, key management/configuration, storage permissions, backups and recovery.
+- [ ] Audit sanitization, health/metrics exposure and security headers/CSP/CORS.
+- [ ] Docker image/runtime hardening, non-root user, secrets and dependency vulnerabilities.
+- [ ] CI/CD supply-chain and secret handling.
+- [ ] Explicitly document that the current product iteration has no account/login/session/RBAC subsystem; do not report account-flow testing as completed.
 
-## 3. Required test coverage
+## Prohibited actions
 
-- [ ] Authentication, password handling, token expiry and server-side logout/revocation.
-- [ ] Horizontal and vertical authorization, IDOR and cross-account/resource isolation.
-- [ ] API input validation, mass assignment, injection, body-size and request-framing controls.
-- [ ] Browser security, CSP, DOM XSS, CSRF assumptions, cache and error handling.
-- [ ] Encryption at rest, key rotation, key custody and plaintext leakage paths.
-- [ ] Object storage access, path traversal and namespace isolation.
-- [ ] Database, Redis, containers, exposed ports, TLS, proxy and cloud IAM.
-- [ ] Audit event coverage, tamper resistance and sensitive log leakage.
-- [ ] Dependency, container and Git history supply-chain checks.
-- [ ] Retest of every critical/high finding after remediation.
+No denial-of-service, destructive changes, persistence, social engineering, phishing, credential harvesting, production access, third-party target testing, or real patient data. Use non-destructive proof-of-concept steps and synthetic data only. Stop immediately on discovery of real patient data, production traffic, or any out-of-scope asset.
 
-## 4. Rules of engagement
+## Required report
 
-Testing is limited to the exact written scope and time window. No denial-of-service, destructive changes, persistence, social engineering, phishing, credential harvesting, production access, third-party target testing, or use of real patient data. Use non-destructive proof-of-concept steps and synthetic accounts only. Stop immediately on discovery of real patient data, production traffic, or any out-of-scope asset.
+1. Executive summary and risk-prioritized findings.
+2. Target commit SHA, image digest, environment and test window.
+3. Scope and methodology, including tests not performed.
+4. Reproducible sanitized evidence and remediation guidance.
+5. Explicit unauthenticated access findings and network-boundary analysis.
+6. Critical/High retest outcomes.
 
-## 5. Final report acceptance
-
-The owner should accept a final report only when it contains:
-
-1. Signed executive summary, scope, dates, source IPs, named testers and independence declaration.
-2. Exact tested commit and image digests.
-3. Authenticated role matrix and coverage matrix showing tested and untested areas.
-4. Findings with unique IDs, severity, CVSS vector/version, affected component, reproducible evidence, impact and remediation.
-5. Explicit statement of whether any real patient data was encountered, accessed or retained.
-6. Retest outcomes for all critical/high findings.
-7. Residual-risk register with named owner, rationale and due date for each accepted finding.
-8. Confirmation of evidence retention and deletion according to the contract.
-
-## 6. Gate closure
-
-Keep this gate **OPEN** until the independent report is delivered, reviewed, signed by the system owner, all critical/high findings are fixed and independently retested, and remaining risks are formally accepted. Internal CI, SAST, SCA, DAST and regression tests are supporting evidence; they do not close this gate.
+Provider procurement remains pending until the system owner authorizes a defined isolated target and accepts the proposed scope.

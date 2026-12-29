@@ -3,7 +3,6 @@ services:
     environment:
       APP_ENV: staging
       DEBUG: "false"
-      AUTH_REQUIRED: "true"
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the staging environment}
       PHI_ENCRYPTION_ENABLED: "true"
       PHI_ENCRYPTION_ACTIVE_KEY_ID: ${PHI_ENCRYPTION_ACTIVE_KEY_ID:?Set active PHI key ID}
@@ -34,7 +33,6 @@ services:
     environment:
       APP_ENV: staging
       DEBUG: "false"
-      AUTH_REQUIRED: "true"
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the staging environment}
       PHI_ENCRYPTION_ENABLED: "true"
       PHI_ENCRYPTION_ACTIVE_KEY_ID: ${PHI_ENCRYPTION_ACTIVE_KEY_ID:?Set active PHI key ID}

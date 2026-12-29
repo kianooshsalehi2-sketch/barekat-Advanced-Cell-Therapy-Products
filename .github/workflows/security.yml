@@ -73,7 +73,7 @@ jobs:
           if-no-files-found: warn
 
   security-regression:
-    name: Internal application-layer penetration suite
+    name: Research API, storage and PHI regression suite
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -83,14 +83,8 @@ jobs:
           cache: pip
       - name: Install project test dependencies
         run: pip install -e ".[dev]"
-      - name: Run adversarial API, authentication, RBAC, storage and PHI security suites
-        run: python scripts/internal_pentest_stage14.py --out-dir internal-pentest-evidence
-      - name: Upload internal penetration evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: cellforge-internal-pentest-evidence
-          path: internal-pentest-evidence/
+      - name: Run API, storage and PHI regression tests
+        run: python -m pytest -q tests/test_integration.py tests/test_phi_encryption.py tests/test_corp_policy.py
 
   secret-scan:
     name: Git history secret scanning

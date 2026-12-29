@@ -18,7 +18,7 @@ Participant eligibility and affiliation should be recorded using non-identifying
 ## Session setup checklist
 
 - [ ] Use isolated staging environment; verify deployed commit SHA and build/version.
-- [ ] Confirm authentication and least-privilege test account.
+- [ ] Confirm the dashboard-only unauthenticated state and isolated network access; no user accounts are provisioned.
 - [ ] Confirm only synthetic demo data is loaded; inspect workspace for PHI.
 - [ ] Verify readiness/health checks, model load, and inference before participant arrives.
 - [ ] Prepare reset/cleanup procedure and failure fallback.
@@ -30,11 +30,11 @@ Participant eligibility and affiliation should be recorded using non-identifying
 
 1. **Introduction (5 min):** explain purpose is to assess workflow usability, not scientific or clinical validity; state that the user may stop at any time.
 2. **Unaided walkthrough (5 min):** ask participant to describe what they believe the product does from the landing page. Do not coach.
-3. **Task A — Access and orientation (5 min):** sign in with test account, locate research workspace and identify the research-only notice.
+3. **Task A — Access and orientation (5 min):** open the research dashboard in the isolated demo environment, locate the workspace and identify the research-only notice.
 4. **Task B — Synthetic profile (10 min):** open the provided synthetic CAR-T research profile; identify inputs, missingness, and data provenance indicators.
 5. **Task C — Research plan workflow (10 min):** run the documented synthetic CARv2 research workflow; identify version, output range, and limitations displayed.
 6. **Task D — Evidence and export (5 min):** locate run ID, model/version, provenance, and sanitized evidence artifact.
-7. **Task E — Recovery (5 min):** facilitator introduces a pre-approved benign interruption (e.g. session refresh); participant resumes and explains expected behavior. Do not induce destructive faults.
+7. **Task E — Recovery (5 min):** facilitator introduces a pre-approved benign interruption (e.g. browser refresh); participant resumes and explains expected behavior. Do not induce destructive faults.
 8. **Feedback (10 min):** usability, trust cues, confusing labels, workflow gaps, and whether research-only boundaries are clear.
 
 ## Measurements

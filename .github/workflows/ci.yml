@@ -145,7 +145,6 @@ jobs:
           docker run -d --user "$(id -u):$(id -g)" --name cellforge-api-smoke -p 8000:8000 \
             -v "$GITHUB_WORKSPACE/data:/data" \
             -e APP_ENV=development \
-            -e AUTH_REQUIRED=false \
             -e DATABASE_URL=sqlite:////data/docker-smoke.db \
             -e STORAGE_BACKEND=local \
             -e LOCAL_STORAGE_DIR=/data/uploads \

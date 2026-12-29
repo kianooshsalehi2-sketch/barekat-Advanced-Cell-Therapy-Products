@@ -7,12 +7,9 @@ import re
 from sqlalchemy.orm import Session
 
 from barekat_cell_therapy.core.config import get_settings
-from barekat_cell_therapy.models.user import AuditLog
+from barekat_cell_therapy.models.audit import AuditLog
 
 _ALLOWED_REASONS = {
-    "invalid_credentials",
-    "bootstrap_authorization_failed",
-    "bootstrap_role_invalid",
 }
 _MODEL_VERSION = re.compile(r"^[A-Za-z0-9._-]{1,48}$")
 

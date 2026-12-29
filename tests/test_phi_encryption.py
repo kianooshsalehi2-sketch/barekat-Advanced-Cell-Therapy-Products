@@ -159,16 +159,13 @@ def test_staging_rejects_disabled_or_invalid_phi_keyring():
         values = {
             "app_env": "staging",
             "secret_key": secrets.token_urlsafe(48),
-            "auth_required": True,
             "debug": False,
-            "bootstrap_admin_token": secrets.token_urlsafe(48),
             "audit_log_enabled": True,
             "phi_encryption_enabled": True,
             "phi_encryption_active_key_id": "test-1",
             "phi_encryption_keys_json": json.dumps(
                 {"test-1": base64.b64encode(secrets.token_bytes(32)).decode("ascii")}
             ),
-            "access_token_expire_minutes": 60,
             "storage_backend": "s3",
             "s3_access_key": "test-minio-user",
             "s3_secret_key": secrets.token_urlsafe(48),
@@ -194,16 +191,13 @@ def test_production_rejects_loopback_redis_even_with_strong_password():
     base = {
         "app_env": "staging",
         "secret_key": secrets.token_urlsafe(48),
-        "auth_required": True,
         "debug": False,
-        "bootstrap_admin_token": "CellForgeBootstrap2026_8nQ4zY7pK3",
         "audit_log_enabled": True,
         "phi_encryption_enabled": True,
         "phi_encryption_active_key_id": "test-1",
         "phi_encryption_keys_json": json.dumps({
             "test-1": base64.b64encode(bytes(range(32))).decode("ascii")
         }),
-        "access_token_expire_minutes": 60,
         "storage_backend": "s3",
         "s3_access_key": "cellforge-minio",
         "s3_secret_key": "CellForgeMinioSecret2026_6rW2xP9kN4",

@@ -53,11 +53,11 @@ def test_api_namespace_roots_and_error_responses_are_not_cacheable():
         assert response.headers["Pragma"] == "no-cache"
     for path in ("/api", "/api/v1"):
         response = client.get(path)
-        assert "authorization" in response.headers.get("Vary", "").lower()
+        assert "authorization" not in response.headers.get("Vary", "").lower()
 
 
 def test_versioned_api_payloads_remain_non_storable():
     response = _client().get("/api/v1/health/live")
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store, private"
-    assert "authorization" in response.headers.get("Vary", "").lower()
+    assert "authorization" not in response.headers.get("Vary", "").lower()

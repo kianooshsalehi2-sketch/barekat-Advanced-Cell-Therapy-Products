@@ -37,7 +37,7 @@ Patient Omics → Target Selection → CAR Design → ML Simulation → Protocol
 |-----|--------|--------|
 | 1 — Scaffold | ✅ | Docker, API, pipeline, synthetic data |
 | 2 — Trust | ✅ | Model in serve, explainability, eval, auth, audit, metrics, dashboard |
-| 2.5 — TRL 5 | ✅ | Validation harness, RBAC on all endpoints, full audit, pre-specified acceptance criteria |
+| 2.5 — TRL 5 | ✅ | Validation harness, public dashboard/API smoke matrix, actorless audit, pre-specified acceptance criteria |
 | 3 — Clinical UX | ⏳ | Richer UI, protocol PDF, HITL |
 | 4 — Compliance | ⏳ | PHI encryption, GDPR delete, stricter Part 11 |
 | 5 — Platform | ⏳ | MLflow, K8s, drift monitoring |
@@ -50,7 +50,7 @@ Patient Omics → Target Selection → CAR Design → ML Simulation → Protocol
 | Trained model in inference | ✅ |
 | Explainability + clinical narrative | ✅ |
 | Evaluation + model registry | ✅ |
-| JWT Auth + RBAC + Audit | ✅ |
+| Dashboard-only API + Audit | ✅ |
 | Prometheus `/metrics` | ✅ |
 | Operator dashboard | ✅ (minimal) |
 | Full React frontend | ❌ |

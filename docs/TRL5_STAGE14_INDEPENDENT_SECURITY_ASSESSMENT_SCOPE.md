@@ -1,4 +1,6 @@
 # CellForge Stage 14 — Independent Security Assessment Scope and Internal Retest Plan
+
+> **Historical scope notice (2026-12-29):** this scope refers to a previous account-enabled implementation and its authenticated test-account matrix. The current dashboard-only branch has no login/account/RBAC subsystem. For current external testing, use docs/INDEPENDENT_PENETRATION_TEST_SCOPE.md and docs/PENETRATION_TEST_PROVIDER_CHECKLIST.md.
 Date: 2026-12-17
 Target repository: `kianooshsalehi2-sketch/barekat-Advanced-Cell-Therapy-Products`
 Target code branch: `security/stage-9-hardening`

@@ -3,14 +3,12 @@
 from pathlib import Path
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, status
 
 from barekat_cell_therapy.core.config import get_settings
-from barekat_cell_therapy.core.rbac import require_role
 from barekat_cell_therapy.ml.evaluation import evaluate_response_model
 from barekat_cell_therapy.ml.governance import model_governance
 from barekat_cell_therapy.ml.registry import load_registry
-from barekat_cell_therapy.models.user import User
 from barekat_cell_therapy.schemas import EvaluationResponse, ModelRegistryResponse
 
 router = APIRouter()
@@ -26,7 +24,7 @@ def get_model_governance() -> dict:
 
 
 @router.get("/ml/registry", response_model=ModelRegistryResponse)
-def get_registry(_: User | None = Depends(require_role("scientist"))) -> ModelRegistryResponse:
+def get_registry() -> ModelRegistryResponse:
     reg = load_registry()
     selected = reg.get("production_version") or "v2"
     return ModelRegistryResponse(
@@ -39,7 +37,6 @@ def get_registry(_: User | None = Depends(require_role("scientist"))) -> ModelRe
 @router.post("/ml/evaluate", response_model=EvaluationResponse)
 def evaluate(
     csv_path: str | None = Query(default=None, max_length=512),
-    _: User | None = Depends(require_role("scientist")),
 ) -> EvaluationResponse:
     """Evaluate only bounded CSV datasets explicitly stored beneath data/raw."""
     data_root = (Path(get_settings().data_root).resolve() / "raw").resolve()

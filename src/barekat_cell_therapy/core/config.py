@@ -90,10 +90,6 @@ class Settings(BaseSettings):
 
     # Auth
     secret_key: str = "barekat-cell-therapy-dev-secret-change-me"
-    bootstrap_admin_token: str = ""
-    registration_enabled: bool = False
-    access_token_expire_minutes: int = 60
-    auth_required: bool = False
     trusted_proxy_ips: str = ""
 
     # ML Models
@@ -113,12 +109,6 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "SECRET_KEY must be a high-entropy non-default value of at least 32 characters"
                 )
-            if not self.auth_required:
-                raise ValueError("AUTH_REQUIRED must be true in staging and production")
-            if self.registration_enabled:
-                raise ValueError(
-                    "REGISTRATION_ENABLED must be false in staging/production until verified email registration is implemented"
-                )
             try:
                 for network in self.trusted_proxy_ips.split(","):
                     if network.strip():
@@ -127,10 +117,6 @@ class Settings(BaseSettings):
                 raise ValueError("TRUSTED_PROXY_IPS must contain valid IPs or CIDR networks") from exc
             if self.debug:
                 raise ValueError("DEBUG must be false in staging and production")
-            if not _has_secret_entropy(self.bootstrap_admin_token):
-                raise ValueError(
-                    "BOOTSTRAP_ADMIN_TOKEN must be a high-entropy value of at least 32 characters"
-                )
             if not self.audit_log_enabled:
                 raise ValueError("AUDIT_LOG_ENABLED must be true in staging and production")
             if not self.phi_encryption_enabled:
@@ -200,10 +186,6 @@ class Settings(BaseSettings):
                         raise ValueError("PHI encryption keys must be valid Base64") from exc
                     if len(decoded_key) != 32:
                         raise ValueError("Every PHI encryption key must decode to exactly 32 bytes")
-            if not 1 <= self.access_token_expire_minutes <= 60:
-                raise ValueError(
-                    "ACCESS_TOKEN_EXPIRE_MINUTES must be between 1 and 60 in staging/production"
-                )
             if self.storage_backend != "s3":
                 raise ValueError(
                     "STORAGE_BACKEND must use managed S3-compatible storage in staging/production"

@@ -49,8 +49,6 @@ export POSTGRES_DB="cellforge_staging"
 export REDIS_PASSWORD="$(openssl rand -base64 36 | tr '+/' '-_' | tr -d '=')"
 export MINIO_ROOT_USER="cellforge"
 export MINIO_ROOT_PASSWORD="$(openssl rand -base64 36 | tr '+/' '-_' | tr -d '=')"
-export AUTH_TEST_PASSWORD="$(openssl rand -base64 18 | tr '+/' '-_' | tr -d '=')"
-export BOOTSTRAP_ADMIN_TOKEN="$(openssl rand -base64 48 | tr '+/' '-_' | tr -d '=')"
 export PHI_ENCRYPTION_KEY="$(openssl rand -base64 32 | tr -d '\n')"
 export PHI_ENCRYPTION_ACTIVE_KEY_ID="staging-1"
 export PHI_ENCRYPTION_KEYS_JSON="$(python -c 'import json,os; print(json.dumps({os.environ["PHI_ENCRYPTION_ACTIVE_KEY_ID"]:os.environ["PHI_ENCRYPTION_KEY"]}))')"
@@ -58,9 +56,7 @@ export PHI_ENCRYPTION_KEYS_JSON="$(python -c 'import json,os; print(json.dumps({
 cat > .env <<EOF
 APP_ENV=staging
 DEBUG=false
-AUTH_REQUIRED=true
 SECRET_KEY=${SECRET_KEY}
-BOOTSTRAP_ADMIN_TOKEN=${BOOTSTRAP_ADMIN_TOKEN}
 PHI_ENCRYPTION_ENABLED=true
 PHI_ENCRYPTION_ACTIVE_KEY_ID=${PHI_ENCRYPTION_ACTIVE_KEY_ID}
 PHI_ENCRYPTION_KEYS_JSON='${PHI_ENCRYPTION_KEYS_JSON}'
@@ -119,21 +115,6 @@ if [[ "$ready" != "1" ]]; then
   exit 1
 fi
 
-USER_EMAIL="cellforge-stage-$(date +%s)@example.test"
-REGISTER_PAYLOAD=$(printf '{"email":"%s","password":"%s","role":"admin"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
-curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/register \
-  -H "X-Bootstrap-Token: $BOOTSTRAP_ADMIN_TOKEN" \
-  -H 'Content-Type: application/json' -d "$REGISTER_PAYLOAD" >/tmp/cellforge-register.json
-LOGIN_PAYLOAD=$(printf '{"email":"%s","password":"%s"}' "$USER_EMAIL" "$AUTH_TEST_PASSWORD")
-LOGIN=$(curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/auth/login -H 'Content-Type: application/json' -d "$LOGIN_PAYLOAD")
-TOKEN=$(python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])' <<< "$LOGIN")
-export CELLFORGE_BASE_URL="http://127.0.0.1:8000"
-export CELLFORGE_ADMIN_TOKEN="$TOKEN"
-export CELLFORGE_ADMIN_EMAIL="$USER_EMAIL"
-export CELLFORGE_ADMIN_PASSWORD="$AUTH_TEST_PASSWORD"
-export CELLFORGE_SMOKE_ID="$STAGING_RUN_ID"
-python scripts/security_e2e_check.py
-
 # Scoped DAST and TCP surface check: only the local ephemeral staging API.
 # Passive ZAP starts at the known 200 readiness endpoint; Nmap checks only loopback TCP/8000.
 # The writable report directory is temporary and exists only on this ephemeral CI runner.
@@ -147,10 +128,10 @@ chmod 0755 artifacts/security-dast
 echo "LOCAL DAST + TCP SURFACE CHECK PASS"
 
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/patients/ \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+ -H 'Content-Type: application/json' \
   -d '{"patient_id":"STAGING_E2E_1","hla_profile":[{"allele":"HLA-A*02:01","copies":1},{"allele":"HLA-DRB1*01:01","copies":1}],"antigen_expression":[{"antigen":"HER2","expression_pct":20.0},{"antigen":"EGFR","expression_pct":15.0},{"antigen":"PD-L1","expression_pct":10.0},{"antigen":"CD19","expression_pct":80.0},{"antigen":"CD20","expression_pct":12.0},{"antigen":"BCMA","expression_pct":8.0},{"antigen":"MUC1","expression_pct":16.0},{"antigen":"CEA","expression_pct":5.0}]}' >/tmp/cellforge-patient.json
 curl --fail --silent --show-error -X POST http://127.0.0.1:8000/api/v1/therapy/plan \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+ -H 'Content-Type: application/json' \
   -d '{"patient_id":"STAGING_E2E_1","car_version":"CARv2"}' >/tmp/cellforge-plan.json
 
 python - <<'PY'

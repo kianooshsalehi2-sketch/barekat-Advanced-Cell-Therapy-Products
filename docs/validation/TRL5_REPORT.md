@@ -1,5 +1,7 @@
 # TRL-5 Validation Evidence - v0.3.0
 
+> **Historical report notice (2026-12-29):** generated 2026-10-08 for a prior authentication-enabled implementation. Its S4 RBAC matrix and user-login audit metrics do not describe the current dashboard-only branch. Current S4 is a public dashboard/API smoke matrix; regenerate this report before using it as current evidence.
+
 Generated: 2026-10-08T08:05:43+00:00  
 **Verdict: ALL CRITERIA MET**
 

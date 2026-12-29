@@ -7,11 +7,11 @@ from pathlib import Path
 _TMP = tempfile.mkdtemp(prefix="barekat-tests-")
 os.environ.update(
     {
+        "APP_ENV": "development",
         "DATABASE_URL": f"sqlite:///{Path(_TMP).as_posix()}/test.db",
         "STORAGE_BACKEND": "local",
         "LOCAL_STORAGE_DIR": f"{Path(_TMP).as_posix()}/uploads",
         "MODEL_PATH": f"{Path(_TMP).as_posix()}/models",
-        "AUTH_REQUIRED": "false",
         "DEBUG": "false",
     }
 )

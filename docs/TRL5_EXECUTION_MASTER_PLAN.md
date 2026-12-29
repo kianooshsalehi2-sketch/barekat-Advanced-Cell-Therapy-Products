@@ -1,5 +1,7 @@
 # CellForge TRL 5 — Master Execution Plan
 
+> **Baseline-plan notice (2026-12-29):** this dated plan was authored for an earlier authentication-enabled codebase. The current dashboard-only branch intentionally removes account/login/RBAC until pilot needs are established. Account-flow tasks in this historical plan are not implemented or accepted in this iteration; use the current dashboard-only API docs and security assessment scope.
+
 **Product:** CellForge (CAR-T research design and simulation software)  
 **Assessment target:** TRL 5 for the integrated research-software prototype in a relevant CAR-T research environment.  
 **Plan created:** 2026-12-17  

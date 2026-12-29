@@ -26,13 +26,9 @@ return {count, redis.call('TTL', KEYS[1])}
 """
 
 
-class AuthRateLimitMiddleware(BaseHTTPMiddleware):
+class APIRateLimitMiddleware(BaseHTTPMiddleware):
     """Apply per-IP limits; production/staging require a shared Redis backend."""
 
-    AUTH_LIMITS = {
-        "/auth/login": (10, 60),
-        "/auth/register": (10, 60),
-    }
     API_DEFAULT_LIMIT = (120, 60)
     BATCH_LIMIT = (10, 60)
     EVALUATION_LIMIT = (3, 60)
@@ -81,23 +77,17 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
 
     @staticmethod
     def _client_key(request: Request) -> str:
-        peer = AuthRateLimitMiddleware._client_ip(request)
+        peer = APIRateLimitMiddleware._client_ip(request)
         secret = get_settings().secret_key.encode("utf-8")
         return hmac.new(secret, peer.encode("utf-8"), hashlib.sha256).hexdigest()
 
     @staticmethod
     def _route_policy(path: str) -> tuple[str, int, int] | None:
-        if path.endswith("/auth/login"):
-            limit, window = AuthRateLimitMiddleware.AUTH_LIMITS["/auth/login"]
-            return "auth-login", limit, window
-        if path.endswith("/auth/register"):
-            limit, window = AuthRateLimitMiddleware.AUTH_LIMITS["/auth/register"]
-            return "auth-register", limit, window
         if path.endswith("/simulations/batch"):
-            limit, window = AuthRateLimitMiddleware.BATCH_LIMIT
+            limit, window = APIRateLimitMiddleware.BATCH_LIMIT
             return "simulation-batch", limit, window
         if path.endswith("/ml/evaluate"):
-            limit, window = AuthRateLimitMiddleware.EVALUATION_LIMIT
+            limit, window = APIRateLimitMiddleware.EVALUATION_LIMIT
             return "model-evaluation", limit, window
         if path == "/metrics":
             return "metrics", 60, 60
@@ -117,7 +107,7 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
             bucket = f"{parts[3]}-resource"
         else:
             bucket = "api-default"
-        limit, window = AuthRateLimitMiddleware.API_DEFAULT_LIMIT
+        limit, window = APIRateLimitMiddleware.API_DEFAULT_LIMIT
         return bucket, limit, window
 
     def _check_local(
@@ -165,7 +155,7 @@ class AuthRateLimitMiddleware(BaseHTTPMiddleware):
             )
 
         if settings.app_env in {"staging", "production"}:
-            redis_client = getattr(request.app.state, "auth_rate_limit_redis", None)
+            redis_client = getattr(request.app.state, "rate_limit_redis", None)
             if redis_client is None:
                 return JSONResponse(
                     status_code=503,
@@ -325,13 +315,4 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         if api_namespace or metrics_path or response.status_code >= 400:
             response.headers["Cache-Control"] = "no-store, private"
             response.headers["Pragma"] = "no-cache"
-            if api_namespace or metrics_path:
-                vary_values = [
-                    value.strip()
-                    for value in response.headers.get("Vary", "").split(",")
-                    if value.strip()
-                ]
-                if not any(value.lower() == "authorization" for value in vary_values):
-                    vary_values.append("Authorization")
-                response.headers["Vary"] = ", ".join(vary_values)
         return response

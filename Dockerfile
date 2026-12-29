@@ -1,5 +1,5 @@
 # Build dependencies and package wheels in an isolated stage.
-FROM python:3.12-slim AS builder
+FROM ghcr.io/multi-py/python-uvicorn:py3.12-slim-LATEST AS builder
 
 WORKDIR /build
 
@@ -14,7 +14,7 @@ COPY src/ src/
 RUN pip install --no-cache-dir --prefix=/install .
 
 # Minimal runtime stage: no compiler, headers, pip cache or development extras.
-FROM python:3.12-slim
+FROM ghcr.io/multi-py/python-uvicorn:py3.12-slim-LATEST
 
 # Upgrade the final runtime OS layer too. Updating only the builder stage would
 # leave inherited Debian/glibc/OpenSSL packages vulnerable in the shipped image.
@@ -39,4 +39,4 @@ RUN groupadd --system --gid 10001 cellforge \
 
 USER 10001:10001
 
-CMD ["uvicorn", "barekat_cell_therapy.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "barekat_cell_therapy.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

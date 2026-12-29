@@ -20,16 +20,16 @@ This runbook documents the repository-level operational baseline and its smoke t
 
 ## Monitoring
 
-- API metrics endpoint `/metrics` is enabled by configuration and protected by role-based authorization; do not expose it publicly without authenticated access.
+- API metrics endpoint `/metrics` is enabled by configuration and has no account-based authorization in the current dashboard-only iteration; keep it bound to the isolated research environment and do not expose it publicly.
 - Built-in health endpoints are service probes, not a complete alerting system.
 - A deployment owner must configure external alerting for readiness/liveness failures, elevated 5xx/latency, worker queue backlog, database/Redis/object-storage availability, disk/volume capacity, log-volume growth, backup failures, certificate expiry, and security findings. This repository does not provision an external metrics collector, dashboard, or pager.
 
 ## Environment configuration and secrets
 
 - Compose reads environment variables from an untracked `.env`; never commit it. The committed `.env.example` is illustrative only and must not be used as a deployment secret source.
-- Staging/production settings fail closed for insecure defaults and require authentication, audit, PHI encryption, high-entropy credentials, versioned AES keyring, authenticated Redis, and S3-compatible object storage.
+- Staging/production settings fail closed for insecure defaults and require audit, PHI encryption, high-entropy infrastructure credentials, versioned AES keyring, authenticated Redis, and S3-compatible object storage. The dashboard itself currently has no user-account authentication.
 - For a real deployment, inject secrets from the platform's secret manager; do not store them in image layers, Compose source, logs, or CI artifacts.
-- Set `APP_ENV`, `DEBUG=false`, `AUTH_REQUIRED=true`, `AUDIT_LOG_ENABLED=true`, `PHI_ENCRYPTION_ENABLED=true`, and the documented secret/key variables. See `docs/SECURITY_STAGE_9.md` for full migration and key-rotation procedures.
+- Set `APP_ENV`, `DEBUG=false`, `AUDIT_LOG_ENABLED=true`, `PHI_ENCRYPTION_ENABLED=true`, and the documented infrastructure secret/key variables. Account-authentication variables are not part of the current application configuration.
 - Compose ports bind to loopback by default. Public traffic must pass through a properly configured TLS reverse proxy/firewall with explicitly trusted proxy CIDRs.
 
 ## Compose start, inspect, and recovery
@@ -40,7 +40,7 @@ docker compose -f docker-compose.yml -f docker-compose.staging.yml config --quie
 docker compose -f docker-compose.yml -f docker-compose.staging.yml ps
 ```
 
-The CI staging smoke script builds and starts the PostgreSQL, Redis, MinIO, API and worker stack, prepares the schema, checks readiness, exercises authenticated research-only API/storage behavior, then executes API, PostgreSQL and worker restart-recovery probes:
+The CI staging smoke script builds and starts the PostgreSQL, Redis, MinIO, API and worker stack, prepares the schema, checks readiness, exercises public research-only API/storage behavior, then executes API, PostgreSQL and worker restart-recovery probes:
 ```bash
 bash scripts/staging_smoke_test.sh
 ```
